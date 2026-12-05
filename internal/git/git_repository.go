@@ -178,6 +178,39 @@ func (g *GitAdapter) ListBranchHeadsContext(ctx context.Context, workspacePath s
 	return heads, nil
 }
 
+// FolderTreesSinceContext lists every tree object each folder under roots held in the commits after base up to
+// head, by folder path. An empty root means the whole repository.
+func (g *GitAdapter) FolderTreesSinceContext(ctx context.Context, workspacePath, base, head string, roots []string) (map[string]map[string]bool, error) {
+	args := []string{"log", "--format=", "--raw", "-t", "--no-abbrev", "--no-renames", base + ".." + head}
+	paths := []string{"--"}
+	for _, root := range roots {
+		if root = strings.Trim(root, "/"); root == "" || root == "." {
+			paths = nil
+			break
+		}
+		paths = append(paths, root)
+	}
+	args = append(args, paths...)
+	out, err := g.runContextLimited(ctx, workspacePath, 64<<20, args...)
+	if err != nil {
+		return nil, err
+	}
+	folders := map[string]map[string]bool{}
+	for _, line := range strings.Split(string(out), "\n") {
+		// :<old mode> <new mode> <old object> <new object> <status>\t<path>
+		meta, path, ok := strings.Cut(strings.TrimPrefix(line, ":"), "\t")
+		fields := strings.Fields(meta)
+		if !ok || !strings.HasPrefix(line, ":") || len(fields) < 4 || fields[1] != "040000" {
+			continue
+		}
+		if folders[path] == nil {
+			folders[path] = map[string]bool{}
+		}
+		folders[path][fields[3]] = true
+	}
+	return folders, nil
+}
+
 // MergeBaseContext names the best common ancestor of two commits.
 func (g *GitAdapter) MergeBaseContext(ctx context.Context, workspacePath, a, b string) (string, error) {
 	out, err := g.runContextLimited(ctx, workspacePath, 256, "merge-base", a, b)

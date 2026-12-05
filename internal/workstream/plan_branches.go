@@ -69,6 +69,8 @@ func branchPatternMatches(pattern, branch string) bool {
 // loadPlanBranches scans each matching branch from its Git tree, without a checkout. A branch shows only the plan
 // folders it changed since it left the checkout's history, its merge base: a merged branch shows nothing, so a plan the
 // checkout retired after the merge stays gone, and an unmerged branch shows the plans it works on, however old its base.
+// A folder the checkout's history held after the merge base with the same tree is not shown either: a squash merge
+// lands the branch's plan without a merge commit.
 // A branch whose commit, sources and checkout commit match its last scan is not read again. A branch that cannot be
 // read is a warning.
 func (s *Service) loadPlanBranches(ctx context.Context, workspace models.WorkspaceConfig, checkout, checkoutCommit string) ([]branchItems, []models.ScanWarning) {
@@ -79,7 +81,7 @@ func (s *Service) loadPlanBranches(ctx context.Context, workspace models.Workspa
 	result := []branchItems{}
 	warnings := []models.ScanWarning{}
 	branches := planBranchSources(workspace, heads, checkout)
-	bases := &mergeBases{service: s, workspace: workspace, checkoutCommit: checkoutCommit, folders: map[string]map[string]string{}}
+	bases := &mergeBases{service: s, workspace: workspace, checkoutCommit: checkoutCommit, bases: map[string]*heldFolders{}}
 	// Each Git command costs a process, so branches are read side by side. Results keep the branches' order.
 	type scanned struct {
 		items []models.ItemSummary
@@ -127,37 +129,63 @@ type branchItems struct {
 	items []models.ItemSummary
 }
 
-// mergeBases finds each branch's merge base with the checkout and the source folders at it, shared between branches
-// that left the checkout's history at the same commit.
+// mergeBases finds each branch's merge base with the checkout and the source folders the checkout already holds from
+// it, shared between branches that left the checkout's history at the same commit.
 type mergeBases struct {
 	service        *Service
 	workspace      models.WorkspaceConfig
 	checkoutCommit string
 	mu             sync.Mutex
-	folders        map[string]map[string]string
+	bases          map[string]*heldFolders
 }
 
-// forBranch returns the folders at the branch's merge base, and whether the checkout already holds the whole branch.
-func (b *mergeBases) forBranch(ctx context.Context, commit string) (map[string]string, bool, error) {
+// heldFolders is what the checkout holds from one merge base, worked out once while other bases are worked out beside it.
+type heldFolders struct {
+	once sync.Once
+	skip func(path, object string) bool
+}
+
+// forBranch returns which folders, by path and tree object, the checkout already holds from the branch's merge base,
+// and whether the checkout holds the whole branch. A folder counts if it had that tree at the merge base or in any
+// commit of the checkout after it.
+func (b *mergeBases) forBranch(ctx context.Context, commit string) (func(path, object string) bool, bool, error) {
 	if b.checkoutCommit == "" {
-		return map[string]string{}, false, nil
+		return nil, false, nil
 	}
 	base, err := b.service.git.MergeBaseContext(ctx, b.workspace.Path, b.checkoutCommit, commit)
 	if err != nil {
 		// Unrelated histories have no merge base: the branch shows every plan it holds.
-		return map[string]string{}, false, nil
+		return nil, false, nil
 	}
 	if base == commit {
 		return nil, true, nil
 	}
 	b.mu.Lock()
-	defer b.mu.Unlock()
-	if folders, ok := b.folders[base]; ok {
-		return folders, false, nil
+	held, ok := b.bases[base]
+	if !ok {
+		held = &heldFolders{}
+		b.bases[base] = held
 	}
-	folders := b.service.sourceFolders(b.workspace, base)
-	b.folders[base] = folders
-	return folders, false, nil
+	b.mu.Unlock()
+	held.once.Do(func() { held.skip = b.held(ctx, base) })
+	return held.skip, false, nil
+}
+
+func (b *mergeBases) held(ctx context.Context, base string) func(path, object string) bool {
+	atBase := b.service.sourceFolders(b.workspace, base)
+	roots := []string{}
+	for _, source := range b.workspace.Sources {
+		if source.ShowsIn(models.SourceSurfaceWorkstream) {
+			roots = append(roots, source.Path)
+		}
+	}
+	since := map[string]map[string]bool{}
+	if len(roots) > 0 {
+		if found, err := b.service.git.FolderTreesSinceContext(ctx, b.workspace.Path, base, b.checkoutCommit, roots); err == nil {
+			since = found
+		}
+	}
+	return func(path, object string) bool { return atBase[path] == object || since[path][object] }
 }
 
 // sourceFolders maps each folder under the board's sources to its tree object at a commit.
@@ -191,7 +219,7 @@ func (s *Service) loadPlanBranch(ctx context.Context, workspace models.Workspace
 	} else if ok && metadata.Commit == commit && metadata.SourceMode == "snapshot" && metadata.SourceConfigurationHash == sourceHash {
 		return s.index.BranchItems(workspace.ID, name)
 	}
-	base, merged, err := bases.forBranch(ctx, commit)
+	held, merged, err := bases.forBranch(ctx, commit)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +232,7 @@ func (s *Service) loadPlanBranch(ctx context.Context, workspace models.Workspace
 			Commit:     commit,
 			SourceMode: "snapshot",
 			Editable:   false,
-			Reader:     scanner.NewGitTreeSourceReader(workspace.Path, commit, s.git).SkippingSameFolders(base),
+			Reader:     scanner.NewGitTreeSourceReader(workspace.Path, commit, s.git).SkippingFolders(held),
 		})
 		if err != nil {
 			return nil, err

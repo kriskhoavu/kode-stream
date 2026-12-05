@@ -81,8 +81,8 @@ type GitTreeSourceReader struct {
 	workspacePath string
 	ref           string
 	git           *gitadapter.GitAdapter
-	// skip holds folders by path and tree object. A folder whose object matches is left out of every listing.
-	skip map[string]string
+	// skip names folders by path and tree object. A folder it names is left out of every listing.
+	skip func(path, object string) bool
 }
 
 func NewGitTreeSourceReader(workspacePath, ref string, git *gitadapter.GitAdapter) *GitTreeSourceReader {
@@ -92,12 +92,17 @@ func NewGitTreeSourceReader(workspacePath, ref string, git *gitadapter.GitAdapte
 // SkippingSameFolders leaves out every folder whose tree is the same object as the folder at the same path in
 // base, which maps folder paths to tree objects. A scan of a branch then reads only the folders the branch changed.
 func (r *GitTreeSourceReader) SkippingSameFolders(base map[string]string) *GitTreeSourceReader {
-	r.skip = base
+	return r.SkippingFolders(func(path, object string) bool { return base[path] == object })
+}
+
+// SkippingFolders leaves out every folder for which skip, given its path and tree object, is true.
+func (r *GitTreeSourceReader) SkippingFolders(skip func(path, object string) bool) *GitTreeSourceReader {
+	r.skip = skip
 	return r
 }
 
 func (r *GitTreeSourceReader) skipped(entry gitadapter.TreeEntry) bool {
-	return entry.Type.IsDir() && entry.Object != "" && r.skip[entry.Path] == entry.Object
+	return r.skip != nil && entry.Type.IsDir() && entry.Object != "" && r.skip(entry.Path, entry.Object)
 }
 
 func (r *GitTreeSourceReader) ReadDir(relPath string) ([]DirEntry, error) {

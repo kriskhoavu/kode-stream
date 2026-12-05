@@ -184,6 +184,24 @@ func TestAMergedBranchShowsNoPlanTheCheckoutRetired(t *testing.T) {
 	}
 }
 
+func TestASquashMergedBranchShowsNoPlanTheCheckoutRetired(t *testing.T) {
+	f := newPlanBranchFixture(t)
+	commitPlanOnBranch(t, f.clone, "feature/PM-070", "PM-070", "Squashed plan", "2026-01-01T00:00:00Z")
+	workstreamGitRun(t, f.clone, "checkout", "-q", "main")
+	workstreamGitRun(t, f.clone, "merge", "-q", "--squash", "feature/PM-070")
+	workstreamGitCommit(t, f.clone, "PM-070: land the plan as one commit")
+	workstreamGitRun(t, f.clone, "rm", "-q", "-r", "plans/platform/PM-070")
+	workstreamGitCommit(t, f.clone, "retire PM-070 after enriching the wiki")
+
+	result, err := f.service.LoadCheckout(f.workspace.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan, ok := planByKey(result.Items, "PM-070"); ok {
+		t.Fatalf("PM-070 shows from %q after it landed by squash and the checkout retired it", plan.Branch)
+	}
+}
+
 func TestAnOriginBranchAtTheLocalCommitIsNotReadAgain(t *testing.T) {
 	f := newPlanBranchFixture(t)
 	commitPlanOnBranch(t, f.clone, "feature/PM-050", "PM-050", "Pushed plan", "2026-01-01T00:00:00Z")
