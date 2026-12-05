@@ -2379,10 +2379,14 @@ select {
   font-weight: 650;
 }
 
-.branch-scope-options small {
+/* The menu sits inside the checkout chip, so the hint outranks the chip's own small text in both themes. */
+.branch-context-chip .branch-scope-options small,
+:root[data-theme="dark"] .branch-context-chip .branch-scope-options small {
   display: block;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 70%, var(--panel));
   font-size: 12px;
+  font-weight: 400;
+  white-space: normal;
 }
 
 .branch-scope-label {
