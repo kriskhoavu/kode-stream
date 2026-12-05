@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { BookmarkPlus, RotateCw, Search, Settings2, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { BookmarkPlus, RotateCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { FacetMenu, SelectedFilters } from '../components/FacetMenu';
 import { api, statusLabels, statusOrder } from '../shared/api';
 import type { ItemStatus, ItemSummary, WorkspaceConfig } from '../lib/types';
@@ -36,7 +36,8 @@ import { type NewWorkItemDraft } from '../features/workstream/newWorkItem';
 import { useBoardView } from '../features/workstream/useBoardView';
 import { useWorkstreamCheckout } from '../features/workstream/useWorkstreamCheckout';
 import { useWorkspaceGitInfo } from '../features/workstream/useWorkspaceGitInfo';
-import { boardLayouts, columnLabels, planScopes, taskStartColumn } from '../features/workstream/boardPreferences';
+import { boardLayouts, columnLabels, taskStartColumn } from '../features/workstream/boardPreferences';
+import { PlanScopeMenu } from '../features/workstream/PlanScopeMenu';
 import { unique } from '../features/workstream/workstreamUtils';
 import { WorkstreamColumn } from '../features/workstream/WorkstreamColumn';
 import { PlanCard } from '../features/workstream/PlanCard';
@@ -290,7 +291,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
     <section className="workstream-page">
       <div className="page-title workstream-title with-views">
         <h1 className="sr-only">Workstream</h1>
-        <span />
+        <PlanScopeMenu value={planScope} counts={{ checkout: checkoutItems.length, all: boardItems.length }} onChange={setPlanScope} />
         {workspace && (
           <div className="workspace-context" aria-label="Workspace context">
             <BranchCheckoutPicker workspaceId={workspace.id} currentCheckoutBranch={currentBranch} branches={branchOptions} gitStatus={workspaceGitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await checkout.loadCheckout(true); await onWorkspacesChanged(); }} />
@@ -310,11 +311,6 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
           <button className="secondary" onClick={scan}>
             <RotateCw size={16} /> Refresh
           </button>
-          {workspace && (
-            <button className="secondary" type="button" onClick={() => setConfigureSection('sources')}>
-              <Settings2 size={16} /> Configure workspace
-            </button>
-          )}
           <button className="primary" onClick={() => setNewItemSeed({})}>
             + New Work Item
           </button>
@@ -323,7 +319,6 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
       </div>
       <div className="workstream-filter-row">
       <div className="facet-bar">
-        <ViewSwitcher label="Plans shown" options={planScopes(checkoutItems.length, boardItems.length)} value={planScope} onChange={setPlanScope} />
         {facetConfig.map((facet) => (
           <FacetMenu
             key={facet.key}

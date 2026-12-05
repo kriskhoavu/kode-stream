@@ -110,14 +110,15 @@ describe('WorkstreamPage with the harness', () => {
 		expect(JSON.parse(String(starts()[0][1]?.body))).toMatchObject({ expectedRevision: 1 });
 	});
 
-	it('opens Configure workspace from the header, and on Sources from beside To do', async () => {
+	it('opens Configure workspace on Sources from beside To do', async () => {
 		stubBoard();
 		renderBoard();
 		await screen.findByText('Found by the Finder');
 		// The configure column takes a narrow track of its own.
 		expect((document.querySelector('.workstream-board') as HTMLElement).style.gridTemplateColumns.split(' 44px')).toHaveLength(2);
 		expect(screen.queryByTitle('Configure AI and harness')).not.toBeInTheDocument();
-		fireEvent.click(screen.getByRole('button', { name: 'Configure workspace' }));
+		expect(screen.queryByRole('button', { name: 'Configure workspace' })).not.toBeInTheDocument();
+		fireEvent.click(screen.getByTitle('Configure source items'));
 		let dialog = screen.getByRole('dialog', { name: 'Configure workspace' });
 		expect(within(dialog).getByText('Sample')).toBeInTheDocument();
 		fireEvent.click(within(dialog).getByRole('tab', { name: 'AI & Harness' }));
@@ -185,8 +186,8 @@ describe('WorkstreamPage plans off the checkout', () => {
 		renderBoard();
 		await screen.findByText('Odd status');
 		expect(screen.queryByText('On a feature branch')).not.toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'This branch (1)' })).toHaveAttribute('aria-pressed', 'true');
-		fireEvent.click(screen.getByRole('button', { name: 'All branches (2)' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Plans shown: Current, 1' }));
+		fireEvent.click(screen.getByRole('menuitemradio', { name: /All.*2/ }));
 		const card = (await screen.findByText('On a feature branch')).closest('.plan-card') as HTMLElement;
 		expect(window.localStorage.getItem('kodeStream.workstreamPlanScope')).toBe('all');
 		expect(within(card).getByText('origin/feature/PM-7')).toBeInTheDocument();
