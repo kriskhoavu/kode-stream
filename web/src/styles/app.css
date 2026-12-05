@@ -2352,8 +2352,25 @@ select {
   background: var(--branch-picker-selected-bg);
 }
 
-.branch-scope-options button[aria-checked='true'] > svg {
-  color: var(--branch-picker-accent);
+.branch-scope-radio {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.branch-scope-options button[aria-checked='true'] .branch-scope-radio {
+  border-color: var(--green);
+}
+
+.branch-scope-options button[aria-checked='true'] .branch-scope-radio::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
 }
 
 .branch-scope-options strong {
