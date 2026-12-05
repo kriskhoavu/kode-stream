@@ -35,7 +35,6 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
   const source = sourceLabel(plan, workspace);
   const docs = isDocumentationMetadataSource(plan.metadataSource);
   const showItem = plan.identifier.toLowerCase() !== plan.title.toLowerCase();
-  const description = plan.description;
   // A tag equal to the source badge is redundant on any card.
   // A documentation card names its kind and folder already, so the kind tag repeats it.
   const tags = (docs ? plan.tags.filter((tag) => tag !== plan.scope && tag !== plan.identifier && tag !== plan.metadataSource) : plan.tags).filter((tag) => tag !== source);
@@ -96,7 +95,8 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
           {!synthetic && <AgentCluster agents={agents} title={plan.title} onOpen={onOpenAgent} />}
         </div>
       )}
-      <div className="plan-card-title">
+      {/* The card shows the title alone; the description waits in the preview. A hover shows it. */}
+      <div className="plan-card-title" title={plan.description || undefined}>
         {keyOpens
           ? <strong className="plan-card-heading">{plan.title}</strong>
           : <button type="button" className="plan-card-link plan-card-heading" onPointerDown={(event) => event.stopPropagation()} onClick={navigate}>{plan.title}</button>}
@@ -104,7 +104,6 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
       {docs && showItem && <span className="plan-card-identifier">{plan.identifier}</span>}
       {offCheckout && <span className="plan-card-branch" title={`Read only: this plan is on ${plan.branch}`}><GitBranch size={12} aria-hidden="true" />{plan.branch}</span>}
       {plan.unknownStatus && <span className="plan-card-warning" role="note"><TriangleAlert size={12} aria-hidden="true" />Unknown status “{plan.unknownStatus}”</span>}
-      {description && <p>{description}</p>}
       {tags.length > 0 && <div className="tags">{tags.slice(0, 3).map((tag: string) => <span key={tag}>{tag}</span>)}</div>}
       {work && <HarnessCardChips work={work} />}
       {docs ? <footer className="docs-card-footer">

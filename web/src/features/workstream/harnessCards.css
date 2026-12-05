@@ -457,8 +457,8 @@
 
 .card-kind-key {
 	min-width: 0;
-	color: color-mix(in srgb, var(--text) 82%, var(--muted));
-	font-weight: 700;
+	color: var(--text);
+	font-weight: 800;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 	overflow: hidden;
@@ -491,7 +491,7 @@ button.card-kind-key {
 	background: transparent;
 	padding: 0;
 	font: inherit;
-	font-weight: 700;
+	font-weight: 800;
 	cursor: pointer;
 }
 
