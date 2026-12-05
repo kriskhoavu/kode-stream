@@ -273,7 +273,8 @@ describe('WorkstreamPage ticket cards', () => {
 		renderBoard();
 		const ticket = (await screen.findByText('Found by the Finder')).closest('.plan-card') as HTMLElement;
 		expect(ticket).toHaveClass('ticket-card');
-		expect(within(ticket).getByText('Jira ticket')).toBeInTheDocument();
+		expect(within(ticket).getByText('Task')).toBeInTheDocument();
+		expect(within(ticket).getByTitle('Jira ticket. No plan yet: the harness writes it.')).toBeInTheDocument();
 		const held = screen.getByText('Built by the harness').closest('.plan-card') as HTMLElement;
 		expect(held).toHaveClass('plan-kind-card');
 		expect(within(held).getByText('Plan')).toBeInTheDocument();

@@ -8,7 +8,7 @@ import { sourceLabel } from './filtering';
 import { isItemDraggable } from './dragAndDrop';
 import { AgentCluster, type AgentFocus } from './AgentsPanel';
 import { type ItemAgents } from './useItemSessions';
-import { isSyntheticItem, ticketLabels, type CardWork } from './harnessJoin';
+import { isSyntheticItem, taskCardLabels, ticketLabels, type CardWork } from './harnessJoin';
 import { HarnessCardChips } from './HarnessCardChips';
 
 export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending, active, created, agents, work, harnessOn = false, movable = true, startable = false, onRunWithHarness, onOpenTask, onDragStart, onDragEnd, onPreview, onOpen, onMove, onOpenAgent }: {
@@ -41,7 +41,8 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
   const synthetic = isSyntheticItem(plan);
   const keyOpens = !docs && (synthetic || showItem);
   const draggable = startable || (isItemDraggable(plan) && !pending && !synthetic && movable);
-  const ticketLabel = work ? ticketLabels[work.task.source.kind] : 'Ticket';
+  const ticketLabel = work ? taskCardLabels[work.task.source.kind] : 'Task';
+  const ticketOrigin = work ? ticketLabels[work.task.source.kind] : 'Task';
   const offCheckout = plan.sourceMode === 'snapshot';
   const byHand = !work && harnessOn && !docs && plan.status !== 'unsorted';
   const canMove = plan.status !== 'unsorted' && !synthetic && movable && !docs;
@@ -87,7 +88,7 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
       )}
       {!docs && (
         <div className="card-kind-row">
-          <span className={synthetic ? 'card-kind ticket' : 'card-kind plan'} title={synthetic ? `${ticketLabel}. No plan yet: the harness writes it.` : undefined}>
+          <span className={synthetic ? 'card-kind ticket' : 'card-kind plan'} title={synthetic ? `${ticketOrigin}. No plan yet: the harness writes it.` : undefined}>
             {synthetic ? <Ticket size={13} aria-hidden="true" /> : <FileText size={13} aria-hidden="true" />}
             <span>{synthetic ? ticketLabel : 'Plan'}</span>
             {keyOpens && <><span aria-hidden="true">·</span><button type="button" className="card-kind-key" title={`Open ${plan.identifier}`} onPointerDown={(event) => event.stopPropagation()} onClick={navigate}>{plan.identifier}</button></>}

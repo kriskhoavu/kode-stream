@@ -99,7 +99,7 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 
 [live] The harness has no page of its own. The Workstream board shows one card per key. The key joins three layers without case: the ticket from the harness's task source, the plan in `plans/<scope>/<KEY>/` on one branch, and the run. Evidence: `web/src/features/workstream/harnessJoin.ts:149`, `web/src/pages/WorkstreamPage.tsx:77`.
 
-- A card opens with its kind and key: "Plan · key", or the ticket's source, such as "Jira ticket · key" or "Local folder ticket · key". A plan off the checkout names its branch on the card.
+- A card opens with its kind and key: "Plan · key", "Task · key" for a ticket from a tracker, or "Local task · key" for one from the workspace's task folder. The tooltip and the item page name the tracker. A plan off the checkout names its branch on the card.
 - A card with a run shows who works on it, its stage and progress. It rings amber when it waits on a person, and pulses while an agent works.
 - **Needs you**, above the board, lists what waits on a person. "Worked by" is a facet.
 

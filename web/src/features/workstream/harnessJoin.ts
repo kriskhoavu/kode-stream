@@ -182,3 +182,6 @@ export function movableByHand(card: BoardCard): boolean {
 }
 
 export const ticketLabels: Record<HarnessSourceKind, string> = { jira: 'Jira ticket', local: 'Local folder ticket', github: 'GitHub issue', bitbucket: 'Bitbucket issue' };
+// A card names the work, not where it came from: a task may come from any tracker and may become a plan. A task from
+// the workspace's own folder is a local task. The tooltip and the item page name the tracker.
+export const taskCardLabels: Record<HarnessSourceKind, string> = { jira: 'Task', local: 'Local task', github: 'Task', bitbucket: 'Task' };

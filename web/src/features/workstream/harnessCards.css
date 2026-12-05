@@ -394,7 +394,7 @@
 	}
 }
 
-/* A card says what it is twice: a type line under the title, and a stripe on its left edge, solid for a plan, hatched for a Jira ticket. */
+/* A card says what it is twice: a type line under the title, and a stripe on its left edge, solid for a plan, hatched for a task. */
 .plan-card.plan-kind-card,
 .plan-card.ticket-card {
 	position: relative;
