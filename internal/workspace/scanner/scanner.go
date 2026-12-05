@@ -250,11 +250,8 @@ func (s *Scanner) scanConfiguredItemDirectory(request ScanRequest, reader Source
 	return items, warnings
 }
 
-// shouldScanAsDocumentCollection reads a source with Markdown and no item folders as one documentation card. A README
-// at the source's root alone describes the folder, such as a plans folder no plan has been written to yet, and makes
-// no card.
 func shouldScanAsDocumentCollection(reader SourceReader, root string, entries []DirEntry) bool {
-	if hasDocumentsBesideRootReadme(reader, root) && !hasStructuredItemChildren(reader, root, entries) {
+	if hasMarkdownFiles(reader, root) && !hasStructuredItemChildren(reader, root, entries) {
 		return true
 	}
 	return false
@@ -308,19 +305,6 @@ func countMarkdownFiles(reader SourceReader, root string) int {
 		return nil
 	})
 	return count
-}
-
-func hasDocumentsBesideRootReadme(reader SourceReader, root string) bool {
-	readme := strings.ToLower(filepath.ToSlash(filepath.Join(cleanSourcePath(root), "README.md")))
-	found := false
-	_ = reader.WalkDir(root, func(path string, d DirEntry, err error) error {
-		if err == nil && !d.IsDir() && strings.HasSuffix(strings.ToLower(d.Name()), ".md") && strings.ToLower(filepath.ToSlash(path)) != readme {
-			found = true
-			return fs.SkipAll
-		}
-		return nil
-	})
-	return found
 }
 
 func hasMarkdownFiles(reader SourceReader, root string) bool {
