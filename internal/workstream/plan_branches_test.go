@@ -202,6 +202,26 @@ func TestASquashMergedBranchShowsNoPlanTheCheckoutRetired(t *testing.T) {
 	}
 }
 
+func TestABranchThatEditedAPlanTheCheckoutRetiredDoesNotShowIt(t *testing.T) {
+	f := newPlanBranchFixture(t)
+	commitPlanOnBranch(t, f.clone, "main", "PM-080", "Plan on main", "2026-01-01T00:00:00Z")
+	commitPlanOnBranch(t, f.clone, "feature/PM-081", "PM-080", "Edited on a branch", "2026-01-02T00:00:00Z")
+	workstreamGitRun(t, f.clone, "rm", "-q", "-r", "plans/platform/PM-080")
+	workstreamGitCommit(t, f.clone, "retire PM-080 after enriching the wiki")
+	commitPlanOnBranch(t, f.clone, "feature/PM-082", "PM-082", "New plan", "2026-01-03T00:00:00Z")
+
+	result, err := f.service.LoadCheckout(f.workspace.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan, ok := planByKey(result.Items, "PM-080"); ok {
+		t.Fatalf("PM-080 shows from %q although the checkout retired it", plan.Branch)
+	}
+	if _, ok := planByKey(result.Items, "PM-082"); !ok {
+		t.Fatal("PM-082, a new plan on an unmerged branch, is missing")
+	}
+}
+
 func TestAnOriginBranchAtTheLocalCommitIsNotReadAgain(t *testing.T) {
 	f := newPlanBranchFixture(t)
 	commitPlanOnBranch(t, f.clone, "feature/PM-050", "PM-050", "Pushed plan", "2026-01-01T00:00:00Z")

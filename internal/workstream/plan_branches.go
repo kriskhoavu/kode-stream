@@ -70,7 +70,8 @@ func branchPatternMatches(pattern, branch string) bool {
 // folders it changed since it left the checkout's history, its merge base: a merged branch shows nothing, so a plan the
 // checkout retired after the merge stays gone, and an unmerged branch shows the plans it works on, however old its base.
 // A folder the checkout's history held after the merge base with the same tree is not shown either: a squash merge
-// lands the branch's plan without a merge commit.
+// lands the branch's plan without a merge commit. A folder the checkout held after the merge base and has removed is
+// retired, and a branch that only edited it does not show it.
 // A branch whose commit, sources and checkout commit match its last scan is not read again. A branch that cannot be
 // read is a warning.
 func (s *Service) loadPlanBranches(ctx context.Context, workspace models.WorkspaceConfig, checkout, checkoutCommit string) ([]branchItems, []models.ScanWarning) {
@@ -123,7 +124,7 @@ func (s *Service) loadPlanBranches(ctx context.Context, workspace models.Workspa
 
 // branchScanRule names the rule that decides which folders a branch scan leaves out. A change to the rule changes it,
 // so scans stored under the old rule are read again.
-const branchScanRule = "squash-1"
+const branchScanRule = "retired-2"
 
 // planBranchWorkers bounds the branches read at once.
 const planBranchWorkers = 8
@@ -141,6 +142,8 @@ type mergeBases struct {
 	checkoutCommit string
 	mu             sync.Mutex
 	bases          map[string]*heldFolders
+	checkoutOnce   sync.Once
+	atCheckout     map[string]string
 }
 
 // heldFolders is what the checkout holds from one merge base, worked out once while other bases are worked out beside it.
@@ -151,7 +154,7 @@ type heldFolders struct {
 
 // forBranch returns which folders, by path and tree object, the checkout already holds from the branch's merge base,
 // and whether the checkout holds the whole branch. A folder counts if it had that tree at the merge base or in any
-// commit of the checkout after it.
+// commit of the checkout after it, or if the checkout held it at any tree since the merge base and has removed it.
 func (b *mergeBases) forBranch(ctx context.Context, commit string) (func(path, object string) bool, bool, error) {
 	if b.checkoutCommit == "" {
 		return nil, false, nil
@@ -189,7 +192,19 @@ func (b *mergeBases) held(ctx context.Context, base string) func(path, object st
 			since = found
 		}
 	}
-	return func(path, object string) bool { return atBase[path] == object || since[path][object] }
+	b.checkoutOnce.Do(func() { b.atCheckout = b.service.sourceFolders(b.workspace, b.checkoutCommit) })
+	atCheckout := b.atCheckout
+	return func(path, object string) bool {
+		if atBase[path] == object || since[path][object] {
+			return true
+		}
+		// A folder the checkout held after the merge base and holds no longer was retired by the checkout. A branch
+		// that only edited it does not bring it back.
+		_, held := atBase[path]
+		held = held || len(since[path]) > 0
+		_, kept := atCheckout[path]
+		return held && !kept
+	}
 }
 
 // sourceFolders maps each folder under the board's sources to its tree object at a commit.
