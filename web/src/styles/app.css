@@ -2348,10 +2348,6 @@ select {
   background: var(--branch-picker-hover-bg);
 }
 
-.branch-scope-options button[aria-checked='true'] {
-  background: var(--branch-picker-selected-bg);
-}
-
 .branch-scope-radio {
   width: 14px;
   height: 14px;
