@@ -121,6 +121,10 @@ func (s *Service) loadPlanBranches(ctx context.Context, workspace models.Workspa
 	return result, warnings
 }
 
+// branchScanRule names the rule that decides which folders a branch scan leaves out. A change to the rule changes it,
+// so scans stored under the old rule are read again.
+const branchScanRule = "squash-1"
+
 // planBranchWorkers bounds the branches read at once.
 const planBranchWorkers = 8
 
@@ -212,8 +216,9 @@ func (s *Service) loadPlanBranch(ctx context.Context, workspace models.Workspace
 	scoped := workspace
 	scoped.Sources = branch.sources
 	name, ref, commit := branch.head.Name, branch.head.Ref, branch.head.Commit
-	// What the scan leaves out depends on the merge base with the checkout, so it is valid only for that commit.
-	sourceHash := sourceConfigurationHash(scoped) + ":" + checkoutCommit
+	// What the scan leaves out depends on the merge base with the checkout and on the rule, so it is valid only for
+	// that commit and that rule.
+	sourceHash := sourceConfigurationHash(scoped) + ":" + checkoutCommit + ":" + branchScanRule
 	if metadata, ok, err := s.index.BranchScan(workspace.ID, name); err != nil {
 		return nil, err
 	} else if ok && metadata.Commit == commit && metadata.SourceMode == "snapshot" && metadata.SourceConfigurationHash == sourceHash {
