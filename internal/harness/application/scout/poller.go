@@ -138,7 +138,12 @@ func (p *Poller) apply(ctx context.Context, workspaceID string, kind domain.Sour
 
 func (p *Poller) upsert(ctx context.Context, workspaceID string, candidate domain.Candidate) (bool, error) {
 	now := p.now()
-	existing, found, err := p.repository.FindTaskBySource(ctx, candidate.Source.Kind, candidate.Source.Key)
+	// A local file is the workspace's own. A tracker ticket is one task wherever it is found.
+	scope := ""
+	if candidate.Source.Kind == domain.SourceLocal {
+		scope = candidate.WorkspaceID
+	}
+	existing, found, err := p.repository.FindTaskBySource(ctx, scope, candidate.Source.Kind, candidate.Source.Key)
 	if err != nil {
 		return false, err
 	}

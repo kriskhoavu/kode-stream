@@ -67,7 +67,7 @@ func exerciseHarnessRepository(t *testing.T, repository domain.Repository) {
 	if err := repository.InsertTask(ctx, duplicate); !errors.Is(err, domain.ErrDuplicate) {
 		t.Fatalf("duplicate source insert err = %v, want ErrDuplicate", err)
 	}
-	found, ok, err := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-1")
+	found, ok, err := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-1")
 	if err != nil || !ok || found.ID != "tsk-1" || found.Source.Labels[0] != "bug" {
 		t.Fatalf("find = %#v ok=%v err=%v", found, ok, err)
 	}

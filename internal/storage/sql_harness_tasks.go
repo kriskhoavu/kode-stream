@@ -56,8 +56,12 @@ func (r *SQLHarnessRepository) GetTask(ctx context.Context, id string) (domain.T
 	return scanTask(r.queryRow(ctx, `SELECT `+taskColumns+` FROM harness_tasks WHERE id = ?`, id))
 }
 
-func (r *SQLHarnessRepository) FindTaskBySource(ctx context.Context, kind domain.SourceKind, key string) (domain.Task, bool, error) {
-	task, err := scanTask(r.queryRow(ctx, `SELECT `+taskColumns+` FROM harness_tasks WHERE source_kind = ? AND source_key = ?`, string(kind), key))
+func (r *SQLHarnessRepository) FindTaskBySource(ctx context.Context, workspaceID string, kind domain.SourceKind, key string) (domain.Task, bool, error) {
+	query, args := `SELECT `+taskColumns+` FROM harness_tasks WHERE source_kind = ? AND source_key = ?`, []any{string(kind), key}
+	if workspaceID != "" {
+		query, args = query+` AND workspace_id = ?`, append(args, workspaceID)
+	}
+	task, err := scanTask(r.queryRow(ctx, query+` ORDER BY discovered_at LIMIT 1`, args...))
 	if errors.Is(err, domain.ErrNotFound) {
 		return domain.Task{}, false, nil
 	}

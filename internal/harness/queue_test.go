@@ -55,7 +55,7 @@ func TestPollNowRanksTasksAndResolvesDependencies(t *testing.T) {
 	if err != nil || len(queue) != 2 || queue[0].Source.Key != "PM-2" || queue[0].State != domain.TaskRanked || len(queue[0].ScoreReasons) == 0 {
 		t.Fatalf("queue = %#v err=%v", queue, err)
 	}
-	first, _, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-1")
+	first, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-1")
 	if len(queue[0].DependsOn) != 1 || queue[0].DependsOn[0] != first.ID {
 		t.Fatalf("dependsOn = %#v, want [%s]", queue[0].DependsOn, first.ID)
 	}
@@ -70,7 +70,7 @@ func TestPinPriorityDismissAndStartChangeTheQueue(t *testing.T) {
 	if _, err := service.PollNow(ctx, ""); err != nil {
 		t.Fatal(err)
 	}
-	low, _, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-1")
+	low, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-1")
 	if _, err := service.PinTask(ctx, low.ID, true, low.Revision+5, domain.Actor{}); !IsConflict(err) {
 		t.Fatalf("stale pin err = %v", err)
 	}
@@ -90,7 +90,7 @@ func TestPinPriorityDismissAndStartChangeTheQueue(t *testing.T) {
 		t.Fatalf("raised = %#v err=%v", raised, err)
 	}
 
-	high, _, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-2")
+	high, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-2")
 	started, err := service.StartTask(ctx, high.ID, high.Revision, "start-key", domain.Actor{ActorID: "local", DisplayName: "Local user"}, domain.ChannelDashboard)
 	if err != nil || !started.StartRequested {
 		t.Fatalf("started = %#v err=%v", started, err)
@@ -120,7 +120,7 @@ func TestClearQueueDeletesTasksNoRunTouchedAndTheFinderRefillsIt(t *testing.T) {
 	if _, err := service.PollNow(ctx, ""); err != nil {
 		t.Fatal(err)
 	}
-	low, _, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-1")
+	low, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-1")
 	if _, err := service.DismissTask(ctx, low.ID, "not now", low.Revision, domain.Actor{}); err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestStartRunsTheScoutAndSorterLoopsUntilStop(t *testing.T) {
 	defer service.Stop(time.Second)
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		task, found, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-7")
+		task, found, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-7")
 		if found && task.State == domain.TaskRanked {
 			break
 		}
@@ -216,7 +216,7 @@ func TestCreateTaskFromACardRanksAndStartsIt(t *testing.T) {
 	if err != nil || queued.State != domain.TaskRanked || queued.StartRequested || queued.Source.Key != "PM-7" || queued.Source.Kind != domain.SourceJira || queued.Body != "" {
 		t.Fatalf("queued = %#v err=%v", queued, err)
 	}
-	stored, _, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-7")
+	stored, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-7")
 	if stored.Body != "The ticket's text" || stored.Title != "Seven" {
 		t.Fatalf("stored = %#v", stored)
 	}

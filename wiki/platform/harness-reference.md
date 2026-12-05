@@ -38,6 +38,7 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 
 - A local folder holds one Markdown file per task: the file name is the key, the first `# ` heading the title, the rest the body. A relative folder resolves inside the checkout.
 - A workspace may read several local folders. Every folder but one has a name, and a named folder's keys read `<name>.<file key>`, so `ops/T-1.md` in the folder named `ops` is task `ops.T-1`. Evidence: `internal/harness/domain/settings.go:93`. Jira, GitHub and Bitbucket stay one source each per workspace.
+- A local task belongs to its workspace, so two workspaces may each hold task `T-1`. A tracker ticket is one task across every workspace that finds it. Evidence: `internal/harness/application/scout/poller.go:142`.
 - A workspace with a local folder hands off by pushing its branch to origin. It opens no pull request.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 

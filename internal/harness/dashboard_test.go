@@ -156,8 +156,8 @@ func TestMoveBeforeRanksATaskJustAboveAnother(t *testing.T) {
 	if _, err := service.PollNow(ctx, ""); err != nil {
 		t.Fatal(err)
 	}
-	low, _, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-1")
-	high, _, _ := repository.FindTaskBySource(ctx, domain.SourceJira, "PM-2")
+	low, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-1")
+	high, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-2")
 	moved, err := service.MoveBefore(ctx, low.ID, high.ID, low.Revision, domain.Actor{})
 	if err != nil || moved.Score != high.Score+0.5 {
 		t.Fatalf("moved = %v (above %v) err=%v", moved.Score, high.Score, err)

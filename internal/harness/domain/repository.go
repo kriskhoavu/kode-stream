@@ -85,7 +85,8 @@ type Repository interface {
 
 	InsertTask(ctx context.Context, task Task) error
 	GetTask(ctx context.Context, id string) (Task, error)
-	FindTaskBySource(ctx context.Context, kind SourceKind, key string) (Task, bool, error)
+	// FindTaskBySource looks in one workspace, or in every workspace when workspaceID is empty.
+	FindTaskBySource(ctx context.Context, workspaceID string, kind SourceKind, key string) (Task, bool, error)
 	ListTasks(ctx context.Context, filter TaskFilter) ([]Task, error)
 	SaveTask(ctx context.Context, task Task, expect Expect) (Task, error)
 	DeleteTasks(ctx context.Context, filter TaskFilter) ([]Task, error)

@@ -407,7 +407,7 @@ func (s *Service) CreateTask(ctx context.Context, input CreateTaskInput, actor d
 	if title == "" {
 		title = key
 	}
-	existing, found, err := s.repository.FindTaskBySource(ctx, domain.SourceJira, key)
+	existing, found, err := s.repository.FindTaskBySource(ctx, "", domain.SourceJira, key)
 	if err != nil {
 		return domain.Task{}, err
 	}

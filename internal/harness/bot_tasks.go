@@ -44,7 +44,7 @@ func (s *Service) CreateTaskFromSource(ctx context.Context, input CreateTaskInpu
 	if !found {
 		return domain.Task{}, false, fmt.Errorf("workspace %s is not registered: %w", input.WorkspaceID, domain.ErrNotFound)
 	}
-	if _, exists, err := s.repository.FindTaskBySource(ctx, domain.SourceJira, input.Key); err != nil {
+	if _, exists, err := s.repository.FindTaskBySource(ctx, "", domain.SourceJira, input.Key); err != nil {
 		return domain.Task{}, false, err
 	} else if exists {
 		task, err := s.CreateTask(ctx, input, actor, channel)

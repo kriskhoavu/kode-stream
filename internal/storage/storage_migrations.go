@@ -270,6 +270,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 15,
 		Name:    "drop_cloud_access_state",
 		SQL:     dropCloudAccessStateSQL,
+	}, {
+		Version: 16,
+		Name:    "harness_tasks_per_workspace",
+		SQL:     harnessTasksPerWorkspaceSQL,
 	}}
 }
 
@@ -288,9 +292,15 @@ func postgresMigrations() []Migration {
 		{Version: 12, Name: "harness_core", SQL: harnessCoreDDL("BIGSERIAL PRIMARY KEY", "DOUBLE PRECISION", "BIGINT")},
 		{Version: 13, Name: "harness_review_stage", SQL: harnessReviewStageSQL},
 		{Version: 14, Name: "harness_cost_basis", SQL: `ALTER TABLE harness_agent_runs ADD COLUMN IF NOT EXISTS cost_basis TEXT NOT NULL DEFAULT '';`},
-		{Version: 15, Name: "drop_cloud_access_state", SQL: dropCloudAccessStateSQL}}
+		{Version: 15, Name: "drop_cloud_access_state", SQL: dropCloudAccessStateSQL},
+		{Version: 16, Name: "harness_tasks_per_workspace", SQL: harnessTasksPerWorkspaceSQL}}
 
 }
+
+// A local task file belongs to its workspace, so two workspaces may each hold task T-1.
+// A tracker ticket stays one task: the poller looks it up in every workspace.
+const harnessTasksPerWorkspaceSQL = `DROP INDEX IF EXISTS harness_tasks_source;
+CREATE UNIQUE INDEX IF NOT EXISTS harness_tasks_source ON harness_tasks (workspace_id, source_kind, source_key);`
 
 // A Cloud server serves only its hosted workspaces. It keeps no per-person workspaces, agents or provider tokens.
 const dropCloudAccessStateSQL = `DROP TABLE IF EXISTS cloud_workspaces;
