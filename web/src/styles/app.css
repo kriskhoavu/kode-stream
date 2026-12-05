@@ -5325,8 +5325,7 @@ body.is-resizing-drawer {
   padding: 0;
 }
 
-.workspace-task-sources .settings-section > header .settings-group-label,
-.workspace-task-sources .settings-section > header h2 {
+.workspace-task-sources .settings-section > header {
   position: absolute;
   width: 1px;
   height: 1px;

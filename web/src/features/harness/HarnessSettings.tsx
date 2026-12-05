@@ -232,7 +232,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 
 			{workspaceId && part === 'sources' && <>
 			<section className="settings-section">
-				<header><div><span className="settings-group-label">Sources</span><h2>Where work comes from</h2><p>The Finder looks at these and adds new tasks to this workspace's Task Queue.</p></div></header>
+				<header><div><span className="settings-group-label">Sources</span><h2>Where work comes from</h2></div></header>
 				<div className="hx-sources">
 					{shownSources.length === 0 && <p className="hx-muted">No sources yet. Add one below.</p>}
 					{shownSources.map(({ source, index }) => (
