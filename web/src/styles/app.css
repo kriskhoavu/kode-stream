@@ -3607,8 +3607,40 @@ select:disabled {
   transform: scale(1.02) rotate(0.4deg);
 }
 
+/* A documentation card is a folder of pages, not a work item: dashed, tinted, and with no status or owner. */
 .plan-card.docs-plan {
-  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+  border: 1px dashed color-mix(in srgb, var(--muted) 55%, var(--line));
+  background: color-mix(in srgb, var(--muted) 6%, var(--panel));
+  box-shadow: none;
+}
+
+.card-kind.docs {
+  color: var(--muted);
+}
+
+.plan-card footer.docs-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.docs-card-folder {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-card-folder > svg {
+  flex: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

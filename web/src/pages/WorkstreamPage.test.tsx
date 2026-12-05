@@ -185,7 +185,7 @@ describe('WorkstreamPage', () => {
     expect(screen.queryByText('PM-025: late')).not.toBeInTheDocument();
   });
 
-  it('does not repeat placeholder docs metadata on docs cards', async () => {
+  it('marks a docs card as documentation with its folder, and repeats no placeholder metadata', async () => {
     const docsItem: ItemSummary = {
       id: 'docs',
       workspaceId: 'r1',
@@ -215,8 +215,12 @@ describe('WorkstreamPage', () => {
     await screen.findByRole('button', { name: 'Docs' });
     const card = document.querySelector('.docs-plan');
     expect(card).toBeInstanceOf(HTMLElement);
-    expect(within(card as HTMLElement).getAllByText('Docs')).toHaveLength(1);
-    expect(within(card as HTMLElement).getByText('docs')).toHaveClass('source-badge', 'docs');
+    // The kind label and the title, and no tag or badge repeating them.
+    expect(within(card as HTMLElement).getAllByText('Docs')).toHaveLength(2);
+    expect((card as HTMLElement).querySelector('.card-kind.docs')).toHaveTextContent('Docs');
+    expect(within(card as HTMLElement).getByText('docs/')).toHaveClass('docs-card-folder');
+    expect(within(card as HTMLElement).queryByText('docs')).not.toBeInTheDocument();
+    expect((card as HTMLElement).querySelector('.avatar')).toBeNull();
     expect(within(card as HTMLElement).queryByText('No date')).not.toBeInTheDocument();
   });
 

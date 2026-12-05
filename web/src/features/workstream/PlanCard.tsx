@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { DragEvent, MouseEvent } from 'react';
-import { Bot, FileText, GitBranch, Hand, Play, Ticket, TriangleAlert } from 'lucide-react';
+import { BookOpen, Bot, FileText, Folder, GitBranch, Hand, Play, Ticket, TriangleAlert } from 'lucide-react';
 import { StatusMenu } from '../../components/StatusMenu';
 import type { ItemStatus, ItemSummary, WorkspaceConfig } from '../../lib/types';
 import { isDocumentationMetadataSource } from '../../lib/vocabulary';
@@ -37,7 +37,8 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
   const showItem = plan.identifier.toLowerCase() !== plan.title.toLowerCase();
   const description = plan.description;
   // A tag equal to the source badge is redundant on any card.
-  const tags = (docs ? plan.tags.filter((tag) => tag !== plan.scope && tag !== plan.identifier) : plan.tags).filter((tag) => tag !== source);
+  // A documentation card names its kind and folder already, so the kind tag repeats it.
+  const tags = (docs ? plan.tags.filter((tag) => tag !== plan.scope && tag !== plan.identifier && tag !== plan.metadataSource) : plan.tags).filter((tag) => tag !== source);
   const synthetic = isSyntheticItem(plan);
   const keyOpens = !docs && (synthetic || showItem);
   const draggable = startable || (isItemDraggable(plan) && !pending && !synthetic && movable);
@@ -80,6 +81,11 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
       }
       }}
     >
+      {docs && (
+        <div className="card-kind-row">
+          <span className="card-kind docs" title="Documentation: the Markdown in this folder, read as one card"><BookOpen size={13} aria-hidden="true" /><span>Docs</span></span>
+        </div>
+      )}
       {!docs && (
         <div className="card-kind-row">
           <span className={synthetic ? 'card-kind ticket' : 'card-kind plan'} title={synthetic ? `${ticketLabel}. No plan yet: the harness writes it.` : undefined}>
@@ -94,7 +100,6 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
         {keyOpens
           ? <strong className="plan-card-heading">{plan.title}</strong>
           : <button type="button" className="plan-card-link plan-card-heading" onPointerDown={(event) => event.stopPropagation()} onClick={navigate}>{plan.title}</button>}
-        {docs && source && <span className="card-badges"><span className="source-badge docs">{source}</span></span>}
       </div>
       {docs && showItem && <span className="plan-card-identifier">{plan.identifier}</span>}
       {offCheckout && <span className="plan-card-branch" title={`Read only: this plan is on ${plan.branch}`}><GitBranch size={12} aria-hidden="true" />{plan.branch}</span>}
@@ -102,7 +107,10 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
       {description && <p>{description}</p>}
       {tags.length > 0 && <div className="tags">{tags.slice(0, 3).map((tag: string) => <span key={tag}>{tag}</span>)}</div>}
       {work && <HarnessCardChips work={work} />}
-      <footer>
+      {docs ? <footer className="docs-card-footer">
+        <span className="docs-card-folder" title={plan.itemPath}><Folder size={12} aria-hidden="true" />{(plan.itemPath || source) + '/'}</span>
+        <time>{plan.updatedAt ? new Date(plan.updatedAt).toLocaleDateString() : 'No date'}</time>
+      </footer> : <footer>
         <span className="avatar">{(plan.author || plan.owner || '?').slice(0, 1).toUpperCase()}</span>
         <span className="plan-card-byline">
           <span>{plan.author || plan.owner || 'Unknown'}</span>
@@ -112,7 +120,7 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
         {work
           ? <span className="plan-card-mode" title="The harness works on this card"><Bot aria-hidden="true" size={12} /><span className="plan-card-mode-label">Harness</span></span>
           : byHand && <span className="plan-card-mode" title="A person works on this card"><Hand aria-hidden="true" size={12} /><span className="plan-card-mode-label">By hand</span></span>}
-      </footer>
+      </footer>}
       {(canMove || (byHand && onRunWithHarness)) && (
         <div className="plan-card-actions">
           {canMove && <StatusMenu value={plan.status} onChange={onMove} ariaLabel="Move item status" />}
