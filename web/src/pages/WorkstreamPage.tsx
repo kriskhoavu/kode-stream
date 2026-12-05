@@ -36,7 +36,7 @@ import { type NewWorkItemDraft } from '../features/workstream/newWorkItem';
 import { useBoardView } from '../features/workstream/useBoardView';
 import { useWorkstreamCheckout } from '../features/workstream/useWorkstreamCheckout';
 import { useWorkspaceGitInfo } from '../features/workstream/useWorkspaceGitInfo';
-import { boardLayouts, columnLabels, taskStartColumn } from '../features/workstream/boardPreferences';
+import { boardLayouts, columnLabels, planScopes, taskStartColumn } from '../features/workstream/boardPreferences';
 import { unique } from '../features/workstream/workstreamUtils';
 import { WorkstreamColumn } from '../features/workstream/WorkstreamColumn';
 import { PlanCard } from '../features/workstream/PlanCard';
@@ -70,7 +70,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const { byItem: itemAgents, reload: reloadItemAgents } = useItemSessions(workspace?.id, selectedBranch);
   const harness = useBoardHarness();
   const harnessOn = Boolean(harness.state.loaded && harness.state.status?.enabled && harness.state.status.storageSupported);
-  const { layout: shownLayout, setLayout } = useBoardView();
+  const { layout: shownLayout, setLayout, planScope, setPlanScope } = useBoardView();
   // With the harness off, the board holds plans only.
   const cards = useMemo(() => boardCards(items, harnessOn ? harness.state : { ...harness.state, loaded: false }, workspace?.id), [items, harnessOn, harness.state, workspace?.id]);
   const cardById = useMemo(() => new Map(cards.map((card) => [card.item.id, card])), [cards]);
@@ -109,6 +109,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
     const item = items.find((candidate) => candidate.id === focusedItemId);
     if (!item) return;
     appliedFocusRef.current = focusKey;
+    if (item.sourceMode === 'snapshot') setPlanScope('all');
     setQuery(item.identifier || item.title);
     setDrawerPlanId(item.id);
     setDrawerAgent(focusedSessionId ? { kind: 'session', id: focusedSessionId } : undefined);
@@ -124,7 +125,10 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   }, [createdItemId]);
 
   const sourceOptions = useMemo(() => sourceFacetOptions(items, workspace), [items, workspace]);
-  const filteredPlans = useMemo(() => filterPlans(boardItems, filters, text, workspace, workedByOf), [boardItems, filters, text, workspace, workedByOf]);
+  // Plans on other branches show only when the board is set to all branches.
+  const checkoutItems = useMemo(() => boardItems.filter((item) => item.sourceMode !== 'snapshot'), [boardItems]);
+  const scopedItems = planScope === 'all' ? boardItems : checkoutItems;
+  const filteredPlans = useMemo(() => filterPlans(scopedItems, filters, text, workspace, workedByOf), [scopedItems, filters, text, workspace, workedByOf]);
   const shownTaskIds = useMemo(() => new Set(filteredPlans.map((item) => workOf(item.id)?.task.id).filter(Boolean)), [filteredPlans, workOf]);
   const shownPlansWithoutTask = useMemo(() => filteredPlans.filter((item) => !workOf(item.id)), [filteredPlans, workOf]);
   const services = useMemo(() => unique(items.map((plan) => plan.scope || 'Unknown')), [items]);
@@ -319,6 +323,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
       </div>
       <div className="workstream-filter-row">
       <div className="facet-bar">
+        <ViewSwitcher label="Plans shown" options={planScopes(checkoutItems.length, boardItems.length)} value={planScope} onChange={setPlanScope} />
         {facetConfig.map((facet) => (
           <FacetMenu
             key={facet.key}
@@ -352,7 +357,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
       </div>
       <SelectedFilters facets={facetConfig} filters={filters} onRemove={toggleFilter} />
       <div className="filter-summary">
-        <span>{filteredPlans.length} of {boardItems.length} items</span>
+        <span>{filteredPlans.length} of {scopedItems.length} items</span>
         {activeFilterCount > 0 && <span>{activeFilterCount} active filters</span>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}

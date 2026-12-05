@@ -172,7 +172,7 @@ describe('WorkstreamPage with the harness', () => {
 });
 
 describe('WorkstreamPage plans off the checkout', () => {
-	it('names the branch of a plan read from another branch and never moves it, and warns on a status it does not know', async () => {
+	it('shows plans on other branches only when asked, names their branch and never moves them, and warns on a status it does not know', async () => {
 		const branchPlan: ItemSummary = { ...quiet, id: 'p7', identifier: 'PM-7', title: 'On a feature branch', status: 'draft', branch: 'origin/feature/PM-7', sourceMode: 'snapshot', editable: false };
 		const oddPlan: ItemSummary = { ...quiet, id: 'p8', identifier: 'PM-8', title: 'Odd status', status: 'draft', unknownStatus: 'blocked' };
 		vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
@@ -183,7 +183,12 @@ describe('WorkstreamPage plans off the checkout', () => {
 			return Promise.resolve(response([]));
 		}));
 		renderBoard();
+		await screen.findByText('Odd status');
+		expect(screen.queryByText('On a feature branch')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'This branch (1)' })).toHaveAttribute('aria-pressed', 'true');
+		fireEvent.click(screen.getByRole('button', { name: 'All branches (2)' }));
 		const card = (await screen.findByText('On a feature branch')).closest('.plan-card') as HTMLElement;
+		expect(window.localStorage.getItem('kodeStream.workstreamPlanScope')).toBe('all');
 		expect(within(card).getByText('origin/feature/PM-7')).toBeInTheDocument();
 		expect(card).not.toHaveClass('draggable');
 		expect(within(card).queryByRole('button', { name: 'Move item status' })).not.toBeInTheDocument();

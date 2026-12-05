@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { writePreference } from '../../shared/preferences/store';
-import { type BoardLayout, layoutPreference, readBoardLayout } from './boardPreferences';
+import { type BoardLayout, layoutPreference, type PlanScope, planScopePreference, readBoardLayout, readPlanScope } from './boardPreferences';
 
 export function useBoardView() {
 	const [layout, setLayoutState] = useState<BoardLayout>(() => readBoardLayout());
@@ -8,5 +8,10 @@ export function useBoardView() {
 		setLayoutState(next);
 		writePreference(layoutPreference, next);
 	};
-	return { layout, setLayout };
+	const [planScope, setPlanScopeState] = useState<PlanScope>(() => readPlanScope());
+	const setPlanScope = (next: PlanScope) => {
+		setPlanScopeState(next);
+		writePreference(planScopePreference, next);
+	};
+	return { layout, setLayout, planScope, setPlanScope };
 }
