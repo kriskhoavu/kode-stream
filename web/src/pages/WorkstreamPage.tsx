@@ -37,7 +37,6 @@ import { useBoardView } from '../features/workstream/useBoardView';
 import { useWorkstreamCheckout } from '../features/workstream/useWorkstreamCheckout';
 import { useWorkspaceGitInfo } from '../features/workstream/useWorkspaceGitInfo';
 import { boardLayouts, columnLabels, taskStartColumn } from '../features/workstream/boardPreferences';
-import { PlanScopeMenu } from '../features/workstream/PlanScopeMenu';
 import { unique } from '../features/workstream/workstreamUtils';
 import { WorkstreamColumn } from '../features/workstream/WorkstreamColumn';
 import { PlanCard } from '../features/workstream/PlanCard';
@@ -291,10 +290,10 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
     <section className="workstream-page">
       <div className="page-title workstream-title with-views">
         <h1 className="sr-only">Workstream</h1>
-        <PlanScopeMenu value={planScope} counts={{ checkout: checkoutItems.length, all: boardItems.length }} onChange={setPlanScope} />
+        <span />
         {workspace && (
           <div className="workspace-context" aria-label="Workspace context">
-            <BranchCheckoutPicker workspaceId={workspace.id} currentCheckoutBranch={currentBranch} branches={branchOptions} gitStatus={workspaceGitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await checkout.loadCheckout(true); await onWorkspacesChanged(); }} />
+            <BranchCheckoutPicker workspaceId={workspace.id} currentCheckoutBranch={currentBranch} branches={branchOptions} gitStatus={workspaceGitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await checkout.loadCheckout(true); await onWorkspacesChanged(); }} planScope={{ value: planScope, counts: { checkout: checkoutItems.length, all: boardItems.length }, onChange: setPlanScope }} />
             {onOpenReview && <button className="secondary" type="button" onClick={onOpenReview}>Review branch</button>}
             {sourcesShownIn(workspace, 'workstream').slice(0, 3).map((directory) => (
               <span key={directory}>{directory}</span>

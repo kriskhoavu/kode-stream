@@ -2314,6 +2314,87 @@ select {
   box-shadow: var(--shadow);
 }
 
+.branch-picker-heading {
+  padding: 6px 6px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.branch-scope-options {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.branch-scope-options button {
+  width: 100%;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  padding: 7px 10px;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.branch-scope-options button:hover,
+.branch-scope-options button:focus-visible {
+  background: var(--branch-picker-hover-bg);
+}
+
+.branch-scope-options button[aria-checked='true'] {
+  background: var(--branch-picker-selected-bg);
+}
+
+.branch-scope-options button[aria-checked='true'] > svg {
+  color: var(--branch-picker-accent);
+}
+
+.branch-scope-options strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.branch-scope-options small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.branch-scope-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.branch-scope-label.is-all {
+  color: var(--blue);
+}
+
+.branch-scope-count {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.branch-scope-label.is-all .branch-scope-count {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+  color: var(--blue);
+}
+
 .branch-picker-search {
   min-height: 34px;
   border: 1px solid var(--line);

@@ -186,8 +186,11 @@ describe('WorkstreamPage plans off the checkout', () => {
 		renderBoard();
 		await screen.findByText('Odd status');
 		expect(screen.queryByText('On a feature branch')).not.toBeInTheDocument();
-		fireEvent.click(screen.getByRole('button', { name: 'Plans shown: Current, 1' }));
-		fireEvent.click(screen.getByRole('menuitemradio', { name: /All.*2/ }));
+		expect(screen.getByLabelText('Plans shown: this checkout, 1')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'Select checkout branch' }));
+		expect(screen.getByRole('menuitemradio', { name: /This checkout/ })).toHaveAttribute('aria-checked', 'true');
+		fireEvent.click(screen.getByRole('menuitemradio', { name: /All branches.*2/ }));
+		expect(screen.getByLabelText('Plans shown: all branches, 2')).toBeInTheDocument();
 		const card = (await screen.findByText('On a feature branch')).closest('.plan-card') as HTMLElement;
 		expect(window.localStorage.getItem('kodeStream.workstreamPlanScope')).toBe('all');
 		expect(within(card).getByText('origin/feature/PM-7')).toBeInTheDocument();

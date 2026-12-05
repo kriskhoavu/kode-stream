@@ -350,7 +350,7 @@ describe('WorkstreamPage', () => {
     render(<WorkstreamPage workspace={workspace} refreshKey={0} onOpenPlan={() => undefined} onWorkspacesChanged={() => undefined} />);
 
     expect(await screen.findByText('Drag cards')).toBeInTheDocument();
-    expect(screen.getByLabelText('Workspace context')).toHaveTextContent('Checkoutcheckout/current');
+    expect(screen.getByLabelText('Workspace context')).toHaveTextContent('Checkout1checkout/current');
     expect(screen.queryByRole('button', { name: 'Select board branch' })).not.toBeInTheDocument();
   });
 
