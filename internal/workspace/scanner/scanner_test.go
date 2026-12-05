@@ -113,6 +113,8 @@ func TestDocumentCollectionDetection(t *testing.T) {
 		{"freestyle markdown root", "a12/guide.md", true},
 		{"structured item root", "api/DI-1/README.md", false},
 		{"nested freestyle docs", "ai/revised/note.md", true},
+		{"a lone readme at the root", "README.md", false},
+		{"a readme in a folder", "a12/README.md", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
@@ -126,6 +128,21 @@ func TestDocumentCollectionDetection(t *testing.T) {
 				t.Fatalf("shouldScanAsDocumentCollection = %v, want %v", got, tc.collection)
 			}
 		})
+	}
+}
+
+func TestAPlansFolderWithOnlyItsReadmeShowsNoCard(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, root, "plans/README.md", "# Plans\n\nThe harness writes each task's plan here, under its key.\n")
+	data, err := New(gitadapter.New()).Scan(models.WorkspaceConfig{
+		ID: "workspace", Name: "Repo", Path: root, BaselineBranch: "main",
+		Sources: []models.WorkspaceSource{{Path: "plans", ShownIn: []models.SourceSurface{models.SourceSurfaceWorkstream}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data.Items) != 0 {
+		t.Fatalf("expected no card for a plans folder with only its README, got %#v", data.Items)
 	}
 }
 
