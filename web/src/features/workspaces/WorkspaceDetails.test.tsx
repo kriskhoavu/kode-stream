@@ -26,11 +26,11 @@ describe('workspace detail settings', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('opens the settings file from the header, beside Scan workspace', () => {
+  it('opens the settings file from the header, beside Scan', () => {
     vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
     render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
     const heading = screen.getByRole('button', { name: 'Remove' }).closest('header') as HTMLElement;
-    expect([...heading.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Export settings', 'Import settings', 'Scan workspace', 'Remove']);
+    expect([...heading.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Export settings', 'Import settings', 'Scan', 'Remove']);
   });
 
   it('keeps overview focused on general and sources while health has its own tab', () => {

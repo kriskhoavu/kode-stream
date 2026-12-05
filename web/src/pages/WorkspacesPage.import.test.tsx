@@ -68,7 +68,7 @@ describe('existing workspace import state', () => {
 
 		expect(screen.getByRole('button', { name: 'Add workspace' })).toBeDisabled();
 		expect(screen.getByRole('button', { name: 'Scan all' })).toBeDisabled();
-		expect(screen.getByRole('button', { name: 'Scan workspace' })).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Scan' })).toBeDisabled();
 		expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
 		expect(screen.getByRole('button', { name: 'Configure structure' })).toBeDisabled();
 		expect(screen.getByRole('button', { name: 'Edit sources' })).toBeDisabled();
