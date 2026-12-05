@@ -34,9 +34,10 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 
 [live] A task's score is its source priority, label boosts, half a point per waiting day up to five, a manual override, and 1000 when pinned. Each term is a readable reason. An optional model re-ranker may only permute the unpinned tasks among the top N. Evidence: `internal/harness/application/queue/ranker.go:42`, `internal/harness/application/queue/ranker.go:116`.
 
-[live] A source is Jira, GitHub, Bitbucket or a local folder. Evidence: `internal/harness/adapters/scout/local/local.go:40`, `internal/harness/domain/entities.go:12`.
+[live] A source is Jira, GitHub, Bitbucket or a local folder. Evidence: `internal/harness/adapters/scout/local/local.go:41`, `internal/harness/domain/entities.go:12`.
 
 - A local folder holds one Markdown file per task: the file name is the key, the first `# ` heading the title, the rest the body. A relative folder resolves inside the checkout.
+- A workspace may read several local folders. Every folder but one has a name, and a named folder's keys read `<name>.<file key>`, so `ops/T-1.md` in the folder named `ops` is task `ops.T-1`. Evidence: `internal/harness/domain/settings.go:93`. Jira, GitHub and Bitbucket stay one source each per workspace.
 - A workspace with a local folder hands off by pushing its branch to origin. It opens no pull request.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 

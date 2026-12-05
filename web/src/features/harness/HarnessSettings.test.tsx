@@ -105,6 +105,24 @@ describe('HarnessSettings', () => {
 		expect(form).toHaveTextContent('Jira is already set for this workspace.');
 	});
 
+	it('adds a second local folder under its own name, and asks for a name another folder does not hold', async () => {
+		const { client } = await setup('airship-docs', 'sources');
+		const form = await screen.findByRole('form', { name: 'Add a source' });
+		fireEvent.change(within(form).getByRole('combobox', { name: 'Look in' }), { target: { value: 'local' } });
+		fireEvent.click(within(form).getByRole('button', { name: 'Add source' }));
+		expect(within(form).getByRole('button', { name: 'Add source' })).toBeEnabled();
+		fireEvent.click(within(form).getByRole('button', { name: 'Add source' }));
+		const names = screen.getAllByRole('textbox', { name: 'Name (starts each task key, empty for at most one folder)' });
+		expect(names.map((input) => (input as HTMLInputElement).value)).toEqual(['', 'tasks2']);
+		fireEvent.change(names[1], { target: { value: '' } });
+		expect(screen.getByRole('alert')).toHaveTextContent('Another folder has no name. Name this one.');
+		fireEvent.change(names[1], { target: { value: 'ops' } });
+		fireEvent.change(screen.getAllByRole('textbox', { name: 'Task folder (inside the workspace, or a full path)' })[1], { target: { value: 'ops/tasks' } });
+		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+		expect((await client.settings()).sources.filter((source) => source.kind === 'local' && source.workspaceId === 'airship-docs')).toMatchObject([{ query: '.harness/tasks' }, { name: 'ops', query: 'ops/tasks' }]);
+	});
+
 	it('clears a workspace queue after a confirmation and says how many tasks went', async () => {
 		const { client, onSaved } = await setup('airship', 'sources');
 		const before = (await client.tasks()).filter((task) => task.workspaceId === 'airship' && (task.state === 'ranked' || task.state === 'discovered' || task.state === 'stale' || task.state === 'dismissed')).length;

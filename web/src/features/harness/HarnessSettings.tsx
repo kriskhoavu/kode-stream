@@ -6,7 +6,7 @@ import { plainError } from './useHarness';
 import { useNow } from './useNow';
 import { engineLabel, plural, roleLabels, roleOrder, sourceLabels } from './vocabulary';
 import { Override, Toggle, EngineSelect, ModelInput } from './settingsFields';
-import { SourceRow, defaultSourceQuery } from './settingsSources';
+import { SourceRow, defaultSourceQuery, nextFolderName } from './settingsSources';
 import { effectiveRoleModel, ownSettings, withOwnSettings, withRoleSkill } from './settingsDraft';
 
 // Bitbucket Server has no issue tracker, so its work comes in through Jira.
@@ -103,13 +103,15 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 	};
 	const updateSkill = (role: HarnessAgentRole, patch: Partial<{ skill: string; track: string }>) => updateOwn({ procedure: withRoleSkill(own.procedure, role, patch) });
 	const shownSources = draft.sources.map((source, index) => ({ source, index })).filter(({ source }) => !workspaceId || source.workspaceId === workspaceId);
-	const duplicateSource = draft.sources.some((source) => source.workspaceId === addWorkspaceId && source.kind === addKind);
+	const sameKind = draft.sources.filter((source) => source.workspaceId === addWorkspaceId && source.kind === addKind);
+	const duplicateSource = addKind !== 'local' && sameKind.length > 0;
 	const addSource = () => {
 		if (!addWorkspaceId || duplicateSource) return;
-		const source: HarnessSourceSettings = { workspaceId: addWorkspaceId, kind: addKind, enabled: true, query: defaultSourceQuery(addKind, addTarget) };
+		const source: HarnessSourceSettings = { workspaceId: addWorkspaceId, kind: addKind, enabled: true, query: sameKind.length ? '' : defaultSourceQuery(addKind, addTarget) };
+		if (addKind === 'local' && sameKind.length) source.name = nextFolderName(sameKind);
 		if (addKind === 'github') { source.labels = []; source.tokenEnvVar = 'GITHUB_TOKEN'; }
 		update({ sources: [...draft.sources, source] });
-		setNotice(source.query ? 'Added. Save to let the Finder look there.' : 'Added. Fill in the repository under Advanced, then save.');
+		setNotice(source.query ? 'Added. Save to let the Finder look there.' : addKind === 'local' ? 'Added. Fill in the folder under Advanced, then save.' : 'Added. Fill in the repository under Advanced, then save.');
 	};
 
 	const save = async () => {
@@ -236,7 +238,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 				<div className="hx-sources">
 					{shownSources.length === 0 && <p className="hx-muted">No sources yet. Add one below.</p>}
 					{shownSources.map(({ source, index }) => (
-						<SourceRow key={`${source.workspaceId}-${source.kind}-${index}`} source={source} workspaceName={workspaceNames.get(source.workspaceId)} now={now} onChange={(patch) => updateSource(index, patch)} onRemove={() => removeSource(index)} onClear={() => setConfirmClear(source.workspaceId)} clearing={clearing} />
+						<SourceRow key={`${source.workspaceId}-${source.kind}-${index}`} folderNames={source.kind === 'local' ? draft.sources.filter((other, position) => position < index && other.workspaceId === source.workspaceId && other.kind === 'local').map((other) => (other.name ?? '').toLowerCase()) : undefined} source={source} workspaceName={workspaceNames.get(source.workspaceId)} now={now} onChange={(patch) => updateSource(index, patch)} onRemove={() => removeSource(index)} onClear={() => setConfirmClear(source.workspaceId)} clearing={clearing} />
 					))}
 				</div>
 				<form className="hx-add-source" aria-label="Add a source" onSubmit={(event) => { event.preventDefault(); addSource(); }}>

@@ -27,7 +27,7 @@ func TestPollReadsEachTaskFileAsOneTask(t *testing.T) {
 	write("not a key.md", "# Not a task either\n")
 
 	scout := New()
-	settings := domain.WorkspaceSettings{Local: &domain.LocalSourceSettings{Enabled: true, Dir: "tasks"}}
+	settings := domain.WorkspaceSettings{Local: domain.LocalSources{{Enabled: true, Dir: "tasks"}}}
 	workspace := models.WorkspaceConfig{ID: "sandbox", Path: root}
 	if !scout.Enabled(workspace, settings) {
 		t.Fatal("the local source should be enabled")
@@ -47,8 +47,28 @@ func TestPollReadsEachTaskFileAsOneTask(t *testing.T) {
 		t.Fatalf("second = %#v", second)
 	}
 
-	settings.Local.Dir = tasks
+	settings.Local[0].Dir = tasks
 	if candidates, err := scout.Poll(context.Background(), models.WorkspaceConfig{ID: "sandbox", Path: "/elsewhere"}, settings); err != nil || len(candidates) != 2 {
 		t.Fatalf("absolute: %d candidates, err=%v", len(candidates), err)
+	}
+}
+
+func TestPollKeysANamedFolderByItsName(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"tasks", "ops"} {
+		if err := os.Mkdir(filepath.Join(root, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, dir, "T-1.md"), []byte("# From "+dir+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	settings := domain.WorkspaceSettings{Local: domain.LocalSources{{Enabled: true, Dir: "tasks"}, {Enabled: true, Dir: "ops", Name: "ops"}, {Enabled: false, Dir: "missing", Name: "off"}}}
+	candidates, err := New().Poll(context.Background(), models.WorkspaceConfig{ID: "ws", Path: root}, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(candidates) != 2 || candidates[0].Source.Key != "T-1" || candidates[1].Source.Key != "ops.T-1" || candidates[1].Title != "From ops" {
+		t.Fatalf("candidates = %#v", candidates)
 	}
 }

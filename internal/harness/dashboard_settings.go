@@ -11,6 +11,7 @@ import (
 type DashboardSource struct {
 	WorkspaceID   string     `json:"workspaceId"`
 	Kind          string     `json:"kind"`
+	Name          string     `json:"name,omitempty"`
 	Enabled       bool       `json:"enabled"`
 	Query         string     `json:"query"`
 	Labels        []string   `json:"labels,omitempty"`
@@ -90,8 +91,8 @@ func (s *Service) DashboardSettings(ctx context.Context) (DashboardSettings, err
 		if bitbucket := workspace.Bitbucket; bitbucket != nil {
 			add(DashboardSource{WorkspaceID: workspace.WorkspaceID, Kind: string(domain.SourceBitbucket), Enabled: bitbucket.Enabled, Query: bitbucket.Workspace + "/" + bitbucket.Repo, TokenEnvVar: bitbucket.TokenEnvVar})
 		}
-		if local := workspace.Local; local != nil {
-			add(DashboardSource{WorkspaceID: workspace.WorkspaceID, Kind: string(domain.SourceLocal), Enabled: local.Enabled, Query: local.Dir})
+		for _, local := range workspace.Local {
+			add(DashboardSource{WorkspaceID: workspace.WorkspaceID, Kind: string(domain.SourceLocal), Name: local.Name, Enabled: local.Enabled, Query: local.Dir})
 		}
 	}
 	for _, workspace := range settings.Workspaces {
@@ -166,6 +167,7 @@ func (s *Service) SaveDashboardSettings(ctx context.Context, view DashboardSetti
 
 func applySources(settings *domain.Settings, sources []DashboardSource) error {
 	listed := map[string]map[string]DashboardSource{}
+	locals := map[string]domain.LocalSources{}
 	order := []string{}
 	for _, source := range sources {
 		if strings.TrimSpace(source.WorkspaceID) == "" {
@@ -174,6 +176,10 @@ func applySources(settings *domain.Settings, sources []DashboardSource) error {
 		if listed[source.WorkspaceID] == nil {
 			listed[source.WorkspaceID] = map[string]DashboardSource{}
 			order = append(order, source.WorkspaceID)
+		}
+		if domain.SourceKind(source.Kind) == domain.SourceLocal {
+			locals[source.WorkspaceID] = append(locals[source.WorkspaceID], domain.LocalSourceSettings{Enabled: source.Enabled, Dir: strings.TrimSpace(source.Query), Name: strings.TrimSpace(source.Name)})
+			continue
 		}
 		listed[source.WorkspaceID][source.Kind] = source
 	}
@@ -190,7 +196,7 @@ func applySources(settings *domain.Settings, sources []DashboardSource) error {
 	for i := range settings.Workspaces {
 		workspace := &settings.Workspaces[i]
 		kinds := listed[workspace.WorkspaceID]
-		workspace.Jira, workspace.GitHub, workspace.Local = nil, nil, nil
+		workspace.Jira, workspace.GitHub, workspace.Local = nil, nil, locals[workspace.WorkspaceID]
 		previousBitbucket := workspace.Bitbucket
 		workspace.Bitbucket = nil
 		for kind, source := range kinds {
@@ -207,8 +213,6 @@ func applySources(settings *domain.Settings, sources []DashboardSource) error {
 					bitbucket.Cloud, bitbucket.BaseURL = previousBitbucket.Cloud, previousBitbucket.BaseURL
 				}
 				workspace.Bitbucket = bitbucket
-			case domain.SourceLocal:
-				workspace.Local = &domain.LocalSourceSettings{Enabled: source.Enabled, Dir: query}
 			default:
 				return domain.Invalid("source kind %q must be jira, github, bitbucket or local", kind)
 			}

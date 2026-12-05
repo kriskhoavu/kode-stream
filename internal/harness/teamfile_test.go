@@ -32,7 +32,7 @@ func TestAWorkspaceExportsAndImportsChosenParts(t *testing.T) {
 	if !settings.For("ws").RequireReview || settings.For("ws").ModelPolicy.Roles[domain.RoleCoder].Model != "haiku" {
 		t.Fatalf("imported parts were not applied: %#v", workspace)
 	}
-	if workspace.VerificationCommands[0] != "true" || workspace.Jira == nil || workspace.Local != nil {
+	if workspace.VerificationCommands[0] != "true" || workspace.Jira == nil || len(workspace.Local) != 0 {
 		t.Fatalf("parts not named changed: %#v", workspace)
 	}
 }

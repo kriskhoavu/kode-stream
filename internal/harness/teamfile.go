@@ -34,8 +34,8 @@ func (s *Service) WorkspaceFile(ctx context.Context, workspaceID string) (settin
 	if bitbucket := workspace.Bitbucket; bitbucket != nil {
 		out.Sources = append(out.Sources, settingsfile.Source{Kind: string(domain.SourceBitbucket), Enabled: bitbucket.Enabled, Query: bitbucket.Workspace + "/" + bitbucket.Repo, TokenEnvVar: bitbucket.TokenEnvVar})
 	}
-	if local := workspace.Local; local != nil {
-		out.Sources = append(out.Sources, settingsfile.Source{Kind: string(domain.SourceLocal), Enabled: local.Enabled, Query: local.Dir})
+	for _, local := range workspace.Local {
+		out.Sources = append(out.Sources, settingsfile.Source{Kind: string(domain.SourceLocal), Name: local.Name, Enabled: local.Enabled, Query: local.Dir})
 	}
 	return out, nil
 }
@@ -95,7 +95,7 @@ func applyFileParts(settings *domain.Settings, workspaceID string, file settings
 					}
 					workspace.Bitbucket = bitbucket
 				case domain.SourceLocal:
-					workspace.Local = &domain.LocalSourceSettings{Enabled: source.Enabled, Dir: query}
+					workspace.Local = append(workspace.Local, domain.LocalSourceSettings{Enabled: source.Enabled, Dir: query, Name: strings.TrimSpace(source.Name)})
 				}
 			}
 		}

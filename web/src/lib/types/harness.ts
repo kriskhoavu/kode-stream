@@ -243,6 +243,8 @@ export interface HarnessRolePolicy {
 export interface HarnessSourceSettings {
   workspaceId: string;
   kind: HarnessSourceKind;
+  /** Local only. A named folder's task keys read "<name>.<file key>"; at most one folder has no name. */
+  name?: string;
   enabled: boolean;
   query: string;
   labels?: string[];

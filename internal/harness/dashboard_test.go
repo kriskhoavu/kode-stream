@@ -145,7 +145,7 @@ func TestDashboardSettingsCarryEachWorkspacesOwnChoices(t *testing.T) {
 		t.Fatal(err)
 	}
 	after, _ := service.Settings(ctx)
-	if workspace, _ := after.Workspace("ws"); workspace.Local == nil || len(workspace.VerificationCommands) != 1 || after.For("ws").RequireReview {
+	if workspace, _ := after.Workspace("ws"); len(workspace.Local) == 0 || len(workspace.VerificationCommands) != 1 || after.For("ws").RequireReview {
 		t.Fatalf("stored = %#v", workspace)
 	}
 }
@@ -164,5 +164,44 @@ func TestMoveBeforeRanksATaskJustAboveAnother(t *testing.T) {
 	}
 	if _, err := service.MoveBefore(ctx, low.ID, low.ID, moved.Revision, domain.Actor{}); !IsInvalid(err) {
 		t.Fatalf("self move err = %v", err)
+	}
+}
+
+func TestAWorkspaceKeepsSeveralNamedTaskFolders(t *testing.T) {
+	ctx := context.Background()
+	service, _ := newQueueService(t)
+	view, err := service.DashboardSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view.Sources = append(view.Sources,
+		DashboardSource{WorkspaceID: "ws", Kind: "local", Enabled: true, Query: "tasks"},
+		DashboardSource{WorkspaceID: "ws", Kind: "local", Name: "ops", Enabled: true, Query: "ops"})
+	saved, err := service.SaveDashboardSettings(ctx, view, domain.Actor{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := []string{}
+	for _, source := range saved.Sources {
+		if source.Kind == "local" {
+			names = append(names, source.Name+"="+source.Query)
+		}
+	}
+	if strings.Join(names, ",") != "=tasks,ops=ops" {
+		t.Fatalf("local sources = %v", names)
+	}
+	saved.Sources = append(saved.Sources, DashboardSource{WorkspaceID: "ws", Kind: "local", Enabled: true, Query: "more"})
+	if _, err := service.SaveDashboardSettings(ctx, saved, domain.Actor{}); err == nil || !strings.Contains(err.Error(), "without a name") {
+		t.Fatalf("second unnamed folder err = %v", err)
+	}
+}
+
+func TestStoredSettingsWithOneLocalFolderStillLoad(t *testing.T) {
+	var workspace domain.WorkspaceSettings
+	if err := json.Unmarshal([]byte(`{"workspaceId":"ws","local":{"enabled":true,"dir":"tasks"}}`), &workspace); err != nil {
+		t.Fatal(err)
+	}
+	if len(workspace.Local) != 1 || workspace.Local[0].Dir != "tasks" || workspace.Local[0].TaskKey("T-1") != "T-1" {
+		t.Fatalf("local = %#v", workspace.Local)
 	}
 }

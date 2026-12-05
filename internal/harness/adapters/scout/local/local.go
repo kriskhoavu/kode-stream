@@ -26,11 +26,12 @@ func New() *Scout { return &Scout{} }
 func (s *Scout) Kind() domain.SourceKind { return domain.SourceLocal }
 
 func (s *Scout) Enabled(_ models.WorkspaceConfig, settings domain.WorkspaceSettings) bool {
-	return settings.Local != nil && settings.Local.Enabled && strings.TrimSpace(settings.Local.Dir) != ""
+	return settings.Local.AnyEnabled()
 }
 
-func Dir(workspace models.WorkspaceConfig, settings domain.WorkspaceSettings) string {
-	dir := strings.TrimSpace(settings.Local.Dir)
+// Dir is the folder a local source reads, relative paths taken from the workspace root.
+func Dir(workspace models.WorkspaceConfig, source domain.LocalSourceSettings) string {
+	dir := strings.TrimSpace(source.Dir)
 	if filepath.IsAbs(dir) {
 		return filepath.Clean(dir)
 	}
@@ -41,7 +42,22 @@ func (s *Scout) Poll(ctx context.Context, workspace models.WorkspaceConfig, sett
 	if !s.Enabled(workspace, settings) {
 		return nil, fmt.Errorf("workspace %s has no local task folder", workspace.ID)
 	}
-	dir := Dir(workspace, settings)
+	candidates := []domain.Candidate{}
+	for _, source := range settings.Local {
+		if !source.Enabled || strings.TrimSpace(source.Dir) == "" {
+			continue
+		}
+		found, err := pollFolder(ctx, workspace, source)
+		if err != nil {
+			return nil, err
+		}
+		candidates = append(candidates, found...)
+	}
+	return candidates, nil
+}
+
+func pollFolder(ctx context.Context, workspace models.WorkspaceConfig, folder domain.LocalSourceSettings) ([]domain.Candidate, error) {
+	dir := Dir(workspace, folder)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, fmt.Errorf("read the task folder %s: %w", dir, err)
@@ -74,7 +90,7 @@ func (s *Scout) Poll(ctx context.Context, workspace models.WorkspaceConfig, sett
 		key := strings.TrimSuffix(name, ".md")
 		title, body := parse(string(data), key)
 		updated := info.ModTime().UTC()
-		source := domain.Source{Kind: domain.SourceLocal, Key: key, Status: "Open", Labels: []string{}, UpdatedAt: &updated}
+		source := domain.Source{Kind: domain.SourceLocal, Key: folder.TaskKey(key), Status: "Open", Labels: []string{}, UpdatedAt: &updated}
 		candidates = append(candidates, domain.Candidate{WorkspaceID: workspace.ID, Source: source, Title: title, Body: body})
 	}
 	return candidates, nil

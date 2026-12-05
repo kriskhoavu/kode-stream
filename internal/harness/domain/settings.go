@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -75,9 +77,54 @@ type GitHubSourceSettings struct {
 	TokenEnvVar string   `json:"tokenEnvVar"`
 }
 
+// A workspace may read several task folders. Name tells one from another: a task read
+// from a named folder has the key "<name>.<file key>", and at most one folder has no name.
 type LocalSourceSettings struct {
 	Enabled bool   `json:"enabled"`
 	Dir     string `json:"dir"`
+	Name    string `json:"name,omitempty"`
+}
+
+// LocalKeySeparator cannot occur in a file key or a folder name.
+const LocalKeySeparator = "."
+
+var localName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,31}$`)
+
+func (l LocalSourceSettings) TaskKey(fileKey string) string {
+	if l.Name == "" {
+		return fileKey
+	}
+	return l.Name + LocalKeySeparator + fileKey
+}
+
+// LocalSources accepts the single folder object stored before a workspace could hold several.
+type LocalSources []LocalSourceSettings
+
+func (l *LocalSources) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if bytes.HasPrefix(trimmed, []byte("{")) {
+		var one LocalSourceSettings
+		if err := json.Unmarshal(trimmed, &one); err != nil {
+			return err
+		}
+		*l = LocalSources{one}
+		return nil
+	}
+	var many []LocalSourceSettings
+	if err := json.Unmarshal(trimmed, &many); err != nil {
+		return err
+	}
+	*l = many
+	return nil
+}
+
+func (l LocalSources) AnyEnabled() bool {
+	for _, source := range l {
+		if source.Enabled && strings.TrimSpace(source.Dir) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 type BitbucketSourceSettings struct {
@@ -99,7 +146,7 @@ type WorkspaceSettings struct {
 	Jira           *JiraSourceSettings      `json:"jira,omitempty"`
 	GitHub         *GitHubSourceSettings    `json:"github,omitempty"`
 	Bitbucket      *BitbucketSourceSettings `json:"bitbucket,omitempty"`
-	Local          *LocalSourceSettings     `json:"local,omitempty"`
+	Local          LocalSources             `json:"local,omitempty"`
 	Enabled        *bool                    `json:"enabled,omitempty"`
 	AutoStart      *bool                    `json:"autoStart,omitempty"`
 	RequireReview  *bool                    `json:"requireReview,omitempty"`

@@ -9,18 +9,27 @@ import (
 
 func TestParseRefusesWhatAFileMayNotHold(t *testing.T) {
 	for name, text := range map[string]string{
-		"a tool permission": "version: 1\nharness:\n  models:\n    coder: { model: sonnet, allowedTools: [Bash] }\n",
-		"an unknown key":    "version: 1\nharness:\n  permissionMode: default\n",
-		"a token value":     "version: 1\nharness:\n  sources:\n    - { kind: github, enabled: true, query: a/b, tokenEnvVar: ghp_secret123 }\n",
-		"an unknown engine": "version: 1\nharness:\n  models:\n    coder: { engine: shell }\n",
-		"a scope outside":   "version: 1\nharness:\n  scope: [../etc]\n",
-		"another version":   "version: 2\n",
-		"a bad skill":       "version: 1\nharness:\n  procedure:\n    planner: { skill: Bad Skill }\n",
-		"a source twice":    "version: 1\nharness:\n  sources:\n    - { kind: jira, query: a }\n    - { kind: jira, query: b }\n",
+		"a tool permission":   "version: 1\nharness:\n  models:\n    coder: { model: sonnet, allowedTools: [Bash] }\n",
+		"an unknown key":      "version: 1\nharness:\n  permissionMode: default\n",
+		"a token value":       "version: 1\nharness:\n  sources:\n    - { kind: github, enabled: true, query: a/b, tokenEnvVar: ghp_secret123 }\n",
+		"an unknown engine":   "version: 1\nharness:\n  models:\n    coder: { engine: shell }\n",
+		"a scope outside":     "version: 1\nharness:\n  scope: [../etc]\n",
+		"another version":     "version: 2\n",
+		"a bad skill":         "version: 1\nharness:\n  procedure:\n    planner: { skill: Bad Skill }\n",
+		"a source twice":      "version: 1\nharness:\n  sources:\n    - { kind: jira, query: a }\n    - { kind: jira, query: b }\n",
+		"a folder name twice": "version: 1\nharness:\n  sources:\n    - { kind: local, query: a }\n    - { kind: local, query: b }\n",
+		"a named jira":        "version: 1\nharness:\n  sources:\n    - { kind: jira, name: x, query: a }\n",
 	} {
 		if _, err := Parse([]byte(text)); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
+	}
+}
+
+func TestParseAcceptsSeveralNamedTaskFolders(t *testing.T) {
+	file, err := Parse([]byte("version: 1\nharness:\n  sources:\n    - { kind: local, query: tasks }\n    - { kind: local, name: ops, query: ops }\n"))
+	if err != nil || file.Harness == nil || len(file.Harness.Sources) != 2 || file.Harness.Sources[1].Name != "ops" {
+		t.Fatalf("file = %#v err=%v", file, err)
 	}
 }
 

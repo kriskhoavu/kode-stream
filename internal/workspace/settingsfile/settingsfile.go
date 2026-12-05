@@ -67,6 +67,7 @@ type Model struct {
 // TokenEnvVar names an environment setting, never a token.
 type Source struct {
 	Kind        string   `yaml:"kind" json:"kind"`
+	Name        string   `yaml:"name,omitempty" json:"name,omitempty"`
 	Enabled     bool     `yaml:"enabled" json:"enabled"`
 	Query       string   `yaml:"query" json:"query"`
 	Labels      []string `yaml:"labels,omitempty" json:"labels,omitempty"`
@@ -167,10 +168,20 @@ func Validate(file File) error {
 		if !slices.Contains(sourceKinds, source.Kind) {
 			return fmt.Errorf("%s: harness.sources kind %q must be one of %s", Path, source.Kind, strings.Join(sourceKinds, ", "))
 		}
-		if kinds[source.Kind] {
+		// Only local folders may repeat, each with its own name.
+		once := source.Kind
+		if source.Kind == string(domain.SourceLocal) {
+			once = source.Kind + "\x00" + strings.ToLower(strings.TrimSpace(source.Name))
+		} else if source.Name != "" {
+			return fmt.Errorf("%s: harness.sources %s takes no name", Path, source.Kind)
+		}
+		if kinds[once] {
+			if source.Kind == string(domain.SourceLocal) {
+				return fmt.Errorf("%s: harness.sources lists two local folders named %q", Path, source.Name)
+			}
 			return fmt.Errorf("%s: harness.sources lists %s twice", Path, source.Kind)
 		}
-		kinds[source.Kind] = true
+		kinds[once] = true
 		if strings.ContainsAny(source.Query, "\n\r") || len(source.Query) > 4096 {
 			return fmt.Errorf("%s: harness.sources %s query must be one line", Path, source.Kind)
 		}

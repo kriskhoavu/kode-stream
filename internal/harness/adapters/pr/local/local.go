@@ -15,7 +15,7 @@ func New() *Adapter { return &Adapter{} }
 func (a *Adapter) ID() string { return string(domain.SourceLocal) }
 
 func (a *Adapter) Supports(_ models.WorkspaceConfig, settings domain.WorkspaceSettings) bool {
-	return settings.Local != nil && settings.Local.Enabled
+	return settings.Local.AnyEnabled()
 }
 
 func (a *Adapter) CreateDraft(context.Context, ports.PullRequest) (string, error) {

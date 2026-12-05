@@ -218,8 +218,29 @@ func (w *WorkspaceSettings) normalizeBitbucket() error {
 }
 
 func (w *WorkspaceSettings) normalizeLocal() error {
-	if w.Local != nil && w.Local.Enabled && strings.TrimSpace(w.Local.Dir) == "" {
-		return Invalid("workspace %s local.dir is required when the local source is enabled", w.WorkspaceID)
+	names, dirs := map[string]bool{}, map[string]bool{}
+	for i := range w.Local {
+		source := &w.Local[i]
+		source.Dir, source.Name = strings.TrimSpace(source.Dir), strings.TrimSpace(source.Name)
+		if source.Enabled && source.Dir == "" {
+			return Invalid("workspace %s local.dir is required when a local source is enabled", w.WorkspaceID)
+		}
+		if source.Name != "" && !localName.MatchString(source.Name) {
+			return Invalid("workspace %s local source name %q must start with a letter and hold only letters, digits, _ and -, at most 32", w.WorkspaceID, source.Name)
+		}
+		if names[strings.ToLower(source.Name)] {
+			if source.Name == "" {
+				return Invalid("workspace %s has two local sources without a name; name every one but the first", w.WorkspaceID)
+			}
+			return Invalid("workspace %s names two local sources %q", w.WorkspaceID, source.Name)
+		}
+		names[strings.ToLower(source.Name)] = true
+		if source.Dir != "" {
+			if dirs[source.Dir] {
+				return Invalid("workspace %s lists the local folder %s twice", w.WorkspaceID, source.Dir)
+			}
+			dirs[source.Dir] = true
+		}
 	}
 	return nil
 }

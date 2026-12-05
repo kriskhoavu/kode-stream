@@ -189,6 +189,13 @@
 	font-size: 13px;
 }
 
+.hx-source-name {
+	padding: 1px 6px;
+	border-radius: 4px;
+	background: var(--surface-muted, rgba(127, 127, 127, 0.12));
+	font-size: 12px;
+}
+
 .hx-source-head > span:first-child {
 	display: inline-flex;
 	align-items: center;
