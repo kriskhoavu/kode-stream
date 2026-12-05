@@ -148,36 +148,39 @@ func TestPlanBranchIsReadAgainOnlyAfterANewCommit(t *testing.T) {
 	}
 }
 
-func TestABranchReadsOnlyThePlansItChangedUntilTheCheckoutMoves(t *testing.T) {
+func TestAnUnmergedBranchShowsOnlyThePlansItChanged(t *testing.T) {
 	f := newPlanBranchFixture(t)
 	commitPlanOnBranch(t, f.clone, "feature/PM-040", "PM-040", "Branch plan", "2026-01-01T00:00:00Z")
+	// The checkout moves on: it retires PM-001, which the branch still holds from before it forked.
+	workstreamGitRun(t, f.clone, "rm", "-q", "-r", "plans/platform/PM-001")
+	writeWorkstreamGitFile(t, f.clone, "plans/platform/PM-002/README.md", "# Keeps the folder\n")
+	workstreamGitCommit(t, f.clone, "retire PM-001 on main")
+
 	result, err := f.service.LoadCheckout(f.workspace.ID, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan, _ := planByKey(result.Items, "PM-001"); plan.Branch != "main" {
-		t.Fatalf("PM-001 on %q, want the checkout's", plan.Branch)
+	if plan, ok := planByKey(result.Items, "PM-040"); !ok || plan.Branch != "feature/PM-040" {
+		t.Fatalf("PM-040 on %q (found %v), want the unmerged branch's plan although the branch is behind", plan.Branch, ok)
 	}
-	if plan, _ := planByKey(result.Items, "PM-040"); plan.Branch != "feature/PM-040" {
-		t.Fatalf("PM-040 on %q, want the branch's", plan.Branch)
+	if plan, ok := planByKey(result.Items, "PM-001"); ok {
+		t.Fatalf("PM-001 shows from %q, though the checkout retired it and the branch never changed it", plan.Branch)
 	}
-	branchItems, err := f.index.BranchItems(f.workspace.ID, "feature/PM-040")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := planByKey(branchItems, "PM-001"); ok {
-		t.Fatal("the branch read PM-001, which is the same as the checkout's")
-	}
+}
 
-	workstreamGitRun(t, f.clone, "rm", "-q", "-r", "plans/platform/PM-001")
-	writeWorkstreamGitFile(t, f.clone, "plans/platform/PM-002/README.md", "# Keeps the folder\n")
-	workstreamGitCommit(t, f.clone, "remove PM-001 on main")
-	result, err = f.service.LoadCheckout(f.workspace.ID, false)
+func TestAMergedBranchShowsNoPlanTheCheckoutRetired(t *testing.T) {
+	f := newPlanBranchFixture(t)
+	commitPlanOnBranch(t, f.clone, "feature/PM-060", "PM-060", "Merged plan", "2026-01-01T00:00:00Z")
+	workstreamGitRun(t, f.clone, "merge", "-q", "--no-ff", "-m", "merge PM-060", "feature/PM-060")
+	workstreamGitRun(t, f.clone, "rm", "-q", "-r", "plans/platform/PM-060")
+	workstreamGitCommit(t, f.clone, "retire PM-060 after enriching the wiki")
+
+	result, err := f.service.LoadCheckout(f.workspace.ID, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan, ok := planByKey(result.Items, "PM-001"); !ok || plan.Branch != "feature/PM-040" {
-		t.Fatalf("after the checkout removed PM-001, it shows on %q (found %v), want the branch's", plan.Branch, ok)
+	if plan, ok := planByKey(result.Items, "PM-060"); ok {
+		t.Fatalf("PM-060 shows from %q after it merged and the checkout retired it", plan.Branch)
 	}
 }
 

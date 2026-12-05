@@ -177,3 +177,12 @@ func (g *GitAdapter) ListBranchHeadsContext(ctx context.Context, workspacePath s
 	}
 	return heads, nil
 }
+
+// MergeBaseContext names the best common ancestor of two commits.
+func (g *GitAdapter) MergeBaseContext(ctx context.Context, workspacePath, a, b string) (string, error) {
+	out, err := g.runContextLimited(ctx, workspacePath, 256, "merge-base", a, b)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
+}
