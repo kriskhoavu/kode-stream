@@ -17,7 +17,7 @@ import { useWorkspaceImport } from '../features/workspaces/useWorkspaceImport';
 import { WorkspaceImportReview, WorkspaceImportResults } from '../features/workspaces/workspaceImportReview';
 import { SourceSettingsDialog } from '../features/workspaces/SourceSettingsDialog';
 import { useWorkspaceEdit } from '../features/workspaces/useWorkspaceEdit';
-import { sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection } from '../features/workspaces/WorkspaceDetailSections';
+import { sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
 import { type WorkspaceNotice, WorkspaceNoticePanel, scanNotice, scanSummary, scanWarnings } from '../features/workspaces/workspaceNotice';
 import { errorMessage, buildWorkspaceInput, normalizeKnowledgeSettings, inferWorkspaceNameFromRemoteURL, workspaceRemovalMessage, pathFromDrop, settingsEditorFromResult, toggleSourceSurface, type SettingsEditorState } from '../features/workspaces/workspaceDraft';
 import { SourcesField, BranchField, JiraConnectionFields, OverviewSection } from '../features/workspaces/workspaceFields';
@@ -48,7 +48,7 @@ export function WorkspacesPage({ workspaces, runtimeContext = localRuntimeContex
   const [bulkMode, setBulkMode] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [activeDetailTab, setActiveDetailTab] = useState<WorkspaceDetailTab>('overview');
-  const [collapsedOverviewSections, setCollapsedOverviewSections] = useState<Record<OverviewSectionKey, boolean>>({ general: false, sources: false });
+  const [collapsedOverviewSections, setCollapsedOverviewSections] = useState<Record<OverviewSectionKey, boolean>>({ general: false, sources: false, connections: false, taskSources: false });
   const draft = useWorkspaceRegistrationDraft();
   const { name, setName, registrationMode, setRegistrationMode, path, setPath, remoteUrl, setRemoteUrl, cloneRoot, setCloneRoot, baselineBranch, setBaselineBranch, sources, setSources, jira, setJira, registrationStep, setRegistrationStep, registrationNameEdited, setRegistrationNameEdited } = draft;
   const selectAllRef = useRef<HTMLInputElement | null>(null);
@@ -504,8 +504,13 @@ const busy = pendingOperations.length > 0;
                   <WorkspaceHealthPanel workspaceId={repo.id} embedded />
                 </section>}
 
-                {activeDetailTab === 'integrations' && <section className="workspace-detail-section">
-                  <WorkspaceIntegrations repo={repo} edit={edit} busy={busy} settingsKey={`${repo.id}:${settingsImports}`} />
+                {activeDetailTab === 'integrations' && <section className="workspace-overview-sections">
+                  <OverviewSection title="Connections" collapsed={collapsedOverviewSections.connections} onToggle={() => toggleOverviewSection('connections')}>
+                    <WorkspaceIntegrations repo={repo} edit={edit} busy={busy} />
+                  </OverviewSection>
+                  <OverviewSection title="Task sources" collapsed={collapsedOverviewSections.taskSources} onToggle={() => toggleOverviewSection('taskSources')}>
+                    <WorkspaceTaskSources repo={repo} settingsKey={`${repo.id}:${settingsImports}`} />
+                  </OverviewSection>
                 </section>}
 
                 {activeDetailTab === 'agents' && <WorkspaceOwnSettings key={`${repo.id}:${settingsImports}`} workspace={repo} />}

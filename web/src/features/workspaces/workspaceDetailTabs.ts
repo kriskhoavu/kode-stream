@@ -5,7 +5,7 @@ export type WorkspaceDetailTab = 'overview' | 'health' | 'integrations' | 'agent
 export const detailTabs: WorkspaceDetailTab[] = ['overview', 'health', 'integrations', 'agents'];
 export const detailTabLabels: Record<WorkspaceDetailTab, string> = { overview: 'Overview', health: 'Health', integrations: 'Integrations', agents: 'AI and harness' };
 export type WorkspaceEditSection = 'general' | 'sources' | 'jira' | 'knowledge' | 'runtime' | '';
-export type OverviewSectionKey = 'general' | 'sources';
+export type OverviewSectionKey = 'general' | 'sources' | 'connections' | 'taskSources';
 export function workspaceDetailSubtitle(tab: WorkspaceDetailTab): string {
   switch (tab) {
   case 'health':

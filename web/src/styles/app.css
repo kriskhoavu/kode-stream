@@ -5309,6 +5309,26 @@ body.is-resizing-drawer {
   padding: 2px 4px 18px;
 }
 
+/* Inside the Task sources section the section names itself, so the harness's own panel drops its frame and title
+ * and keeps its one-line description. */
+.workspace-task-sources .settings-section {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.workspace-task-sources .settings-section > header .settings-group-label,
+.workspace-task-sources .settings-section > header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .workspace-health-embedded {
   display: grid;
   gap: 10px;
