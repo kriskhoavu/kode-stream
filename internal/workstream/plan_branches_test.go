@@ -148,6 +148,56 @@ func TestPlanBranchIsReadAgainOnlyAfterANewCommit(t *testing.T) {
 	}
 }
 
+func TestABranchReadsOnlyThePlansItChangedUntilTheCheckoutMoves(t *testing.T) {
+	f := newPlanBranchFixture(t)
+	commitPlanOnBranch(t, f.clone, "feature/PM-040", "PM-040", "Branch plan", "2026-01-01T00:00:00Z")
+	result, err := f.service.LoadCheckout(f.workspace.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan, _ := planByKey(result.Items, "PM-001"); plan.Branch != "main" {
+		t.Fatalf("PM-001 on %q, want the checkout's", plan.Branch)
+	}
+	if plan, _ := planByKey(result.Items, "PM-040"); plan.Branch != "feature/PM-040" {
+		t.Fatalf("PM-040 on %q, want the branch's", plan.Branch)
+	}
+	branchItems, err := f.index.BranchItems(f.workspace.ID, "feature/PM-040")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := planByKey(branchItems, "PM-001"); ok {
+		t.Fatal("the branch read PM-001, which is the same as the checkout's")
+	}
+
+	workstreamGitRun(t, f.clone, "rm", "-q", "-r", "plans/platform/PM-001")
+	writeWorkstreamGitFile(t, f.clone, "plans/platform/PM-002/README.md", "# Keeps the folder\n")
+	workstreamGitCommit(t, f.clone, "remove PM-001 on main")
+	result, err = f.service.LoadCheckout(f.workspace.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan, ok := planByKey(result.Items, "PM-001"); !ok || plan.Branch != "feature/PM-040" {
+		t.Fatalf("after the checkout removed PM-001, it shows on %q (found %v), want the branch's", plan.Branch, ok)
+	}
+}
+
+func TestAnOriginBranchAtTheLocalCommitIsNotReadAgain(t *testing.T) {
+	f := newPlanBranchFixture(t)
+	commitPlanOnBranch(t, f.clone, "feature/PM-050", "PM-050", "Pushed plan", "2026-01-01T00:00:00Z")
+	workstreamGitRun(t, f.clone, "push", "-q", "origin", "feature/PM-050")
+	workstreamGitRun(t, f.clone, "fetch", "-q", "origin")
+	result, err := f.service.LoadCheckout(f.workspace.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan, _ := planByKey(result.Items, "PM-050"); plan.Branch != "feature/PM-050" {
+		t.Fatalf("PM-050 on %q, want the local branch", plan.Branch)
+	}
+	if _, ok, _ := f.index.BranchScan(f.workspace.ID, "origin/feature/PM-050"); ok {
+		t.Fatal("origin/feature/PM-050 was read although it is at the local branch's commit")
+	}
+}
+
 func TestAPlanOffTheCheckoutIsReadOnly(t *testing.T) {
 	f := newPlanBranchFixture(t)
 	commitPlanOnBranch(t, f.clone, "feature/PM-040", "PM-040", "Branch plan", "2026-01-01T00:00:00Z")

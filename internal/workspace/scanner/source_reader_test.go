@@ -138,3 +138,54 @@ func readerGitRun(t *testing.T, root string, args ...string) {
 		t.Fatalf("git %s: %v: %s", strings.Join(args, " "), err, output)
 	}
 }
+
+func TestGitTreeSourceReaderSkipsFoldersTheBaseHolds(t *testing.T) {
+	root := newReaderGitRepo(t)
+	writeReaderGitFile(t, root, "plans/platform/PM-001/README.md", "# Same\n")
+	readerGitCommit(t, root, "base plan")
+	readerGitRun(t, root, "switch", "-c", "feature")
+	writeReaderGitFile(t, root, "plans/platform/PM-002/README.md", "# New\n")
+	readerGitCommit(t, root, "branch plan")
+	readerGitRun(t, root, "switch", "main")
+
+	git := gitadapter.New()
+	baseRef, _, err := git.ResolveBranch(root, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	branchRef, _, err := git.ResolveBranch(root, "feature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseEntries, err := git.TreeWalk(root, baseRef, "plans")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := map[string]string{}
+	for _, entry := range baseEntries {
+		if entry.Type.IsDir() {
+			base[entry.Path] = entry.Object
+		}
+	}
+	reader := NewGitTreeSourceReader(root, branchRef, git).SkippingSameFolders(base)
+
+	entries, err := reader.ReadDir("plans/platform")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "PM-002" {
+		t.Fatalf("the folder the base holds is listed: %#v", entries)
+	}
+	var walked []string
+	if err := reader.WalkDir("plans", func(path string, d DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			walked = append(walked, path)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(walked, ",") != "plans/platform/PM-002/README.md" {
+		t.Fatalf("walked = %#v", walked)
+	}
+}

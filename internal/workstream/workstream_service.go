@@ -83,7 +83,7 @@ func (s *Service) loadCheckout(ctx context.Context, id, requestedBranch string, 
 		if err != nil {
 			return err
 		}
-		branches, warnings := s.loadPlanBranches(ctx, workspace, currentCheckoutBranch)
+		branches, warnings := s.loadPlanBranches(ctx, workspace, currentCheckoutBranch, result.Commit)
 		result.Items = mergePlans(result.Items, branches)
 		result.ItemCount = len(result.Items)
 		result.Warnings = append(result.Warnings, warnings...)

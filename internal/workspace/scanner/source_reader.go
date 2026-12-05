@@ -81,10 +81,23 @@ type GitTreeSourceReader struct {
 	workspacePath string
 	ref           string
 	git           *gitadapter.GitAdapter
+	// skip holds folders by path and tree object. A folder whose object matches is left out of every listing.
+	skip map[string]string
 }
 
 func NewGitTreeSourceReader(workspacePath, ref string, git *gitadapter.GitAdapter) *GitTreeSourceReader {
 	return &GitTreeSourceReader{workspacePath: workspacePath, ref: ref, git: git}
+}
+
+// SkippingSameFolders leaves out every folder whose tree is the same object as the folder at the same path in
+// base, which maps folder paths to tree objects. A scan of a branch then reads only the folders the branch changed.
+func (r *GitTreeSourceReader) SkippingSameFolders(base map[string]string) *GitTreeSourceReader {
+	r.skip = base
+	return r
+}
+
+func (r *GitTreeSourceReader) skipped(entry gitadapter.TreeEntry) bool {
+	return entry.Type.IsDir() && entry.Object != "" && r.skip[entry.Path] == entry.Object
 }
 
 func (r *GitTreeSourceReader) ReadDir(relPath string) ([]DirEntry, error) {
@@ -94,6 +107,9 @@ func (r *GitTreeSourceReader) ReadDir(relPath string) ([]DirEntry, error) {
 	}
 	out := make([]DirEntry, 0, len(entries))
 	for _, entry := range entries {
+		if r.skipped(entry) {
+			continue
+		}
 		out = append(out, gitTreeDirEntry{entry: entry})
 	}
 	return out, nil
@@ -115,7 +131,15 @@ func (r *GitTreeSourceReader) WalkDir(root string, fn WalkFunc) error {
 	if err != nil {
 		return err
 	}
+	var skippedFolders []string
 	for _, entry := range entries {
+		if underAny(entry.Path, skippedFolders) {
+			continue
+		}
+		if r.skipped(entry) {
+			skippedFolders = append(skippedFolders, entry.Path)
+			continue
+		}
 		if err := fn(entry.Path, gitTreeDirEntry{entry: entry}, nil); err != nil {
 			if err == fs.SkipDir {
 				continue
@@ -207,4 +231,13 @@ func cleanSourcePath(relPath string) string {
 		return ""
 	}
 	return clean
+}
+
+func underAny(entryPath string, folders []string) bool {
+	for _, folder := range folders {
+		if strings.HasPrefix(entryPath, folder+"/") {
+			return true
+		}
+	}
+	return false
 }

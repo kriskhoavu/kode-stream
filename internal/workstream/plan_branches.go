@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"kode-stream/internal/common/models"
@@ -13,8 +14,15 @@ import (
 )
 
 // planBranchSources are the branches the board reads beside the checkout, each with the sources whose patterns match
-// it. The checkout and its copy on origin are left out: the checkout's own scan holds them.
+// it. The checkout and its copy on origin are left out: the checkout's own scan holds them. An origin branch at the
+// same commit as the local branch of its name is left out too: the local one wins and holds the same plans.
 func planBranchSources(workspace models.WorkspaceConfig, heads []gitadapter.BranchHead, checkout string) []planBranch {
+	localCommits := map[string]string{}
+	for _, head := range heads {
+		if !head.Remote {
+			localCommits[head.Name] = head.Commit
+		}
+	}
 	branches := []planBranch{}
 	for _, head := range heads {
 		localName := strings.TrimPrefix(head.Name, "origin/")
@@ -22,6 +30,9 @@ func planBranchSources(workspace models.WorkspaceConfig, heads []gitadapter.Bran
 			localName = head.Name
 		}
 		if localName == checkout {
+			continue
+		}
+		if head.Remote && localCommits[localName] == head.Commit {
 			continue
 		}
 		var sources []models.WorkspaceSource
@@ -55,39 +66,97 @@ func branchPatternMatches(pattern, branch string) bool {
 	return err == nil && matched
 }
 
-// loadPlanBranches scans each matching branch from its Git tree, without a checkout. A branch whose commit and
-// sources match its last scan is not read again. A branch that cannot be read is a warning.
-func (s *Service) loadPlanBranches(ctx context.Context, workspace models.WorkspaceConfig, checkout string) ([]branchItems, []models.ScanWarning) {
+// loadPlanBranches scans each matching branch from its Git tree, without a checkout. A branch reads only the folders
+// that differ from the checkout's commit: a plan the same as the checkout's would lose to it anyway. A branch whose
+// commit, sources and checkout commit match its last scan is not read again. A branch that cannot be read is a warning.
+func (s *Service) loadPlanBranches(ctx context.Context, workspace models.WorkspaceConfig, checkout, checkoutCommit string) ([]branchItems, []models.ScanWarning) {
 	heads, err := s.git.ListBranchHeadsContext(ctx, workspace.Path)
 	if err != nil {
 		return nil, []models.ScanWarning{{Message: "Could not list plan branches: " + firstLine(err)}}
 	}
 	result := []branchItems{}
 	warnings := []models.ScanWarning{}
-	for _, branch := range planBranchSources(workspace, heads, checkout) {
-		if err := ctx.Err(); err != nil {
-			return result, warnings
+	branches := planBranchSources(workspace, heads, checkout)
+	var base map[string]string
+	if len(branches) > 0 {
+		base = s.checkoutFolders(workspace, checkoutCommit)
+	}
+	// Each Git command costs a process, so branches are read side by side. Results keep the branches' order.
+	type scanned struct {
+		items []models.ItemSummary
+		err   error
+		done  bool
+	}
+	outcomes := make([]scanned, len(branches))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range min(planBranchWorkers, len(branches)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for index := range next {
+				items, err := s.loadPlanBranch(ctx, workspace, branches[index], checkoutCommit, base)
+				outcomes[index] = scanned{items: items, err: err, done: true}
+			}
+		}()
+	}
+	for index := range branches {
+		if ctx.Err() != nil {
+			break
 		}
-		items, err := s.loadPlanBranch(ctx, workspace, branch)
-		if err != nil {
-			warnings = append(warnings, models.ScanWarning{Message: "Could not read plans on " + branch.head.Name + ": " + firstLine(err)})
-			continue
+		next <- index
+	}
+	close(next)
+	wg.Wait()
+	for index, outcome := range outcomes {
+		switch {
+		case !outcome.done:
+		case outcome.err != nil:
+			warnings = append(warnings, models.ScanWarning{Message: "Could not read plans on " + branches[index].head.Name + ": " + firstLine(outcome.err)})
+		default:
+			result = append(result, branchItems{head: branches[index].head, items: outcome.items})
 		}
-		result = append(result, branchItems{head: branch.head, items: items})
 	}
 	return result, warnings
 }
+
+// planBranchWorkers bounds the branches read at once.
+const planBranchWorkers = 8
 
 type branchItems struct {
 	head  gitadapter.BranchHead
 	items []models.ItemSummary
 }
 
-func (s *Service) loadPlanBranch(ctx context.Context, workspace models.WorkspaceConfig, branch planBranch) ([]models.ItemSummary, error) {
+// checkoutFolders maps each folder under the board's sources to its tree object at the checkout's commit.
+func (s *Service) checkoutFolders(workspace models.WorkspaceConfig, commit string) map[string]string {
+	folders := map[string]string{}
+	if commit == "" {
+		return folders
+	}
+	for _, source := range workspace.Sources {
+		if !source.ShowsIn(models.SourceSurfaceWorkstream) {
+			continue
+		}
+		entries, err := s.git.TreeWalk(workspace.Path, commit, source.Path)
+		if err != nil {
+			continue
+		}
+		for _, entry := range entries {
+			if entry.Type.IsDir() {
+				folders[entry.Path] = entry.Object
+			}
+		}
+	}
+	return folders
+}
+
+func (s *Service) loadPlanBranch(ctx context.Context, workspace models.WorkspaceConfig, branch planBranch, checkoutCommit string, base map[string]string) ([]models.ItemSummary, error) {
 	scoped := workspace
 	scoped.Sources = branch.sources
 	name, ref, commit := branch.head.Name, branch.head.Ref, branch.head.Commit
-	sourceHash := sourceConfigurationHash(scoped)
+	// The scan leaves out what the checkout's commit already holds, so it is valid only for that commit.
+	sourceHash := sourceConfigurationHash(scoped) + ":" + checkoutCommit
 	if metadata, ok, err := s.index.BranchScan(workspace.ID, name); err != nil {
 		return nil, err
 	} else if ok && metadata.Commit == commit && metadata.SourceMode == "snapshot" && metadata.SourceConfigurationHash == sourceHash {
@@ -100,7 +169,7 @@ func (s *Service) loadPlanBranch(ctx context.Context, workspace models.Workspace
 		Commit:     commit,
 		SourceMode: "snapshot",
 		Editable:   false,
-		Reader:     scanner.NewGitTreeSourceReader(workspace.Path, commit, s.git),
+		Reader:     scanner.NewGitTreeSourceReader(workspace.Path, commit, s.git).SkippingSameFolders(base),
 	})
 	if err != nil {
 		return nil, err
