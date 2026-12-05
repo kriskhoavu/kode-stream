@@ -4658,6 +4658,7 @@ body.is-resizing-drawer {
 }
 
 .workspace-manager-detail .repo-list {
+  grid-template-columns: minmax(0, 1fr);
   padding-top: 16px;
 }
 
@@ -5148,11 +5149,14 @@ body.is-resizing-drawer {
 
 .workspace-detail-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
+  min-width: 0;
 }
 
 .workspace-detail-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -5174,6 +5178,8 @@ body.is-resizing-drawer {
 .workspace-detail-heading-actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
 }
