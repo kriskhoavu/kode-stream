@@ -5,12 +5,18 @@ import type { HarnessController } from '../harness/useHarness';
 import { plainError } from '../harness/useHarness';
 import { agentRoleLabels, workerLabel } from '../harness/vocabulary';
 import { ModalLayer } from '../../components/ModalLayer';
+import { Bot, Clock3, GitBranch, Play, UserCheck } from 'lucide-react';
+import './runWithHarness.css';
 
-const roleRows: { role: HarnessAgentRole; does: string }[] = [
-	{ role: 'planner', does: 'writes the plan' },
-	{ role: 'plan_reviewer', does: 'checks the plan' },
-	{ role: 'coder', does: 'writes the code' },
-	{ role: 'code_reviewer', does: 'checks the code' }
+// The run's steps in order: an agent's step names its role and model, a person's step what they decide.
+type Step = { role: HarnessAgentRole; does: string } | { person: 'plan' | 'handoff' };
+const steps: Step[] = [
+	{ role: 'planner', does: 'Writes the plan' },
+	{ role: 'plan_reviewer', does: 'Checks the plan' },
+	{ person: 'plan' },
+	{ role: 'coder', does: 'Writes the code' },
+	{ role: 'code_reviewer', does: 'Checks the code' },
+	{ person: 'handoff' }
 ];
 
 // Matches the backend's branch name: `harness/<key>-<six of the run id>`.
@@ -54,48 +60,78 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 			setBusy(false);
 		}
 	};
+	const baseline = workspace?.baselineBranch || 'the baseline';
+	const personStep = (step: 'plan' | 'handoff') => step === 'plan'
+		? { title: 'You approve the plan', note: 'Always, before any code is written.' }
+		: settings?.requireReview === false
+			? { title: 'The draft pull request opens', note: 'Without asking, once the code passes its check.' }
+			: { title: 'You try it, then hand it off', note: 'In a session of your own. You can send it back.' };
 	return (
 		<ModalLayer><div className="confirm-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
 			<section ref={dialog.ref} className="confirm-dialog hx-dialog run-with-harness" role="dialog" aria-modal="true" aria-labelledby={dialog.titleId}>
-				<header>
-					<h2 id={dialog.titleId}>Run {key} with the harness</h2>
+				<header className="rwh-header">
+					<div className="rwh-heading">
+						<span className="rwh-eyebrow"><Bot size={14} aria-hidden="true" /> Headless agent</span>
+						<h2 id={dialog.titleId}>Run {key} with the harness</h2>
+						<p className="rwh-subtitle" title={item.title}>{item.title}</p>
+					</div>
 					<button className="icon-button" type="button" aria-label="Close dialog" onClick={onClose}>×</button>
 				</header>
 				<form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-					<p className="run-with-harness-title">{item.title}</p>
-					<dl className="run-with-harness-facts">
-						<dt>Branch</dt>
-						<dd><code>{harnessBranchFor(key)}</code> from <code>{workspace?.baselineBranch || 'the baseline'}</code>. The harness works on a branch of its own and never pushes to the baseline.</dd>
-						<dt>Model per role</dt>
-						<dd>
-							{settings ? (
-								<ul className="run-with-harness-roles">
-									{roleRows.map((row) => {
-										const policy = settings.modelPolicy[row.role];
-										return <li key={row.role}><b>{agentRoleLabels[row.role]}</b> {row.does}: {workerLabel(policy?.engine, policy?.model)}{row.role === 'coder' && policy?.hardModel ? ` (${workerLabel(policy.engine, policy.hardModel)} when the plan is hard)` : ''}</li>;
-									})}
-								</ul>
-							) : <span className="hx-muted">Loading…</span>}
-							<span className="hx-muted">Set for every task under Settings.</span>
-						</dd>
-						<dt>Approvals wanted</dt>
-						<dd>
-							<ul className="run-with-harness-roles">
-								<li>The plan: always yours to approve before any code is written.</li>
-								<li>Before hand-off: {settings?.requireReview === false ? 'the draft pull request opens without asking.' : 'you try the change in a session of your own, then hand it off or send it back.'}</li>
-							</ul>
-							<label className="run-with-harness-check"><input type="checkbox" checked={asks} onChange={(event) => setAskQuestions(event.target.checked)} /> The agents may stop and ask me when they cannot decide alone</label>
-						</dd>
-						<dt>When</dt>
-						<dd>
-							<label className="run-with-harness-check"><input type="radio" name="run-when" checked={startNow} onChange={() => setStartNow(true)} /> Start now: the next free Planner takes it</label>
-							<label className="run-with-harness-check"><input type="radio" name="run-when" checked={!startNow} onChange={() => setStartNow(false)} /> Queue it: the Sorter gives it a place and it waits its turn</label>
-						</dd>
-					</dl>
+					<div className="rwh-body">
+						<section className="rwh-steps" aria-label="How the run goes">
+							<h3 className="rwh-label">How it runs</h3>
+							<ol>
+								{steps.map((step, index) => {
+									if ('person' in step) {
+										const { title, note } = personStep(step.person);
+										return <li key={index} className="rwh-step rwh-step-person"><span className="rwh-dot" aria-hidden="true"><UserCheck size={13} /></span><span className="rwh-step-text"><strong>{title}</strong><small>{note}</small></span></li>;
+									}
+									const policy = settings?.modelPolicy[step.role];
+									return (
+										<li key={index} className="rwh-step">
+											<span className="rwh-dot" aria-hidden="true" />
+											<span className="rwh-step-text">
+												<strong>{step.does}</strong>
+												<small><span className="rwh-role">{agentRoleLabels[step.role]}</span>{settings ? <> · {workerLabel(policy?.engine, policy?.model)}{step.role === 'coder' && policy?.hardModel ? <>, {workerLabel(policy.engine, policy.hardModel)} when the plan is hard</> : null}</> : ' · Loading…'}</small>
+											</span>
+										</li>
+									);
+								})}
+							</ol>
+						</section>
+						<div className="rwh-options">
+							<section className="rwh-card" aria-label="Branch">
+								<h3 className="rwh-label">Branch</h3>
+								<p className="rwh-branch"><GitBranch size={14} aria-hidden="true" /><code>{harnessBranchFor(key)}</code></p>
+								<small>From <code>{baseline}</code>. The harness never pushes to it.</small>
+							</section>
+							<label className="rwh-card rwh-switch">
+								<span className="rwh-switch-text"><strong>Questions</strong><small>The agents may stop and ask me when they cannot decide alone</small></span>
+								<input type="checkbox" role="switch" checked={asks} onChange={(event) => setAskQuestions(event.target.checked)} />
+							</label>
+							<fieldset className="rwh-when">
+								<legend className="rwh-label">When</legend>
+								<label className={startNow ? 'rwh-choice on' : 'rwh-choice'}>
+									<input type="radio" name="run-when" checked={startNow} onChange={() => setStartNow(true)} />
+									<Play size={15} aria-hidden="true" />
+									<span><strong>Start now</strong><small>The next free Planner takes it</small></span>
+								</label>
+								<label className={!startNow ? 'rwh-choice on' : 'rwh-choice'}>
+									<input type="radio" name="run-when" checked={!startNow} onChange={() => setStartNow(false)} />
+									<Clock3 size={15} aria-hidden="true" />
+									<span><strong>Queue it</strong><small>The Sorter gives it a place in the Task Queue</small></span>
+								</label>
+							</fieldset>
+						</div>
+					</div>
 					{error && <p className="hx-field-error" role="alert">{error}</p>}
-					<footer>
-						<button className="ghost" type="button" onClick={onClose}>Back</button>
-						<button className="primary" type="submit" disabled={busy || !key}>{busy ? 'Handing over…' : startNow ? 'Run with the harness' : 'Add to the Task Queue'}</button>
+					<footer className="rwh-footer">
+						<small className="hx-muted">Models and approvals are set for every task in Settings, Harness.</small>
+						<span className="rwh-actions">
+							<button className="ghost" type="button" onClick={onClose}>Cancel</button>
+							<button className="primary" type="submit" disabled={busy || !key}><Bot size={15} aria-hidden="true" /> {busy ? 'Handing over…' : startNow ? 'Run with the harness' : 'Add to the Task Queue'}</button>
+						</span>
 					</footer>
 				</form>
 			</section>

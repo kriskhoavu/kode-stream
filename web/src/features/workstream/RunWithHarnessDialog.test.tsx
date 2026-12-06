@@ -38,8 +38,9 @@ describe('RunWithHarnessDialog', () => {
 		render(<RunWithHarnessDialog item={item} workspace={{ id: 'ws', name: 'Sample', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '' }} harness={harness} onClose={vi.fn()} onStarted={onStarted} />);
 		expect(screen.getByRole('dialog', { name: 'Run PM-2 with the harness' })).toBeInTheDocument();
 		expect(screen.getByText('harness/PM-2-…')).toBeInTheDocument();
-		expect(await screen.findByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Builder writes the code: Codex · gpt-5 (Codex · gpt-5-pro when the plan is hard)')).toBeInTheDocument();
-		expect(screen.getByText(/Before hand-off: you try the change in a session of your own/)).toBeInTheDocument();
+		expect(await screen.findByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Writes the codeBuilder · Codex · gpt-5, Codex · gpt-5-pro when the plan is hard')).toBeInTheDocument();
+		expect(screen.getByText('You approve the plan')).toBeInTheDocument();
+		expect(screen.getByText('You try it, then hand it off')).toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Run with the harness' }));
 		await waitFor(() => expect(onStarted).toHaveBeenCalled());
 		expect(harness.createTask).toHaveBeenCalledWith({ workspaceId: 'ws', key: 'PM-2', title: 'Quiet card', body: 'What the ticket says', startNow: true });
@@ -50,9 +51,9 @@ describe('RunWithHarnessDialog', () => {
 		const harness = controller();
 		const onStarted = vi.fn();
 		render(<RunWithHarnessDialog item={item} harness={harness} onClose={vi.fn()} onStarted={onStarted} />);
-		await screen.findByText((_, element) => element?.tagName === 'LI' && (element.textContent?.startsWith('Planner writes the plan') ?? false));
+		await screen.findByText((_, element) => element?.tagName === 'LI' && (element.textContent?.startsWith('Writes the planPlanner · ') ?? false));
 		fireEvent.click(screen.getByRole('radio', { name: /Queue it/ }));
-		fireEvent.click(screen.getByRole('checkbox', { name: /may stop and ask me/ }));
+		fireEvent.click(screen.getByRole('switch', { name: /may stop and ask me/ }));
 		fireEvent.click(screen.getByRole('button', { name: 'Add to the Task Queue' }));
 		await waitFor(() => expect(onStarted).toHaveBeenCalled());
 		expect(harness.createTask).toHaveBeenCalledWith(expect.objectContaining({ startNow: false }));
