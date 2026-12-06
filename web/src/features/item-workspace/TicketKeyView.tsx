@@ -17,7 +17,7 @@ export function TicketKeyView({ taskId, view, workspaces, onViewChange, onBack, 
 	if (!task || !work) return <section className="empty-state" role="alert"><p>The harness no longer holds this ticket.</p><button type="button" className="secondary" onClick={onBack}>Back to the board</button></section>;
 	const tab: ItemView = view ?? (work.run || hasActiveRun(task, work.run) ? 'agents' : 'plan');
 	const tabs = <KeyTabs value={tab} agents={hasActiveRun(task, work.run) ? 1 : 0} onChange={(next) => onViewChange?.(next)} />;
-	const path = <KeyPath branch={<KeyBranchPicker workspace={workspaces.find((workspace) => workspace.id === task.workspaceId)} onSwitched={onContentChanged} />} task={task} run={work.run} />;
+	const path = <KeyPath branch={<KeyBranchPicker workspace={workspaces.find((workspace) => workspace.id === task.workspaceId)} onSwitched={onContentChanged} />} run={work.run} />;
 	const workspace = workspaces.find((candidate) => candidate.id === task.workspaceId);
 	if (tab === 'agents') return <ItemAgentsView title={task.title} path={path} tabs={tabs} itemId={taskId} workspaceId={task.workspaceId} workspaceName={workspace?.name} branch={workspace?.baselineBranch ?? ''} planKey={task.source.key} work={work} harness={harness} headless={headlessStart(harness, work)} interactiveDisabledReason="An interactive agent starts from a plan. The harness writes this ticket's plan when its run starts." onReloadAgents={() => harness.refresh()} onBack={onBack} />;
 	return (

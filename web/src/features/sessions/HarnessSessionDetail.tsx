@@ -27,7 +27,7 @@ type StepChoice = { step: HxStep; agentRunId?: string };
 
 export type HarnessDetailView = 'steps' | 'workbench';
 
-export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide, renderWorkbench, view: shownView, onViewChange }: {
+export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide, renderWorkbench, view: shownView, onViewChange, hideBranch }: {
 	row: HarnessSessionRow;
 	client: HarnessClient;
 	onOpenRun?: (runId: string) => void;
@@ -35,6 +35,8 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	decide?: ReviewDecide;
 	/** The run's full workbench. Given, a Steps and Workbench switch picks between it and the compact steps. */
 	renderWorkbench?: (runId: string) => ReactNode;
+	/** The item page shows the branch in its header already. */
+	hideBranch?: boolean;
 	view?: HarnessDetailView;
 	onViewChange?: (view: HarnessDetailView) => void;
 }) {
@@ -86,12 +88,10 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 			<div className="session-browser-detail-heading">
 				<h3><SessionKindTag kind="harness" /><span>{task ? `${task.source.key} · ${task.title}` : 'Harness run'}</span></h3>
 				{view === 'steps' && <dl>
-					<div><dt>Run</dt><dd>{row.runs.length > 1
-						? <select className="session-harness-run-picker" aria-label="Run" value={run.id} onChange={(event) => { setRunId(event.target.value); setPick(undefined); }}>
+					{row.runs.length > 1 && <div><dt>Run</dt><dd><select className="session-harness-run-picker" aria-label="Run" value={run.id} onChange={(event) => { setRunId(event.target.value); setPick(undefined); }}>
 							{row.runs.map((candidate) => <option key={candidate.run.id} value={candidate.run.id}>{`Run ${runOrder.indexOf(candidate) + 1} · ${formatSessionDate(candidate.run.startedAt)} · ${harnessRunGlyph(candidate.run).label}`}</option>)}
-						</select>
-						: <HxStatusBadge status={harnessRunGlyph(run).status} label={harnessRunGlyph(run).label} size="sm" />}</dd></div>
-					<div><dt>Branch</dt><dd><code>{branch}</code></dd></div>
+						</select></dd></div>}
+					{!hideBranch && <div><dt>Branch</dt><dd><code>{branch}</code></dd></div>}
 					<div><dt>Started</dt><dd>{formatSessionDate(run.startedAt)}</dd></div>
 					<div><dt>Work</dt><dd>{[plural(agents.length, 'round'), formatMinutes(sum('durationMs')), formatCost(sum('costUsd'))].join(' · ')}</dd></div>
 				</dl>}

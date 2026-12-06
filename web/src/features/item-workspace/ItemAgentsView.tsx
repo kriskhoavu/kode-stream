@@ -83,7 +83,7 @@ export function ItemAgentsView({ title, path, tabs, itemId, workspaceId, workspa
 				rows={rows}
 				terminals={terminals}
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
-				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness} runId={runId} />} view={harnessView} onViewChange={setHarnessView} />}
+				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness} runId={runId} />} view={harnessView} onViewChange={setHarnessView} hideBranch />}
 				onTerminalResumed={launched}
 				grouping="plan"
 				hideGroupTitles

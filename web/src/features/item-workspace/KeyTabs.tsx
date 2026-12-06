@@ -1,9 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ItemView } from '../../app/router';
-import type { HarnessRun, HarnessTask } from '../../lib/types';
+import type { HarnessRun } from '../../lib/types';
 import { prLabel } from '../harness/pipeline';
-import { ticketLabels } from '../workstream/harnessJoin';
 import './keyPage.css';
 
 export type KeyTab = ItemView;
@@ -18,13 +17,12 @@ export function KeyTabs({ value, agents, onChange }: { value: KeyTab; agents?: n
 	);
 }
 
-// KeyPath is the header's location line on every item screen: the checkout branch picker, then the ticket and the
-// pull request, and the plan's branch when it is not the checkout.
-export function KeyPath({ branch, task, planBranch, run }: { branch: ReactNode; task?: HarnessTask; planBranch?: string; run?: HarnessRun }) {
+// KeyPath is the header's location line on every item screen: the checkout branch picker, then the pull request, and the plan's branch when it is not the checkout.
+export function KeyPath({ branch, planBranch, run }: { branch: ReactNode; planBranch?: string; run?: HarnessRun }) {
 	return (
 		<div className="workspace-item-path" aria-label="Item location">
 			{branch}
-			{task && <KeyLinks task={task} run={run} />}
+			<KeyLinks run={run} />
 			{planBranch && <><span className="workspace-item-path-separator">/</span><span className="workspace-item-path-segment key-plan-branch" title="Read only: the plan is on this branch">Plan on {planBranch}</span></>}
 		</div>
 	);
@@ -46,13 +44,7 @@ export function KeyHeader({ title, path, tabs, actions, onBack }: { title: strin
 	);
 }
 
-// KeyLinks are the ticket and the pull request.
-function KeyLinks({ task, run }: { task: HarnessTask; run?: HarnessRun }) {
-	return <>
-		<span className="workspace-item-path-separator">/</span>
-		{task.source.url
-			? <a className="workspace-item-path-segment hx-link" href={task.source.url} target="_blank" rel="noreferrer" title={task.source.key}>{ticketLabels[task.source.kind]} ↗</a>
-			: <span className="workspace-item-path-segment">{ticketLabels[task.source.kind]}</span>}
-		{run?.prUrl && <><span className="workspace-item-path-separator">/</span><a className="workspace-item-path-segment hx-link" href={run.prUrl} target="_blank" rel="noreferrer">Pull request {prLabel(run.prUrl)} ↗</a></>}
-	</>;
+// KeyLinks is the pull request. The ticket opens from the workbench's Jira tab.
+function KeyLinks({ run }: { run?: HarnessRun }) {
+	return run?.prUrl ? <><a className="workspace-item-path-segment hx-link" href={run.prUrl} target="_blank" rel="noreferrer">Pull request {prLabel(run.prUrl)} ↗</a></> : null;
 }

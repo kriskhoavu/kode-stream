@@ -572,7 +572,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
   const branchPicker = workspaceConfig
     ? <><span className="sr-only">Checkout: {checkoutBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={checkoutBranch ?? ''} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></>
     : <span className="workspace-item-path-segment">Checkout: {checkoutBranch || '...'}</span>;
-  const keyPath = <KeyPath branch={branchPicker} task={work?.task} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
+  const keyPath = <KeyPath branch={branchPicker} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
   const runDialog = runDialogOpen && <RunWithHarnessDialog item={plan} workspace={workspaceConfig ?? undefined} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
 
   if (pageTab === 'agents') {
