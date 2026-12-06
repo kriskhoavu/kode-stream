@@ -520,7 +520,6 @@ button.hx-workbench-step:hover { background: var(--panel-soft); }
 .hx-workbench-viewname .hx-workbench-delta { margin-left: 4px; font-weight: 500; }
 
 /* The Jira tab: the ticket fits the panel; a wide code block scrolls inside itself. */
-.hx-workbench .jira-item-panel { grid-template-columns: minmax(0, 1fr); }
 .hx-workbench .jira-item-panel h3 { overflow-wrap: anywhere; }
 .hx-workbench .side-panel .content-viewer-markdown { padding: 0; overflow: visible; font-size: 13px; line-height: 1.5; }
 .hx-workbench .side-panel .content-viewer-markdown ul,

@@ -47,6 +47,8 @@
 .jira-panel-state,
 .jira-item-panel {
   display: grid;
+  /* One shrinkable column: a wide code block scrolls inside it instead of widening the panel. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 14px;
   overflow-wrap: anywhere;
@@ -173,6 +175,7 @@
 }
 
 .jira-description .content-viewer-markdown pre {
+  max-width: 100%;
   overflow-x: auto;
 }
 
