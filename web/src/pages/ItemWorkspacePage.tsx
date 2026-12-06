@@ -606,11 +606,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
         <div className="workspace-header-title">
           <h1>{plan?.title ?? 'Loading item'}</h1>
           <div className="workspace-item-path" aria-label="Item location">
-            <span className="workspace-item-path-segment">{plan?.scope ?? '...'}</span>
-            <span className="workspace-item-path-separator">/</span>
             {workspaceConfig ? <><span className="sr-only">Checkout: {currentCheckoutBranch || workspaceConfig.baselineBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={currentCheckoutBranch || workspaceConfig.baselineBranch} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></> : <span className="workspace-item-path-segment">Checkout: {currentCheckoutBranch || '...'}</span>}
-            <span className="workspace-item-path-separator">/</span>
-            <span className="workspace-item-path-segment">{plan?.identifier ?? '...'}</span>
             {work && <KeyLinks task={work.task} run={work.run} />}
           </div>
         </div>
