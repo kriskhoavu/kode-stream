@@ -4,7 +4,7 @@ import { ItemWorkspacePage } from './ItemWorkspacePage';
 import { run, stage, status, task } from '../features/harness/testData';
 
 vi.mock('./WorkstreamExplorer', () => ({
-	WorkstreamExplorer: ({ rightPanel }: { rightPanel?: { content?: React.ReactNode } }) => <div data-testid="embedded-explorer">{rightPanel?.content}</div>
+	WorkstreamExplorer: ({ embeddedHeaderContent, rightPanel }: { embeddedHeaderContent?: React.ReactNode; rightPanel?: { content?: React.ReactNode } }) => <div data-testid="embedded-explorer">{embeddedHeaderContent}{rightPanel?.content}</div>
 }));
 
 const workspaces = [{ id: 'ws-1', name: 'Workspace', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '2026-07-10T00:00:00Z' }];
@@ -109,8 +109,10 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
 		expect(screen.getByRole('button', { name: 'Interactive' })).toBeDisabled();
 		rerender(<ItemWorkspacePage itemId={`harness:${working.id}`} view="plan" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
-		expect(await screen.findByRole('complementary', { name: 'Plan files' })).toBeInTheDocument();
-		expect(screen.getByRole('complementary', { name: 'Work Item' })).toBeInTheDocument();
+		const modes = await screen.findByRole('tablist', { name: 'Item detail view mode' });
+		expect(within(modes).getAllByRole('button').map((button) => button.textContent)).toEqual(['Plan', 'Explorer', 'Git']);
+		const side = screen.getByRole('tablist', { name: 'Item side panel' });
+		expect(within(side).getAllByRole('tab').map((tab) => tab.textContent?.trim())).toEqual(['Info', 'Jira', 'Quality']);
 		expect(pageTab('Task')).toHaveAttribute('aria-selected', 'true');
 	});
 });

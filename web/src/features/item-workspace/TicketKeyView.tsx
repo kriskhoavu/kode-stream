@@ -9,7 +9,7 @@ import { KeyHeader, KeyPath, KeyTabs } from './KeyTabs';
 import { TaskPlanView, useRunPlan } from './TaskPlanView';
 
 // The item page of a key that has a ticket and no plan on the checkout. Its first tab has the plan page's panels: the
-// plan its harness run wrote, read only, and the ticket. It is named Plan once that plan has files, Task before.
+// plan its harness run wrote, read only, the checkout's Explorer and Git, and the ticket. It is named Plan once that plan has files, Task before.
 export function TicketKeyView({ taskId, view, workspaces, onViewChange, onBack, onContentChanged }: { taskId: string; view?: ItemView; workspaces: WorkspaceConfig[]; onViewChange?: (view: ItemView) => void; onBack: () => void; onContentChanged?: () => void | Promise<void> }) {
 	const harness = useBoardHarness();
 	const task = harness.state.tasks[taskId];
@@ -23,9 +23,9 @@ export function TicketKeyView({ taskId, view, workspaces, onViewChange, onBack, 
 	const workspace = workspaces.find((candidate) => candidate.id === task.workspaceId);
 	if (tab === 'agents') return <ItemAgentsView title={task.title} path={path} tabs={tabs} itemId={taskId} workspaceId={task.workspaceId} workspaceName={workspace?.name} branch={workspace?.baselineBranch ?? ''} planKey={task.source.key} work={work} harness={harness} headless={headlessStart(harness, work)} interactiveDisabledReason="An interactive agent starts from a plan. The harness writes this ticket's plan when its run starts." onReloadAgents={() => harness.refresh()} onBack={onBack} />;
 	return (
-		<section className="workspace-page hx" aria-label={`${task.source.key}, task`}>
+		<section className="workspace-page" aria-label={`${task.source.key}, task`}>
 			<KeyHeader title={task.title} path={path} tabs={tabs} onBack={onBack} />
-			<TaskPlanView task={task} run={work.run} runPlan={runPlan} fixture={Boolean(harness.client.fixture)} />
+			<TaskPlanView task={task} run={work.run} runPlan={runPlan} fixture={Boolean(harness.client.fixture)} workspace={workspace} onContentChanged={onContentChanged} />
 		</section>
 	);
 }

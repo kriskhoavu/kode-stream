@@ -3,9 +3,10 @@
 .segmented-control-compact.key-tabs { margin-right: 8px; width: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84px, auto); }
 .snapshot-plan { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); margin: 0 24px 24px; }
 .item-run-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-/* A key without a plan on the checkout: the plan page's three panels, the plan read from its harness run. */
-.task-plan { margin: 0 0 12px; grid-template-columns: minmax(180px, 240px) minmax(260px, 1fr) minmax(300px, 400px); }
-.task-plan-folder { margin: 0 0 8px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A key without a plan on the checkout: the plan page, its Plan view listing the plan its harness run wrote. */
+.task-plan-files-panel { display: grid; gap: 8px; }
+.task-plan-files-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.task-plan-folder { min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-plan-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .task-plan-files button { width: 100%; display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 13px; text-align: left; }
 .task-plan-files button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -14,19 +15,16 @@
 .task-plan-files button.active { background: color-mix(in srgb, var(--button-accent) 10%, var(--panel)); font-weight: 600; }
 .task-plan-files button.active svg { color: var(--blue); }
 .task-plan-empty { margin: 0; color: var(--muted); font-size: 13px; }
+.task-plan-document-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .task-plan-file-heading { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
 .task-plan-file-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-plan-file-heading span { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .task-plan-document { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px; }
 .task-plan-document pre { overflow-x: auto; }
-.task-plan .metadata-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; overflow-x: hidden; }
-.task-plan .metadata-panel .jira-item-panel { grid-template-columns: minmax(0, 1fr); }
-.task-plan .metadata-panel pre { max-width: 100%; overflow-x: auto; }
-.task-plan .metadata-panel .panel-header { margin-bottom: 0; }
-.task-plan .hx-ticket .jira-item-panel, .task-plan .hx-ticket .jira-panel-state { padding: 0; }
-.task-plan-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
-.task-plan-info dt { color: var(--muted); }
-.task-plan-info dd { margin: 0; overflow-wrap: anywhere; }
+.task-plan-ticket { min-width: 0; }
+.task-plan-ticket .jira-item-panel { grid-template-columns: minmax(0, 1fr); padding: 0; }
+.task-plan-ticket .jira-panel-state { padding: 0; }
+.task-plan-ticket pre { max-width: 100%; overflow-x: auto; }
 .ticket-plan-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
 
 /* The item page's Agents tab: Agent Space's session browser, kept to one plan or task. */
