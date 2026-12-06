@@ -7,7 +7,7 @@ import { useJiraIssue } from './useJiraIssue';
 import type { JiraIssueSource } from './useJiraIssue';
 
 type JiraItemPanelProps = ({ itemId: string; workspaceId?: undefined; issueKey?: undefined } | { itemId?: undefined; workspaceId: string; issueKey: string }) & {
-  /** A page of its own: the summary, description and attachments beside a column of the ticket's facts. */
+  /** A page of its own: the summary and description beside a column of the ticket's facts and attachments. */
   wide?: boolean;
   /** Shown under the facts column of a wide panel. */
   aside?: ReactNode;
@@ -56,8 +56,8 @@ export function JiraItemPanel(props: JiraItemPanelProps) {
       })}</ul>)}
     </section>;
   if (props.wide) return <div className="jira-item-panel jira-item-page">
-    <div className="jira-item-main"><h3>{issue.summary}</h3>{truncated}{description}{attachments}</div>
-    <aside className="jira-item-facts" aria-label="Ticket">{heading}{facts}{labels}{props.aside}</aside>
+    <div className="jira-item-main"><h3>{issue.summary}</h3>{truncated}{description}</div>
+    <aside className="jira-item-facts" aria-label="Ticket">{heading}{facts}{labels}{attachments}{props.aside}</aside>
   </div>;
   return <div className="jira-item-panel">
     {heading}

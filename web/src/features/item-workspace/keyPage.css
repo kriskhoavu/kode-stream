@@ -10,7 +10,7 @@
 .ticket-plan .jira-item-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .ticket-plan .jira-item-main h3 { font-size: 1.15rem; line-height: 1.35; overflow-wrap: anywhere; }
 .ticket-plan .jira-item-main pre { max-width: 100%; overflow-x: auto; }
-.ticket-plan .jira-item-facts { position: sticky; top: 12px; }
+.ticket-plan .jira-item-facts { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
 .ticket-plan .jira-item-facts .ticket-plan-note { font-size: 0.85rem; }
 @media (max-width: 900px) {
 	.ticket-plan .jira-item-page { grid-template-columns: minmax(0, 1fr); }
