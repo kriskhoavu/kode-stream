@@ -189,7 +189,7 @@ describe('WorkstreamPage plans off the checkout', () => {
 		expect(screen.getByLabelText('Plans shown: this checkout, 1')).toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Select checkout branch' }));
 		expect(screen.getByRole('menuitemradio', { name: /This checkout/ })).toHaveAttribute('aria-checked', 'true');
-		fireEvent.click(screen.getByRole('menuitemradio', { name: /Checkout \+ branches.*2/ }));
+		fireEvent.click(screen.getByRole('menuitemradio', { name: /Checkout as base \+ other branches.*2/ }));
 		expect(screen.getByLabelText('Plans shown: checkout and other branches, 2')).toBeInTheDocument();
 		const card = (await screen.findByText('On a feature branch')).closest('.plan-card') as HTMLElement;
 		expect(window.localStorage.getItem('kodeStream.workstreamPlanScope')).toBe('all');

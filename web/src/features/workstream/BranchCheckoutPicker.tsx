@@ -14,7 +14,7 @@ export interface PlanScopeChoice { value: PlanScope; counts: Record<PlanScope, n
 
 const planScopeOptions: { id: PlanScope; label: string; hint: string }[] = [
   { id: 'checkout', label: 'This checkout', hint: 'Only plans on this branch' },
-  { id: 'all', label: 'Checkout + branches', hint: 'Adds plans not yet merged from other branches' }
+  { id: 'all', label: 'Checkout as base + other branches', hint: 'Adds plans not yet merged from other branches' }
 ];
 
 export function BranchCheckoutPicker({ workspaceId, currentCheckoutBranch, branches, gitStatus, disabled = false, ariaLabel, listboxLabel, onSwitched, planScope }: {
