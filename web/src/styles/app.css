@@ -5175,6 +5175,17 @@ body.is-resizing-drawer {
   font-size: 12px;
 }
 
+.workspace-detail-heading .repo-row-icon svg {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-text) 10%, var(--panel-soft));
+}
+
+/* Remove keeps its own danger hover. */
+.workspace-detail-heading-actions > button.secondary:not(.danger):hover:not(:disabled) {
+  color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+
 .workspace-detail-heading-actions {
   margin-left: auto;
   display: flex;
