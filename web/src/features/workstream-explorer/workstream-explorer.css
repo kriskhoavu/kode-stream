@@ -553,3 +553,7 @@
   .explorer-editor-tabs .autosave-state { display: none; }
   .workspace-file-editor { min-height: 480px; }
 }
+
+/* An item page's Work Item panel scrolls its tab's content under a header that stays. */
+.explorer-inspector.metadata-panel { overflow-y: auto; }
+.explorer-inspector.metadata-panel > .panel-header { position: sticky; top: -14px; z-index: 2; margin-top: -14px; padding-top: 14px; background: var(--panel); }

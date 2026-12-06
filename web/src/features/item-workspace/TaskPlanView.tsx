@@ -5,7 +5,7 @@ import type { GitChange, HarnessRun, HarnessRunPlan, HarnessTask, WorkspaceConfi
 import { WorkstreamExplorer } from '../../pages/WorkstreamExplorer';
 import type { ExplorerLocation } from '../workstream-explorer/types';
 import { ItemGitPanel } from '../item-git/ItemGitPanel';
-import { useItemGit } from '../item-git/useItemGit';
+import type { ItemGit } from '../item-git/useItemGit';
 import { normalizePath } from './itemPaths';
 import { MarkdownPreview } from '../content-viewer/renderers/MarkdownPreview';
 import type { HarnessClient } from '../harness/harnessClient';
@@ -44,7 +44,7 @@ type SideTab = 'info' | 'jira' | 'quality';
 // TaskPlanView is the first tab of a key that has a ticket and no plan on the checkout: the plan page with an empty
 // plan folder. Plan lists the plan its harness run wrote, read only, Explorer and Git are the checkout's, and the
 // Work Item panel has the ticket.
-export function TaskPlanView({ task, run, runPlan, fixture, workspace, onContentChanged }: { task: HarnessTask; run?: HarnessRun; runPlan: RunPlan; fixture: boolean; workspace?: WorkspaceConfig; onContentChanged?: () => void | Promise<void> }) {
+export function TaskPlanView({ task, run, runPlan, fixture, workspace, git, gitProblem }: { task: HarnessTask; run?: HarnessRun; runPlan: RunPlan; fixture: boolean; workspace?: WorkspaceConfig; git: ItemGit; gitProblem?: string }) {
 	const { plan, error, reload } = runPlan;
 	const files = useMemo(() => orderPlanFiles(plan?.files ?? []), [plan]);
 	const folder = useMemo(() => commonFolder(files.map((file) => file.path)), [files]);
@@ -53,8 +53,6 @@ export function TaskPlanView({ task, run, runPlan, fixture, workspace, onContent
 	const [side, setSide] = useState<SideTab>('jira');
 	const [rightCollapsed, setRightCollapsed] = useState(false);
 	const [location, setLocation] = useState<ExplorerLocation | undefined>(workspace ? { workspaceId: workspace.id, mode: 'all' } : undefined);
-	const [gitProblem, setGitProblem] = useState('');
-	const git = useItemGit({ workspaceId: workspace?.id, activityPath: '', onChanged: () => onContentChanged?.(), onProblem: (problem) => setGitProblem('result' in problem ? problem.result.message ?? 'The Git action failed.' : problem.caught instanceof Error ? problem.caught.message : problem.fallback) });
 	const workspaces = useMemo(() => workspace ? [workspace] : [], [workspace]);
 	const file = files.find((candidate) => candidate.path === chosen) ?? files[0];
 	const inner = (path: string) => path.slice(folder.length);
