@@ -226,7 +226,7 @@ func (c *Client) getJSON(ctx context.Context, connection models.JiraConnection, 
 	}
 	response, err := c.httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("Jira is unavailable: %w", err)
+		return unavailable(err)
 	}
 	if err := responseError(response, notFound); err != nil {
 		return err
@@ -365,7 +365,7 @@ func (c *Client) TestConnection(ctx context.Context, connection models.JiraConne
 		}
 		response, err := c.httpClient.Do(request)
 		if err != nil {
-			return ConnectionTest{}, fmt.Errorf("Jira is unavailable: %w", err)
+			return ConnectionTest{}, unavailable(err)
 		}
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64*1024))
 		response.Body.Close()
@@ -407,4 +407,20 @@ func decodeBounded(response *http.Response, target any) error {
 		return err
 	}
 	return nil
+}
+
+// unavailable names the host and the failure without the request URL, whose query is long and says nothing to a reader.
+func unavailable(err error) error {
+	var failed *url.Error
+	if !errors.As(err, &failed) {
+		return fmt.Errorf("Jira is unavailable: %w", err)
+	}
+	host := failed.URL
+	if parsed, parseErr := url.Parse(failed.URL); parseErr == nil && parsed.Host != "" {
+		host = parsed.Host
+	}
+	if failed.Timeout() {
+		return fmt.Errorf("Jira is unavailable: %s did not answer in time: %w", host, errors.Unwrap(failed))
+	}
+	return fmt.Errorf("Jira is unavailable: %s: %w", host, errors.Unwrap(failed))
 }
