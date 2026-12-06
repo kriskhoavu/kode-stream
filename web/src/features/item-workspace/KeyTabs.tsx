@@ -23,7 +23,7 @@ export function KeyPath({ branch, planBranch, run }: { branch: ReactNode; planBr
 		<div className="workspace-item-path" aria-label="Item location">
 			{branch}
 			<KeyLinks run={run} />
-			{planBranch && <><span className="workspace-item-path-separator">/</span><span className="workspace-item-path-segment key-plan-branch" title="Read only: the plan is on this branch">Plan on {planBranch}</span></>}
+			{planBranch && <><span className="workspace-item-path-segment key-plan-branch" title="Read only: the plan is on this branch">Plan on {planBranch}</span></>}
 		</div>
 	);
 }
