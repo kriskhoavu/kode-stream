@@ -30,7 +30,7 @@ import { takeOverByHand } from '../features/workstream/takeOver';
 import { useBoardHarness } from '../features/workstream/useBoardHarness';
 import { hasActiveRun, syntheticItemPrefix, workForItem } from '../features/workstream/harnessJoin';
 import { ItemRunView } from '../features/item-workspace/ItemRunView';
-import { KeyHeader, KeyLinks, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
+import { KeyHeader, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
 import { RunNotStarted } from '../features/item-workspace/RunNotStarted';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';
 import { TicketKeyView } from '../features/item-workspace/TicketKeyView';
@@ -54,7 +54,7 @@ type ItemPageProps = { itemId: string; /** The tab to show; without one the page
 
 // One key's page. A ticket without a plan has its own page; a plan has its Plan and Run tabs.
 export function ItemWorkspacePage(props: ItemPageProps) {
-  if (props.itemId.startsWith(syntheticItemPrefix)) return <TicketKeyView taskId={props.itemId.slice(syntheticItemPrefix.length)} view={props.view} onViewChange={props.onViewChange} onBack={props.onBack} />;
+  if (props.itemId.startsWith(syntheticItemPrefix)) return <TicketKeyView taskId={props.itemId.slice(syntheticItemPrefix.length)} view={props.view} workspaces={props.workspaces} onViewChange={props.onViewChange} onBack={props.onBack} onContentChanged={props.onContentChanged} />;
   return <PlanItemPage {...props} />;
 }
 
@@ -581,7 +581,11 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
   const runTab = Boolean(work) || (Boolean(harness.state.status?.enabled) && !offCheckout);
   const pageTab: ItemView = view === 'run' && runTab ? 'run' : view === 'plan' || !work ? 'plan' : work.run && (hasActiveRun(work.task, work.run) || work.waiting.length > 0) ? 'run' : 'plan';
   const keyTabs = runTab ? <KeyTabs value={pageTab} run onChange={(next) => onViewChange?.(next)} /> : undefined;
-  const keyPath = <KeyPath scope={plan.scope} identifier={plan.identifier} task={work?.task} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
+  const checkoutBranch = currentCheckoutBranch || workspaceConfig?.baselineBranch;
+  const branchPicker = workspaceConfig
+    ? <><span className="sr-only">Checkout: {checkoutBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={checkoutBranch ?? ''} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></>
+    : <span className="workspace-item-path-segment">Checkout: {checkoutBranch || '...'}</span>;
+  const keyPath = <KeyPath branch={branchPicker} task={work?.task} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
   const runDialog = runDialogOpen && <RunWithHarnessDialog item={plan} workspace={workspaceConfig ?? undefined} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
 
   if (pageTab === 'run' && work?.run) {
@@ -605,10 +609,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
         </div>
         <div className="workspace-header-title">
           <h1>{plan?.title ?? 'Loading item'}</h1>
-          <div className="workspace-item-path" aria-label="Item location">
-            {workspaceConfig ? <><span className="sr-only">Checkout: {currentCheckoutBranch || workspaceConfig.baselineBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={currentCheckoutBranch || workspaceConfig.baselineBranch} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></> : <span className="workspace-item-path-segment">Checkout: {currentCheckoutBranch || '...'}</span>}
-            {work && <KeyLinks task={work.task} run={work.run} />}
-          </div>
+          {keyPath}
         </div>
         <div className="workspace-header-actions">
           {keyTabs}

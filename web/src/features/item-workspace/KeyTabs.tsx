@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import type { ItemView } from '../../app/router';
 import type { HarnessRun, HarnessTask } from '../../lib/types';
 import { prLabel } from '../harness/pipeline';
-import { RunPagePath } from '../harness/RunWorkbench';
 import { ticketLabels } from '../workstream/harnessJoin';
 import './keyPage.css';
 
@@ -19,18 +18,16 @@ export function KeyTabs({ value, run, onChange }: { value: KeyTab; run: boolean;
 	);
 }
 
-// KeyPath is the header's location line: scope and key, the ticket, the plan's branch when it is not the checkout,
-// then the run's branch and pull request.
-export function KeyPath({ scope, identifier, task, planBranch, run }: { scope?: string; identifier: string; task?: HarnessTask; planBranch?: string; run?: HarnessRun }) {
-	const ticket = task && (task.source.url
-		? <a className="workspace-item-path-segment hx-link" href={task.source.url} target="_blank" rel="noreferrer" title={task.source.key}>{ticketLabels[task.source.kind]} ↗</a>
-		: <span className="workspace-item-path-segment">{ticketLabels[task.source.kind]}</span>);
-	return <RunPagePath run={run} lead={<>
-		{scope && <><span className="workspace-item-path-segment">{scope}</span><span className="workspace-item-path-separator">/</span></>}
-		<span className="workspace-item-path-segment">{identifier}</span>
-		{ticket && <><span className="workspace-item-path-separator">/</span>{ticket}</>}
-		{planBranch && <><span className="workspace-item-path-separator">/</span><span className="workspace-item-path-segment key-plan-branch" title="Read only: the plan is on this branch">Plan on {planBranch}</span></>}
-	</>} />;
+// KeyPath is the header's location line on every item screen: the checkout branch picker, then the ticket and the
+// pull request, and the plan's branch when it is not the checkout.
+export function KeyPath({ branch, task, planBranch, run }: { branch: ReactNode; task?: HarnessTask; planBranch?: string; run?: HarnessRun }) {
+	return (
+		<div className="workspace-item-path" aria-label="Item location">
+			{branch}
+			{task && <KeyLinks task={task} run={run} />}
+			{planBranch && <><span className="workspace-item-path-separator">/</span><span className="workspace-item-path-segment key-plan-branch" title="Read only: the plan is on this branch">Plan on {planBranch}</span></>}
+		</div>
+	);
 }
 
 // KeyHeader is the header of the item page's screens that have no header of their own.
@@ -49,8 +46,8 @@ export function KeyHeader({ title, path, tabs, actions, onBack }: { title: strin
 	);
 }
 
-// KeyLinks are the ticket and the pull request, for a header that names the plan's place itself.
-export function KeyLinks({ task, run }: { task: HarnessTask; run?: HarnessRun }) {
+// KeyLinks are the ticket and the pull request.
+function KeyLinks({ task, run }: { task: HarnessTask; run?: HarnessRun }) {
 	return <>
 		<span className="workspace-item-path-separator">/</span>
 		{task.source.url

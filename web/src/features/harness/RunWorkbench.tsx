@@ -3,7 +3,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ClipboardList } from 'lucide-react';
 import type { HarnessRunDetail, HarnessRunPlan, SessionChanges, SessionFile } from '../../lib/types';
 import type { HarnessClient } from './harnessClient';
-import { prLabel } from './pipeline';
 import { TicketTab } from './runTabs';
 import { liveSteps } from './runAgents';
 import type { LiveStep } from './runAgents';
@@ -125,15 +124,5 @@ function modeLabel(mode: Mode, plan: HarnessRunPlan | undefined, changes: Sessio
 	if (mode === 'agents') return 'By step';
 	if (changes?.from === 'branch') return run.prUrl && run.remoteBranch ? run.remoteBranch : run.branch;
 	return changes?.from === 'worktree' ? 'Live, not committed' : 'Code';
-}
-
-export function RunPagePath({ lead, run }: { lead: ReactNode; run?: HarnessRunDetail['run'] }) {
-	return (
-		<div className="workspace-item-path" aria-label="Item location">
-			{lead}
-			{run && <span className="hx-path-part"><span className="workspace-item-path-separator">/</span><span className="workspace-item-path-segment" title={run.branch}>{run.prUrl && run.remoteBranch ? run.remoteBranch : run.branch}</span></span>}
-{run?.prUrl && <span className="hx-path-part"><span className="workspace-item-path-separator">/</span><a className="workspace-item-path-segment hx-link" href={run.prUrl} target="_blank" rel="noreferrer">Pull request {prLabel(run.prUrl)} ↗</a></span>}
-		</div>
-	);
 }
 
