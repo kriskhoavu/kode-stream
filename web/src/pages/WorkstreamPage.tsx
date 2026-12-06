@@ -295,9 +295,6 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
           <div className="workspace-context" aria-label="Workspace context">
             <BranchCheckoutPicker workspaceId={workspace.id} currentCheckoutBranch={currentBranch} branches={branchOptions} gitStatus={workspaceGitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await checkout.loadCheckout(true); await onWorkspacesChanged(); }} planScope={{ value: planScope, counts: { checkout: checkoutItems.length, all: boardItems.length }, onChange: setPlanScope }} />
             {onOpenReview && <button className="secondary" type="button" onClick={onOpenReview}>Review branch</button>}
-            {sourcesShownIn(workspace, 'workstream').slice(0, 3).map((directory) => (
-              <span key={directory}>{directory}</span>
-            ))}
           </div>
         )}
         </div>

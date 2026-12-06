@@ -2146,7 +2146,6 @@ select {
   min-width: 0;
 }
 
-.workspace-context > span,
 .branch-context-chip {
   min-height: 32px;
   border: 1px solid var(--line);
