@@ -5361,7 +5361,13 @@ body.is-resizing-drawer {
 }
 
 .workspace-overview-section-toggle:hover {
-  color: var(--blue);
+  color: var(--accent-text);
+}
+
+/* Configure structure keeps its fill on hover: only its text and border turn orange. */
+.workspace-source-row > button.secondary:hover:not(:disabled) {
+  color: var(--accent-text);
+  border-color: var(--accent-text);
 }
 
 .workspace-overview-section-content {
