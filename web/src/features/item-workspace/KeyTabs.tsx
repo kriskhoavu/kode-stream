@@ -8,12 +8,12 @@ import './keyPage.css';
 
 export type KeyTab = ItemView;
 
-// The item page's two tabs. Run shows only when the key can have a run here.
-export function KeyTabs({ value, run, onChange }: { value: KeyTab; run: boolean; onChange: (tab: KeyTab) => void }) {
+// The item page's two tabs: the plan, and every agent that works on it.
+export function KeyTabs({ value, agents, onChange }: { value: KeyTab; agents?: number; onChange: (tab: KeyTab) => void }) {
 	return (
 		<div className="segmented-control segmented-control-compact key-tabs" role="tablist" aria-label="Item page">
 			<button type="button" role="tab" className={value === 'plan' ? 'active' : ''} aria-selected={value === 'plan'} onClick={() => onChange('plan')}>Plan</button>
-			{run && <button type="button" role="tab" className={value === 'run' ? 'active' : ''} aria-selected={value === 'run'} onClick={() => onChange('run')}>Run</button>}
+			<button type="button" role="tab" className={value === 'agents' ? 'active' : ''} aria-selected={value === 'agents'} onClick={() => onChange('agents')}>Agents{agents ? <span className="key-tab-count" aria-label={`${agents} running`}>{agents}</span> : null}</button>
 		</div>
 	);
 }

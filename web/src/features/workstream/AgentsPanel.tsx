@@ -11,7 +11,7 @@ import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
 import { AgentChip, providerLabel } from '../ai-session/providerDisplay';
 import { SessionTerminal } from '../ai-session/SessionTerminal';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
-import { attachEmbeddedSession } from '../ai-session/terminalSessions';
+import { handOffToDock } from '../ai-session/terminalSessions';
 import { SessionChangesPanel } from '../sessions/SessionChangesPanel';
 import { sessionGlyph } from '../sessions/SessionCard';
 import { formatAge } from '../sessions/sessionDisplay';
@@ -110,10 +110,7 @@ function AgentRow({ selected, chip, title, meta, onClick }: { selected: boolean;
 	</button></li>;
 }
 
-export async function handOffToDock(record: SafeSessionRecord): Promise<void> {
-	const [session, grant] = await Promise.all([api.embeddedAISession(record.id), api.embeddedAISessionGrant(record.id)]);
-	attachEmbeddedSession({ session, grant, record });
-}
+export { handOffToDock };
 
 // The server cancels a session soon after its last viewer leaves, so a focused live session stays mounted.
 export function useHeldAgentSessions(agents: ItemAgents | undefined, focus: AgentFocus | undefined, resetKey: string) {

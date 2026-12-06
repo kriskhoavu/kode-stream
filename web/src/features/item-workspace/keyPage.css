@@ -5,3 +5,14 @@
 .item-run-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .ticket-plan { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 24px 24px; }
 .ticket-plan-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+
+/* The item page's Agents tab: Agent Space's session browser, kept to one plan or task. */
+.item-agents-page { display: flex; flex-direction: column; min-height: 0; }
+.item-agents-page > .session-browser { flex: 1; min-height: 0; }
+.item-agents-new { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.item-agents-new-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.item-agents-new-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.item-agents-new-actions > button { display: inline-flex; align-items: center; gap: 6px; }
+.item-agents-new-note { margin: 0; font-size: 12px; color: var(--muted); }
+.key-tabs .key-tab-count { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 11px; background: color-mix(in srgb, currentColor 16%, transparent); }
+.item-agents-page > .session-browser { margin-top: 12px; }

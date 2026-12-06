@@ -10,6 +10,7 @@ import { SessionChangesPanel } from './SessionChangesPanel';
 import { HarnessSessionCard, SessionCard, SessionKindTag, TerminalSessionCard, sessionTitle } from './SessionCard';
 import { formatDuration, formatSessionDate, isSessionLive, SessionConfirmDialog } from './sessionDisplay';
 import { useSessionBrowserSelection } from './useSessionBrowserSelection';
+import { handOffToDock } from '../ai-session/terminalSessions';
 import { agentRoleLabels } from '../harness/vocabulary';
 import '../harness/harness.css';
 import './sessions.css';
@@ -50,7 +51,7 @@ function searchText(session: AgentSession): string {
 	return `${key} ${task?.title ?? ''} ${runs.map((detail) => detail.run.branch).join(' ')} ${agents} harness run`;
 }
 
-export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, toolbar, persistKey, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
+export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, toolbar, focusId, persistKey, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
 	rows: GlobalSessionRow[];
 	/** Claude Code conversations in the person's own terminal. */
 	terminals?: TerminalSessionRow[];
@@ -63,6 +64,8 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	hideGroupTitles?: boolean;
 	/** Shown above the filter, such as a New agent control. */
 	toolbar?: ReactNode;
+	/** A session to select once it is listed, such as one just started. */
+	focusId?: string;
 	persistKey: string;
 	onStop: (row: GlobalSessionRow) => Promise<unknown>;
 	onRemove?: (row: GlobalSessionRow) => Promise<unknown>;
@@ -94,7 +97,13 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	const groups = useMemo(() => buildGroups(filteredRows, grouping), [filteredRows, grouping]);
 	const visibleRows = useMemo(() => groups.flatMap((group) => group.rows), [groups]);
 	const { selectedId, select } = useSessionBrowserSelection(persistKey, sessions, visibleRows, liveOnly, setLiveOnly);
+	const focusListed = Boolean(focusId && sessions.some((session) => session.id === focusId));
+	useEffect(() => {
+		if (focusId && focusListed) select(focusId);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [focusId, focusListed]);
 	const selected = sessions.find((session) => session.id === selectedId);
+	const held = useHeldSessions(rows, selected);
 	const rovingId = selectedId && visibleRows.some((row) => row.id === selectedId) ? selectedId : visibleRows[0]?.id;
 
 	const moveSelection = (currentId: string, delta: 1 | -1) => {
@@ -150,7 +159,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 			</section>)}
 		</div>
 		<div className="session-browser-detail">
-			{selected?.kind === 'interactive' && <SessionDetail row={selected.row} tagged={mixed} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />}
+			{held.map((row) => <SessionDetail key={row.record.id} row={row} hidden={!(selected?.kind === 'interactive' && selected.row.record.id === row.record.id)} tagged={mixed} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />)}
 			{selected?.kind === 'terminal' && <TerminalSessionDetail row={selected.terminal} onResumed={onTerminalResumed ? (result) => { void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
 			{selected?.kind === 'harness' && renderHarnessDetail?.(selected.harness)}
 			{!selected && <p className="session-browser-detail-empty">{mixed ? 'Select a session to see its terminal or its conversation.' : 'Select a session to see its terminal.'}</p>}
@@ -166,7 +175,27 @@ const kindHints: Record<KindFilter, string> = {
 	harness: 'Agents the harness ran for a task, headless, in a worktree of their own'
 };
 
-function SessionDetail({ row, tagged, onStop, onReload, onOpenOnBoard, onOpenOnCard }: { row: GlobalSessionRow; tagged?: boolean; onStop: (row: GlobalSessionRow) => Promise<unknown>; onReload: () => Promise<unknown> | void; onOpenOnBoard?: (row: GlobalSessionRow) => void; onOpenOnCard?: (row: GlobalSessionRow) => void }) {
+// The selected interactive session, and every live one opened before it, stay mounted (hidden), so their terminals
+// keep a viewer. Kode Stream cancels an embedded process shortly after its last viewer leaves. When the browser
+// closes, each live one moves to the terminal dock.
+function useHeldSessions(rows: GlobalSessionRow[], selected: AgentSession | undefined): GlobalSessionRow[] {
+	const [heldIds, setHeldIds] = useState<string[]>([]);
+	const selectedId = selected?.kind === 'interactive' ? selected.row.record.id : undefined;
+	const selectedLive = selected?.kind === 'interactive' && isSessionLive(selected.row.record);
+	useEffect(() => {
+		if (selectedId && selectedLive) setHeldIds((current) => current.includes(selectedId) ? current : [...current, selectedId]);
+	}, [selectedId, selectedLive]);
+	const liveHeld = rows.filter((row) => heldIds.includes(row.record.id) && isSessionLive(row.record));
+	const liveRef = useRef<GlobalSessionRow[]>([]);
+	useEffect(() => { liveRef.current = liveHeld; });
+	useEffect(() => () => {
+		for (const row of liveRef.current) void handOffToDock(row.record).catch(() => undefined);
+	}, []);
+	const shown = selected?.kind === 'interactive' && !liveHeld.some((row) => row.record.id === selected.row.record.id) ? [...liveHeld, selected.row] : liveHeld;
+	return shown;
+}
+
+function SessionDetail({ row, hidden = false, tagged, onStop, onReload, onOpenOnBoard, onOpenOnCard }: { row: GlobalSessionRow; hidden?: boolean; tagged?: boolean; onStop: (row: GlobalSessionRow) => Promise<unknown>; onReload: () => Promise<unknown> | void; onOpenOnBoard?: (row: GlobalSessionRow) => void; onOpenOnCard?: (row: GlobalSessionRow) => void }) {
 	const [tab, setTab] = useState<'terminal' | 'changes'>('terminal');
 	const [confirming, setConfirming] = useState(false);
 	const [stopping, setStopping] = useState(false);
@@ -197,7 +226,7 @@ function SessionDetail({ row, tagged, onStop, onReload, onOpenOnBoard, onOpenOnC
 		}
 	};
 
-	return <div className="session-browser-detail-content">
+	return <div className="session-browser-detail-content" hidden={hidden}>
 		<header className="session-browser-detail-header">
 			<div className="session-browser-detail-heading">
 				<h3>{tagged && <SessionKindTag kind="interactive" />}<span>{title}</span></h3>
@@ -219,8 +248,8 @@ function SessionDetail({ row, tagged, onStop, onReload, onOpenOnBoard, onOpenOnC
 			<button type="button" role="tab" className={tab === 'terminal' ? 'on' : ''} aria-selected={tab === 'terminal'} onClick={() => setTab('terminal')}>Terminal</button>
 			<button type="button" role="tab" className={tab === 'changes' ? 'on' : ''} aria-selected={tab === 'changes'} onClick={() => setTab('changes')}>Changes</button>
 		</div>
-		{tab === 'terminal' && <SessionBrowserTerminal record={row.record} visible onReload={onReload} />}
-		{tab === 'changes' && <SessionChangesPanel session={row.record} />}
+		<SessionBrowserTerminal record={row.record} visible={!hidden && tab === 'terminal'} onReload={onReload} />
+		{!hidden && tab === 'changes' && <SessionChangesPanel session={row.record} />}
 		{confirming && <SessionConfirmDialog title="Stop session?" message={`Stop the ${title} session on ${row.record.requestedBranch}? Its durable session metadata will remain available.`} confirmLabel="Stop session" busyLabel="Stopping…" busy={stopping} error={stopError} onCancel={() => { setConfirming(false); setStopError(''); }} onConfirm={() => void stop()} />}
 	</div>;
 }

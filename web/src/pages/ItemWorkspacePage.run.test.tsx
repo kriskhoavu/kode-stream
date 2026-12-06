@@ -44,18 +44,20 @@ function response(payload: unknown) {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 const pageTabs = () => within(screen.getByRole('tablist', { name: 'Item page' }));
-const pageTab = (name: string) => pageTabs().getByRole('tab', { name });
+const pageTab = (name: string | RegExp) => pageTabs().getByRole('tab', { name });
 
 describe('ItemWorkspacePage tabs', () => {
-	it('opens a key whose run works on its Run tab, full width, with Stop in its bar', async () => {
+	it('opens a key whose run works on its Agents tab, with the run workbench beside the agent list', async () => {
 		stub();
 		const onViewChange = vi.fn();
 		const onBack = vi.fn();
 		render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={onBack} onViewChange={onViewChange} />);
-		expect(await screen.findByRole('region', { name: 'Harness run, full width' })).toBeInTheDocument();
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument());
-		expect(screen.getByRole('list', { name: 'Progress for PM-012' })).toBeInTheDocument();
-		expect(pageTab('Run')).toHaveAttribute('aria-selected', 'true');
+		expect(await screen.findByRole('region', { name: 'Drag cards, agents' })).toBeInTheDocument();
+		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
+		expect(await screen.findByRole('button', { name: /harness run/ })).toBeInTheDocument();
+		expect(await screen.findByRole('list', { name: 'Progress for PM-012' })).toBeInTheDocument();
+		expect(screen.getByRole('tab', { name: 'Workbench' })).toHaveAttribute('aria-selected', 'true');
+		expect(screen.getByRole('button', { name: 'Headless' })).toBeDisabled();
 		expect(screen.queryByTestId('embedded-explorer')).not.toBeInTheDocument();
 		fireEvent.click(pageTab('Plan'));
 		expect(onViewChange).toHaveBeenCalledWith('plan');
@@ -63,47 +65,49 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(onBack).toHaveBeenCalled();
 	});
 
-	it('keeps the run on the Plan tab\'s Agents panel, with Open full width', async () => {
+	it('keeps agents out of the Plan tab\'s Work Item panel', async () => {
 		stub();
 		render(<ItemWorkspacePage itemId="item-1" view="plan" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
-		fireEvent.click(await screen.findByRole('button', { name: /Agents/ }));
-		expect(await screen.findByRole('tab', { name: 'Harness run' })).toHaveAttribute('aria-selected', 'true');
-		expect(await screen.findByText('Working · Build · round 1 of 3')).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'Open full width' })).toBeInTheDocument();
+		const panel = await screen.findByTestId('embedded-explorer');
+		expect(within(panel).getByRole('button', { name: /Info/ })).toBeInTheDocument();
+		expect(within(panel).queryByRole('button', { name: /Agents/ })).not.toBeInTheDocument();
 	});
 
-	it('opens a plan with no run on its Plan tab, and offers Run with the harness on the Run tab', async () => {
+	it('opens a plan with no run on its Plan tab, and its Agents tab hands the plan to the harness', async () => {
 		stub({ tasks: [], runs: [] });
 		const onViewChange = vi.fn();
 		const { rerender } = render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		expect(await screen.findByTestId('embedded-explorer')).toBeInTheDocument();
 		await waitFor(() => expect(pageTab('Plan')).toHaveAttribute('aria-selected', 'true'));
-		fireEvent.click(pageTab('Run'));
-		expect(onViewChange).toHaveBeenCalledWith('run');
-		rerender(<ItemWorkspacePage itemId="item-1" view="run" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
-		expect(await screen.findByText('The harness has not run this plan.')).toBeInTheDocument();
-		fireEvent.click(screen.getByRole('button', { name: 'Run with the harness' }));
+		fireEvent.click(pageTab(/^Agents/));
+		expect(onViewChange).toHaveBeenCalledWith('agents');
+		rerender(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
+		expect(await screen.findByText('No agent has worked on this yet. Start one with New agent.')).toBeInTheDocument();
+		fireEvent.click(await screen.findByRole('button', { name: 'Headless' }));
 		expect(await screen.findByRole('dialog', { name: 'Run PM-012 with the harness' })).toBeInTheDocument();
 	});
 
-	it('reads a plan on another person\'s branch, read only, with no Run tab and its branch in the header', async () => {
+	it('reads a plan on another person\'s branch, read only, and starts no agent on it', async () => {
 		stub({ tasks: [], runs: [], item: { ...planItem, branch: 'origin/feature/PM-012', sourceMode: 'snapshot', editable: false, commit: 'abc123' } });
-		render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
+		const { rerender } = render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
 		expect(await screen.findByRole('region', { name: 'PM-012, plan read only' })).toBeInTheDocument();
 		expect(screen.getByText('Plan on origin/feature/PM-012')).toBeInTheDocument();
-		expect(screen.queryByRole('tablist', { name: 'Item page' })).not.toBeInTheDocument();
 		expect(await screen.findByText('Read only · origin/feature/PM-012')).toBeInTheDocument();
 		const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([url]) => String(url));
 		expect(calls).toContain('/api/items/item-1/files?expectedCommit=abc123');
 		expect(calls).not.toContain('/api/items/item-1/diff');
+		rerender(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
+		expect(await screen.findByRole('button', { name: 'Headless' })).toBeDisabled();
+		expect(screen.getByText('This plan is on another branch. Switch the checkout to it to start an agent.')).toBeInTheDocument();
 	});
 
-	it('opens a ticket with a run and no plan on its Run tab, and its Plan tab shows the ticket', async () => {
+	it('opens a ticket with a run and no plan on its Agents tab, and its Plan tab shows the ticket', async () => {
 		stub();
 		const onViewChange = vi.fn();
 		const { rerender } = render(<ItemWorkspacePage itemId={`harness:${working.id}`} refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
-		expect(await screen.findByRole('region', { name: 'Harness run, full width' })).toBeInTheDocument();
-		expect(pageTab('Run')).toHaveAttribute('aria-selected', 'true');
+		expect(await screen.findByRole('region', { name: /, agents$/ })).toBeInTheDocument();
+		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
+		expect(screen.getByRole('button', { name: 'Interactive' })).toBeDisabled();
 		rerender(<ItemWorkspacePage itemId={`harness:${working.id}`} view="plan" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		expect(await screen.findByText('No plan yet. The harness writes it when the run starts.')).toBeInTheDocument();
 		expect(pageTab('Plan')).toHaveAttribute('aria-selected', 'true');

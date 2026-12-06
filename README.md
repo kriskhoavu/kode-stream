@@ -10,7 +10,7 @@ wiki knowledge. It turns Markdown plans and docs in Git into a workflow UI, and 
 - Shows work on the Workstream board, one card per key: its ticket, its plan on any plan branch and its harness run,
   with filters, saved views and quick search.
 - Opens a key's item page: a Plan tab with its file tree, preview, Markdown editor, metadata, diff, Jira context and
-  Git tools, and a Run tab with the harness run.
+  Git tools, and an Agents tab with every agent of the key: interactive terminals and its harness run.
 - Runs guarded Git actions: status, commit, fetch, pull, push and branch operations.
 - Launches AI CLIs in an external terminal or an embedded one.
 - Lists a workspace's agent sessions in **Agent Space**: interactive sessions a person drives in a terminal, and

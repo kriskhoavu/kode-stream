@@ -4,6 +4,7 @@ import type { GlobalSessionRow, HarnessAgentRun, HarnessRun, HarnessRunDetail, H
 import type { HarnessSessionRow, TerminalSessionRow } from './agentSessions';
 import { writePreference } from '../../shared/preferences/store';
 import { SessionBrowser } from './SessionBrowser';
+import { handOffToDock } from '../ai-session/terminalSessions';
 
 vi.mock('./SessionBrowserTerminal', () => ({
 	SessionBrowserTerminal: vi.fn(({ record, visible }: { record: SafeSessionRecord; visible: boolean }) => (
@@ -13,6 +14,7 @@ vi.mock('./SessionBrowserTerminal', () => ({
 vi.mock('./TerminalSessionDetail', () => ({
 	TerminalSessionDetail: ({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: unknown) => void }) => <div data-testid="mock-transcript" data-session={row.transcript.sessionId}><button type="button" onClick={() => onResumed?.({ session: { id: 'resumed-1' } })}>Continue here</button></div>
 }));
+vi.mock('../ai-session/terminalSessions', () => ({ handOffToDock: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('./SessionChangesPanel', () => ({
 	SessionChangesPanel: ({ session }: { session: SafeSessionRecord }) => <div data-testid="mock-changes" data-session={session.id} />
 }));
@@ -24,6 +26,10 @@ function record(overrides: Partial<SafeSessionRecord> = {}): SafeSessionRecord {
 
 function row(overrides: Partial<SafeSessionRecord> = {}, rowOverrides: Partial<GlobalSessionRow> = {}): GlobalSessionRow {
 	return { record: record(overrides), workspaceName: 'Workspace One', checkoutBranch: 'main', ...rowOverrides };
+}
+
+function visibleTerminal(): HTMLElement | undefined {
+	return screen.queryAllByTestId('mock-terminal').find((terminal) => terminal.dataset.visible === 'true');
 }
 
 describe('SessionBrowser', () => {
@@ -107,20 +113,26 @@ describe('SessionBrowser', () => {
 		fireEvent.keyDown(first, { key: 'ArrowDown' });
 		expect(second).toHaveAttribute('aria-current', 'true');
 		fireEvent.keyDown(second, { key: 'Enter' });
-		expect(screen.getByTestId('mock-terminal')).toHaveAttribute('data-session', 'a');
+		expect(visibleTerminal()).toHaveAttribute('data-session', 'a');
 	});
 
-	it('only renders one terminal, for the currently selected session', () => {
+	it('keeps an opened live terminal mounted and hidden while another session shows, and docks it on close', async () => {
 		const rows = [
 			row({ id: 'a' }, { planTitle: 'Plan A' }),
-			row({ id: 'b', live: false, state: 'exited', exitCode: 0 }, { planTitle: 'Plan B' })
+			row({ id: 'b', live: false, state: 'exited', exitCode: 0 }, { planTitle: 'Plan B' }),
+			row({ id: 'c', live: false, state: 'exited', exitCode: 0 }, { planTitle: 'Plan C' })
 		];
-		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-single" onStop={vi.fn()} onReload={vi.fn()} />);
+		const { unmount } = render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-single" onStop={vi.fn()} onReload={vi.fn()} />);
 		expect(screen.getAllByTestId('mock-terminal')).toHaveLength(1);
 		fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
 		fireEvent.click(screen.getByRole('button', { name: 'Plan B, Exited' }));
-		expect(screen.getAllByTestId('mock-terminal')).toHaveLength(1);
-		expect(screen.getByTestId('mock-terminal')).toHaveAttribute('data-session', 'b');
+		const terminals = () => screen.getAllByTestId('mock-terminal').map((terminal) => `${terminal.dataset.session}:${terminal.dataset.visible}`);
+		expect(terminals()).toEqual(['a:false', 'b:true']);
+		fireEvent.click(screen.getByRole('button', { name: 'Plan C, Exited' }));
+		expect(terminals()).toEqual(['a:false', 'c:true']);
+		unmount();
+		await waitFor(() => expect(handOffToDock).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' })));
+		expect(handOffToDock).toHaveBeenCalledTimes(1);
 	});
 
 	it('shows the Changes sub-tab using the shared SessionChangesPanel', () => {
@@ -272,7 +284,7 @@ describe('SessionBrowser', () => {
 			expect(screen.queryByRole('button', { name: /Other plan/ })).not.toBeInTheDocument();
 			fireEvent.click(screen.getByRole('button', { name: 'DI-7 harness run, Working' }));
 			expect(screen.getByTestId('harness-detail')).toHaveTextContent('DI-7');
-			expect(screen.queryByTestId('mock-terminal')).not.toBeInTheDocument();
+			expect(visibleTerminal()).toBeUndefined();
 			fireEvent.click(screen.getByRole('tab', { name: 'Interactive' }));
 			expect(screen.queryByRole('button', { name: /harness run/ })).not.toBeInTheDocument();
 		});

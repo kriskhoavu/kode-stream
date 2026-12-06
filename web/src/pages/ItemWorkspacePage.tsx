@@ -24,14 +24,10 @@ import { useContentSearch } from '../features/content-search/useContentSearch';
 import type { ContentSearchSelection, WorkspaceContentSearchResult } from '../lib/types';
 import { JiraItemPanel } from '../features/jira/JiraItemPanel';
 import { WorkstreamExplorer } from './WorkstreamExplorer';
-import { AgentPane, AgentsTab, useHeldAgentSessions, type AgentFocus, type AgentPaneHarness, type AgentsMode } from '../features/workstream/AgentsPanel';
-import { HarnessRunTab } from '../features/workstream/HarnessRunTab';
-import { takeOverByHand } from '../features/workstream/takeOver';
 import { useBoardHarness } from '../features/workstream/useBoardHarness';
 import { hasActiveRun, syntheticItemPrefix, workForItem } from '../features/workstream/harnessJoin';
-import { ItemRunView } from '../features/item-workspace/ItemRunView';
+import { ItemAgentsView, headlessStart } from '../features/item-workspace/ItemAgentsView';
 import { KeyHeader, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
-import { RunNotStarted } from '../features/item-workspace/RunNotStarted';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';
 import { TicketKeyView } from '../features/item-workspace/TicketKeyView';
 import { RunWithHarnessDialog } from '../features/workstream/RunWithHarnessDialog';
@@ -75,15 +71,10 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const [tab, setTab] = useState<Tab>('preview');
   const [rightPanelTab, setRightPanelTab] = useState<RightPanelTab>('info');
-  const [agentFocus, setAgentFocus] = useState<AgentFocus>();
   const { byItem: itemAgents, reload: reloadAgents } = useItemSessions(plan?.workspaceId, plan?.branch ?? '');
   const agents = itemAgents.get(itemId);
-  const { heldLiveSessionIds, release: releaseHeldSession } = useHeldAgentSessions(agents, agentFocus, itemId);
   const harness = useBoardHarness();
   const work = useMemo(() => workForItem(plan, harness.state), [plan, harness.state]);
-  const [agentsMode, setAgentsMode] = useState<AgentsMode>('run');
-  const harnessRun = work?.run ? <HarnessRunTab work={work} harness={harness} onOpenConversation={(id) => setAgentFocus({ kind: 'harness', id })} onOpenPlan={(id) => setAgentFocus({ kind: 'harness-plan', id })} onOpenFull={onViewChange ? () => onViewChange('run') : undefined} onTakeOver={() => void takeOverByHand(work, harness).then(({ agentRunId }) => { if (agentRunId) { setAgentFocus({ kind: 'harness', id: agentRunId }); } else { setAgentsMode('sessions'); setAgentFocus({ kind: 'launch' }); } })} /> : undefined;
-  const paneHarness: AgentPaneHarness = { client: harness.client, run: work?.run, detail: work?.run ? harness.state.details[work.run.id] : undefined, reload: () => (work?.run ? harness.loadRun(work.run.id) : Promise.resolve()) };
   const [error, setError] = useState('');
   const [recoveryHint, setRecoveryHint] = useState('');
   const [leftCollapsed, setLeftCollapsed] = useState(false);
@@ -523,9 +514,6 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
         <button type="button" className={rightPanelTab === 'quality' ? 'active' : ''} onClick={() => setRightPanelTab('quality')}>
           <GitCompare size={14} /> Quality
         </button>
-        <button type="button" className={rightPanelTab === 'agents' ? 'active' : ''} onClick={() => setRightPanelTab('agents')}>
-          <Bot size={14} /> Agents{(agents?.live.length ?? 0) > 0 && <span className="side-tab-count" aria-label={`${agents?.live.length} live`}>{agents?.live.length}</span>}
-        </button>
       </div>
       {rightPanelTab === 'info' && (
         <>
@@ -556,7 +544,6 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
       )}
       {rightPanelTab === 'jira' && <JiraItemPanel itemId={itemId} />}
       {rightPanelTab === 'quality' && <ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />}
-      {rightPanelTab === 'agents' && <AgentsTab itemId={itemId} agents={agents} focus={agentFocus} onFocus={setAgentFocus} onError={setError} harnessRun={harnessRun} mode={agentsMode} onModeChange={setAgentsMode} onLaunched={(result) => { void Promise.resolve(reloadAgents()).then(() => setAgentFocus({ kind: 'session', id: result.session.id })); }} />}
       {error && (
         <div className="operation-error">
           <p className="error">{error}</p>
@@ -577,10 +564,10 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
     return <section className="empty-state"><button className="ghost" onClick={goBack}><ArrowLeft size={16} /> Back</button>{error ? <p className="error">{error}</p> : <p>Loading item...</p>}</section>;
   }
 
-  // The Run tab shows a run, or offers one. A plan on another branch with no run has none.
-  const runTab = Boolean(work) || (Boolean(harness.state.status?.enabled) && !offCheckout);
-  const pageTab: ItemView = view === 'run' && runTab ? 'run' : view === 'plan' || !work ? 'plan' : work.run && (hasActiveRun(work.task, work.run) || work.waiting.length > 0) ? 'run' : 'plan';
-  const keyTabs = runTab ? <KeyTabs value={pageTab} run onChange={(next) => onViewChange?.(next)} /> : undefined;
+  // The Agents tab lists every agent of this plan. Without a choice the page opens it while the harness works.
+  const pageTab: ItemView = view ?? (work?.run && (hasActiveRun(work.task, work.run) || work.waiting.length > 0) ? 'agents' : 'plan');
+  const liveAgents = (agents?.live.length ?? 0) + (work?.run && hasActiveRun(work.task, work.run) ? 1 : 0);
+  const keyTabs = <KeyTabs value={pageTab} agents={liveAgents} onChange={(next) => onViewChange?.(next)} />;
   const checkoutBranch = currentCheckoutBranch || workspaceConfig?.baselineBranch;
   const branchPicker = workspaceConfig
     ? <><span className="sr-only">Checkout: {checkoutBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={checkoutBranch ?? ''} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></>
@@ -588,15 +575,33 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
   const keyPath = <KeyPath branch={branchPicker} task={work?.task} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
   const runDialog = runDialogOpen && <RunWithHarnessDialog item={plan} workspace={workspaceConfig ?? undefined} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
 
-  if (pageTab === 'run' && work?.run) {
-    return <ItemRunView title={plan.title} path={keyPath} tabs={keyTabs} work={{ ...work, run: work.run }} harness={harness} onBack={goBack} />;
+  if (pageTab === 'agents') {
+    return <>
+      <ItemAgentsView
+        title={plan.title}
+        path={keyPath}
+        tabs={keyTabs}
+        itemId={itemId}
+        workspaceId={plan.workspaceId}
+        workspaceName={workspaceConfig?.name}
+        branch={plan.branch}
+        planKey={plan.identifier}
+        agents={agents}
+        work={work}
+        harness={harness}
+        headless={headlessStart(harness, work, { offCheckout, onRunWithHarness: () => setRunDialogOpen(true) })}
+        interactiveDisabledReason={offCheckout ? 'This plan is on another branch. Switch the checkout to it to start an agent.' : undefined}
+        onReloadAgents={reloadAgents}
+        onBack={goBack}
+      />
+      {runDialog}
+    </>;
   }
-  if (pageTab === 'run' || offCheckout) {
+  if (offCheckout) {
     return (
-      <section className="workspace-page hx" aria-label={`${plan.identifier}, ${pageTab === 'run' ? 'run' : 'plan read only'}`}>
+      <section className="workspace-page hx" aria-label={`${plan.identifier}, plan read only`}>
         <KeyHeader title={plan.title} path={keyPath} tabs={keyTabs} onBack={goBack} />
-        {pageTab === 'run' ? <RunNotStarted work={work} harness={harness} onRunWithHarness={() => setRunDialogOpen(true)} /> : <SnapshotPlanView plan={plan} />}
-        {runDialog}
+        <SnapshotPlanView plan={plan} />
       </section>
     );
   }
@@ -631,10 +636,6 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
           showModeSelector={false}
           treeRootPath={detailViewMode === 'plan' ? itemRootPath : undefined}
           leftPanelContent={detailViewMode === 'git' ? gitPanel : undefined}
-          agentArea={agentFocus || heldLiveSessionIds.length > 0 ? {
-            active: Boolean(agentFocus),
-            content: <section className="drawer-main drawer-agent-main"><AgentPane focus={agentFocus} heldSessionIds={heldLiveSessionIds} itemId={itemId} workspaceId={plan?.workspaceId} agents={agents} harness={paneHarness} onBack={() => setAgentFocus(undefined)} onFocus={setAgentFocus} onRelease={releaseHeldSession} onReload={reloadAgents} /></section>
-          } : undefined}
           rightPanel={{
             title: <><Info size={16} /> Work Item</>,
             content: workItemPanelContent,

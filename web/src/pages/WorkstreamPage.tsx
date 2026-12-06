@@ -48,7 +48,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   visibleStatuses?: ItemStatus[];
   focusedItemId?: string;
   focusedSessionId?: string;
-  onOpenPlan: (itemId: string, view?: 'run') => void;
+  onOpenPlan: (itemId: string, view?: 'agents') => void;
   onOpenHarnessRun?: (runId: string) => void;
   onWorkspacesChanged: () => void | Promise<void>;
   onOpenWorkspaces?: () => void;
@@ -448,7 +448,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
           onRunWithHarness={harnessOn ? () => setRunDialogItemId(drawerPlanId) : undefined}
           onClose={() => { setDrawerPlanId(''); setDrawerAgent(undefined); }}
           onOpenFull={() => onOpenPlan(drawerPlanId)}
-          onOpenRun={() => onOpenPlan(drawerPlanId, 'run')}
+          onOpenRun={() => onOpenPlan(drawerPlanId, 'agents')}
           onChanged={async () => {
             await onWorkspacesChanged();
             await reloadPlans();

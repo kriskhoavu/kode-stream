@@ -112,16 +112,18 @@ describe('router', () => {
 
 describe('item page tabs', () => {
   it('parses ?view=run and ?view=plan on an item and writes them back, a ticket\'s page included', () => {
+    window.history.pushState(null, '', '/items/p1?view=agents');
+    expect(routeFromLocation()).toEqual({ name: 'item', itemId: 'p1', view: 'agents' });
     window.history.pushState(null, '', '/items/p1?view=run');
-    expect(routeFromLocation()).toEqual({ name: 'item', itemId: 'p1', view: 'run' });
+    expect(routeFromLocation()).toEqual({ name: 'item', itemId: 'p1', view: 'agents' });
     window.history.pushState(null, '', '/items/p1?view=plan');
     expect(routeFromLocation()).toEqual({ name: 'item', itemId: 'p1', view: 'plan' });
     window.history.pushState(null, '', '/items/harness%3Atask-7?view=run');
-    expect(routeFromLocation()).toEqual({ name: 'item', itemId: 'harness:task-7', view: 'run' });
+    expect(routeFromLocation()).toEqual({ name: 'item', itemId: 'harness:task-7', view: 'agents' });
     expect(pathForRoute({ name: 'item', itemId: 'harness:task-7' })).toBe('/items/harness%3Atask-7');
     window.history.pushState(null, '', '/items/p1?view=other');
     expect(routeFromLocation()).toEqual({ name: 'item', itemId: 'p1' });
-    expect(pathForRoute({ name: 'item', itemId: 'p1', view: 'run' })).toBe('/items/p1?view=run');
+    expect(pathForRoute({ name: 'item', itemId: 'p1', view: 'agents' })).toBe('/items/p1?view=agents');
     expect(pathForRoute({ name: 'item', itemId: 'p1' })).toBe('/items/p1');
   });
 });

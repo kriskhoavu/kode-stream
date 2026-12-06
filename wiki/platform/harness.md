@@ -133,18 +133,20 @@ Task actions:
 - **Remove**, after a warning, stops any run and deletes the task with its runs, conversations, sessions, worktree and local branch (`POST /api/harness/tasks/{id}/remove`). If its issue still matches the Finder's search, the Finder adds it back. Evidence: `web/src/features/harness/RemoveTaskButton.tsx:12`.
 - Reset and Remove keep a pushed branch and a pull request at the remote.
 
-[live] Each key has one item page with two tabs, **Plan** and **Run**. Its header holds the key, the ticket link, the plan's branch and the pull request. Evidence: `web/src/features/item-workspace/KeyTabs.tsx:13`, `web/src/features/item-workspace/TicketKeyView.tsx:11`.
+[live] Each key has one item page with two tabs, **Plan** and **Agents**. Its header holds the checkout branch picker, the ticket link, the plan's branch when it is off the checkout, and the pull request. The Agents tab counts the key's running agents. Evidence: `web/src/features/item-workspace/KeyTabs.tsx:12`, `web/src/features/item-workspace/TicketKeyView.tsx:12`.
 
-| The key has                           | Opens on        | The other tab                                     |
-|---------------------------------------|-----------------|---------------------------------------------------|
-| A run that waits on you or is running | Run             | Plan                                              |
-| A plan, no run                        | Plan            | Run holds **Run with the harness**                |
-| A run, no plan                        | Run             | Plan shows the ticket until the harness writes it |
-| A plan off the checkout, no run       | Plan, read only | None. The header names the branch                 |
+| The key has                           | Opens on        | The Agents tab                                                  |
+|---------------------------------------|-----------------|-----------------------------------------------------------------|
+| A run that waits on you or is running | Agents          | The run, open on its workbench                                  |
+| A plan, no run                        | Plan            | **Headless** opens **Run with the harness**                     |
+| A run, no plan                        | Agents          | The run. Plan shows the ticket until the harness writes it      |
+| A plan off the checkout               | Plan, read only | Lists its agents. Starting one asks you to switch the checkout  |
 
-- The plan a run writes is readable before the merge. The Run tab's Plan panel reads the run's plan folder from its worktree, uncommitted work included, then from its branch.
-- The Run tab is the run full width. Left panel: Plan, Changes and Agents. Middle: the chosen plan file, a code diff or a conversation. Right panel: Info, Jira, Checker and Steps.
-- `/harness/runs/{id}` opens the key's item page on the Run tab. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:57`.
+- The Agents tab is Agent Space's session list and detail, kept to this key's agents: its interactive sessions, the Claude Code conversations in your own terminal that name it, and its harness run. See [[workspace-agent-sessions]]. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:24`.
+- **New agent** offers **Interactive**, a terminal on the checkout, and **Headless**, which starts the key's queued task or hands its plan to the harness. Each says why when it cannot start: the harness is off, already works on the key or has finished it, or the plan is on another branch. A ticket without a plan starts headless only. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:124`.
+- The harness row opens on **Workbench**: the run's gate, stepper and totals, then Plan, Changes and Agents, the chosen file, diff or conversation, and Info, Jira, Checker and Steps. **Steps** switches to the compact stepper with one agent's conversation.
+- The plan a run writes is readable before the merge. The workbench's Plan panel reads the run's plan folder from its worktree, uncommitted work included, then from its branch.
+- `/harness/runs/{id}` opens the key's item page on the Agents tab, and so does an old `?view=run` link. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:62`, `web/src/app/router.ts:44`.
 
 Each harness agent round is a **harness session**. [[workspace-agent-sessions]] explains how Agent Space lists them beside interactive sessions.
 

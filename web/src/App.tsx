@@ -59,7 +59,7 @@ export function App() {
     if (!runLinkId) return;
     const controller = new AbortController();
     void runItemId(runLinkId, controller.signal).then((itemId) => {
-      if (!controller.signal.aborted) replace(itemId ? { name: 'item', itemId, view: 'run' } : { name: 'workstream' });
+      if (!controller.signal.aborted) replace(itemId ? { name: 'item', itemId, view: 'agents' } : { name: 'workstream' });
     });
     return () => controller.abort();
   }, [runLinkId]);
