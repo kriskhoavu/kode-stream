@@ -24,10 +24,11 @@ import { ExplorerTreeRow, ExplorerUnifiedSearchResults, ExplorerPathDialog, Expl
 import { type EditorTab, type PathDialog, type ExplorerUnifiedResult, type OpenWorkspaceFileTab, type ExplorerRightPanelProps } from '../features/workstream-explorer/explorerPageTypes';
 import { tabKey, restrictRowsToRoot } from '../features/workstream-explorer/explorerLayout';
 import { useCapability } from '../app/runtimeCapabilities';
+import type { ExplorerSource } from '../features/workstream-explorer/explorerSource';
 
 const workspaceTabKey = (tab: OpenWorkspaceFileTab) => tabKey(tab.workspaceId, tab.path);
 
-export function WorkstreamExplorer({ workspaces, location, onLocationChange, embedded = false, treeRootPath, showModeSelector = true, embeddedHeaderContent, leftPanelContent, mainContent, agentArea, rightPanel }: {
+export function WorkstreamExplorer({ workspaces, location, onLocationChange, embedded = false, treeRootPath, showModeSelector = true, embeddedHeaderContent, leftPanelContent, mainContent, agentArea, rightPanel, source, sourceNotice, preferDiff = false }: {
   workspaces: WorkspaceConfig[];
   location?: ExplorerLocation;
   onLocationChange: (location?: ExplorerLocation) => void;
@@ -40,9 +41,17 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
   /** Kept mounted while inactive, so a held terminal stays connected. */
   agentArea?: { content: ReactNode; active: boolean };
   rightPanel?: ExplorerRightPanelProps;
+  /** Read somewhere other than the checkout, read only. */
+  source?: ExplorerSource;
+  /** Shown over the tree, such as where a source reads. */
+  sourceNotice?: ReactNode;
+  /** Open files on their diff, such as when they come from a list of changes. */
+  preferDiff?: boolean;
 }) {
-  const canWrite = useCapability('write');
-  const explorer = useWorkstreamExplorer(workspaces, location, onLocationChange);
+  const canWrite = useCapability('write') && !source;
+  const explorer = useWorkstreamExplorer(workspaces, location, onLocationChange, source);
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
   const [tab, setTab] = useState<EditorTab>('preview');
   const [diff, setDiff] = useState('');
   const [error, setError] = useState('');
@@ -123,7 +132,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
   const loadDiff = async (targetWorkspaceId = activeTab?.workspaceId, targetPath = activeTab?.path) => {
     if (!targetWorkspaceId || !targetPath) return setDiff('');
     try {
-      setDiff((await api.workspaceFileDiff(targetWorkspaceId, targetPath)).diff ?? '');
+      setDiff(sourceRef.current ? await sourceRef.current.diff(targetPath) : (await api.workspaceFileDiff(targetWorkspaceId, targetPath)).diff ?? '');
     } catch {
       setDiff('');
     }
@@ -138,7 +147,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
     setError('');
     setRecoveryHint('');
     try {
-      const nextFile = await api.workspaceFile(targetWorkspaceId, targetPath);
+      const nextFile = sourceRef.current ? await sourceRef.current.file(targetPath) : await api.workspaceFile(targetWorkspaceId, targetPath);
       editor.open(nextFile);
       fileTabs.remember({ workspaceId: targetWorkspaceId, path: nextFile.path, editable: nextFile.editable, name: lastPathSegment(nextFile.path) });
       await loadDiff(targetWorkspaceId, targetPath);
@@ -154,6 +163,22 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
     if (key === activeTabKey && editor.file?.path === location.path) return;
     void loadFile(location.workspaceId, location.path);
   }, [activeTabKey, editor.file?.path, location?.path, location?.workspaceId, selectedRow?.node.type]);
+
+  // The open files belong to what was read before.
+  const sourceKey = source?.key ?? '';
+  const shownSourceRef = useRef(sourceKey);
+  useEffect(() => {
+    if (shownSourceRef.current === sourceKey) return;
+    shownSourceRef.current = sourceKey;
+    fileTabs.retain(() => false);
+    editor.open(null);
+    setDiff('');
+    setError('');
+  }, [sourceKey]);
+
+  useEffect(() => {
+    if (preferDiff) setTab('diff');
+  }, [preferDiff]);
 
   useEffect(() => {
     if (activeTabKey) return;
@@ -330,16 +355,17 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
 				<option value="all">Entire workspace</option>
 			</select>
               )}
-              {!leftCollapsed && !leftPanelContent && <button className={embedded ? 'icon-button explorer-action-button' : 'secondary'} type="button" aria-label="New file" title="New file" disabled={!workspace} onClick={() => setPathDialog({ kind: 'file', parentPath: selectedParentPath() })}>{embedded ? <FilePlus2 size={15} /> : <><FilePlus2 size={15} /> New file</>}</button>}
-              {!leftCollapsed && !leftPanelContent && <button className={embedded ? 'icon-button explorer-action-button' : 'secondary'} type="button" aria-label="New folder" title="New folder" disabled={!workspace} onClick={() => setPathDialog({ kind: 'directory', parentPath: selectedParentPath() })}>{embedded ? <FolderPlus size={15} /> : <><FolderPlus size={15} /> New folder</>}</button>}
-              {!leftCollapsed && !leftPanelContent && <button className={embedded ? 'icon-button explorer-action-button' : 'secondary'} type="button" aria-label="Rename selected path" title="Rename" disabled={!selectedRow || selectedRow.node.type === 'workspace'} onClick={() => void openRename()}>{embedded ? <Pencil size={15} /> : <><Pencil size={15} /> Rename</>}</button>}
+              {!leftCollapsed && !leftPanelContent && !source && <button className={embedded ? 'icon-button explorer-action-button' : 'secondary'} type="button" aria-label="New file" title="New file" disabled={!workspace} onClick={() => setPathDialog({ kind: 'file', parentPath: selectedParentPath() })}>{embedded ? <FilePlus2 size={15} /> : <><FilePlus2 size={15} /> New file</>}</button>}
+              {!leftCollapsed && !leftPanelContent && !source && <button className={embedded ? 'icon-button explorer-action-button' : 'secondary'} type="button" aria-label="New folder" title="New folder" disabled={!workspace} onClick={() => setPathDialog({ kind: 'directory', parentPath: selectedParentPath() })}>{embedded ? <FolderPlus size={15} /> : <><FolderPlus size={15} /> New folder</>}</button>}
+              {!leftCollapsed && !leftPanelContent && !source && <button className={embedded ? 'icon-button explorer-action-button' : 'secondary'} type="button" aria-label="Rename selected path" title="Rename" disabled={!selectedRow || selectedRow.node.type === 'workspace'} onClick={() => void openRename()}>{embedded ? <Pencil size={15} /> : <><Pencil size={15} /> Rename</>}</button>}
               <button className={embedded ? 'icon-button explorer-action-button' : 'secondary'} type="button" aria-label={leftCollapsed ? 'Expand files panel' : 'Collapse files panel'} title={leftCollapsed ? 'Expand files panel' : 'Collapse files panel'} onClick={() => setLeftCollapsed((value) => !value)}>{embedded ? (leftCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />) : <>{leftCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />} {leftCollapsed ? 'Expand files' : 'Collapse files'}</>}</button>
               {(!embedded && !leftCollapsed) && <button className="secondary" type="button" aria-label="Refresh" title="Refresh" onClick={explorer.refresh}><RefreshCw size={15} /> Refresh</button>}
             </div>
 		  </div>
+		  {!leftCollapsed && sourceNotice && <div className="explorer-source-notice">{sourceNotice}</div>}
 		  {!leftCollapsed && leftPanelContent && <div className="explorer-left-panel-content">{leftPanelContent}</div>}
 		  {!leftCollapsed && !leftPanelContent && !embedded && <div className="explorer-search-context">Search in {workspace?.name ?? 'all workspaces'}</div>}
-		  {!leftCollapsed && !leftPanelContent && <div className="explorer-toolbar">
+		  {!leftCollapsed && !leftPanelContent && !source && <div className="explorer-toolbar">
 			<label><Search size={15} /><input aria-label="Search files" value={pathSearch.query} onChange={(event) => setExplorerSearchQuery(event.target.value)} onKeyDown={(event) => {
 			  if (event.key === 'ArrowDown' && searchResults.length) { event.preventDefault(); setSearchIndex((index) => Math.min(index + 1, searchResults.length - 1)); }
 			  if (event.key === 'ArrowUp' && searchResults.length) { event.preventDefault(); setSearchIndex((index) => Math.max(index - 1, 0)); }
@@ -348,7 +374,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
 			}} placeholder="Search files and text" /></label>
 			<button type="button" aria-label="Match case" title="Match case" aria-pressed={contentSearch.caseSensitive} className={contentSearch.caseSensitive ? 'icon-button active' : 'icon-button'} onClick={() => { contentSearch.setCaseSensitive(!contentSearch.caseSensitive); setSearchIndex(0); }}><CaseSensitive size={17} /></button>
 		  </div>}
-		  {!leftCollapsed && !leftPanelContent && pathSearch.query.trim() && <ExplorerUnifiedSearchResults query={pathSearch.query} results={searchResults} loading={pathSearch.loading || contentSearch.loading} error={pathSearch.error || contentSearch.error} activeIndex={searchIndex} onActiveIndex={setSearchIndex} onOpen={openUnifiedSearchResult} />}
+		  {!leftCollapsed && !leftPanelContent && !source && pathSearch.query.trim() && <ExplorerUnifiedSearchResults query={pathSearch.query} results={searchResults} loading={pathSearch.loading || contentSearch.loading} error={pathSearch.error || contentSearch.error} activeIndex={searchIndex} onActiveIndex={setSearchIndex} onOpen={openUnifiedSearchResult} />}
 		  {!leftCollapsed && !leftPanelContent && <div className="explorer-tree" ref={treeRef} role="tree" aria-label="Workspace files" tabIndex={0} onKeyDown={onTreeKeyDown}>
             {visibleRows.map((row, index) => (
               <ExplorerTreeRow key={explorerNodeId(row.workspaceId, row.node.path)} row={row} gitState={row.node.type === 'file' ? explorer.gitStateByPath.get(explorerNodeId(row.workspaceId, row.node.path)) : undefined} branchState={workspaceBranches.states[row.workspaceId]} decision={workspaceBranches.decision} onDecision={(strategy, message) => void workspaceBranches.resolveDecision(strategy, message)} onCancelDecision={workspaceBranches.cancelDecision} showBranchSelector={!embedded} active={index === explorer.activeIndex} selected={explorer.selection?.nodeId === explorerNodeId(row.workspaceId, row.node.path)} expanded={explorer.expandedNodeIds.has(explorerNodeId(row.workspaceId, row.node.path))} onFocus={() => explorer.setActiveIndex(index)} onSelect={() => void selectRow(row)} onToggle={() => toggleRow(row)} onBranchChange={(workspace, branch) => void switchWorkspaceBranch(workspace, branch)} />
@@ -366,7 +392,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
             {((activeTab?.path ?? location?.path)?.split('/') ?? []).filter(Boolean).map((part, index, parts) => <span key={`${part}-${index}`}>{index < parts.length && ' / '}{part}</span>)}
             <div>
               <button className="icon-button" type="button" title="Copy path" disabled={!workspace} onClick={() => void navigator.clipboard.writeText(activeTab?.path ?? location?.path ?? workspace?.path ?? '')}><Clipboard size={15} /></button>
-              <button className="secondary" type="button" disabled={!workspace} onClick={reveal}>Reveal</button>
+              {!source && <button className="secondary" type="button" disabled={!workspace} onClick={reveal}>Reveal</button>}
             </div>
           </div>
           <div className="editor-file-strip">
@@ -387,7 +413,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
                 <button className={tab === 'raw' ? 'active' : ''} onClick={() => setTab('raw')}><Code2 size={15} /> Source</button>
                 <button className={tab === 'diff' ? 'active' : ''} onClick={() => setTab('diff')}><GitCompare size={15} /> Diff</button>
               </div>
-              <span className={`autosave-state ${editor.state}`}>{autoSaveLabel(editor.state)}</span>
+              {source ? <span className="autosave-state">Read only</span> : <span className={`autosave-state ${editor.state}`}>{autoSaveLabel(editor.state)}</span>}
             </div>
           </div>
 		  {matchContext && <div className="content-match-context">Line {matchContext.lineNumber}, columns {matchContext.columnStart}–{matchContext.columnEnd}</div>}
@@ -398,7 +424,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
           }}>Retry workspace refresh</button></div>}
 		  {tab === 'preview' && (editor.file ? <ContentViewer file={editor.file} content={editor.content} selection={matchContext} modeSwitch={false} /> : <ExplorerEmpty row={selectedRow} />)}
           {tab === 'raw' && <textarea className="raw-editor" value={editor.file ? editor.content : 'Select a file.'} disabled={!editor.file?.editable || !canWrite} onChange={(event) => editor.setContent(event.target.value)} spellCheck={false} />}
-          {tab === 'diff' && <ExplorerDiff diff={diff} onRevert={() => setRevertOpen(true)} disabled={!editor.file || reverting} />}
+          {tab === 'diff' && <ExplorerDiff diff={diff} onRevert={source ? undefined : () => setRevertOpen(true)} disabled={!editor.file || reverting} />}
           </>}
         </main>
         <aside className={rightPanelOpen ? `explorer-inspector${rightPanel?.className ? ` ${rightPanel.className}` : ''}` : `explorer-inspector collapsed${rightPanel?.className ? ` ${rightPanel.className}` : ''}`}>

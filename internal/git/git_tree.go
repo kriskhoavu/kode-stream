@@ -184,3 +184,26 @@ func parseTreeEntries(root, out string) ([]TreeEntry, error) {
 	}
 	return entries, nil
 }
+
+// ListFilesContext lists the tracked and untracked files under prefix in a checkout, without the ignored ones.
+func (g *GitAdapter) ListFilesContext(ctx context.Context, workspacePath, prefix string) ([]string, error) {
+	clean, err := cleanGitTreePath(prefix)
+	if err != nil {
+		return nil, err
+	}
+	args := []string{"ls-files", "-z", "--cached", "--others", "--exclude-standard"}
+	if clean != "" {
+		args = append(args, "--", clean)
+	}
+	out, err := g.runContextLimited(ctx, workspacePath, 32<<20, args...)
+	if err != nil {
+		return nil, err
+	}
+	paths := []string{}
+	for _, record := range strings.Split(string(out), "\x00") {
+		if record != "" {
+			paths = append(paths, record)
+		}
+	}
+	return paths, nil
+}

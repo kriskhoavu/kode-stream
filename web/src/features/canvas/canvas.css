@@ -195,3 +195,8 @@ body.is-resizing-panel .canvas-workbench-resize-handle { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .canvas-semantic-node, .canvas-workbench { transition: none; } }
 
 .canvas-session-summary .canvas-session-state { text-transform: capitalize; }
+/* Framed, the Sessions view fills the page as an item page does, and each panel scrolls on its own. */
+.canvas-page:has(.canvas-sessions-framed) { height: calc(100vh - 108px); min-height: 680px; }
+.canvas-sessions-framed { padding: 12px; min-height: 0; }
+.canvas-sessions-framed .session-browser.session-browser-part { flex: none; margin: 0; }
+.canvas-sessions-framed .explorer-agent-area > .session-browser-part { height: 100%; }

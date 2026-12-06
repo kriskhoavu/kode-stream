@@ -8,18 +8,24 @@ import { buildItemDecorations, directoryCacheKey, explorerNodeId, flattenVisible
 import type { DirectoryCacheEntry, ExplorerSelection } from './types';
 import { ancestorDirectoryPaths, buildWorkspaceGitStateMap } from './productivity';
 import type { WorkspacePathGitState } from '../../lib/types';
+import type { ExplorerSource } from './explorerSource';
 
 const expandedStorageKey = 'workstreamExplorer.expandedNodeIds';
 const ignoredStorageKey = 'workstreamExplorer.showIgnored';
 const modeStorageKey = 'workstreamExplorer.treeMode';
 
-export function useWorkstreamExplorer(workspaces: WorkspaceConfig[], location?: ExplorerLocation, onLocationChange?: (location?: ExplorerLocation) => void) {
+// A source reads somewhere other than the checkout, always the entire tree.
+export function useWorkstreamExplorer(workspaces: WorkspaceConfig[], location?: ExplorerLocation, onLocationChange?: (location?: ExplorerLocation) => void, source?: ExplorerSource) {
   const workspaceKey = workspaces
     .map((workspace) => [workspace.id, workspace.name, workspace.baselineBranch, sourcePaths(workspace).join('|')].join(':'))
     .join('\u0000');
   const [expandedNodeIds, setExpandedNodeIds] = useState<Set<string>>(() => readExpanded());
   const [showIgnored, setShowIgnoredState] = useState(() => readStringPreference(ignoredStorageKey) === 'true');
-	const [mode, setModeState] = useState<ExplorerTreeMode>(() => location?.mode ?? readMode());
+	const [chosenMode, setModeState] = useState<ExplorerTreeMode>(() => location?.mode ?? readMode());
+	const mode: ExplorerTreeMode = source ? 'all' : chosenMode;
+	const sourceRef = useRef(source);
+	sourceRef.current = source;
+	const sourceKey = source?.key ?? '';
   const [cache, setCache] = useState<Map<string, DirectoryCacheEntry>>(new Map());
   const [decorations, setDecorations] = useState(() => new Map());
   const [filter, setFilter] = useState('');
@@ -81,14 +87,15 @@ export function useWorkstreamExplorer(workspaces: WorkspaceConfig[], location?: 
     gitStatesAbortRef.current = controller;
     const maps = await Promise.all(workspaces.map(async (workspace) => {
       try {
-        return buildWorkspaceGitStateMap(workspace.id, await api.workspacePathGitStates(workspace.id, controller.signal));
+        const states = sourceRef.current ? await sourceRef.current.gitStates(controller.signal) : await api.workspacePathGitStates(workspace.id, controller.signal);
+        return buildWorkspaceGitStateMap(workspace.id, states);
       } catch {
         return new Map<string, WorkspacePathGitState>();
       }
     }));
     if (!controller.signal.aborted) setGitStateByPath(new Map(maps.flatMap((map) => [...map.entries()])));
     if (gitStatesAbortRef.current === controller) gitStatesAbortRef.current = undefined;
-  }, [workspaceKey]);
+  }, [workspaceKey, sourceKey]);
 
   useEffect(() => {
     void loadGitStates();
@@ -119,9 +126,9 @@ export function useWorkstreamExplorer(workspaces: WorkspaceConfig[], location?: 
     directoryAbortControllers.current.set(key, controller);
     setCache((current) => new Map(current).set(key, { state: 'loading', entries: [], hiddenCount: 0 }));
     try {
-      const listing = force
-        ? await api.workspaceTree(workspaceId, path, showIgnored, true, controller.signal)
-        : await api.workspaceTree(workspaceId, path, showIgnored, false, controller.signal);
+      const listing = sourceRef.current
+        ? await sourceRef.current.tree(workspaceId, path, controller.signal)
+        : await api.workspaceTree(workspaceId, path, showIgnored, force, controller.signal);
       if (controller.signal.aborted || inFlightDirectories.current.get(key) !== id) return;
       setCache((current) => new Map(current).set(key, { state: 'loaded', entries: listing.entries, hiddenCount: listing.hiddenCount }));
     } catch (error) {
@@ -131,7 +138,21 @@ export function useWorkstreamExplorer(workspaces: WorkspaceConfig[], location?: 
       if (inFlightDirectories.current.get(key) === id) inFlightDirectories.current.delete(key);
       if (directoryAbortControllers.current.get(key) === controller) directoryAbortControllers.current.delete(key);
     }
-	}, [mode, showIgnored]);
+	}, [mode, showIgnored, sourceKey]);
+
+	// What one source read is not the other's: drop it all when the source changes.
+	const shownSource = useRef(sourceKey);
+	if (shownSource.current !== sourceKey) {
+		shownSource.current = sourceKey;
+		for (const controller of directoryAbortControllers.current.values()) controller.abort();
+		directoryAbortControllers.current.clear();
+		inFlightDirectories.current.clear();
+		cacheRef.current = new Map();
+	}
+	useEffect(() => {
+		setCache((current) => (current.size ? new Map() : current));
+		setGitStateByPath((current) => (current.size ? new Map() : current));
+	}, [sourceKey]);
 
 	const setMode = useCallback((value: ExplorerTreeMode) => {
 		setModeState(value);
@@ -140,8 +161,8 @@ export function useWorkstreamExplorer(workspaces: WorkspaceConfig[], location?: 
 	}, [location, onLocationChange]);
 
 	useEffect(() => {
-		if (location?.mode && location.mode !== mode) setModeState(location.mode);
-	}, [location?.mode, mode]);
+		if (location?.mode && location.mode !== chosenMode) setModeState(location.mode);
+	}, [location?.mode, chosenMode]);
 
   const toggleExpanded = useCallback((workspaceId: string, path: string) => {
     const id = explorerNodeId(workspaceId, path);
@@ -171,6 +192,15 @@ export function useWorkstreamExplorer(workspaces: WorkspaceConfig[], location?: 
     }
     void loadGitStates();
   }, [abortDirectoryRequests, expandedNodeIds, loadDirectory, loadGitStates]);
+
+  const sourceVersion = source?.version ?? '';
+  const readVersion = useRef(sourceVersion);
+  useEffect(() => {
+    if (readVersion.current === sourceVersion) return;
+    readVersion.current = sourceVersion;
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceVersion]);
 
   const refreshWorkspaceBranch = useCallback(async (workspaceId: string) => {
     const prefix = `${workspaceId}:`;

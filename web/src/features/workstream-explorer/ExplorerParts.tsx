@@ -58,7 +58,8 @@ export function ExplorerEmpty({ row }: { row?: VisibleExplorerRow }) {
   return <div className="document-empty"><Folder size={24} /><strong>{row ? row.node.name : 'Select a file'}</strong><span>{row?.node.type === 'directory' ? 'Expand this directory or choose a file.' : 'Choose a file from a workspace tree.'}</span></div>;
 }
 
-export function ExplorerDiff({ diff, onRevert, disabled }: { diff: string; onRevert: () => void; disabled: boolean }) {
+// Without onRevert the diff is read only.
+export function ExplorerDiff({ diff, onRevert, disabled }: { diff: string; onRevert?: () => void; disabled: boolean }) {
   const files = useMemo(() => parseGitDiff(diff), [diff]);
-  return <section className="diff-panel"><header className="diff-toolbar"><strong>{files.length ? `${files.length} changed file` : 'No local changes'}</strong><button className="danger-action" disabled={disabled || !diff} onClick={onRevert}><RotateCcw size={15} /> Revert File</button></header><pre className="diff-view">{diff || 'No local changes.'}</pre></section>;
+  return <section className="diff-panel"><header className="diff-toolbar"><strong>{files.length ? `${files.length} changed file` : 'No local changes'}</strong>{onRevert && <button className="danger-action" disabled={disabled || !diff} onClick={onRevert}><RotateCcw size={15} /> Revert File</button>}</header><pre className="diff-view">{diff || 'No local changes.'}</pre></section>;
 }

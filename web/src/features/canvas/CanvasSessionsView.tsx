@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../shared/api';
-import type { CanvasProjection, ClaudeTranscript, GlobalSessionRow, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
+import type { CanvasProjection, ClaudeTranscript, GlobalSessionRow, HarnessRunDetail, SafeSessionRecord, WorkspaceConfig } from '../../lib/types';
 import { useBoardHarness } from '../workstream/useBoardHarness';
-import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
+import type { AgentSession, HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
+import { useAgentsFrame } from '../item-workspace/useAgentsFrame';
+import { AgentSpaceFrame } from './AgentSpaceFrame';
 import { HarnessSessionDetail } from '../sessions/HarnessSessionDetail';
 import { HarnessRunWorkbench } from '../harness/HarnessRunWorkbench';
 import { SessionBrowser } from '../sessions/SessionBrowser';
 
 const harnessRunLimit = 12;
 
-export function CanvasSessionsView({ workspaceId, workspaceName, checkoutBranch, projection, onOpenOnBoard, onOpenOnCard, onOpenHarnessRun, onReload }: {
+export function CanvasSessionsView({ workspace, workspaceId, workspaceName, checkoutBranch, projection, onOpenOnBoard, onOpenOnCard, onOpenHarnessRun, onReload }: {
+	/** Given, the sessions sit in the plan page's panels, as an item's Agents tab shows them. */
+	workspace?: WorkspaceConfig;
 	workspaceId: string;
 	workspaceName?: string;
 	checkoutBranch?: string;
@@ -48,6 +52,13 @@ export function CanvasSessionsView({ workspaceId, workspaceName, checkoutBranch,
 		return { transcript, workspaceId, itemId, planKey: plan?.identifier, planTitle: plan?.title };
 	}), [projection?.nodes, transcripts, workspaceId]);
 	const harness = useHarnessSessions(workspaceId, Boolean(onOpenHarnessRun));
+	const agentsFrame = useAgentsFrame(harness.controller.client);
+	const framed = workspace?.id === workspaceId ? workspace : undefined;
+	// The plan folder of the chosen agent's item, for the Plan view.
+	const planPathOf = (session?: AgentSession) => {
+		const itemId = session?.kind === 'interactive' ? session.row.record.planRef?.itemId : session?.kind === 'terminal' ? session.terminal.itemId : undefined;
+		return itemId ? records?.find((record) => record.planRef?.itemId === itemId)?.planRef?.itemPath : undefined;
+	};
 	const stop = async (row: GlobalSessionRow) => {
 		await api.cancelEmbeddedAISession(row.record.id);
 		setReloadToken((token) => token + 1);
@@ -59,10 +70,10 @@ export function CanvasSessionsView({ workspaceId, workspaceName, checkoutBranch,
 		await Promise.resolve(onReload());
 	};
 
-	return <div className="canvas-work-area canvas-sessions-view">
+	return <div className={framed ? 'canvas-work-area canvas-sessions-view canvas-sessions-framed' : 'canvas-work-area canvas-sessions-view'}>
 {error && <div className="canvas-state error" role="alert">{error}<button type="button" onClick={() => setReloadToken((token) => token + 1)}>Retry</button></div>}
 		{!error && !records && <div className="canvas-state" role="status">Loading sessions…</div>}
-		{!error && records && <SessionBrowser rows={rows} terminals={terminals} harness={harness.rows} onTerminalResumed={async () => { setReloadToken((token) => token + 1); await Promise.resolve(onReload()); }} renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.controller.client} onOpenRun={onOpenHarnessRun} onStopRun={harness.controller.cancelRun} decide={{ approve: harness.controller.approve, reject: harness.controller.reject, decisions: harness.controller.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness.controller} runId={runId} />} />} grouping="plan" persistKey={`workbench:${workspaceId}`} onStop={stop} onRemove={remove} onReload={onReload} onOpenOnBoard={(row) => onOpenOnBoard(row.record.id)} onOpenOnCard={onOpenOnCard ? (row) => { if (row.record.planRef) onOpenOnCard(row.record.planRef.itemId, row.record.id); } : undefined} emptyMessage="No sessions for this workspace and branch." />}
+		{!error && records && <SessionBrowser rows={rows} terminals={terminals} harness={harness.rows} onTerminalResumed={async () => { setReloadToken((token) => token + 1); await Promise.resolve(onReload()); }} renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.controller.client} onOpenRun={onOpenHarnessRun} onStopRun={harness.controller.cancelRun} decide={{ approve: harness.controller.approve, reject: harness.controller.reject, decisions: harness.controller.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness.controller} runId={runId} readerOnly={Boolean(framed)} />} {...(framed ? { view: agentsFrame.harnessView, onViewChange: agentsFrame.setHarnessView, hideBranch: true } : {})} onRunShown={agentsFrame.onRunShown} />} grouping="plan" persistKey={`workbench:${workspaceId}`} onStop={stop} onRemove={remove} onReload={onReload} onOpenOnBoard={(row) => onOpenOnBoard(row.record.id)} onOpenOnCard={onOpenOnCard ? (row) => { if (row.record.planRef) onOpenOnCard(row.record.planRef.itemId, row.record.id); } : undefined} emptyMessage="No sessions for this workspace and branch." onChoose={agentsFrame.showAgent} layout={framed && ((parts) => <AgentSpaceFrame workspace={framed} frame={agentsFrame.frameOf(parts)} planPath={planPathOf(parts.selected)} />)} />}
 	</div>;
 }
 

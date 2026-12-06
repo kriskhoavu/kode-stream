@@ -1,11 +1,19 @@
+import { useEffect, useMemo, useRef } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { GitCompare, Info, RefreshCw, Ticket } from 'lucide-react';
+import { GitBranch, GitCompare, Info, RefreshCw, Ticket } from 'lucide-react';
+import type { HarnessClient } from '../harness/harnessClient';
+import { runExplorerSource } from '../harness/runExplorerSource';
+import { ChangesTree } from '../harness/workbench/WorkbenchTrees';
+import { useRunChanges } from '../harness/workbench/useRunWorkbenchData';
+import type { Loaded } from '../harness/workbench/workbenchTypes';
+import type { SessionChanges } from '../../lib/types';
 import type { ItemStatus, WorkspaceConfig } from '../../lib/types';
 import { labels } from '../../lib/vocabulary';
 import { StatusBadge } from './ItemBadges';
 import type { ExplorerLocation } from '../workstream-explorer/types';
 import { WorkstreamExplorer } from '../../pages/WorkstreamExplorer';
 import type { DetailViewMode, RightPanelTab } from './itemWorkspaceTypes';
+import './keyPage.css';
 
 // PlanWorkspace is an item page's Plan tab: the explorer with its Plan, Explorer and Git views, and the Work Item
 // panel with Info, the ticket and Quality. A plan and a task without one both open it, so they look the same.
@@ -18,12 +26,13 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 	/** The plan folder, the tree's root in the Plan view. */
 	treeRootPath?: string;
 	gitPanel: ReactNode;
-	workItemTab: RightPanelTab;
-	onWorkItemTabChange: (tab: RightPanelTab) => void;
+	/** The Work Item panel. The Agents tab puts the agent list there instead. */
+	workItemTab?: RightPanelTab;
+	onWorkItemTabChange?: (tab: RightPanelTab) => void;
 	ticketLabel?: string;
-	info: ReactNode;
-	ticket: ReactNode;
-	quality: ReactNode;
+	info?: ReactNode;
+	ticket?: ReactNode;
+	quality?: ReactNode;
 	/** Shown under every Work Item tab, such as an operation's error. */
 	footer?: ReactNode;
 	collapsed: boolean;
@@ -31,6 +40,21 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 	/** The Agents tab: the chosen agent in the middle, kept mounted while a file is open, and the agent list in the side panel. */
 	agents?: AgentsFrame;
 }) {
+	// A headless agent's run: Plan, Explorer and Git read its own copy, read only.
+	const run = agents?.run;
+	const changes = useRunChanges(run?.client, run?.runId, run?.version ?? '');
+	// Once the harness has removed the run's worktree and branch, there is nothing of its own to read.
+	const gone = changes.value?.availability === 'unavailable';
+	const source = useMemo(() => (run && !gone ? runExplorerSource(run.client, run.runId, run.version) : undefined), [run?.client, run?.runId, run?.version, gone]);
+	const sourceKey = source?.key ?? '';
+	const shownSource = useRef(sourceKey);
+	useEffect(() => {
+		if (shownSource.current === sourceKey) return;
+		shownSource.current = sourceKey;
+		onLocationChange({ workspaceId: workspace.id, path: mode === 'plan' ? treeRootPath : undefined, mode: 'all' });
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [sourceKey]);
+	const openRunPath = (path: string) => onLocationChange({ workspaceId: workspace.id, path, mode: 'all' });
 	const view = (value: DetailViewMode, label: string) => <button type="button" className={mode === value ? 'active' : ''} aria-selected={mode === value} onClick={() => onModeChange(value)}>{label}</button>;
 	// The explorer opens its first file on its own, so only a person's click in it hands the middle to the editor.
 	const onExplorerClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -44,7 +68,12 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 			embedded
 			showModeSelector={false}
 			treeRootPath={mode === 'plan' ? treeRootPath : undefined}
-			leftPanelContent={mode === 'git' ? gitPanel : undefined}
+			leftPanelContent={mode === 'git' ? (source ? <RunChanges changes={changes} active={location?.path} onOpen={openRunPath} /> : gitPanel) : undefined}
+			source={source}
+			sourceNotice={run && (source
+				? <span title="The harness agent works in a copy of its own. Nothing here changes your checkout."><GitBranch size={13} aria-hidden="true" /> {run.branch} · read only</span>
+				: gone && <span><GitBranch size={13} aria-hidden="true" /> {run.branch} is gone. This is your checkout.</span>)}
+			preferDiff={Boolean(source) && mode === 'git'}
 			agentArea={agents && { content: agents.center, active: agents.centerActive }}
 			rightPanel={agents ? {
 				title: agents.sideTitle,
@@ -56,7 +85,7 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 				expandedLabel: 'Collapse agents'
 			} : {
 				title: <><Info size={16} /> Work Item</>,
-				content: <WorkItemContent tab={workItemTab} onTabChange={onWorkItemTabChange} ticketLabel={ticketLabel} info={info} ticket={ticket} quality={quality} footer={footer} />,
+				content: <WorkItemContent tab={workItemTab ?? 'info'} onTabChange={onWorkItemTabChange ?? (() => undefined)} ticketLabel={ticketLabel} info={info} ticket={ticket} quality={quality} footer={footer} />,
 				collapsed,
 				onToggle: onToggleCollapsed,
 				className: 'metadata-panel side-panel',
@@ -79,7 +108,26 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 }
 
 // AgentsFrame is what the Agents tab puts in the plan page's panels.
-export type AgentsFrame = { center: ReactNode; centerActive: boolean; side: ReactNode; sideTitle: ReactNode; onExplorerNavigate: () => void };
+export type AgentsFrame = {
+	center: ReactNode;
+	centerActive: boolean;
+	side: ReactNode;
+	sideTitle: ReactNode;
+	onExplorerNavigate: () => void;
+	/** The chosen headless agent's run, whose own copy the panels read in place of the checkout. */
+	run?: AgentRunSource;
+};
+
+export type AgentRunSource = { client: HarnessClient; runId: string; branch: string; version: string };
+
+// RunChanges is the Git view of a headless agent's run: the files it changed in its own copy.
+function RunChanges({ changes, active, onOpen }: { changes: Loaded<SessionChanges>; active?: string; onOpen: (path: string) => void }) {
+	return (
+		<div className="git-panel git-side-panel run-changes" role="tree" aria-label="Files the run changed">
+			<ChangesTree changes={changes} files={changes.value?.files ?? []} active={active ? `file:${active}` : undefined} onOpen={(key) => onOpen(key.replace(/^file:/, ''))} />
+		</div>
+	);
+}
 
 // WorkItemContent is the Work Item panel's tabs and the chosen tab's content.
 export function WorkItemContent({ tab, onTabChange, ticketLabel = 'Jira', info, ticket, quality, footer }: { tab: RightPanelTab; onTabChange: (tab: RightPanelTab) => void; ticketLabel?: string; info: ReactNode; ticket: ReactNode; quality: ReactNode; footer?: ReactNode }) {

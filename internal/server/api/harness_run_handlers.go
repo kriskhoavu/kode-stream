@@ -7,6 +7,7 @@ import (
 	"time"
 
 	appaisession "kode-stream/internal/ai"
+	fileaccess "kode-stream/internal/filesystem/content"
 	"kode-stream/internal/harness"
 	"kode-stream/internal/harness/domain"
 )
@@ -133,6 +134,34 @@ func (a *harnessController) runFileDiff(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, diff)
+}
+
+func (a *harnessController) runTree(w http.ResponseWriter, r *http.Request) {
+	tree, err := a.harness.Tree(r.Context(), r.PathValue("id"), r.URL.Query().Get("path"))
+	if err != nil {
+		writeHarnessError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tree)
+}
+
+func (a *harnessController) runFile(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Query().Get("path")
+	if path == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "path is required"})
+		return
+	}
+	file, err := a.harness.File(r.Context(), r.PathValue("id"), path)
+	if err != nil {
+		writeHarnessError(w, err)
+		return
+	}
+	content, err := fileaccess.ReadOnlyContent(file.Path, file.Content, file.Truncated)
+	if err != nil {
+		writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "This file cannot be shown."})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"file": content, "from": file.From})
 }
 
 func (a *harnessController) runChanges(w http.ResponseWriter, r *http.Request) {

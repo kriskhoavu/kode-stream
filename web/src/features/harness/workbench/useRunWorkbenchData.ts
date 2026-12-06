@@ -17,9 +17,11 @@ export function useRunPlan(client: HarnessClient, runId: string, version: string
 	return state;
 }
 
-export function useRunChanges(client: HarnessClient, runId: string, version: string): Loaded<SessionChanges> {
+// Without a run it reads nothing.
+export function useRunChanges(client: HarnessClient | undefined, runId: string | undefined, version: string): Loaded<SessionChanges> {
 	const [state, setState] = useState<Loaded<SessionChanges>>({ error: '' });
 	useEffect(() => {
+		if (!client || !runId) { setState({ error: '' }); return; }
 		const controller = new AbortController();
 		client.runChanges(runId, controller.signal)
 			.then((value) => { if (!controller.signal.aborted) setState({ value, error: '' }); })

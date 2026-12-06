@@ -65,6 +65,8 @@ export interface HarnessCreateTaskInput { workspaceId: string; key: string; titl
 
 export interface HarnessRunFile { path: string; status: 'added' | 'modified' | 'deleted'; content: string; truncated?: boolean }
 export interface HarnessRunFileDiff { path: string; diff: string; truncated: boolean; from: 'worktree' | 'branch' | '' }
+/** One folder of a run's own copy, read from its worktree or, once that is gone, its branch. */
+export interface HarnessRunTree { path: string; branch: string; from: 'worktree' | 'branch' | ''; entries: { name: string; path: string; type: 'file' | 'directory'; size: number }[] }
 export interface HarnessRunPlan { branch: string; from: 'worktree' | 'branch' | ''; files: HarnessRunFile[] }
 
 export interface HarnessTotals { turns: number; durationMs: number; costUsd: number; blocking: number; advisory: number }

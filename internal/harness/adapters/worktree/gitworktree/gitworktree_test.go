@@ -300,3 +300,72 @@ func TestAdapterStartsAWorktreeFromAPlanBranchAndKeepsItsOwnBranch(t *testing.T)
 		t.Fatal("a start point that is not a commit was accepted")
 	}
 }
+
+func TestRunTreeAndFileReadTheWorktreeThenTheBranch(t *testing.T) {
+	ctx := context.Background()
+	repo := t.TempDir()
+	git(t, repo, "init", "-q", "-b", "main")
+	if err := os.MkdirAll(filepath.Join(repo, "src"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{"a.md": "a\n", "src/x.go": "package x\n", ".gitignore": "build/\n"} {
+		if err := os.WriteFile(filepath.Join(repo, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git(t, repo, "add", ".")
+	git(t, repo, "commit", "-q", "-m", "base")
+	adapter := New(filepath.Join(t.TempDir(), "worktrees"), appgit.New())
+	adapter.Remote = ""
+	workspace := models.WorkspaceConfig{ID: "ws", Path: repo, BaselineBranch: "main"}
+	worktree, err := adapter.Create(ctx, workspace, "run-1", "harness/PM-1-abc", ports.StartPoint{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(worktree.Path, "build"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(worktree.Path, "build", "out.txt"), []byte("o\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(worktree.Path, "src", "new.go"), []byte("package x // new\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	names := func(entries []ports.RunTreeEntry) string {
+		out := []string{}
+		for _, entry := range entries {
+			out = append(out, entry.Type[:1]+":"+entry.Path)
+		}
+		return strings.Join(out, ",")
+	}
+	root, from, err := adapter.ListRunTree(ctx, workspace, worktree.Path, worktree.Branch, "")
+	if err != nil || from != "worktree" || names(root) != "d:src,f:.gitignore,f:a.md" {
+		t.Fatalf("live root = %s from=%q err=%v", names(root), from, err)
+	}
+	src, _, _ := adapter.ListRunTree(ctx, workspace, worktree.Path, worktree.Branch, "src")
+	if names(src) != "f:src/new.go,f:src/x.go" {
+		t.Fatalf("live src = %s", names(src))
+	}
+	data, _, from, err := adapter.ReadRunFile(ctx, workspace, worktree.Path, worktree.Branch, "src/new.go", 1024)
+	if err != nil || from != "worktree" || !strings.Contains(string(data), "new") {
+		t.Fatalf("live file = %q from=%q err=%v", data, from, err)
+	}
+	if _, _, _, err := adapter.ReadRunFile(ctx, workspace, worktree.Path, worktree.Branch, "../a.md", 1024); !errors.Is(err, ports.ErrNotFound) {
+		t.Fatalf("an escaping path err = %v", err)
+	}
+	if _, err := adapter.Commit(ctx, worktree.Path, "PM-1: Add new"); err != nil {
+		t.Fatal(err)
+	}
+	git(t, repo, "worktree", "remove", "--force", worktree.Path)
+	src, from, err = adapter.ListRunTree(ctx, workspace, worktree.Path, worktree.Branch, "src")
+	if err != nil || from != "branch" || names(src) != "f:src/new.go,f:src/x.go" {
+		t.Fatalf("branch src = %s from=%q err=%v", names(src), from, err)
+	}
+	data, _, from, err = adapter.ReadRunFile(ctx, workspace, worktree.Path, worktree.Branch, "src/new.go", 1024)
+	if err != nil || from != "branch" || !strings.Contains(string(data), "new") {
+		t.Fatalf("branch file = %q from=%q err=%v", data, from, err)
+	}
+	if _, _, _, err := adapter.ReadRunFile(ctx, workspace, worktree.Path, worktree.Branch, "missing.md", 1024); !errors.Is(err, ports.ErrNotFound) {
+		t.Fatalf("a missing path err = %v", err)
+	}
+}

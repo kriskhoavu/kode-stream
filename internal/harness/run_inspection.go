@@ -146,3 +146,55 @@ func (s *Service) ReviewSession(ctx context.Context, runID string) (ReviewTarget
 	prompt.WriteString("Start by summarising what changed (git log and git diff against the base). Then help the person try it and make the changes they ask for. Do not push. The harness commits what is left when the person hands the change off.")
 	return ReviewTarget{WorkspaceID: run.WorkspaceID, Dir: run.WorktreePath, Branch: run.Branch, Prompt: prompt.String()}, nil
 }
+
+// RunTree is one folder of a run's own copy, read from its worktree or, once that is gone, its branch.
+type RunTree struct {
+	Path    string               `json:"path"`
+	From    string               `json:"from"`
+	Branch  string               `json:"branch"`
+	Entries []ports.RunTreeEntry `json:"entries"`
+}
+
+type RunFileContent struct {
+	Path      string
+	Content   []byte
+	Truncated bool
+	From      string
+}
+
+const maxRunFileBytes = 2 << 20
+
+func (s *Service) Tree(ctx context.Context, runID, dir string) (RunTree, error) {
+	run, workspace, worktree, ok, err := s.runSource(ctx, runID)
+	if err != nil {
+		return RunTree{}, err
+	}
+	tree := RunTree{Path: dir, Branch: run.Branch, Entries: []ports.RunTreeEntry{}}
+	if !ok {
+		return tree, nil
+	}
+	entries, from, err := s.worktrees.ListRunTree(ctx, workspace, worktree, run.Branch, dir)
+	if errors.Is(err, ports.ErrNotFound) {
+		return tree, domain.ErrNotFound
+	}
+	if err != nil {
+		return tree, domain.Invalid("%s", err.Error())
+	}
+	tree.Entries, tree.From = entries, from
+	return tree, nil
+}
+
+func (s *Service) File(ctx context.Context, runID, path string) (RunFileContent, error) {
+	run, workspace, worktree, ok, err := s.runSource(ctx, runID)
+	if err != nil {
+		return RunFileContent{}, err
+	}
+	if !ok {
+		return RunFileContent{}, domain.ErrNotFound
+	}
+	data, truncated, from, err := s.worktrees.ReadRunFile(ctx, workspace, worktree, run.Branch, path, maxRunFileBytes)
+	if err != nil {
+		return RunFileContent{}, domain.ErrNotFound
+	}
+	return RunFileContent{Path: path, Content: data, Truncated: truncated, From: from}, nil
+}

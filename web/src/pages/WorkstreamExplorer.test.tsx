@@ -41,6 +41,40 @@ describe('WorkstreamExplorer', () => {
 		vi.unstubAllGlobals();
 	});
 
+  it('reads a source in place of the checkout, read only, and drops it when the source changes', async () => {
+    const source = (key: string) => ({
+      key,
+      tree: vi.fn().mockResolvedValue({ workspaceId: 'ws', path: '', hiddenCount: 0, entries: [
+        { id: 'run.md', name: 'run.md', path: 'run.md', type: 'file', hasChildren: false, ignored: false, hidden: false, editable: false }
+      ] }),
+      file: vi.fn().mockResolvedValue({ id: 'run.md', path: 'run.md', content: '# From the run', language: 'markdown', hash: 'h', kind: 'markdown', sizeBytes: 14, editable: false }),
+      diff: vi.fn().mockResolvedValue('+ from the run'),
+      gitStates: vi.fn().mockResolvedValue([{ path: 'run.md', status: 'added', staged: false, conflict: false }])
+    });
+    const first = source('run:1');
+    function Harness({ current }: { current?: ReturnType<typeof source> }) {
+      const [location, setLocation] = useState<{ workspaceId?: string; path?: string; mode?: 'all' | 'sources' }>({ workspaceId: 'ws', path: 'run.md', mode: 'all' });
+      return <WorkstreamExplorer workspaces={[workspace]} embedded location={location} onLocationChange={(next) => setLocation(next ?? {})} source={current} sourceNotice={<span>harness/PM-1 · read only</span>} />;
+    }
+    const { rerender } = render(<Harness current={first} />);
+    await waitFor(() => expect(first.file).toHaveBeenCalledWith('run.md'));
+    expect(first.tree).toHaveBeenCalledWith('ws', '', expect.anything());
+    expect(apiMock.workspaceTree).not.toHaveBeenCalled();
+    expect(apiMock.workspaceFile).not.toHaveBeenCalled();
+    expect(screen.getByText('harness/PM-1 · read only')).toBeInTheDocument();
+    expect(screen.getByText('Read only')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New file' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reveal' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Search files')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Diff/ }));
+    expect(await screen.findByText('+ from the run')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Revert File/ })).not.toBeInTheDocument();
+
+    const second = source('run:2');
+    rerender(<Harness current={second} />);
+    await waitFor(() => expect(second.tree).toHaveBeenCalled());
+  });
+
   it('loads one directory when a workspace root expands', async () => {
 		const { container } = render(<WorkstreamExplorer workspaces={[workspace]} location={{ mode: 'all' }} onLocationChange={vi.fn()} />);
     fireEvent.click(container.querySelector('.explorer-row-toggle') as HTMLButtonElement);

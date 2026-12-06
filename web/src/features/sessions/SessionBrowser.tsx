@@ -67,7 +67,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	/** A session to select once it is listed, such as one just started. */
 	focusId?: string;
 	/** Places the list and the detail apart, such as the detail in a page's middle and the list in its side panel. */
-	layout?: (parts: { list: ReactNode; detail: ReactNode }) => ReactNode;
+	layout?: (parts: { list: ReactNode; detail: ReactNode; selected?: AgentSession }) => ReactNode;
 	/** Called each time the person picks a session, the selected one included. */
 	onChoose?: (id: string) => void;
 	persistKey: string;
@@ -169,7 +169,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 			{!selected && <p className="session-browser-detail-empty">{mixed ? 'Select a session to see its terminal or its conversation.' : 'Select a session to see its terminal.'}</p>}
 		</div>;
 	const dialog = removeTarget && <SessionConfirmDialog title="Remove session?" message={`Remove ${sessionTitle(removeTarget)} from session history? This removes its saved terminal metadata; workspace files and Git changes are untouched.`} confirmLabel="Remove session" busyLabel="Removing…" busy={removing} error={removeError} onCancel={() => { setRemoveTarget(undefined); setRemoveError(''); }} onConfirm={() => void remove()} />;
-	if (layout) return <>{layout({ list: <div className="session-browser session-browser-part">{list}</div>, detail: <div className="session-browser session-browser-part">{detail}</div> })}{dialog}</>;
+	if (layout) return <>{layout({ list: <div className="session-browser session-browser-part">{list}</div>, detail: <div className="session-browser session-browser-part">{detail}</div>, selected })}{dialog}</>;
 	return <div className="session-browser">{list}{detail}{dialog}</div>;
 }
 

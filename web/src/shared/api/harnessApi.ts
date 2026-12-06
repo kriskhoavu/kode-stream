@@ -1,4 +1,4 @@
-import type { EmbeddedAISessionResult, SafeSessionRecord, SessionChanges, HarnessAgentRun, HarnessApproval, HarnessCostSummary, HarnessDecision, HarnessRoleHealth, HarnessRoleId, HarnessRun, HarnessRunDetail, HarnessSettings, SettingsFilePart, SettingsFileView, HarnessStatus, HarnessCreateTaskInput, HarnessRunFileDiff, HarnessRunPlan, HarnessSourcePoll, HarnessTask, HarnessTranscript } from '../../lib/types';
+import type { EmbeddedAISessionResult, SafeSessionRecord, SessionChanges, HarnessAgentRun, HarnessApproval, HarnessCostSummary, HarnessDecision, HarnessRoleHealth, HarnessRoleId, HarnessRun, HarnessRunDetail, HarnessSettings, SettingsFilePart, SettingsFileView, HarnessStatus, HarnessCreateTaskInput, HarnessRunFileDiff, HarnessRunPlan, HarnessRunTree, FileContent, HarnessSourcePoll, HarnessTask, HarnessTranscript } from '../../lib/types';
 import { ApiError, request } from './http';
 import { normalizeHarnessTask, normalizeHarnessRunDetail, normalizeHarnessSettings } from './normalize';
 
@@ -10,6 +10,8 @@ export const harnessApi = {
   harnessRun: async (runId: string, signal?: AbortSignal) => normalizeHarnessRunDetail(await request<HarnessRunDetail>(`/api/harness/runs/${encodeURIComponent(runId)}`, { signal }, !signal)),
   harnessRunPlan: async (runId: string, signal?: AbortSignal) => { const plan = await request<HarnessRunPlan>(`/api/harness/runs/${encodeURIComponent(runId)}/plan`, { signal }, !signal); return { ...plan, files: plan.files ?? [] }; },
   harnessRunFileDiff: (runId: string, path: string, signal?: AbortSignal) => request<HarnessRunFileDiff>(`/api/harness/runs/${encodeURIComponent(runId)}/diff?path=${encodeURIComponent(path)}`, { signal }, !signal),
+  harnessRunTree: async (runId: string, path: string, signal?: AbortSignal) => { const tree = await request<HarnessRunTree>(`/api/harness/runs/${encodeURIComponent(runId)}/tree?path=${encodeURIComponent(path)}`, { signal }, false); return { ...tree, entries: tree.entries ?? [] }; },
+  harnessRunFile: (runId: string, path: string, signal?: AbortSignal) => request<{ file: FileContent; from: string }>(`/api/harness/runs/${encodeURIComponent(runId)}/file?path=${encodeURIComponent(path)}`, { signal }, false),
   harnessRunChanges: (runId: string, signal?: AbortSignal) => request<SessionChanges>(`/api/harness/runs/${encodeURIComponent(runId)}/changes`, { signal }, !signal),
   harnessAgentRunTranscript: (agentRunId: string, limit = 50, signal?: AbortSignal) => request<HarnessTranscript>(`/api/harness/agent-runs/${encodeURIComponent(agentRunId)}/transcript?limit=${limit}`, { signal }, false),
   harnessAgentRun: (agentRunId: string, signal?: AbortSignal) => request<{ agentRun: HarnessAgentRun; session?: SafeSessionRecord }>(`/api/harness/agent-runs/${encodeURIComponent(agentRunId)}`, { signal }, !signal),

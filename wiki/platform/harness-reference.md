@@ -120,6 +120,8 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 | `GET /api/harness/runs/{id}/changes`                | Files the run changed, with lines added and removed                                            |
 | `GET /api/harness/runs/{id}/diff?path=`             | One file's diff, at most 512 KB. An unchanged path is 404                                      |
 | `GET /api/harness/runs/{id}/plan`                   | Changed files under `plans/`, at most 40 text files of 256 KB each                             |
+| `GET /api/harness/runs/{id}/tree?path=`             | One folder of the run's copy, ignored files left out. Read from its worktree, then its branch  |
+| `GET /api/harness/runs/{id}/file?path=`             | One file of the run's copy, read only, at most 2 MB. A path the copy lacks is 404              |
 | `GET /api/harness/events`                           | Replays events after `Last-Event-ID`, then streams, with a keepalive every 15 s. A slow subscriber gets `reset` |
 | `GET /api/harness/agent-runs/{id}/transcript?limit=`| Last text turns of the CLI's own transcript. The harness stores only its path                  |
 | `GET /api/workspaces/{id}/jira/issues/{key}`        | The task's Ticket tab. `?refresh=1` refetches. A task stores only status, priority, assignee and labels |

@@ -308,3 +308,15 @@ func contentHash(data []byte) string {
 func ContentHash(data []byte) string {
 	return contentHash(data)
 }
+
+// ReadOnlyContent describes bytes read from somewhere a person cannot write, such as a harness run's own copy.
+// A file over the limit comes back empty and truncated.
+func ReadOnlyContent(relPath string, data []byte, truncated bool) (models.FileContent, error) {
+	classification := ClassifyPath(relPath)
+	if classification.Kind != FileKindImage && isBinary(data) {
+		return models.FileContent{}, ErrUnsupportedContent
+	}
+	content := fileContent(relPath, data)
+	content.Editable, content.Truncated = false, truncated
+	return content, nil
+}

@@ -259,6 +259,8 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodGet, "/harness/runs/:id/changes", "harness", protectedRoute, a.harness.route(a.harness.runChanges)},
 		{http.MethodGet, "/harness/runs/:id/plan", "harness", protectedRoute, a.harness.route(a.harness.runPlan)},
 		{http.MethodGet, "/harness/runs/:id/diff", "harness", protectedRoute, a.harness.route(a.harness.runFileDiff)},
+		{http.MethodGet, "/harness/runs/:id/tree", "harness", protectedRoute, a.harness.route(a.harness.runTree)},
+		{http.MethodGet, "/harness/runs/:id/file", "harness", protectedRoute, a.harness.route(a.harness.runFile)},
 		{http.MethodPost, "/harness/runs/:id/cancel", "harness", protectedRoute, a.harness.route(a.harness.cancelRun)},
 		{http.MethodPost, "/harness/runs/:id/review-session", "harness", protectedRoute, a.harness.route(a.harness.reviewSession)},
 	}

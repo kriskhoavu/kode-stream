@@ -27,7 +27,7 @@ type StepChoice = { step: HxStep; agentRunId?: string };
 
 export type HarnessDetailView = 'steps' | 'workbench';
 
-export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide, renderWorkbench, view: shownView, onViewChange, hideBranch }: {
+export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide, renderWorkbench, view: shownView, onViewChange, hideBranch, onRunShown }: {
 	row: HarnessSessionRow;
 	client: HarnessClient;
 	onOpenRun?: (runId: string) => void;
@@ -39,6 +39,8 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	hideBranch?: boolean;
 	view?: HarnessDetailView;
 	onViewChange?: (view: HarnessDetailView) => void;
+	/** Told which run the detail shows, the newest unless the person picks another. */
+	onRunShown?: (runId: string) => void;
 }) {
 	const [ownView, setOwnView] = useState<HarnessDetailView>('steps');
 	const view: HarnessDetailView = renderWorkbench ? shownView ?? ownView : 'steps';
@@ -51,6 +53,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 
 	const detail = row.runs.find((candidate) => candidate.run.id === runId) ?? row.runs[0];
 	const { run } = detail;
+	useEffect(() => { onRunShown?.(run.id); }, [onRunShown, run.id]);
 	const agents = useMemo(() => startedAgents(detail), [detail]);
 	const model = useMemo(() => pipelineModel(detail), [detail]);
 	const picked = pick?.agentRunId ? agents.find((agentRun) => agentRun.id === pick.agentRunId) : undefined;

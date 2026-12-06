@@ -557,3 +557,17 @@
 /* An item page's Work Item panel scrolls its tab's content under a header that stays. */
 .explorer-inspector.metadata-panel { overflow-x: hidden; overflow-y: auto; }
 .explorer-inspector.metadata-panel > .panel-header { position: sticky; top: -14px; z-index: 2; margin-top: -14px; padding-top: 14px; background: var(--panel); }
+
+.explorer-source-notice {
+  margin: 0 10px 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--warning) 36%, var(--line));
+  background: color-mix(in srgb, var(--warning) 10%, var(--panel));
+  color: color-mix(in srgb, var(--warning) 82%, var(--text));
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.explorer-source-notice svg { vertical-align: -2px; }
+.run-changes { overflow-y: auto; }

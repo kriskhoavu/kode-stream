@@ -2,7 +2,7 @@ import { api } from '../../shared/api';
 import { openEventSourceFeed } from './useHarnessEvents';
 import type {
 	HarnessCreateTaskInput,
-	HarnessRunFileDiff, HarnessRunPlan,
+	HarnessRunFileDiff, HarnessRunPlan, HarnessRunTree, FileContent,
 	HarnessAgentRun,
 	HarnessApproval,
 	HarnessCostSummary,
@@ -42,6 +42,9 @@ export interface HarnessClient {
 	runChanges(runId: string, signal?: AbortSignal): Promise<SessionChanges>;
 	runPlan?(runId: string, signal?: AbortSignal): Promise<HarnessRunPlan>;
 	runFileDiff?(runId: string, path: string, signal?: AbortSignal): Promise<HarnessRunFileDiff>;
+	/** The whole of the run's own copy, read only. */
+	runTree?(runId: string, path: string, signal?: AbortSignal): Promise<HarnessRunTree>;
+	runFile?(runId: string, path: string, signal?: AbortSignal): Promise<FileContent>;
 	agentRun(agentRunId: string, signal?: AbortSignal): Promise<{ agentRun: HarnessAgentRun; session?: SafeSessionRecord }>;
 	agentRunTranscript(agentRunId: string, limit?: number, signal?: AbortSignal): Promise<HarnessTranscript>;
 	approve(approval: HarnessApproval, idempotencyKey: string, reason?: string): Promise<HarnessApproval | undefined>;
@@ -75,6 +78,8 @@ export const apiHarnessClient: HarnessClient = {
 	runChanges: (runId, signal) => api.harnessRunChanges(runId, signal),
 	runPlan: (runId, signal) => api.harnessRunPlan(runId, signal),
 	runFileDiff: (runId, path, signal) => api.harnessRunFileDiff(runId, path, signal),
+	runTree: (runId, path, signal) => api.harnessRunTree(runId, path, signal),
+	runFile: async (runId, path, signal) => (await api.harnessRunFile(runId, path, signal)).file,
 	agentRun: (agentRunId, signal) => api.harnessAgentRun(agentRunId, signal),
 	agentRunTranscript: (agentRunId, limit, signal) => api.harnessAgentRunTranscript(agentRunId, limit, signal),
 	approve: (approval, key, reason) => api.approveHarnessGate(approval, key, reason),

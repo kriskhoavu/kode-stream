@@ -8,13 +8,13 @@ import { HarnessRunWorkbench } from '../harness/HarnessRunWorkbench';
 import type { HarnessController } from '../harness/useHarness';
 import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
 import { HarnessSessionDetail } from '../sessions/HarnessSessionDetail';
-import type { HarnessDetailView } from '../sessions/HarnessSessionDetail';
 import { SessionBrowser } from '../sessions/SessionBrowser';
 import { hasActiveRun, type CardWork } from '../workstream/harnessJoin';
 import { canStartTask, startPending } from '../harness/harnessState';
 import type { ItemAgents } from '../workstream/useItemSessions';
 import { KeyHeader } from './KeyTabs';
 import type { AgentsFrame } from './PlanWorkspace';
+import { useAgentsFrame } from './useAgentsFrame';
 import './keyPage.css';
 
 // HeadlessStart is what the New agent row's Headless button does here, or why it cannot.
@@ -47,9 +47,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 	const [message, setMessage] = useState('');
 	const [error, setError] = useState('');
 	const [focusId, setFocusId] = useState<string>();
-	const [harnessView, setHarnessView] = useState<HarnessDetailView>('workbench');
-	// The middle shows the chosen agent until the person opens a file from the explorer, and again when they pick one.
-	const [agentShown, setAgentShown] = useState(true);
+	const agentsFrame = useAgentsFrame(harness.client);
 
 	const rows = useMemo<GlobalSessionRow[]>(() => [...(agents?.live ?? []), ...(agents?.ended ?? [])].map((record) => ({ record, workspaceName: workspaceName ?? 'Workspace', checkoutBranch: branch, planTitle: title, planKey })), [agents?.live, agents?.ended, branch, planKey, title, workspaceName]);
 	const terminals = useMemo<TerminalSessionRow[]>(() => (workspaceId ? (agents?.transcripts ?? []).map((transcript) => ({ transcript, workspaceId, itemId, planKey, planTitle: title })) : []), [agents?.transcripts, itemId, planKey, title, workspaceId]);
@@ -58,7 +56,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 	const launched = async (result: EmbeddedAISessionResult) => {
 		await Promise.resolve(onReloadAgents());
 		setFocusId(result.session.id);
-		setAgentShown(true);
+		agentsFrame.showAgent();
 	};
 	const stop = async (row: GlobalSessionRow) => {
 		await api.cancelEmbeddedAISession(row.record.id);
@@ -91,7 +89,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				rows={rows}
 				terminals={terminals}
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
-				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness} runId={runId} readerOnly={Boolean(frame)} />} view={harnessView} onViewChange={setHarnessView} hideBranch />}
+				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness} runId={runId} readerOnly={Boolean(frame)} />} view={agentsFrame.harnessView} onViewChange={agentsFrame.setHarnessView} hideBranch onRunShown={agentsFrame.onRunShown} />}
 				onTerminalResumed={launched}
 				grouping="plan"
 				hideGroupTitles
@@ -102,8 +100,8 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				onRemove={remove}
 				onReload={onReloadAgents}
 				emptyMessage="No agent has worked on this yet. Start one with New agent."
-				onChoose={() => setAgentShown(true)}
-				layout={frame && (({ list, detail }) => frame({ center: detail, centerActive: agentShown, side: list, sideTitle: <><Bot size={16} aria-hidden="true" /> Agents</>, onExplorerNavigate: () => setAgentShown(false) }))}
+				onChoose={agentsFrame.showAgent}
+				layout={frame && ((parts) => frame(agentsFrame.frameOf(parts)))}
 			/>
 		</section>
 	);
