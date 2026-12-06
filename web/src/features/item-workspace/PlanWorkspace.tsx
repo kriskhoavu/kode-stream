@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { GitCompare, Info, RefreshCw, Ticket } from 'lucide-react';
 import type { ItemStatus, WorkspaceConfig } from '../../lib/types';
 import { labels } from '../../lib/vocabulary';
@@ -9,7 +9,7 @@ import type { DetailViewMode, RightPanelTab } from './itemWorkspaceTypes';
 
 // PlanWorkspace is an item page's Plan tab: the explorer with its Plan, Explorer and Git views, and the Work Item
 // panel with Info, the ticket and Quality. A plan and a task without one both open it, so they look the same.
-export function PlanWorkspace({ workspace, location, onLocationChange, mode, onModeChange, treeRootPath, gitPanel, workItemTab, onWorkItemTabChange, ticketLabel = 'Jira', info, ticket, quality, footer, collapsed, onToggleCollapsed }: {
+export function PlanWorkspace({ workspace, location, onLocationChange, mode, onModeChange, treeRootPath, gitPanel, workItemTab, onWorkItemTabChange, ticketLabel = 'Jira', info, ticket, quality, footer, collapsed, onToggleCollapsed, agents }: {
 	workspace: WorkspaceConfig;
 	location?: ExplorerLocation;
 	onLocationChange: (location?: ExplorerLocation) => void;
@@ -28,15 +28,33 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 	footer?: ReactNode;
 	collapsed: boolean;
 	onToggleCollapsed: () => void;
+	/** The Agents tab: the chosen agent in the middle, kept mounted while a file is open, and the agent list in the side panel. */
+	agents?: AgentsFrame;
 }) {
 	const view = (value: DetailViewMode, label: string) => <button type="button" className={mode === value ? 'active' : ''} aria-selected={mode === value} onClick={() => onModeChange(value)}>{label}</button>;
+	// The explorer opens its first file on its own, so only a person's click in it hands the middle to the editor.
+	const onExplorerClick = (event: MouseEvent<HTMLDivElement>) => {
+		const target = event.target as HTMLElement;
+		if (!agents || !target.closest('.explorer-tree-panel') || target.closest('[aria-label="Item detail view mode"]')) return;
+		if (target.closest('button, [role="treeitem"], a')) agents.onExplorerNavigate();
+	};
 	return (
+		<div className="plan-workspace" onClickCapture={onExplorerClick}>
 		<WorkstreamExplorer
 			embedded
 			showModeSelector={false}
 			treeRootPath={mode === 'plan' ? treeRootPath : undefined}
 			leftPanelContent={mode === 'git' ? gitPanel : undefined}
-			rightPanel={{
+			agentArea={agents && { content: agents.center, active: agents.centerActive }}
+			rightPanel={agents ? {
+				title: agents.sideTitle,
+				content: agents.side,
+				collapsed,
+				onToggle: onToggleCollapsed,
+				className: 'metadata-panel side-panel item-agents-side',
+				collapsedLabel: 'Expand agents',
+				expandedLabel: 'Collapse agents'
+			} : {
 				title: <><Info size={16} /> Work Item</>,
 				content: <WorkItemContent tab={workItemTab} onTabChange={onWorkItemTabChange} ticketLabel={ticketLabel} info={info} ticket={ticket} quality={quality} footer={footer} />,
 				collapsed,
@@ -56,8 +74,12 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 			location={location}
 			onLocationChange={onLocationChange}
 		/>
+		</div>
 	);
 }
+
+// AgentsFrame is what the Agents tab puts in the plan page's panels.
+export type AgentsFrame = { center: ReactNode; centerActive: boolean; side: ReactNode; sideTitle: ReactNode; onExplorerNavigate: () => void };
 
 // WorkItemContent is the Work Item panel's tabs and the chosen tab's content.
 export function WorkItemContent({ tab, onTabChange, ticketLabel = 'Jira', info, ticket, quality, footer }: { tab: RightPanelTab; onTabChange: (tab: RightPanelTab) => void; ticketLabel?: string; info: ReactNode; ticket: ReactNode; quality: ReactNode; footer?: ReactNode }) {

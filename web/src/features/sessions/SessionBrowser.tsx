@@ -51,7 +51,7 @@ function searchText(session: AgentSession): string {
 	return `${key} ${task?.title ?? ''} ${runs.map((detail) => detail.run.branch).join(' ')} ${agents} harness run`;
 }
 
-export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, toolbar, focusId, persistKey, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
+export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, toolbar, focusId, persistKey, layout, onChoose, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
 	rows: GlobalSessionRow[];
 	/** Claude Code conversations in the person's own terminal. */
 	terminals?: TerminalSessionRow[];
@@ -66,6 +66,10 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	toolbar?: ReactNode;
 	/** A session to select once it is listed, such as one just started. */
 	focusId?: string;
+	/** Places the list and the detail apart, such as the detail in a page's middle and the list in its side panel. */
+	layout?: (parts: { list: ReactNode; detail: ReactNode }) => ReactNode;
+	/** Called each time the person picks a session, the selected one included. */
+	onChoose?: (id: string) => void;
 	persistKey: string;
 	onStop: (row: GlobalSessionRow) => Promise<unknown>;
 	onRemove?: (row: GlobalSessionRow) => Promise<unknown>;
@@ -103,6 +107,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [focusId, focusListed]);
 	const selected = sessions.find((session) => session.id === selectedId);
+	const choose = (id: string) => { select(id); onChoose?.(id); };
 	const held = useHeldSessions(rows, selected);
 	const rovingId = selectedId && visibleRows.some((row) => row.id === selectedId) ? selectedId : visibleRows[0]?.id;
 
@@ -111,14 +116,14 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 		const index = visibleRows.findIndex((row) => row.id === currentId);
 		const nextIndex = index === -1 ? 0 : (index + delta + visibleRows.length) % visibleRows.length;
 		const next = visibleRows[nextIndex];
-		select(next.id);
+		choose(next.id);
 		cardRefs.current.get(next.id)?.focus();
 	};
 
 	const onCardKeyDown = (id: string) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
 		if (event.key === 'ArrowDown' || event.key === 'ArrowRight') { event.preventDefault(); moveSelection(id, 1); }
 		else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') { event.preventDefault(); moveSelection(id, -1); }
-		else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(id); }
+		else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(id); }
 	};
 	const cardRef = (id: string) => (element: HTMLButtonElement | null) => { if (element) cardRefs.current.set(id, element); else cardRefs.current.delete(id); };
 	const remove = async () => {
@@ -135,8 +140,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 		}
 	};
 
-	return <div className="session-browser">
-		<div className="session-browser-list">
+	const list = <div className="session-browser-list">
 			{toolbar}
 			<div className="session-browser-toolbar">
 				<input type="search" className="session-browser-filter" aria-label="Filter sessions" placeholder={mixed ? 'Filter by title, ticket or agent' : 'Filter by title or provider'} value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -151,21 +155,22 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 				{!hideGroupTitles && <h3 className="session-browser-group-title" title={group.title}><span>{group.title}</span></h3>}
 				<ul className="session-browser-cards">
 					{group.rows.map((session) => session.kind === 'interactive'
-						? <SessionCard key={session.id} row={session.row} tagged={mixed} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => select(session.id)} onRemove={onRemove ? () => { setRemoveError(''); setRemoveTarget(session.row); } : undefined} onKeyDown={onCardKeyDown(session.id)} />
+						? <SessionCard key={session.id} row={session.row} tagged={mixed} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => choose(session.id)} onRemove={onRemove ? () => { setRemoveError(''); setRemoveTarget(session.row); } : undefined} onKeyDown={onCardKeyDown(session.id)} />
 						: session.kind === 'terminal'
-						? <TerminalSessionCard key={session.id} row={session.terminal} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => select(session.id)} onKeyDown={onCardKeyDown(session.id)} />
-						: <HarnessSessionCard key={session.id} row={session.harness} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => select(session.id)} onKeyDown={onCardKeyDown(session.id)} />)}
+						? <TerminalSessionCard key={session.id} row={session.terminal} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => choose(session.id)} onKeyDown={onCardKeyDown(session.id)} />
+						: <HarnessSessionCard key={session.id} row={session.harness} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => choose(session.id)} onKeyDown={onCardKeyDown(session.id)} />)}
 				</ul>
 			</section>)}
-		</div>
-		<div className="session-browser-detail">
+		</div>;
+	const detail = <div className="session-browser-detail">
 			{held.map((row) => <SessionDetail key={row.record.id} row={row} hidden={!(selected?.kind === 'interactive' && selected.row.record.id === row.record.id)} tagged={mixed} brief={hideGroupTitles} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />)}
 			{selected?.kind === 'terminal' && <TerminalSessionDetail row={selected.terminal} brief={hideGroupTitles} onResumed={onTerminalResumed ? (result) => { void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
 			{selected?.kind === 'harness' && renderHarnessDetail?.(selected.harness)}
 			{!selected && <p className="session-browser-detail-empty">{mixed ? 'Select a session to see its terminal or its conversation.' : 'Select a session to see its terminal.'}</p>}
-		</div>
-		{removeTarget && <SessionConfirmDialog title="Remove session?" message={`Remove ${sessionTitle(removeTarget)} from session history? This removes its saved terminal metadata; workspace files and Git changes are untouched.`} confirmLabel="Remove session" busyLabel="Removing…" busy={removing} error={removeError} onCancel={() => { setRemoveTarget(undefined); setRemoveError(''); }} onConfirm={() => void remove()} />}
-	</div>;
+		</div>;
+	const dialog = removeTarget && <SessionConfirmDialog title="Remove session?" message={`Remove ${sessionTitle(removeTarget)} from session history? This removes its saved terminal metadata; workspace files and Git changes are untouched.`} confirmLabel="Remove session" busyLabel="Removing…" busy={removing} error={removeError} onCancel={() => { setRemoveTarget(undefined); setRemoveError(''); }} onConfirm={() => void remove()} />;
+	if (layout) return <>{layout({ list: <div className="session-browser session-browser-part">{list}</div>, detail: <div className="session-browser session-browser-part">{detail}</div> })}{dialog}</>;
+	return <div className="session-browser">{list}{detail}{dialog}</div>;
 }
 
 const kindLabels: Record<KindFilter, string> = { all: 'All', interactive: 'Interactive', harness: 'Harness' };

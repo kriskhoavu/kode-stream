@@ -14,6 +14,7 @@ import { ItemQualityPanel } from './ItemQualityPanel';
 import { normalizePath } from './itemPaths';
 import type { DetailViewMode, RightPanelTab } from './itemWorkspaceTypes';
 import { ItemFacts, PlanWorkspace } from './PlanWorkspace';
+import type { AgentsFrame } from './PlanWorkspace';
 import { useItemQuality } from './useItemQuality';
 // RunPlan is the plan a key's harness run wrote: undefined while it loads or with no run, empty files before the
 // Planner writes it.
@@ -48,7 +49,7 @@ function taskItem(task: HarnessTask, workspace: WorkspaceConfig, branch: string,
 
 // TaskPlanView is the Plan tab of a key that has a ticket and no plan on the checkout: the plan page with an empty
 // plan folder. Its Plan view is rooted where the run wrote the plan, or where the plan will go.
-export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, gitProblem }: { task: HarnessTask; runPlan: RunPlan; fixture: boolean; workspace: WorkspaceConfig; branch: string; git: ItemGit; gitProblem?: string }) {
+export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, gitProblem, agents }: { task: HarnessTask; runPlan: RunPlan; fixture: boolean; workspace: WorkspaceConfig; branch: string; git: ItemGit; gitProblem?: string; agents?: AgentsFrame }) {
 	const folder = useMemo(() => commonFolder((runPlan.plan?.files ?? []).map((file) => file.path)).replace(/\/$/, '') || `plans/${task.source.key}`, [runPlan.plan, task.source.key]);
 	const item = useMemo(() => taskItem(task, workspace, branch, folder), [task, workspace, branch, folder]);
 	const workspaces = useMemo(() => [workspace], [workspace]);
@@ -87,6 +88,7 @@ export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, g
 			footer={gitProblem ? <div className="operation-error"><p className="error">{gitProblem}</p></div> : undefined}
 			collapsed={collapsed}
 			onToggleCollapsed={() => setCollapsed((value) => !value)}
+			agents={agents}
 		/>
 	);
 }

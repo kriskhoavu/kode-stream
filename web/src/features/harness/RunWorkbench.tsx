@@ -16,7 +16,9 @@ import { PlanTree, ChangesTree, AgentsList } from './workbench/WorkbenchTrees';
 import { TaskInfo, Answers, CheckerList, StepList } from './workbench/WorkbenchSide';
 import { Reader } from './workbench/WorkbenchReader';
 
-export function RunWorkbench({ client, detail, request }: { client: HarnessClient; detail: HarnessRunDetail; request?: WorkbenchRequest }) {
+// RunWorkbench is a run's Plan, Changes and Agents trees, the chosen file, diff or conversation, and the Task panel.
+// readerOnly keeps the middle alone, for a page whose own panels already show the files and the task.
+export function RunWorkbench({ client, detail, request, readerOnly = false }: { client: HarnessClient; detail: HarnessRunDetail; request?: WorkbenchRequest; readerOnly?: boolean }) {
 	const { run, task } = detail;
 	const version = `${run.id}:${run.revision}:${run.state}:${run.currentStageId ?? ''}`;
 	const plan = useRunPlan(client, run.id, version);
@@ -67,6 +69,8 @@ export function RunWorkbench({ client, detail, request }: { client: HarnessClien
 		if (codeFile) show(`file:${codeFile.path}`);
 	};
 
+	const reader = <Reader client={client} detail={detail} keyed={active} open={open} steps={steps} planFiles={planFiles} codeFiles={codeFiles} plan={plan.value} changes={changes.value} view={active ? views[active] : undefined} onView={(view) => active && setViews((current) => ({ ...current, [active]: view }))} onSelect={show} onClose={close} emptyHint={readerOnly ? 'Click a step above to open what it made.' : undefined} />;
+	if (readerOnly) return <div className="hx-workbench hx-workbench-reader"><main className="workspace-file-editor">{reader}</main></div>;
 	const gridStyle = { '--explorer-left-width': 'clamp(240px, 21vw, 300px)', '--explorer-right-width': 'clamp(260px, 21vw, 300px)' } as CSSProperties;
 	return (
 		<div className="explorer-grid hx-workbench" style={gridStyle}>
@@ -91,7 +95,7 @@ export function RunWorkbench({ client, detail, request }: { client: HarnessClien
 				</div>
 			</aside>
 			<main className="workspace-file-editor">
-				<Reader client={client} detail={detail} keyed={active} open={open} steps={steps} planFiles={planFiles} codeFiles={codeFiles} plan={plan.value} changes={changes.value} view={active ? views[active] : undefined} onView={(view) => active && setViews((current) => ({ ...current, [active]: view }))} onSelect={show} onClose={close} />
+				{reader}
 			</main>
 			<aside className="explorer-inspector metadata-panel side-panel" aria-label="Task">
 				<div className="panel-header"><h2><ClipboardList size={16} aria-hidden="true" /> Task</h2></div>

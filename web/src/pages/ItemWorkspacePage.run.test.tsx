@@ -4,7 +4,7 @@ import { ItemWorkspacePage } from './ItemWorkspacePage';
 import { run, stage, status, task } from '../features/harness/testData';
 
 vi.mock('./WorkstreamExplorer', () => ({
-	WorkstreamExplorer: ({ embeddedHeaderContent, rightPanel }: { embeddedHeaderContent?: React.ReactNode; rightPanel?: { content?: React.ReactNode } }) => <div data-testid="embedded-explorer">{embeddedHeaderContent}{rightPanel?.content}</div>
+	WorkstreamExplorer: ({ embeddedHeaderContent, agentArea, rightPanel }: { embeddedHeaderContent?: React.ReactNode; agentArea?: { content?: React.ReactNode }; rightPanel?: { content?: React.ReactNode } }) => <div data-testid="embedded-explorer">{embeddedHeaderContent}{agentArea?.content}{rightPanel?.content}</div>
 }));
 
 const workspaces = [{ id: 'ws-1', name: 'Workspace', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '2026-07-10T00:00:00Z' }];
@@ -47,7 +47,7 @@ const pageTabs = () => within(screen.getByRole('tablist', { name: 'Item page' })
 const pageTab = (name: string | RegExp) => pageTabs().getByRole('tab', { name });
 
 describe('ItemWorkspacePage tabs', () => {
-	it('opens a key whose run works on its Agents tab, with the run workbench beside the agent list', async () => {
+	it('opens a key whose run works on its Agents tab, in the plan page panels, the run in the middle and the agent list beside it', async () => {
 		stub();
 		const onViewChange = vi.fn();
 		const onBack = vi.fn();
@@ -58,7 +58,9 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(await screen.findByRole('list', { name: 'Progress for PM-012' })).toBeInTheDocument();
 		expect(screen.getByRole('tab', { name: 'Workbench' })).toHaveAttribute('aria-selected', 'true');
 		expect(screen.getByRole('button', { name: 'Headless' })).toBeDisabled();
-		expect(screen.queryByTestId('embedded-explorer')).not.toBeInTheDocument();
+		expect(screen.getByTestId('embedded-explorer')).toBeInTheDocument();
+		expect(within(screen.getByRole('tablist', { name: 'Item detail view mode' })).getAllByRole('button').map((button) => button.textContent)).toEqual(['Plan', 'Explorer', 'Git']);
+		expect(screen.queryByRole('tablist', { name: 'Task panel' })).not.toBeInTheDocument();
 		fireEvent.click(pageTab('Plan'));
 		expect(onViewChange).toHaveBeenCalledWith('plan');
 		fireEvent.click(screen.getByRole('button', { name: 'Back to the board' }));

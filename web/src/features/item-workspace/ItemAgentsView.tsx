@@ -14,6 +14,7 @@ import { hasActiveRun, type CardWork } from '../workstream/harnessJoin';
 import { canStartTask, startPending } from '../harness/harnessState';
 import type { ItemAgents } from '../workstream/useItemSessions';
 import { KeyHeader } from './KeyTabs';
+import type { AgentsFrame } from './PlanWorkspace';
 import './keyPage.css';
 
 // HeadlessStart is what the New agent row's Headless button does here, or why it cannot.
@@ -21,10 +22,14 @@ export type HeadlessStart = { onStart: () => void; label?: string } | { disabled
 
 // ItemAgentsView is an item page's Agents tab: Agent Space's session list and detail, kept to the agents of one
 // plan or task. Interactive sessions, conversations in the person's own terminal and the harness run share it.
-export function ItemAgentsView({ title, path, tabs, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, onReloadAgents, onBack }: {
+export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, onReloadAgents, onBack }: {
 	title: string;
 	path: ReactNode;
 	tabs: ReactNode;
+	actions?: ReactNode;
+	/** The plan page's panels: the agent goes in the middle and the list in the side panel. Without it the list and the
+	 * agent sit side by side. */
+	frame?: (agents: AgentsFrame) => ReactNode;
 	/** The item an interactive session attaches to. */
 	itemId: string;
 	workspaceId?: string;
@@ -43,6 +48,8 @@ export function ItemAgentsView({ title, path, tabs, itemId, workspaceId, workspa
 	const [error, setError] = useState('');
 	const [focusId, setFocusId] = useState<string>();
 	const [harnessView, setHarnessView] = useState<HarnessDetailView>('workbench');
+	// The middle shows the chosen agent until the person opens a file from the explorer, and again when they pick one.
+	const [agentShown, setAgentShown] = useState(true);
 
 	const rows = useMemo<GlobalSessionRow[]>(() => [...(agents?.live ?? []), ...(agents?.ended ?? [])].map((record) => ({ record, workspaceName: workspaceName ?? 'Workspace', checkoutBranch: branch, planTitle: title, planKey })), [agents?.live, agents?.ended, branch, planKey, title, workspaceName]);
 	const terminals = useMemo<TerminalSessionRow[]>(() => (workspaceId ? (agents?.transcripts ?? []).map((transcript) => ({ transcript, workspaceId, itemId, planKey, planTitle: title })) : []), [agents?.transcripts, itemId, planKey, title, workspaceId]);
@@ -51,6 +58,7 @@ export function ItemAgentsView({ title, path, tabs, itemId, workspaceId, workspa
 	const launched = async (result: EmbeddedAISessionResult) => {
 		await Promise.resolve(onReloadAgents());
 		setFocusId(result.session.id);
+		setAgentShown(true);
 	};
 	const stop = async (row: GlobalSessionRow) => {
 		await api.cancelEmbeddedAISession(row.record.id);
@@ -77,13 +85,13 @@ export function ItemAgentsView({ title, path, tabs, itemId, workspaceId, workspa
 	</div>;
 
 	return (
-		<section className="workspace-page item-agents-page hx" aria-label={`${title}, agents`}>
-			<KeyHeader title={title} path={path} tabs={tabs} onBack={onBack} />
+		<section className={frame ? 'workspace-page item-agents-page item-agents-framed hx' : 'workspace-page item-agents-page hx'} aria-label={`${title}, agents`}>
+			<KeyHeader title={title} path={path} tabs={tabs} actions={actions} onBack={onBack} />
 			<SessionBrowser
 				rows={rows}
 				terminals={terminals}
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
-				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness} runId={runId} />} view={harnessView} onViewChange={setHarnessView} hideBranch />}
+				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness} runId={runId} readerOnly={Boolean(frame)} />} view={harnessView} onViewChange={setHarnessView} hideBranch />}
 				onTerminalResumed={launched}
 				grouping="plan"
 				hideGroupTitles
@@ -94,6 +102,8 @@ export function ItemAgentsView({ title, path, tabs, itemId, workspaceId, workspa
 				onRemove={remove}
 				onReload={onReloadAgents}
 				emptyMessage="No agent has worked on this yet. Start one with New agent."
+				onChoose={() => setAgentShown(true)}
+				layout={frame && (({ list, detail }) => frame({ center: detail, centerActive: agentShown, side: list, sideTitle: <><Bot size={16} aria-hidden="true" /> Agents</>, onExplorerNavigate: () => setAgentShown(false) }))}
 			/>
 		</section>
 	);

@@ -30,6 +30,7 @@ import { ItemAgentsView, headlessStart } from '../features/item-workspace/ItemAg
 import { KeyHeader, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';
 import { GitRefreshButton, ItemFacts, PlanWorkspace, WorkItemContent } from '../features/item-workspace/PlanWorkspace';
+import type { AgentsFrame } from '../features/item-workspace/PlanWorkspace';
 import { TicketKeyView } from '../features/item-workspace/TicketKeyView';
 import { RunWithHarnessDialog } from '../features/workstream/RunWithHarnessDialog';
 import type { ItemView } from '../app/router';
@@ -550,12 +551,37 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
   const keyPath = <KeyPath branch={branchPicker} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
   const runDialog = runDialogOpen && <RunWithHarnessDialog item={plan} workspace={workspaceConfig ?? undefined} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
 
+  // The plan page's panels, shared by the Plan tab and the Agents tab, which keeps the explorer and puts its agents in them.
+  const planWorkspace = (workspace: WorkspaceConfig, agents?: AgentsFrame) => (
+    <PlanWorkspace
+          workspace={workspace}
+          location={workspaceExplorerLocation}
+          onLocationChange={setWorkspaceExplorerLocation}
+          mode={detailViewMode}
+          onModeChange={(mode) => (mode === 'plan' ? openPlanView : mode === 'git' ? openGitView : openWorkspaceView)()}
+          treeRootPath={itemRootPath}
+          gitPanel={gitPanel}
+          workItemTab={rightPanelTab}
+          onWorkItemTabChange={setRightPanelTab}
+          info={planInfo}
+          ticket={<JiraItemPanel itemId={itemId} />}
+          quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />}
+          footer={planFooter}
+          collapsed={rightCollapsed}
+          onToggleCollapsed={() => setRightCollapsed((value) => !value)}
+          agents={agents}
+        />
+  );
+  const gitRefresh = <GitRefreshButton dirty={gitStatus?.dirty} disabled={git.statusLoading} onRefresh={() => void refreshGitDetails()} />;
+
   if (pageTab === 'agents') {
     return <>
       <ItemAgentsView
         title={plan.title}
         path={keyPath}
         tabs={keyTabs}
+        actions={gitRefresh}
+        frame={workspaceConfig ? (agents) => planWorkspace(workspaceConfig, agents) : undefined}
         itemId={itemId}
         workspaceId={plan.workspaceId}
         workspaceName={workspaceConfig?.name}
@@ -583,25 +609,9 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
 
   return (
     <section className="workspace-page">
-      <KeyHeader title={plan.title} path={keyPath} tabs={keyTabs} onBack={goBack} actions={<GitRefreshButton dirty={gitStatus?.dirty} disabled={git.statusLoading} onRefresh={() => void refreshGitDetails()} />} />
+      <KeyHeader title={plan.title} path={keyPath} tabs={keyTabs} onBack={goBack} actions={gitRefresh} />
       {workspaceConfig ? (
-        <PlanWorkspace
-          workspace={workspaceConfig}
-          location={workspaceExplorerLocation}
-          onLocationChange={setWorkspaceExplorerLocation}
-          mode={detailViewMode}
-          onModeChange={(mode) => (mode === 'plan' ? openPlanView : mode === 'git' ? openGitView : openWorkspaceView)()}
-          treeRootPath={itemRootPath}
-          gitPanel={gitPanel}
-          workItemTab={rightPanelTab}
-          onWorkItemTabChange={setRightPanelTab}
-          info={planInfo}
-          ticket={<JiraItemPanel itemId={itemId} />}
-          quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />}
-          footer={planFooter}
-          collapsed={rightCollapsed}
-          onToggleCollapsed={() => setRightCollapsed((value) => !value)}
-        />
+        planWorkspace(workspaceConfig)
       ) : (
       <div className="workspace-grid" style={gridStyle} ref={workspaceGridRef}>
         <aside className={leftCollapsed ? 'file-tree side-panel collapsed' : 'file-tree side-panel'}>

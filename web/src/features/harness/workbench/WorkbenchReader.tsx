@@ -21,10 +21,10 @@ export function keyTitle(key: WorkbenchKey, detail: HarnessRunDetail, steps: Liv
 	return agentRun ? `${agentRoleLabels[agentRun.role]} · round ${agentRun.round}` : 'Conversation';
 }
 
-export function Reader({ client, detail, keyed, open, steps, planFiles, codeFiles, plan, changes, view, onView, onSelect, onClose }: {
+export function Reader({ client, detail, keyed, open, steps, planFiles, codeFiles, plan, changes, view, onView, onSelect, onClose, emptyHint = 'Pick a plan file, a changed file or a conversation on the left.' }: {
 	client: HarnessClient; detail: HarnessRunDetail; keyed?: WorkbenchKey; open: WorkbenchKey[]; steps: LiveStep[];
 	planFiles: HarnessRunFile[]; codeFiles: SessionFile[]; plan?: HarnessRunPlan; changes?: SessionChanges;
-	view?: View; onView: (view: View) => void; onSelect: (key: WorkbenchKey) => void; onClose: (key: WorkbenchKey) => void;
+	emptyHint?: string; view?: View; onView: (view: View) => void; onSelect: (key: WorkbenchKey) => void; onClose: (key: WorkbenchKey) => void;
 }) {
 	const { run } = detail;
 	const path = keyed && (keyed.startsWith('plan:') || keyed.startsWith('file:')) ? keyed.slice(5) : undefined;
@@ -64,7 +64,7 @@ export function Reader({ client, detail, keyed, open, steps, planFiles, codeFile
 				</div>
 			)}
 			<section className="content-viewer hx-workbench-reader" data-file-kind={current === 'preview' ? 'markdown' : 'text'}>
-				{!keyed && <p className="hx-workbench-empty">Pick a plan file, a changed file or a conversation on the left.</p>}
+				{!keyed && <p className="hx-workbench-empty">{emptyHint}</p>}
 				{planFile && current === 'preview' && (planFile.truncated ? <p className="hx-workbench-empty">This file is too large to show here.</p> : /\.md$/i.test(planFile.path) ?<MarkdownPreview content={planFile.content} /> : <pre className="hx-workbench-source">{planFile.content}</pre>)}
 				{planFile && current === 'source' && <pre className="hx-workbench-source">{planFile.content}</pre>}
 				{path && current === 'diff' && <DiffView diff={diff} />}

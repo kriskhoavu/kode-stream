@@ -15,3 +15,4 @@
 .item-agents-new-note { margin: 0; font-size: 12px; color: var(--muted); }
 .key-tabs .key-tab-count { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 11px; background: color-mix(in srgb, currentColor 16%, transparent); }
 .item-agents-page > .session-browser { margin-top: 12px; }
+.plan-workspace { display: contents; }
