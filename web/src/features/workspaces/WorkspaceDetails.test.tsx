@@ -33,6 +33,17 @@ describe('workspace detail settings', () => {
     expect([...heading.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Export settings', 'Import settings', 'Scan', 'Remove']);
   });
 
+  it('shows the workspace header on Overview only', () => {
+    vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
+    render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
+    for (const tab of ['Health', 'Integrations', 'AI and harness']) {
+      fireEvent.click(screen.getByRole('tab', { name: tab }));
+      expect(screen.queryByRole('button', { name: 'Export settings' })).not.toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(screen.getByRole('button', { name: 'Export settings' })).toBeInTheDocument();
+  });
+
   it('keeps overview focused on general and sources while health has its own tab', () => {
     vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
     render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
