@@ -112,7 +112,7 @@ describe('ItemWorkspacePage tabs', () => {
 		const modes = await screen.findByRole('tablist', { name: 'Item detail view mode' });
 		expect(within(modes).getAllByRole('button').map((button) => button.textContent)).toEqual(['Plan', 'Explorer', 'Git']);
 		const side = screen.getByRole('tablist', { name: 'Item side panel' });
-		expect(within(side).getAllByRole('tab').map((tab) => tab.textContent?.trim())).toEqual(['Info', 'Jira', 'Quality']);
+		expect(within(side).getAllByRole('button').map((tab) => tab.textContent?.trim())).toEqual(['Info', 'Jira', 'Quality']);
 		expect(pageTab('Task')).toHaveAttribute('aria-selected', 'true');
 	});
 });

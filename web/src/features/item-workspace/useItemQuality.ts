@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { E2ERunbook, ItemDetail, ItemVerificationTests, VerificationJob, VerificationTestSelection, VerifyProfile, WorkspaceConfig, WorkspaceTreeEntry } from '../../lib/types';
 import { api } from '../../shared/api';
 import { isAutomationSpecPath, normalizeLocalPath } from './itemPaths';
+import { syntheticItemPrefix } from '../workstream/harnessJoin';
+
+// A task without a plan stands in as an item the server does not hold, so its item-level lists stay empty.
+const heldItem = (plan: ItemDetail | null): plan is ItemDetail => Boolean(plan && !plan.id.startsWith(syntheticItemPrefix));
 
 export function useItemQuality({ plan, workspaceConfig, workspaces }: { plan: ItemDetail | null; workspaceConfig: WorkspaceConfig | null; workspaces: WorkspaceConfig[] }) {
   const verificationTestsAbortRef = useRef<AbortController | undefined>(undefined);
@@ -24,7 +28,7 @@ export function useItemQuality({ plan, workspaceConfig, workspaces }: { plan: It
   const [artifactPreview, setArtifactPreview] = useState<{ title: string; path: string; content: string; loading: boolean; error: string } | null>(null);
   useEffect(() => {
     verificationTestsAbortRef.current?.abort();
-    if (!plan) {
+    if (!heldItem(plan)) {
       setVerificationTests(null);
       setVerificationTestsBusy(false);
       return;
@@ -50,7 +54,7 @@ export function useItemQuality({ plan, workspaceConfig, workspaces }: { plan: It
   }, [plan?.id]);
   const loadE2ERunbooks = () => {
     e2eRunbooksAbortRef.current?.abort();
-    if (!plan) {
+    if (!heldItem(plan)) {
       setE2ERunbooks({ runbooks: [] });
       return;
     }

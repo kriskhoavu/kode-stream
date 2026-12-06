@@ -29,6 +29,7 @@ import { hasActiveRun, syntheticItemPrefix, workForItem } from '../features/work
 import { ItemAgentsView, headlessStart } from '../features/item-workspace/ItemAgentsView';
 import { KeyHeader, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';
+import { GitRefreshButton, ItemFacts, PlanWorkspace, WorkItemContent } from '../features/item-workspace/PlanWorkspace';
 import { TicketKeyView } from '../features/item-workspace/TicketKeyView';
 import { RunWithHarnessDialog } from '../features/workstream/RunWithHarnessDialog';
 import type { ItemView } from '../app/router';
@@ -502,20 +503,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
     <ItemGitPanel git={git} className="git-panel git-side-panel" activityOpenPreference="item.details.gitActivityOpen" branchPlaceholder="New Branch" onOpenPath={openGitChangePath} unavailable={{ className: 'metadata-callout git-side-panel', hint: 'Refresh the workspace or scan the source to load Git information.' }} />
   );
 
-  const workItemPanelContent = (
-    <>
-      <div className="side-panel-tabs" role="tablist" aria-label="Item side panel">
-        <button type="button" className={rightPanelTab === 'info' ? 'active' : ''} onClick={() => setRightPanelTab('info')}>
-          <Info size={14} /> Info
-        </button>
-        <button type="button" className={rightPanelTab === 'jira' ? 'active' : ''} onClick={() => setRightPanelTab('jira')}>
-          <Ticket size={14} /> Jira
-        </button>
-        <button type="button" className={rightPanelTab === 'quality' ? 'active' : ''} onClick={() => setRightPanelTab('quality')}>
-          <GitCompare size={14} /> Quality
-        </button>
-      </div>
-      {rightPanelTab === 'info' && (
+  const planInfo = (
         <>
           {isDocumentationMetadataSource(plan?.metadataSource) && (
             <div className="metadata-callout">
@@ -523,16 +511,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
               <span>This item is a documentation folder. It is browsable even though it does not use a structured source item layout.</span>
             </div>
           )}
-          <dl>
-            <dt>{labels.workspace}</dt><dd>{plan?.workspaceName}</dd>
-            <dt>{labels.scope}</dt><dd>{plan?.scope}</dd>
-            <dt>{labels.identifier}</dt><dd>{plan?.identifier}</dd>
-            <dt>Branch</dt><dd>{plan?.branch}</dd>
-            <dt>Status</dt><dd>{plan?.status && <StatusBadge status={plan.status} />}</dd>
-            <dt>Metadata</dt><dd>{metadataSourceLabel(plan?.metadataSource)}</dd>
-            <dt>Author</dt><dd>{plan?.author || plan?.owner || 'Unknown'}</dd>
-            <dt>Files</dt><dd>{plan?.counts.files ?? files.length}</dd>
-          </dl>
+          <ItemFacts workspaceName={plan?.workspaceName} scope={plan?.scope} identifier={plan?.identifier} branch={plan?.branch} status={plan?.status} metadata={metadataSourceLabel(plan?.metadataSource)} author={plan?.author || plan?.owner || 'Unknown'} files={plan?.counts.files ?? files.length} />
           <ItemMetadataEditor plan={plan} draft={metadataDraft} onChange={setMetadataDraft} dirty={dirtyMetadata} saving={savingMetadata} onSave={saveMetadata} formClassName="metadata-form" />
           {visibleWarnings.length ? (
             <div className="plan-warnings">
@@ -541,10 +520,8 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
             </div>
           ) : null}
         </>
-      )}
-      {rightPanelTab === 'jira' && <JiraItemPanel itemId={itemId} />}
-      {rightPanelTab === 'quality' && <ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />}
-      {error && (
+  );
+  const planFooter = error ? (
         <div className="operation-error">
           <p className="error">{error}</p>
           {recoveryHint && <p>{recoveryHint}</p>}
@@ -555,9 +532,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
             </div>
           )}
         </div>
-      )}
-    </>
-  );
+  ) : null;
 
   // An empty workspace list means workspaces are still loading. An item always has one.
   if (!plan || (!workspaceConfig && workspaces.length === 0)) {
@@ -608,53 +583,24 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
 
   return (
     <section className="workspace-page">
-      <header className="workspace-header key-header">
-        <div className="workspace-header-main">
-          <button className="ghost" onClick={goBack}><ArrowLeft size={16} /> Back</button>
-        </div>
-        <div className="workspace-header-title">
-          <h1>{plan?.title ?? 'Loading item'}</h1>
-          {keyPath}
-        </div>
-        <div className="workspace-header-actions">
-          {keyTabs}
-          <button
-            className={`icon-button workspace-git-status-button${gitStatus?.dirty ? ' is-dirty' : ''}`}
-            type="button"
-            aria-label={gitStatus?.dirty ? 'Refresh Git status, activity, and diff; local changes present' : 'Refresh Git status, activity, and diff'}
-            title={gitStatus?.dirty ? 'Local changes present. Refresh Git status, activity, and diff.' : 'Refresh Git status, activity, and diff'}
-            disabled={git.statusLoading || !plan}
-            onClick={() => void refreshGitDetails()}
-          >
-            <RefreshCw size={18} />
-          </button>
-        </div>
-      </header>
-      {plan && workspaceConfig ? (
-        <WorkstreamExplorer
-          embedded
-          showModeSelector={false}
-          treeRootPath={detailViewMode === 'plan' ? itemRootPath : undefined}
-          leftPanelContent={detailViewMode === 'git' ? gitPanel : undefined}
-          rightPanel={{
-            title: <><Info size={16} /> Work Item</>,
-            content: workItemPanelContent,
-            collapsed: rightCollapsed,
-            onToggle: () => setRightCollapsed((value) => !value),
-            className: 'metadata-panel side-panel',
-            collapsedLabel: 'Expand item info',
-            expandedLabel: 'Collapse item info'
-          }}
-          embeddedHeaderContent={
-            <div className="segmented-control segmented-control-compact" role="tablist" aria-label="Item detail view mode">
-              <button type="button" className={detailViewMode === 'plan' ? 'active' : ''} aria-selected={detailViewMode === 'plan'} onClick={openPlanView}>Plan</button>
-              <button type="button" className={detailViewMode === 'workspace' ? 'active' : ''} aria-selected={detailViewMode === 'workspace'} onClick={openWorkspaceView}>Explorer</button>
-              <button type="button" className={detailViewMode === 'git' ? 'active' : ''} aria-selected={detailViewMode === 'git'} onClick={openGitView}>Git</button>
-            </div>
-          }
-          workspaces={explorerWorkspaces}
+      <KeyHeader title={plan.title} path={keyPath} tabs={keyTabs} onBack={goBack} actions={<GitRefreshButton dirty={gitStatus?.dirty} disabled={git.statusLoading} onRefresh={() => void refreshGitDetails()} />} />
+      {workspaceConfig ? (
+        <PlanWorkspace
+          workspace={workspaceConfig}
           location={workspaceExplorerLocation}
           onLocationChange={setWorkspaceExplorerLocation}
+          mode={detailViewMode}
+          onModeChange={(mode) => (mode === 'plan' ? openPlanView : mode === 'git' ? openGitView : openWorkspaceView)()}
+          treeRootPath={itemRootPath}
+          gitPanel={gitPanel}
+          workItemTab={rightPanelTab}
+          onWorkItemTabChange={setRightPanelTab}
+          info={planInfo}
+          ticket={<JiraItemPanel itemId={itemId} />}
+          quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />}
+          footer={planFooter}
+          collapsed={rightCollapsed}
+          onToggleCollapsed={() => setRightCollapsed((value) => !value)}
         />
       ) : (
       <div className="workspace-grid" style={gridStyle} ref={workspaceGridRef}>
@@ -740,7 +686,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
               {rightCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
             </button>
           </div>
-          {!rightCollapsed && workItemPanelContent}
+          {!rightCollapsed && <WorkItemContent tab={rightPanelTab} onTabChange={setRightPanelTab} info={planInfo} ticket={<JiraItemPanel itemId={itemId} />} quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />} footer={planFooter} />}
           {!rightCollapsed && (
             <button className="panel-resize-handle panel-resize-handle-right" type="button" aria-label="Resize item info panel" onPointerDown={(event) => startResize('right', event)}>
               <GripVertical size={16} />

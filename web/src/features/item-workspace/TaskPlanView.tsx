@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
-import { FileText, GitCompare, Info, RefreshCw, Ticket } from 'lucide-react';
-import type { GitChange, HarnessRun, HarnessRunPlan, HarnessTask, WorkspaceConfig } from '../../lib/types';
-import { WorkstreamExplorer } from '../../pages/WorkstreamExplorer';
+import type { GitChange, HarnessRun, HarnessRunPlan, HarnessTask, ItemDetail, ItemStatus, WorkspaceConfig } from '../../lib/types';
 import type { ExplorerLocation } from '../workstream-explorer/types';
-import { ItemGitPanel } from '../item-git/ItemGitPanel';
-import type { ItemGit } from '../item-git/useItemGit';
-import { normalizePath } from './itemPaths';
-import { MarkdownPreview } from '../content-viewer/renderers/MarkdownPreview';
 import type { HarnessClient } from '../harness/harnessClient';
-import { commonFolder, orderPlanFiles, planSourceLine } from '../harness/RunPlanPanel';
+import { commonFolder } from '../harness/RunPlanPanel';
 import { TicketTab } from '../harness/runTabs';
 import { plainError } from '../harness/useHarness';
 import { sourceLabels } from '../harness/vocabulary';
-
+import { ItemGitPanel } from '../item-git/ItemGitPanel';
+import type { ItemGit } from '../item-git/useItemGit';
+import { JiraItemPanel } from '../jira/JiraItemPanel';
+import { syntheticItemPrefix } from '../workstream/harnessJoin';
+import { ItemQualityPanel } from './ItemQualityPanel';
+import { normalizePath } from './itemPaths';
+import type { DetailViewMode, RightPanelTab } from './itemWorkspaceTypes';
+import { ItemFacts, PlanWorkspace } from './PlanWorkspace';
+import { useItemQuality } from './useItemQuality';
 // RunPlan is the plan a key's harness run wrote: undefined while it loads or with no run, empty files before the
 // Planner writes it.
 export type RunPlan = { plan?: HarnessRunPlan; error: string; reload: () => void };
@@ -38,109 +39,54 @@ export function useRunPlan(client: HarnessClient, run?: HarnessRun): RunPlan {
 	return { plan, error, reload: () => setReloads((value) => value + 1) };
 }
 
-type Mode = 'plan' | 'workspace' | 'git';
-type SideTab = 'info' | 'jira' | 'quality';
+const statusByState: Partial<Record<HarnessTask['state'], ItemStatus>> = { running: 'in_progress', blocked: 'review', done: 'done' };
 
-// TaskPlanView is the first tab of a key that has a ticket and no plan on the checkout: the plan page with an empty
-// plan folder. Plan lists the plan its harness run wrote, read only, Explorer and Git are the checkout's, and the
-// Work Item panel has the ticket.
-export function TaskPlanView({ task, run, runPlan, fixture, workspace, git, gitProblem }: { task: HarnessTask; run?: HarnessRun; runPlan: RunPlan; fixture: boolean; workspace?: WorkspaceConfig; git: ItemGit; gitProblem?: string }) {
-	const { plan, error, reload } = runPlan;
-	const files = useMemo(() => orderPlanFiles(plan?.files ?? []), [plan]);
-	const folder = useMemo(() => commonFolder(files.map((file) => file.path)), [files]);
-	const [chosen, setChosen] = useState<string>();
-	const [mode, setMode] = useState<Mode>('plan');
-	const [side, setSide] = useState<SideTab>('jira');
-	const [rightCollapsed, setRightCollapsed] = useState(false);
-	const [location, setLocation] = useState<ExplorerLocation | undefined>(workspace ? { workspaceId: workspace.id, mode: 'all' } : undefined);
-	const workspaces = useMemo(() => workspace ? [workspace] : [], [workspace]);
-	const file = files.find((candidate) => candidate.path === chosen) ?? files[0];
-	const inner = (path: string) => path.slice(folder.length);
-	const ticketLabel = task.source.kind === 'jira' ? 'Jira' : sourceLabels[task.source.kind];
+// taskItem stands for the plan a task does not have yet, so the plan page's panels read it as an empty plan.
+function taskItem(task: HarnessTask, workspace: WorkspaceConfig, branch: string, folder: string): ItemDetail {
+	return { id: `${syntheticItemPrefix}${task.id}`, workspaceId: workspace.id, workspaceName: workspace.name, branch, scope: '', identifier: task.source.key, title: task.title, status: statusByState[task.state] ?? 'draft', tags: [], metadataSource: '', itemPath: folder, documents: [], metadata: {}, counts: { files: 0 } };
+}
 
-	if (!workspace) return <p className="empty-state" role="alert">The workspace of this ticket is not registered here.</p>;
-
-	const showMode = (next: Mode, path?: string) => {
-		setLocation((current) => ({ workspaceId: workspace.id, path: path ?? current?.path, mode: current?.mode ?? 'all' }));
+// TaskPlanView is the Plan tab of a key that has a ticket and no plan on the checkout: the plan page with an empty
+// plan folder. Its Plan view is rooted where the run wrote the plan, or where the plan will go.
+export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, gitProblem }: { task: HarnessTask; runPlan: RunPlan; fixture: boolean; workspace: WorkspaceConfig; branch: string; git: ItemGit; gitProblem?: string }) {
+	const folder = useMemo(() => commonFolder((runPlan.plan?.files ?? []).map((file) => file.path)).replace(/\/$/, '') || `plans/${task.source.key}`, [runPlan.plan, task.source.key]);
+	const item = useMemo(() => taskItem(task, workspace, branch, folder), [task, workspace, branch, folder]);
+	const workspaces = useMemo(() => [workspace], [workspace]);
+	const quality = useItemQuality({ plan: item, workspaceConfig: workspace, workspaces });
+	const [mode, setMode] = useState<DetailViewMode>('plan');
+	const [workItemTab, setWorkItemTab] = useState<RightPanelTab>('jira');
+	const [collapsed, setCollapsed] = useState(false);
+	const [location, setLocation] = useState<ExplorerLocation | undefined>({ workspaceId: workspace.id, path: folder, mode: 'all' });
+	const changeMode = (next: DetailViewMode) => {
+		setLocation((current) => ({ workspaceId: workspace.id, path: next === 'plan' ? folder : current?.path, mode: current?.mode ?? 'all' }));
 		setMode(next);
 	};
 	const openChange = (change: GitChange) => { const path = normalizePath(change.path); if (path) setLocation((current) => ({ workspaceId: workspace.id, path, mode: current?.mode ?? 'all' })); };
-
-	const emptyFiles = !run
-		? 'No plan yet. The harness writes it when the run starts.'
-		: error || (!plan ? 'Reading the plan…' : plan.from === '' ? 'This run\'s copy and branch are gone. Once merged, the plan is on the board.' : 'The Planner has not written the plan yet.');
-
-	const planFiles = <div className="task-plan-files-panel" aria-label="Plan files">
-		<div className="task-plan-files-head">
-			<span className="task-plan-folder" title={folder}>{folder ? folder.replace(/^plans\//, '') : 'Plan folder'}</span>
-			{run && <button className="icon-button" type="button" aria-label="Read the plan again" title="Read the plan again" onClick={reload}><RefreshCw size={14} /></button>}
-		</div>
-		{files.length > 0
-			? <ul className="task-plan-files">{files.map((candidate) => (
-				<li key={candidate.path}>
-					<button type="button" className={candidate.path === file?.path ? 'active' : ''} aria-current={candidate.path === file?.path ? 'true' : undefined} title={candidate.path} onClick={() => setChosen(candidate.path)}>
-						<FileText size={14} aria-hidden="true" /><span>{inner(candidate.path)}</span>
-					</button>
-				</li>
-			))}</ul>
-			: <p className="task-plan-empty" role={error ? 'alert' : 'status'}>{emptyFiles}</p>}
-	</div>;
-
-	const planDocument = <div className="task-plan-document-panel">
-		<div className="editor-file-strip">
-			{file
-				? <div className="task-plan-file-heading"><strong title={file.path}>{inner(file.path)}</strong><span>Read only · {plan ? planSourceLine(plan) : ''}</span></div>
-				: <span className="file-tab-placeholder">No plan file</span>}
-		</div>
-		<div className="task-plan-document">
-			{file
-				? file.truncated
-					? <p className="task-plan-empty">This file is too large to show here.</p>
-					: /\.md$/i.test(file.path) ? <MarkdownPreview content={file.content} /> : <pre>{file.content}</pre>
-				: <p className="task-plan-empty">{run ? 'No plan file to show. Explorer and Git show the checkout.' : 'Start an agent on the Agents tab. Explorer and Git show the checkout.'}</p>}
-		</div>
-	</div>;
-
-	const gitPanel = <>
-		<ItemGitPanel git={git} className="git-panel git-side-panel" activityOpenPreference="item.details.gitActivityOpen" branchPlaceholder="New Branch" onOpenPath={openChange} unavailable={{ className: 'metadata-callout git-side-panel', hint: 'Refresh the workspace or scan the source to load Git information.' }} />
-		{gitProblem && <p className="error" role="alert">{gitProblem}</p>}
-	</>;
-
-	const tabButton = (value: SideTab, icon: ReactNode, label: string) => <button type="button" role="tab" aria-selected={side === value} className={side === value ? 'active' : ''} onClick={() => setSide(value)}>{icon} {label}</button>;
-	const workItem = <>
-		<div className="side-panel-tabs" role="tablist" aria-label="Item side panel">
-			{tabButton('info', <Info size={14} />, 'Info')}
-			{tabButton('jira', <Ticket size={14} />, ticketLabel)}
-			{tabButton('quality', <GitCompare size={14} />, 'Quality')}
-		</div>
-		{side === 'info' && <dl>
-			<dt>Workspace</dt><dd>{workspace.name}</dd>
-			<dt>Key</dt><dd>{task.source.key}</dd>
-			<dt>Harness</dt><dd>{task.state}</dd>
-			{run && <><dt>Run branch</dt><dd>{run.prUrl && run.remoteBranch ? run.remoteBranch : run.branch}</dd></>}
-			<dt>Plan</dt><dd>{files.length > 0 ? `${files.length} ${files.length === 1 ? 'file' : 'files'}, not merged yet` : 'Not written yet'}</dd>
-		</dl>}
-		{side === 'jira' && <div className="task-plan-ticket"><TicketTab task={task} fixture={fixture} /></div>}
-		{side === 'quality' && <div className="metadata-callout"><strong>No plan to check</strong><span>Quality runs the tests a plan names. It opens once the plan is on the checkout.</span></div>}
-	</>;
-
+	const jira = task.source.kind === 'jira' && !fixture;
 	return (
-		<WorkstreamExplorer
-			embedded
-			showModeSelector={false}
-			leftPanelContent={mode === 'plan' ? planFiles : mode === 'git' ? gitPanel : undefined}
-			mainContent={mode === 'plan' ? planDocument : undefined}
-			rightPanel={{ title: <><Info size={16} /> Work Item</>, content: workItem, collapsed: rightCollapsed, onToggle: () => setRightCollapsed((value) => !value), className: 'metadata-panel side-panel task-plan-side', collapsedLabel: 'Expand item info', expandedLabel: 'Collapse item info' }}
-			embeddedHeaderContent={
-				<div className="segmented-control segmented-control-compact" role="tablist" aria-label="Item detail view mode">
-					<button type="button" className={mode === 'plan' ? 'active' : ''} aria-selected={mode === 'plan'} onClick={() => showMode('plan')}>Plan</button>
-					<button type="button" className={mode === 'workspace' ? 'active' : ''} aria-selected={mode === 'workspace'} onClick={() => showMode('workspace')}>Explorer</button>
-					<button type="button" className={mode === 'git' ? 'active' : ''} aria-selected={mode === 'git'} onClick={() => showMode('git')}>Git</button>
-				</div>
-			}
-			workspaces={workspaces}
+		<PlanWorkspace
+			workspace={workspace}
 			location={location}
 			onLocationChange={setLocation}
+			mode={mode}
+			onModeChange={changeMode}
+			treeRootPath={folder}
+			gitPanel={<ItemGitPanel git={git} className="git-panel git-side-panel" activityOpenPreference="item.details.gitActivityOpen" branchPlaceholder="New Branch" onOpenPath={openChange} unavailable={{ className: 'metadata-callout git-side-panel', hint: 'Refresh the workspace or scan the source to load Git information.' }} />}
+			workItemTab={workItemTab}
+			onWorkItemTabChange={setWorkItemTab}
+			ticketLabel={task.source.kind === 'jira' ? 'Jira' : sourceLabels[task.source.kind]}
+			info={<>
+				<div className="metadata-callout">
+					<strong>No plan yet</strong>
+					<span>{runPlan.plan?.files.length ? `The harness wrote the plan on its own branch, in ${folder}. It shows here once merged, and the Agents tab shows it now.` : 'The harness writes the plan when its run starts. The Plan view shows it once it is on the checkout.'}</span>
+				</div>
+				<ItemFacts workspaceName={workspace.name} identifier={task.source.key} branch={branch} status={item.status} metadata="No plan yet" author={task.source.assignee || 'Unknown'} files={0} />
+			</>}
+			ticket={jira ? <JiraItemPanel workspaceId={task.workspaceId} issueKey={task.source.key} /> : <TicketTab task={task} fixture={fixture} />}
+			quality={<ItemQualityPanel quality={quality} plan={item} workspaceConfig={workspace} />}
+			footer={gitProblem ? <div className="operation-error"><p className="error">{gitProblem}</p></div> : undefined}
+			collapsed={collapsed}
+			onToggleCollapsed={() => setCollapsed((value) => !value)}
 		/>
 	);
 }
