@@ -56,6 +56,8 @@ A terminal card is a Claude Code conversation in the person's own terminal. It c
 | Actions    | **Open on board**, **Open on card**, **Stop** (`DELETE /api/ai/sessions/{id}`) | **Open run page** (`/harness/runs/{id}`), **Stop** while the run works                                     |
 | Header     | Plan, branch, launch commit, started, duration                                 | Ticket, run, branch, started, rounds, time, cost, then the chosen agent's role, round, state, engine, model |
 
+**Steps · Workbench** picks the harness detail's view. Steps is the compact stepper above. Workbench is the run page's own view, the session list beside it, with its run picker after a Reset. The workbench lays out by the detail's width: three columns when wide, the inspector below under about 1080 px, one column under about 620 px. Evidence: `web/src/features/harness/HarnessRunWorkbench.tsx:7`, `web/src/features/sessions/sessions.css`.
+
 The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:47`.
 
 - Planner belongs to Plan, plan Checker to Plan check, Builder to Build, code Checker to Code check, fixer to Fix.

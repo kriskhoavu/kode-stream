@@ -56,6 +56,24 @@ describe('HarnessSessionDetail', () => {
 		expect(screen.getByText(/Test has no agent conversation in this run/)).toBeInTheDocument();
 		expect(screen.queryByRole('tab', { name: 'Conversation' })).not.toBeInTheDocument();
 	});
+
+	it('switches between the compact steps and the run workbench when a workbench is given', () => {
+		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }) } as unknown as HarnessClient;
+		const renderWorkbench = vi.fn((runId: string) => <div data-testid="workbench">{runId}</div>);
+		render(<HarnessSessionDetail row={row} client={client} renderWorkbench={renderWorkbench} />);
+		expect(screen.getByRole('tab', { name: 'Steps' })).toHaveAttribute('aria-selected', 'true');
+		expect(screen.queryByTestId('workbench')).not.toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole('tab', { name: 'Workbench' }));
+		expect(screen.getByTestId('workbench')).toHaveTextContent(detail.run.id);
+		expect(screen.queryByText('Builder · round 1')).not.toBeInTheDocument();
+	});
+
+	it('offers no view switch without a workbench', () => {
+		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }) } as unknown as HarnessClient;
+		render(<HarnessSessionDetail row={row} client={client} />);
+		expect(screen.queryByRole('tab', { name: 'Workbench' })).not.toBeInTheDocument();
+	});
 });
 
 describe('HarnessSessionDetail at Review', () => {

@@ -49,7 +49,7 @@ A harness agent is never a session record, and an interactive session is never p
 - A ticket's harness sessions share one card, however many rounds they took. Evidence: `web/src/features/sessions/SessionCard.tsx:116`.
 - An interactive card opens its terminal and Changes.
 - A Claude Code conversation in the person's own terminal is an interactive card too, marked **In your terminal**, Active or Idle. It opens its latest turns read only, and **Continue here** resumes it as an embedded session of the plan it names. Evidence: `web/src/features/sessions/TerminalSessionDetail.tsx:15`.
-- A harness card opens a compact run stepper. A step opens its last round, and round chips pick an earlier one. The chosen agent's conversation and the run's Changes show below, with **Open run page** and **Stop**, which stops the whole run. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:27`.
+- A harness card opens a compact run stepper. A step opens its last round, and round chips pick an earlier one. The chosen agent's conversation and the run's Changes show below, with **Open run page** and **Stop**, which stops the whole run. **Steps · Workbench** switches to the run's full view, the same as the run page: its gate, stepper, totals and the Plan, Changes and Agents workbench with Info, Jira, Checker and Steps. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:29`, `web/src/features/harness/HarnessRunWorkbench.tsx:7`.
 - Interactive sessions are listed for the checked-out branch. Harness sessions are listed for the workspace's newest runs, whatever is checked out. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:58`.
 
 ## Not supported
