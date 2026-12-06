@@ -1966,7 +1966,7 @@ select {
 }
 
 .repo-status {
-  margin-top: auto;
+  margin-top: 8px;
   border: 1px solid #26364d;
   border-radius: 8px;
   padding: 14px;
@@ -1979,7 +1979,7 @@ select {
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 8px;
   min-height: 42px;
-  margin-top: 14px;
+  margin-top: auto;
   padding: 0 12px;
   background: linear-gradient(180deg, rgba(148, 163, 184, 0.16), rgba(148, 163, 184, 0.08));
   color: var(--nav-text);
