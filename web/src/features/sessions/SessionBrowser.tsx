@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { GlobalSessionRow } from '../../lib/types';
-import { byLiveThenNewest, harnessSession, interactiveSession, sessionGroup, sessionIsLive } from './agentSessions';
-import type { AgentSession, HarnessSessionRow, SessionKind } from './agentSessions';
+import { byLiveThenNewest, harnessSession, interactiveSession, sessionGroup, sessionIsLive, sessionKind, terminalSession } from './agentSessions';
+import type { AgentSession, HarnessSessionRow, SessionKind, TerminalSessionRow } from './agentSessions';
+import { TerminalSessionDetail } from './TerminalSessionDetail';
+import type { EmbeddedAISessionResult } from '../../lib/types';
 import { SessionBrowserTerminal } from './SessionBrowserTerminal';
 import { SessionChangesPanel } from './SessionChangesPanel';
-import { HarnessSessionCard, SessionCard, SessionKindTag, sessionTitle } from './SessionCard';
+import { HarnessSessionCard, SessionCard, SessionKindTag, TerminalSessionCard, sessionTitle } from './SessionCard';
 import { formatDuration, formatSessionDate, isSessionLive, SessionConfirmDialog } from './sessionDisplay';
 import { useSessionBrowserSelection } from './useSessionBrowserSelection';
 import { agentRoleLabels } from '../harness/vocabulary';
@@ -41,17 +43,26 @@ function buildGroups(rows: AgentSession[], grouping: SessionBrowserGrouping): Gr
 }
 
 function searchText(session: AgentSession): string {
+	if (session.kind === 'terminal') return `${session.terminal.planKey ?? ''} ${session.terminal.planTitle ?? ''} claude code terminal ${session.terminal.transcript.branch ?? ''}`;
 	if (session.kind === 'interactive') return `${sessionTitle(session.row)} ${session.row.record.intent ?? ''} ${session.row.record.provider} ${session.row.planKey ?? ''}`;
 	const { task, key, runs } = session.harness;
 	const agents = runs.flatMap((detail) => detail.agentRuns).map((agentRun) => `${agentRoleLabels[agentRun.role]} ${agentRun.engine} ${agentRun.model}`).join(' ');
 	return `${key} ${task?.title ?? ''} ${runs.map((detail) => detail.run.branch).join(' ')} ${agents} harness run`;
 }
 
-export function SessionBrowser({ rows, harness, renderHarnessDetail, grouping, persistKey, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
+export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, toolbar, persistKey, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
 	rows: GlobalSessionRow[];
+	/** Claude Code conversations in the person's own terminal. */
+	terminals?: TerminalSessionRow[];
 	harness?: HarnessSessionRow[];
 	renderHarnessDetail?: (row: HarnessSessionRow) => ReactNode;
+	/** Called when Continue here resumed a terminal conversation as an embedded session. */
+	onTerminalResumed?: (result: EmbeddedAISessionResult) => Promise<unknown> | void;
 	grouping: SessionBrowserGrouping;
+	/** True where every row belongs to one plan, so a group title would only repeat the page's own. */
+	hideGroupTitles?: boolean;
+	/** Shown above the filter, such as a New agent control. */
+	toolbar?: ReactNode;
 	persistKey: string;
 	onStop: (row: GlobalSessionRow) => Promise<unknown>;
 	onRemove?: (row: GlobalSessionRow) => Promise<unknown>;
@@ -62,7 +73,7 @@ export function SessionBrowser({ rows, harness, renderHarnessDetail, grouping, p
 }) {
 	const [query, setQuery] = useState('');
 	const [kind, setKind] = useState<KindFilter>('all');
-	const sessions = useMemo<AgentSession[]>(() => [...rows.map(interactiveSession), ...(harness ?? []).map(harnessSession)], [rows, harness]);
+	const sessions = useMemo<AgentSession[]>(() => [...rows.map(interactiveSession), ...(terminals ?? []).map(terminalSession), ...(harness ?? []).map(harnessSession)], [rows, terminals, harness]);
 	const [liveOnly, setLiveOnly] = useState(() => sessions.some(sessionIsLive));
 	const mixed = harness !== undefined;
 	const [removeTarget, setRemoveTarget] = useState<GlobalSessionRow>();
@@ -73,7 +84,7 @@ export function SessionBrowser({ rows, harness, renderHarnessDetail, grouping, p
 	const filteredRows = useMemo(() => {
 		const normalizedQuery = query.trim().toLowerCase();
 		return sessions.filter((session) => {
-			if (kind !== 'all' && session.kind !== kind) return false;
+			if (kind !== 'all' && sessionKind(session) !== kind) return false;
 			if (liveOnly && !sessionIsLive(session)) return false;
 			if (!normalizedQuery) return true;
 			return searchText(session).toLowerCase().includes(normalizedQuery);
@@ -117,6 +128,7 @@ export function SessionBrowser({ rows, harness, renderHarnessDetail, grouping, p
 
 	return <div className="session-browser">
 		<div className="session-browser-list">
+			{toolbar}
 			<div className="session-browser-toolbar">
 				<input type="search" className="session-browser-filter" aria-label="Filter sessions" placeholder={mixed ? 'Filter by title, ticket or agent' : 'Filter by title or provider'} value={query} onChange={(event) => setQuery(event.target.value)} />
 				<button type="button" className={liveOnly ? 'session-browser-live-toggle active' : 'session-browser-live-toggle'} aria-pressed={liveOnly} onClick={() => setLiveOnly((value) => !value)}>Live only</button>
@@ -127,16 +139,19 @@ export function SessionBrowser({ rows, harness, renderHarnessDetail, grouping, p
 			{sessions.length === 0 && <p className="session-browser-empty">{emptyMessage}</p>}
 			{sessions.length > 0 && visibleRows.length === 0 && <p className="session-browser-empty">No sessions match the current filter.</p>}
 			{groups.map((group) => <section key={group.key} className="session-browser-group">
-				<h3 className="session-browser-group-title" title={group.title}><span>{group.title}</span></h3>
+				{!hideGroupTitles && <h3 className="session-browser-group-title" title={group.title}><span>{group.title}</span></h3>}
 				<ul className="session-browser-cards">
 					{group.rows.map((session) => session.kind === 'interactive'
 						? <SessionCard key={session.id} row={session.row} tagged={mixed} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => select(session.id)} onRemove={onRemove ? () => { setRemoveError(''); setRemoveTarget(session.row); } : undefined} onKeyDown={onCardKeyDown(session.id)} />
+						: session.kind === 'terminal'
+						? <TerminalSessionCard key={session.id} row={session.terminal} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => select(session.id)} onKeyDown={onCardKeyDown(session.id)} />
 						: <HarnessSessionCard key={session.id} row={session.harness} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => select(session.id)} onKeyDown={onCardKeyDown(session.id)} />)}
 				</ul>
 			</section>)}
 		</div>
 		<div className="session-browser-detail">
 			{selected?.kind === 'interactive' && <SessionDetail row={selected.row} tagged={mixed} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />}
+			{selected?.kind === 'terminal' && <TerminalSessionDetail row={selected.terminal} onResumed={onTerminalResumed ? (result) => { void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
 			{selected?.kind === 'harness' && renderHarnessDetail?.(selected.harness)}
 			{!selected && <p className="session-browser-detail-empty">{mixed ? 'Select a session to see its terminal or its conversation.' : 'Select a session to see its terminal.'}</p>}
 		</div>
@@ -147,7 +162,7 @@ export function SessionBrowser({ rows, harness, renderHarnessDetail, grouping, p
 const kindLabels: Record<KindFilter, string> = { all: 'All', interactive: 'Interactive', harness: 'Harness' };
 const kindHints: Record<KindFilter, string> = {
 	all: 'Every agent session of this workspace',
-	interactive: 'Agents a person started in a terminal and types into',
+	interactive: 'Agents a person types into: terminals here and Claude Code in your own terminal',
 	harness: 'Agents the harness ran for a task, headless, in a worktree of their own'
 };
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GlobalSessionRow, HarnessAgentRun, HarnessRun, HarnessRunDetail, HarnessTask, SafeSessionRecord } from '../../lib/types';
-import type { HarnessSessionRow } from './agentSessions';
+import type { HarnessSessionRow, TerminalSessionRow } from './agentSessions';
 import { writePreference } from '../../shared/preferences/store';
 import { SessionBrowser } from './SessionBrowser';
 
@@ -9,6 +9,9 @@ vi.mock('./SessionBrowserTerminal', () => ({
 	SessionBrowserTerminal: vi.fn(({ record, visible }: { record: SafeSessionRecord; visible: boolean }) => (
 		<div data-testid="mock-terminal" data-session={record.id} data-visible={String(visible)} />
 	))
+}));
+vi.mock('./TerminalSessionDetail', () => ({
+	TerminalSessionDetail: ({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: unknown) => void }) => <div data-testid="mock-transcript" data-session={row.transcript.sessionId}><button type="button" onClick={() => onResumed?.({ session: { id: 'resumed-1' } })}>Continue here</button></div>
 }));
 vi.mock('./SessionChangesPanel', () => ({
 	SessionChangesPanel: ({ session }: { session: SafeSessionRecord }) => <div data-testid="mock-changes" data-session={session.id} />
@@ -175,6 +178,24 @@ describe('SessionBrowser', () => {
 		rerender(<SessionBrowser rows={rows} grouping="plan" persistKey="test-board" onStop={vi.fn()} onReload={vi.fn()} onOpenOnBoard={onOpenOnBoard} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Open on board' }));
 		expect(onOpenOnBoard).toHaveBeenCalledWith(rows[0]);
+	});
+
+	it('lists a conversation from your own terminal as interactive, and shows its transcript when selected', () => {
+		const terminal: TerminalSessionRow = { transcript: { sessionId: 'conv-1', branch: 'main', startedAt: '', lastActiveAt: new Date(Date.now() - 30 * 60_000).toISOString(), messages: 4, itemIds: [] }, workspaceId: 'workspace-1', planKey: 'PM-1', planTitle: 'Plan A' };
+		render(<SessionBrowser rows={[row({ id: 'a', state: 'exited', live: false }, { planTitle: 'Plan A', planKey: 'PM-1' })]} terminals={[terminal]} harness={[]} grouping="plan" persistKey="terminal" onStop={vi.fn()} onReload={vi.fn()} />);
+		const card = screen.getByRole('button', { name: 'Plan A, in your terminal, idle' });
+		expect(card).toHaveTextContent('4 messages');
+		fireEvent.click(screen.getByRole('tab', { name: 'Harness' }));
+		expect(screen.queryByRole('button', { name: 'Plan A, in your terminal, idle' })).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole('tab', { name: 'Interactive' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Plan A, in your terminal, idle' }));
+		expect(screen.getByTestId('mock-transcript')).toHaveAttribute('data-session', 'conv-1');
+	});
+
+	it('hides group titles and shows a toolbar where every row belongs to one plan', () => {
+		render(<SessionBrowser rows={[row({ id: 'a' }, { planTitle: 'Plan A', planKey: 'PM-1' })]} grouping="plan" hideGroupTitles toolbar={<button type="button">New agent</button>} persistKey="scoped" onStop={vi.fn()} onReload={vi.fn()} />);
+		expect(screen.getByRole('button', { name: 'New agent' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'PM-1 · Plan A' })).not.toBeInTheDocument();
 	});
 
 	it('shows the empty message when there are no rows', () => {

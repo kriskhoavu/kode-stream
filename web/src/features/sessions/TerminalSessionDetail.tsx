@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import { ApiError, api } from '../../shared/api';
+import { newIdempotencyKey } from '../../shared/api/idempotency';
+import type { ClaudeTurn, EmbeddedAISessionResult } from '../../lib/types';
+import { TranscriptTurns } from '../ai-session/TranscriptTurns';
+import type { TerminalSessionRow } from './agentSessions';
+import { SessionKindTag, terminalTitle } from './SessionCard';
+import { formatAge, formatSessionDate } from './sessionDisplay';
+
+// A conversation open in the terminal this long ago may still be running there.
+const FORK_WARNING_MS = 2 * 60_000;
+
+// The detail of a Claude Code conversation in the person's own terminal: its latest turns, and Continue here,
+// which resumes it as an embedded session of the item it names.
+export function TerminalSessionDetail({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: EmbeddedAISessionResult) => void }) {
+	const { transcript, workspaceId, itemId } = row;
+	const [turns, setTurns] = useState<ClaudeTurn[]>();
+	const [error, setError] = useState('');
+	const [resuming, setResuming] = useState(false);
+	useEffect(() => {
+		const controller = new AbortController();
+		setTurns(undefined);
+		setError('');
+		api.claudeTranscriptTail(workspaceId, transcript.sessionId, 20, controller.signal)
+			.then((result) => { if (!controller.signal.aborted) setTurns(result); })
+			.catch((caught) => { if (!controller.signal.aborted) setError(caught instanceof ApiError && caught.status === 404 ? 'This conversation is no longer in the workspace.' : 'The conversation could not be read.'); });
+		return () => controller.abort();
+	}, [workspaceId, transcript.sessionId, transcript.lastActiveAt]);
+	const mayBeOpen = Date.now() - Date.parse(transcript.lastActiveAt) <= FORK_WARNING_MS;
+	const resume = async () => {
+		if (!itemId) return;
+		setResuming(true);
+		setError('');
+		try {
+			const result = await api.startEmbeddedAISession(itemId, { provider: 'claude', contextMode: 'card_context', resumeClaudeSessionId: transcript.sessionId, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 });
+			onResumed?.(result);
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : 'The conversation could not be resumed.');
+		} finally {
+			setResuming(false);
+		}
+	};
+	return <div className="session-browser-detail-content">
+		<header className="session-browser-detail-header">
+			<div className="session-browser-detail-heading">
+				<h3><SessionKindTag kind="interactive" /><span>{terminalTitle(row)}</span></h3>
+				<dl>
+					<div><dt>Where</dt><dd>In your terminal</dd></div>
+					<div><dt>Branch</dt><dd><code>{transcript.branch || '—'}</code></dd></div>
+					<div><dt>Started</dt><dd>{formatSessionDate(transcript.startedAt)}</dd></div>
+					<div><dt>Last active</dt><dd>{formatAge(transcript.lastActiveAt)}</dd></div>
+					<div><dt>Messages</dt><dd>{transcript.messages}</dd></div>
+				</dl>
+			</div>
+			<div className="session-browser-detail-actions">
+				{itemId && onResumed
+					? <button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>
+					: <span className="session-terminal-hint">Continue it in your terminal.</span>}
+			</div>
+		</header>
+		{mayBeOpen && itemId && onResumed && <p className="session-terminal-warning" role="note">This conversation may still be open in your terminal; continuing here forks it.</p>}
+		{error && <p className="error" role="alert">{error}</p>}
+		<TranscriptTurns turns={turns} label="Latest turns" placeholder={error ? undefined : 'Reading the conversation…'} />
+	</div>;
+}

@@ -1,7 +1,8 @@
 import type { GlobalSessionRow, HarnessAgentRun, HarnessRun, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
 import { agentRoleLabels, engineLabel, modelLabel, plural } from '../harness/vocabulary';
 import { harnessRun } from './agentSessions';
-import type { HarnessSessionRow, SessionKind } from './agentSessions';
+import type { HarnessSessionRow, SessionKind, TerminalSessionRow } from './agentSessions';
+import { transcriptActive } from '../workstream/useItemSessions';
 import { Bot, SquareTerminal, Trash2 } from 'lucide-react';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
 import type { HxStatus } from '../harness/vocabulary';
@@ -138,6 +139,39 @@ export function HarnessSessionCard({ row, selected, tabIndex, cardRef, onSelect,
 					<HxStatusBadge status={glyph.status} label={glyph.label} size="sm" className="session-card-state" />
 					{agent && <span>{harnessAgentTitle(agent)}</span>}
 					<span>{plural(rounds, 'round')}</span>
+				</span>
+			</span>
+		</button>
+	</li>;
+}
+
+export function terminalTitle(row: TerminalSessionRow): string {
+	return row.planTitle || 'Claude Code';
+}
+
+// A Claude Code conversation in the person's own terminal: read only here, with a hollow chip.
+export function TerminalSessionCard({ row, selected, tabIndex, cardRef, onSelect, onKeyDown }: {
+	row: TerminalSessionRow;
+	selected: boolean;
+	tabIndex: number;
+	cardRef: (element: HTMLButtonElement | null) => void;
+	onSelect: () => void;
+	onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
+}) {
+	const { transcript } = row;
+	const active = transcriptActive(transcript);
+	const title = terminalTitle(row);
+	return <li className="session-card-item">
+		<button type="button" ref={cardRef} className={selected ? 'session-card selected' : 'session-card'} tabIndex={tabIndex} aria-current={selected ? 'true' : undefined} aria-label={`${title}, in your terminal, ${active ? 'active' : 'idle'}`} onClick={onSelect} onKeyDown={onKeyDown}>
+			<span className="session-card-body">
+				<span className="session-card-head">
+					<span className="session-card-title"><SessionKindTag kind="interactive" /><span>{title}</span></span>
+					<span className="session-card-age">{formatAge(transcript.lastActiveAt)}</span>
+				</span>
+				<span className="session-card-meta">
+					<HxStatusBadge status={active ? 'working' : 'stopped'} label={active ? 'Active' : 'Idle'} size="sm" className="session-card-state" />
+					<span>In your terminal</span>
+					<span>{plural(transcript.messages, 'message')}</span>
 				</span>
 			</span>
 		</button>

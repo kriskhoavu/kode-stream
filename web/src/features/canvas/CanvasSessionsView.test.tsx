@@ -1,14 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CanvasProjection, GlobalSessionRow } from '../../lib/types';
-import type { HarnessSessionRow } from '../sessions/agentSessions';
+import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
 import { api } from '../../shared/api';
 import { CanvasSessionsView } from './CanvasSessionsView';
 
-vi.mock('../../shared/api', () => ({ api: { aiSessionRecords: vi.fn(), cancelEmbeddedAISession: vi.fn(), deleteSession: vi.fn() } }));
+vi.mock('../../shared/api', () => ({ api: { aiSessionRecords: vi.fn(), claudeTranscripts: vi.fn(), cancelEmbeddedAISession: vi.fn(), deleteSession: vi.fn() } }));
 vi.mock('../sessions/SessionBrowser', () => ({
-	SessionBrowser: ({ rows, harness, grouping, onOpenOnBoard, onStop, onRemove }: { rows: GlobalSessionRow[]; harness?: HarnessSessionRow[]; grouping: string; onOpenOnBoard: (row: GlobalSessionRow) => void; onStop: (row: GlobalSessionRow) => void; onRemove: (row: GlobalSessionRow) => void }) => <div data-testid="session-browser" data-grouping={grouping} data-harness={harness === undefined ? 'off' : 'on'}>
+	SessionBrowser: ({ rows, terminals, harness, grouping, onOpenOnBoard, onStop, onRemove }: { rows: GlobalSessionRow[]; terminals?: TerminalSessionRow[]; harness?: HarnessSessionRow[]; grouping: string; onOpenOnBoard: (row: GlobalSessionRow) => void; onStop: (row: GlobalSessionRow) => void; onRemove: (row: GlobalSessionRow) => void }) => <div data-testid="session-browser" data-grouping={grouping} data-harness={harness === undefined ? 'off' : 'on'}>
 		{rows.map((row) => <div key={row.record.id}><span>{row.planTitle}</span><button type="button" onClick={() => onOpenOnBoard(row)}>Open {row.record.id}</button><button type="button" onClick={() => onStop(row)}>Stop {row.record.id}</button><button type="button" onClick={() => onRemove(row)}>Remove {row.record.id}</button></div>)}
+		{terminals?.map((row) => <p key={row.transcript.sessionId} data-testid="terminal-row">{`${row.transcript.sessionId} ${row.itemId ?? ''} ${row.planTitle ?? ''}`}</p>)}
 		{harness?.map((row) => <p key={row.key} data-testid="harness-row">{`${row.key} ${row.runs.map((detail) => `${detail.run.id}:${detail.agentRuns.length}`).join(' ')}`}</p>)}
 	</div>
 }));
@@ -24,6 +25,21 @@ describe('CanvasSessionsView', () => {
 		}]);
 		vi.mocked(api.cancelEmbeddedAISession).mockResolvedValue({ id: 'session-1', itemId: 'item-1', workspaceId: 'workspace-1', provider: 'codex', intent: 'card_context', state: 'cancelled', startedAt: '' });
 		vi.mocked(api.deleteSession).mockResolvedValue(undefined);
+		vi.mocked(api.claudeTranscripts).mockResolvedValue([]);
+	});
+
+	it('lists Claude Code conversations from your own terminal, joined to the plan they name', async () => {
+		vi.mocked(api.claudeTranscripts).mockResolvedValue([{ sessionId: 'conv-1', branch: 'main', startedAt: '', lastActiveAt: '', messages: 3, itemIds: ['item-1'] }]);
+		render(<CanvasSessionsView workspaceId="workspace-1" checkoutBranch="main" projection={projection()} onOpenOnBoard={vi.fn()} onReload={vi.fn()} />);
+		expect(await screen.findByTestId('terminal-row')).toHaveTextContent('conv-1 item-1 Session focus');
+		expect(api.claudeTranscripts).toHaveBeenCalledWith('workspace-1', 'main', expect.any(AbortSignal));
+	});
+
+	it('still lists sessions when the terminal conversations cannot be read', async () => {
+		vi.mocked(api.claudeTranscripts).mockRejectedValue(new Error('unavailable'));
+		render(<CanvasSessionsView workspaceId="workspace-1" checkoutBranch="main" projection={projection()} onOpenOnBoard={vi.fn()} onReload={vi.fn()} />);
+		expect(await screen.findByText('Session focus')).toBeInTheDocument();
+		expect(screen.queryByTestId('terminal-row')).not.toBeInTheDocument();
 	});
 
 	it('groups sessions by plan', async () => {

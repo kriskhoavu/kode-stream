@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../shared/api';
-import type { CanvasProjection, GlobalSessionRow, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
+import type { CanvasProjection, ClaudeTranscript, GlobalSessionRow, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
 import { useBoardHarness } from '../workstream/useBoardHarness';
-import type { HarnessSessionRow } from '../sessions/agentSessions';
+import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
 import { HarnessSessionDetail } from '../sessions/HarnessSessionDetail';
 import { SessionBrowser } from '../sessions/SessionBrowser';
 
@@ -19,6 +19,7 @@ export function CanvasSessionsView({ workspaceId, workspaceName, checkoutBranch,
 	onReload: () => Promise<unknown> | void;
 }) {
 	const [records, setRecords] = useState<SafeSessionRecord[]>();
+	const [transcripts, setTranscripts] = useState<ClaudeTranscript[]>([]);
 	const [error, setError] = useState('');
 	const [reloadToken, setReloadToken] = useState(0);
 
@@ -29,6 +30,10 @@ export function CanvasSessionsView({ workspaceId, workspaceName, checkoutBranch,
 		api.aiSessionRecords(workspaceId, checkoutBranch, controller.signal)
 			.then((result) => { if (!controller.signal.aborted) setRecords(result); })
 			.catch((caught) => { if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : 'Sessions could not be loaded.'); });
+		// Transcripts are optional: a workspace without Claude Code conversations simply has none.
+		api.claudeTranscripts(workspaceId, checkoutBranch, controller.signal)
+			.then((result) => { if (!controller.signal.aborted) setTranscripts(result); })
+			.catch(() => { if (!controller.signal.aborted) setTranscripts([]); });
 		return () => controller.abort();
 	}, [workspaceId, checkoutBranch, reloadToken]);
 
@@ -36,6 +41,11 @@ export function CanvasSessionsView({ workspaceId, workspaceName, checkoutBranch,
 		const plan = record.planRef ? projection?.nodes.find((node) => node.plan?.itemId === record.planRef?.itemId)?.plan : undefined;
 		return { record, workspaceName: workspaceName ?? 'Workspace', checkoutBranch: checkoutBranch ?? '', planTitle: plan?.title, planKey: plan?.identifier };
 	}), [checkoutBranch, projection?.nodes, records, workspaceName]);
+	const terminals = useMemo<TerminalSessionRow[]>(() => transcripts.map((transcript) => {
+		const itemId = transcript.itemIds[0];
+		const plan = itemId ? projection?.nodes.find((node) => node.plan?.itemId === itemId)?.plan : undefined;
+		return { transcript, workspaceId, itemId, planKey: plan?.identifier, planTitle: plan?.title };
+	}), [projection?.nodes, transcripts, workspaceId]);
 	const harness = useHarnessSessions(workspaceId, Boolean(onOpenHarnessRun));
 	const stop = async (row: GlobalSessionRow) => {
 		await api.cancelEmbeddedAISession(row.record.id);
@@ -51,7 +61,7 @@ export function CanvasSessionsView({ workspaceId, workspaceName, checkoutBranch,
 	return <div className="canvas-work-area canvas-sessions-view">
 {error && <div className="canvas-state error" role="alert">{error}<button type="button" onClick={() => setReloadToken((token) => token + 1)}>Retry</button></div>}
 		{!error && !records && <div className="canvas-state" role="status">Loading sessions…</div>}
-		{!error && records && <SessionBrowser rows={rows} harness={harness.rows} renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.controller.client} onOpenRun={onOpenHarnessRun} onStopRun={harness.controller.cancelRun} decide={{ approve: harness.controller.approve, reject: harness.controller.reject, decisions: harness.controller.state.decisions }} />} grouping="plan" persistKey={`workbench:${workspaceId}`} onStop={stop} onRemove={remove} onReload={onReload} onOpenOnBoard={(row) => onOpenOnBoard(row.record.id)} onOpenOnCard={onOpenOnCard ? (row) => { if (row.record.planRef) onOpenOnCard(row.record.planRef.itemId, row.record.id); } : undefined} emptyMessage="No sessions for this workspace and branch." />}
+		{!error && records && <SessionBrowser rows={rows} terminals={terminals} harness={harness.rows} onTerminalResumed={async () => { setReloadToken((token) => token + 1); await Promise.resolve(onReload()); }} renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.controller.client} onOpenRun={onOpenHarnessRun} onStopRun={harness.controller.cancelRun} decide={{ approve: harness.controller.approve, reject: harness.controller.reject, decisions: harness.controller.state.decisions }} />} grouping="plan" persistKey={`workbench:${workspaceId}`} onStop={stop} onRemove={remove} onReload={onReload} onOpenOnBoard={(row) => onOpenOnBoard(row.record.id)} onOpenOnCard={onOpenOnCard ? (row) => { if (row.record.planRef) onOpenOnCard(row.record.planRef.itemId, row.record.id); } : undefined} emptyMessage="No sessions for this workspace and branch." />}
 	</div>;
 }
 

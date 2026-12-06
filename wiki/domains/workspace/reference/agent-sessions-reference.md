@@ -18,6 +18,7 @@ lastVerified: 2026-11-18
 | Kind        | Read from                                                                                         | Kept fresh by                                           |
 |-------------|---------------------------------------------------------------------------------------------------|---------------------------------------------------------|
 | Interactive | `GET /api/ai/session-records?workspaceId=&branch=` for the checked-out branch                     | A reload after Stop or Remove, and the Canvas refresh   |
+| Terminal    | `GET /api/workspaces/{id}/claude-transcripts?branch=` for the checked-out branch; a failure lists none | A reload after Continue here and the Canvas refresh |
 | Harness     | `GET /api/harness/runs`, then `GET /api/harness/runs/{id}` for the 12 newest runs, working first | The harness event feed: a run whose revision moves is reread |
 
 A harness row is one ticket: its runs among those 12, newest first, with their agent runs. A run without a task is a row of its own. A queued agent run is not shown. While the harness is off or its storage is unsupported, the list shows interactive sessions only. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:80`, `web/src/features/sessions/agentSessions.ts:7`.
@@ -38,6 +39,8 @@ A harness row is one ticket: its runs among those 12, newest first, with their a
 <!-- keywords: kind tag, harness run title, remove action -->
 
 [live] An interactive card shows its state (Starting, Running, Exited, Failed, Cancelled, Interrupted), provider and age, and offers Remove once ended. A harness card stands for a ticket. It is titled **Harness run**, or **Harness run · N runs** after a Reset. It shows the newest run's state, the agent in play (`Builder · round 2`), the rounds and the age. It offers no Remove. Evidence: `web/src/features/sessions/SessionCard.tsx:116`.
+
+A terminal card is a Claude Code conversation in the person's own terminal. It carries the Interactive chip, reads Active within 10 minutes of its last turn and Idle after, and shows its message count. It groups with the plan whose item it names, else under **In your terminal**. The Interactive filter keeps it, and Live only keeps it while Active. Its detail shows the latest 20 turns (`GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail`). **Continue here** resumes it as an embedded session of that item, with a warning while it may still be open. Without an item it says to continue in the terminal. Evidence: `web/src/features/sessions/TerminalSessionDetail.tsx:15`.
 
 ## Detail
 <!-- chunkId: workspace-agent-sessions-reference-detail -->

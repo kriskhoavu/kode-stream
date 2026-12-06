@@ -214,3 +214,17 @@
 /* ── Interactive detail ────────────────────────────────────────────────── */
 
 .session-browser .session-browser-terminal { padding: 0; }
+
+.session-terminal-warning {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--warning, var(--orange)) 12%, var(--panel));
+	color: var(--text);
+	font-size: 12px;
+}
+
+.session-terminal-hint {
+	color: var(--muted);
+	font-size: 12px;
+}
