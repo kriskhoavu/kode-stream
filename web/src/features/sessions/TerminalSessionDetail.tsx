@@ -12,7 +12,7 @@ const FORK_WARNING_MS = 2 * 60_000;
 
 // The detail of a Claude Code conversation in the person's own terminal: its latest turns, and Continue here,
 // which resumes it as an embedded session of the item it names.
-export function TerminalSessionDetail({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: EmbeddedAISessionResult) => void }) {
+export function TerminalSessionDetail({ row, brief = false, onResumed }: { row: TerminalSessionRow; /** The item page's header already names the branch. */ brief?: boolean; onResumed?: (result: EmbeddedAISessionResult) => void }) {
 	const { transcript, workspaceId, itemId } = row;
 	const [turns, setTurns] = useState<ClaudeTurn[]>();
 	const [error, setError] = useState('');
@@ -45,11 +45,9 @@ export function TerminalSessionDetail({ row, onResumed }: { row: TerminalSession
 			<div className="session-browser-detail-heading">
 				<h3><SessionKindTag kind="interactive" /><span>{terminalTitle(row)}</span></h3>
 				<dl>
-					<div><dt>Where</dt><dd>In your terminal</dd></div>
-					<div><dt>Branch</dt><dd><code>{transcript.branch || '—'}</code></dd></div>
+					{!brief && <div><dt>Branch</dt><dd><code>{transcript.branch || '—'}</code></dd></div>}
 					<div><dt>Started</dt><dd>{formatSessionDate(transcript.startedAt)}</dd></div>
-					<div><dt>Last active</dt><dd>{formatAge(transcript.lastActiveAt)}</dd></div>
-					<div><dt>Messages</dt><dd>{transcript.messages}</dd></div>
+					<div><dt>Work</dt><dd>{`${transcript.messages} ${transcript.messages === 1 ? 'message' : 'messages'} · active ${formatAge(transcript.lastActiveAt)}`}</dd></div>
 				</dl>
 			</div>
 			<div className="session-browser-detail-actions">

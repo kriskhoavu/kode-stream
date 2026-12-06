@@ -60,7 +60,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	/** Called when Continue here resumed a terminal conversation as an embedded session. */
 	onTerminalResumed?: (result: EmbeddedAISessionResult) => Promise<unknown> | void;
 	grouping: SessionBrowserGrouping;
-	/** True where every row belongs to one plan, so a group title would only repeat the page's own. */
+	/** True where every row belongs to one plan: group titles and the detail's plan, branch and commit would only repeat the page's own header. */
 	hideGroupTitles?: boolean;
 	/** Shown above the filter, such as a New agent control. */
 	toolbar?: ReactNode;
@@ -159,8 +159,8 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 			</section>)}
 		</div>
 		<div className="session-browser-detail">
-			{held.map((row) => <SessionDetail key={row.record.id} row={row} hidden={!(selected?.kind === 'interactive' && selected.row.record.id === row.record.id)} tagged={mixed} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />)}
-			{selected?.kind === 'terminal' && <TerminalSessionDetail row={selected.terminal} onResumed={onTerminalResumed ? (result) => { void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
+			{held.map((row) => <SessionDetail key={row.record.id} row={row} hidden={!(selected?.kind === 'interactive' && selected.row.record.id === row.record.id)} tagged={mixed} brief={hideGroupTitles} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />)}
+			{selected?.kind === 'terminal' && <TerminalSessionDetail row={selected.terminal} brief={hideGroupTitles} onResumed={onTerminalResumed ? (result) => { void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
 			{selected?.kind === 'harness' && renderHarnessDetail?.(selected.harness)}
 			{!selected && <p className="session-browser-detail-empty">{mixed ? 'Select a session to see its terminal or its conversation.' : 'Select a session to see its terminal.'}</p>}
 		</div>
@@ -195,7 +195,7 @@ function useHeldSessions(rows: GlobalSessionRow[], selected: AgentSession | unde
 	return shown;
 }
 
-function SessionDetail({ row, hidden = false, tagged, onStop, onReload, onOpenOnBoard, onOpenOnCard }: { row: GlobalSessionRow; hidden?: boolean; tagged?: boolean; onStop: (row: GlobalSessionRow) => Promise<unknown>; onReload: () => Promise<unknown> | void; onOpenOnBoard?: (row: GlobalSessionRow) => void; onOpenOnCard?: (row: GlobalSessionRow) => void }) {
+function SessionDetail({ row, hidden = false, tagged, brief = false, onStop, onReload, onOpenOnBoard, onOpenOnCard }: { row: GlobalSessionRow; hidden?: boolean; tagged?: boolean; brief?: boolean; onStop: (row: GlobalSessionRow) => Promise<unknown>; onReload: () => Promise<unknown> | void; onOpenOnBoard?: (row: GlobalSessionRow) => void; onOpenOnCard?: (row: GlobalSessionRow) => void }) {
 	const [tab, setTab] = useState<'terminal' | 'changes'>('terminal');
 	const [confirming, setConfirming] = useState(false);
 	const [stopping, setStopping] = useState(false);
@@ -231,9 +231,11 @@ function SessionDetail({ row, hidden = false, tagged, onStop, onReload, onOpenOn
 			<div className="session-browser-detail-heading">
 				<h3>{tagged && <SessionKindTag kind="interactive" />}<span>{title}</span></h3>
 				<dl>
-					<div><dt>Plan</dt><dd>{row.planTitle || '—'}</dd></div>
-					<div><dt>Branch</dt><dd><code>{row.record.requestedBranch}</code></dd></div>
-					<div><dt>Launch commit</dt><dd><code>{shortSHA(row.record.observedCommit)}</code></dd></div>
+					{!brief && <>
+						<div><dt>Plan</dt><dd>{row.planTitle || '—'}</dd></div>
+						<div><dt>Branch</dt><dd><code>{row.record.requestedBranch}</code></dd></div>
+						<div><dt>Launch commit</dt><dd><code>{shortSHA(row.record.observedCommit)}</code></dd></div>
+					</>}
 					<div><dt>Started</dt><dd>{formatSessionDate(row.record.startedAt)}</dd></div>
 					<div><dt>Duration</dt><dd>{formatDuration(row.record)}</dd></div>
 				</dl>
