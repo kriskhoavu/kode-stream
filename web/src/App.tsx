@@ -145,7 +145,7 @@ export function App() {
                 <div className="profile-menu-header">
                   <strong>{runtimeContext.mode === 'cloud' ? cloudUserLabel[0]?.toUpperCase() ?? 'C' : 'K'}</strong>
                   <span>{runtimeContext.mode === 'cloud' ? cloudUserLabel : 'Signed in locally'}</span>
-                  <span className={runtimeContext.mode === 'cloud' ? 'profile-menu-mode is-cloud' : 'profile-menu-mode'}>{modeLabel}</span>
+                  {modeLabel !== 'Local' && <span className={runtimeContext.mode === 'cloud' ? 'profile-menu-mode is-cloud' : 'profile-menu-mode'}>{modeLabel}</span>}
                 </div>
                 <button
                   className={route.name === 'settings' ? 'profile-menu-item active' : 'profile-menu-item'}

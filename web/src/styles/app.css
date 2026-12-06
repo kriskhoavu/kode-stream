@@ -617,8 +617,10 @@ button:disabled {
 
 .profile-menu-header {
   display: grid;
+  justify-items: center;
   gap: 2px;
   padding: 4px 6px 2px;
+  text-align: center;
 }
 
 .profile-menu-header span {
@@ -627,7 +629,6 @@ button:disabled {
 }
 
 .profile-menu-header .profile-menu-mode {
-  justify-self: start;
   margin-top: 4px;
   padding: 1px 8px;
   border: 1px solid var(--line);
