@@ -5017,7 +5017,9 @@ body.is-resizing-drawer {
 
 .workspace-detail-tab-list {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+  min-width: 0;
 }
 
 .workspace-detail-tab-list button {
@@ -5190,6 +5192,7 @@ body.is-resizing-drawer {
 .workspace-source-row,
 .workspace-integration-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -5218,6 +5221,7 @@ body.is-resizing-drawer {
 
 .workspace-source-shown-in {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: 0;
@@ -5796,6 +5800,8 @@ body.is-resizing-drawer {
 }
 
 .repo-path-link {
+  display: block;
+  max-width: 100%;
   min-width: 0;
   border: 0;
   padding: 0;
@@ -5808,7 +5814,7 @@ body.is-resizing-drawer {
 }
 
 .repo-path-link:hover {
-  color: var(--blue);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 

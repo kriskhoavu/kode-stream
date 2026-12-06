@@ -103,6 +103,7 @@
 	border-radius: 8px;
 	background: color-mix(in srgb, var(--hx-stopped) var(--hx-mix), var(--panel));
 	color: var(--text);
+	overflow-wrap: anywhere;
 }
 
 .hx-link {
