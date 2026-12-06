@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useDismiss } from './components/useDismiss';
 import { LeftNav, WorkspaceMenu } from './app/AppNavigation';
-import { Bell, BookOpen, ChevronDown, KanbanSquare as WorkstreamIcon, Moon, Search, Sun, FolderGit2, Settings, Bot } from 'lucide-react';
+import { Bell, BookOpen, ChevronDown, Globe, KanbanSquare as WorkstreamIcon, Moon, Search, Sun, FolderGit2, Settings, Bot } from 'lucide-react';
 import type { WorkspaceConfig } from './lib/types';
 import { useAppState } from './app/useAppState';
 import { routeFromPath } from './app/router';
@@ -110,10 +110,9 @@ export function App() {
             setProfileMenuOpen(false);
             setActivityOpen(false);
             quickSwitcher.setOpen(true);
-          }} aria-label="Search">
-            <Search size={16} /><span>Search</span>
+          }} aria-label="Global search">
+            <span className="global-search-icon" aria-hidden="true"><Globe size={16} /><Search size={10} strokeWidth={2.6} /></span><span>Global Search</span>
           </button>
-          <span className="runtime-mode-label">{modeLabel}</span>
           <button className="icon-button topbar-icon" type="button" aria-label="Recent activity" aria-expanded={activityOpen} onClick={() => {
             setWorkspaceMenuOpen(false);
             setProfileMenuOpen(false);
@@ -146,6 +145,7 @@ export function App() {
                 <div className="profile-menu-header">
                   <strong>{runtimeContext.mode === 'cloud' ? cloudUserLabel[0]?.toUpperCase() ?? 'C' : 'K'}</strong>
                   <span>{runtimeContext.mode === 'cloud' ? cloudUserLabel : 'Signed in locally'}</span>
+                  <span className={runtimeContext.mode === 'cloud' ? 'profile-menu-mode is-cloud' : 'profile-menu-mode'}>{modeLabel}</span>
                 </div>
                 <button
                   className={route.name === 'settings' ? 'profile-menu-item active' : 'profile-menu-item'}

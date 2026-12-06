@@ -33,7 +33,7 @@ describe('App route transitions', () => {
     window.history.replaceState(null, '', '/workstream');
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Global search' }));
     fireEvent.click(await screen.findByRole('button', { name: /Settings/ }));
     await waitFor(() => expect(document.title).toBe('Settings · Kode Stream'));
     expect(screen.queryByText('Navigated to settings')).not.toBeInTheDocument();
