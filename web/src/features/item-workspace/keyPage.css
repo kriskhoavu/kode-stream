@@ -3,7 +3,19 @@
 .segmented-control-compact.key-tabs { margin-right: 8px; width: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84px, auto); }
 .snapshot-plan { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); margin: 0 24px 24px; }
 .item-run-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.ticket-plan { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 24px 24px; }
+.ticket-plan { display: flex; flex-direction: column; gap: 16px; margin: 0 0 24px; }
+/* A task without a plan is its ticket: the summary and description fill the page beside a column of facts. */
+.ticket-plan .jira-item-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 16px; align-items: start; padding: 0; }
+.ticket-plan .jira-item-main,
+.ticket-plan .jira-item-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.ticket-plan .jira-item-main h3 { font-size: 1.15rem; line-height: 1.35; overflow-wrap: anywhere; }
+.ticket-plan .jira-item-main pre { max-width: 100%; overflow-x: auto; }
+.ticket-plan .jira-item-facts { position: sticky; top: 12px; }
+.ticket-plan .jira-item-facts .ticket-plan-note { font-size: 0.85rem; }
+@media (max-width: 900px) {
+	.ticket-plan .jira-item-page { grid-template-columns: minmax(0, 1fr); }
+	.ticket-plan .jira-item-facts { position: static; order: -1; }
+}
 .ticket-plan-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
 
 /* The item page's Agents tab: Agent Space's session browser, kept to one plan or task. */

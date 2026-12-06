@@ -133,13 +133,13 @@ Task actions:
 - **Remove**, after a warning, stops any run and deletes the task with its runs, conversations, sessions, worktree and local branch (`POST /api/harness/tasks/{id}/remove`). If its issue still matches the Finder's search, the Finder adds it back. Evidence: `web/src/features/harness/RemoveTaskButton.tsx:12`.
 - Reset and Remove keep a pushed branch and a pull request at the remote.
 
-[live] Each key has one item page with two tabs, **Plan** and **Agents**. Its header holds the checkout branch picker, the plan's branch when it is off the checkout, and the pull request. The ticket opens from the workbench's Jira tab, and the harness row there shows no branch or run state: the header and the pipeline already show them. The Agents tab counts the key's running agents. Evidence: `web/src/features/item-workspace/KeyTabs.tsx:12`, `web/src/features/item-workspace/TicketKeyView.tsx:12`.
+[live] Each key has one item page with two tabs, **Plan** and **Agents**. Its header holds the checkout branch picker, the plan's branch when it is off the checkout, and the pull request. The ticket opens from the workbench's Jira tab, and the harness row there shows no branch or run state: the header and the pipeline already show them. The Agents tab counts the key's running agents. A key without a plan names its first tab **Task**, which shows the ticket full width: summary and description beside a column of its facts. Evidence: `web/src/features/item-workspace/KeyTabs.tsx:12`, `web/src/features/item-workspace/TicketKeyView.tsx:12`.
 
 | The key has                           | Opens on        | The Agents tab                                                  |
 |---------------------------------------|-----------------|-----------------------------------------------------------------|
 | A run that waits on you or is running | Agents          | The run, open on its workbench                                  |
 | A plan, no run                        | Plan            | **Headless** opens **Run with the harness**                     |
-| A run, no plan                        | Agents          | The run. Plan shows the ticket until the harness writes it      |
+| A run, no plan                        | Agents          | The run. The first tab is **Task**: the ticket, beside its facts |
 | A plan off the checkout               | Plan, read only | Lists its agents. Starting one asks you to switch the checkout  |
 
 - The Agents tab is Agent Space's session list and detail, kept to this key's agents: its interactive sessions, the Claude Code conversations in your own terminal that name it, and its harness run. See [[workspace-agent-sessions]]. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:24`.

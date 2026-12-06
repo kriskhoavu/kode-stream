@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { HarnessAgentRun, HarnessTask, SessionChanges } from '../../lib/types';
 import { SessionChangesPanel } from '../sessions/SessionChangesPanel';
@@ -8,8 +9,8 @@ import { FindingsList } from './FindingsPanel';
 import { hxSteps, plural, sourceLabels } from './vocabulary';
 import { useAgentSession } from './runAgents';
 
-export function TicketTab({ task, fixture }: { task: HarnessTask; fixture: boolean }) {
-	if (task.source.kind === 'jira' && !fixture) return <div className="hx-ticket"><JiraItemPanel workspaceId={task.workspaceId} issueKey={task.source.key} /></div>;
+export function TicketTab({ task, fixture, wide, aside }: { task: HarnessTask; fixture: boolean; wide?: boolean; aside?: ReactNode }) {
+	if (task.source.kind === 'jira' && !fixture) return <div className="hx-ticket"><JiraItemPanel workspaceId={task.workspaceId} issueKey={task.source.key} wide={wide} aside={aside} /></div>;
 	return (
 		<div className="hx-ticket hx-ticket-summary">
 			<dl>
@@ -20,6 +21,7 @@ export function TicketTab({ task, fixture }: { task: HarnessTask; fixture: boole
 			</dl>
 			{task.source.url && <a href={task.source.url} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Open {task.source.key} in {sourceLabels[task.source.kind]}</a>}
 			{fixture && <p className="hx-muted">The sample data has no tracker behind it; a real task shows the whole ticket here.</p>}
+			{aside}
 		</div>
 	);
 }
