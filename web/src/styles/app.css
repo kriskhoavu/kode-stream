@@ -370,7 +370,6 @@ button:disabled {
 .workspace-title,
 .theme-toggle,
 .nav-button,
-.workspace-button,
 .ghost,
 .secondary,
 .primary {
@@ -444,6 +443,12 @@ button:disabled {
   min-width: 0;
   max-width: min(320px, 30vw);
   box-shadow: var(--shadow-soft);
+}
+
+.workspace-title:hover,
+.workspace-title[aria-expanded="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent-text);
 }
 
 .workspace-switcher {
@@ -1936,8 +1941,7 @@ select {
   font-weight: 650;
 }
 
-.nav-button svg,
-.workspace-button svg {
+.nav-button svg {
   color: #d8e2f2;
 }
 
@@ -1952,56 +1956,13 @@ select {
   gap: 6px;
 }
 
-.nav-section-label,
-.workspace-list-label {
+.nav-section-label {
   color: #8fa2ba;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0;
   text-transform: uppercase;
   padding: 0 4px 4px;
-}
-
-.workspace-list {
-  display: grid;
-  gap: 6px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid #26364d;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-
-.workspace-list-label {
-  padding-top: 4px;
-}
-
-.workspace-button {
-  justify-content: flex-start;
-  color: inherit;
-  background: transparent;
-  min-width: 0;
-  padding: 0 10px;
-  min-height: 38px;
-  color: #c8d4e7;
-}
-
-.workspace-button.active {
-  background: rgba(148, 163, 184, 0.14);
-  box-shadow: inset 4px 0 0 var(--selection-accent);
-}
-
-.workspace-button span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.workspace-empty {
-  color: #b8c7dc;
-  font-size: 13px;
-  padding: 4px;
 }
 
 .repo-status {
@@ -2018,7 +1979,7 @@ select {
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 8px;
   min-height: 42px;
-  margin-top: 8px;
+  margin-top: 14px;
   padding: 0 12px;
   background: linear-gradient(180deg, rgba(148, 163, 184, 0.16), rgba(148, 163, 184, 0.08));
   color: var(--nav-text);
@@ -2063,7 +2024,6 @@ select {
 
 .left-nav-collapsed .left-nav-brand-row,
 .left-nav-collapsed .nav-section,
-.left-nav-collapsed .workspace-list,
 .left-nav-collapsed .add-repository-button {
   width: 100%;
 }
@@ -2075,7 +2035,6 @@ select {
 
 .left-nav-collapsed .brand,
 .left-nav-collapsed .nav-button,
-.left-nav-collapsed .workspace-button,
 .left-nav-collapsed .add-repository-button {
   justify-content: center;
   padding-inline: 0;
@@ -2083,17 +2042,10 @@ select {
 
 .left-nav-collapsed .brand span,
 .left-nav-collapsed .nav-section-label,
-.left-nav-collapsed .workspace-list-label,
 .left-nav-collapsed .nav-button span,
-.left-nav-collapsed .workspace-button span,
 .left-nav-collapsed .add-repository-button span,
-.left-nav-collapsed .workspace-empty,
 .left-nav-collapsed .repo-status {
   display: none;
-}
-
-.left-nav-collapsed .workspace-list {
-  margin-top: 14px;
 }
 
 .main-content {

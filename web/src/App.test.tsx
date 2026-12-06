@@ -54,7 +54,7 @@ describe('App route transitions', () => {
 });
 
 describe('App workspace routing', () => {
-	it('restores the URL-selected workspace in the page, sidebar, and header after reload', async () => {
+	it('restores the URL-selected workspace in the page and header after reload', async () => {
 		vi.spyOn(api, 'state').mockResolvedValue({ mode: 'local' } as never);
 		vi.spyOn(api, 'workspaces').mockResolvedValue([workspace('workspace-a', 'Workspace A'), workspace('workspace-b', 'Workspace B')]);
 		localStorage.setItem('kodeStream.activeWorkspaceId', 'workspace-a');
@@ -64,7 +64,6 @@ describe('App workspace routing', () => {
 
 		expect(await screen.findByTestId('canvas-page')).toHaveTextContent('Canvas for Workspace B');
 		expect(await screen.findByRole('button', { name: 'Workspace B', expanded: false })).toBeInTheDocument();
-		await waitFor(() => expect(screen.getAllByRole('button', { name: 'Workspace B' }).find((button) => button.classList.contains('workspace-button'))).toHaveClass('active'));
 		expect(localStorage.getItem('kodeStream.activeWorkspaceId')).toBe('workspace-b');
 	});
 

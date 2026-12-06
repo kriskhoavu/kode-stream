@@ -4,15 +4,14 @@ import type { WorkspaceConfig } from '../lib/types';
 import { sourcePaths } from '../lib/sources';
 import type { Route } from './router';
 
-export function LeftNav({ route, navigate, workspaces, activeWorkspaceId, lastSync, collapsed, onToggle, onSelectWorkspace }: {
+/** The header's workspace menu switches workspaces; the nav only links to Manage Workspaces. */
+export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapsed, onToggle }: {
   route: Route;
   navigate: (route: Route) => void;
-  workspaces: WorkspaceConfig[];
   activeWorkspaceId?: string;
   lastSync: string;
   collapsed: boolean;
   onToggle: () => void;
-  onSelectWorkspace: (workspace: WorkspaceConfig) => void;
 }) {
   return (
     <aside className="left-nav">
@@ -28,21 +27,6 @@ export function LeftNav({ route, navigate, workspaces, activeWorkspaceId, lastSy
         <NavButton active={route.name === 'workstream'} onClick={() => navigate({ name: 'workstream' })} icon={<WorkstreamIcon size={18} />} label="Workstream" />
         <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspaceId } })} icon={<Bot size={18} />} label="Agent Space" />
         <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={18} />} label="Knowledge" />
-      </div>
-      <div className="workspace-list">
-        <span className="workspace-list-label">Workspaces</span>
-        {workspaces.map((repo) => (
-          <button
-            className={repo.id === activeWorkspaceId ? 'workspace-button active' : 'workspace-button'}
-            key={repo.id}
-            onClick={() => onSelectWorkspace(repo)}
-            title={repo.path}
-          >
-            <FolderGit2 size={16} />
-            <span>{repo.name}</span>
-          </button>
-        ))}
-        {workspaces.length === 0 && <span className="workspace-empty">No workspaces registered</span>}
       </div>
       <button className="add-repository-button" type="button" onClick={() => navigate({ name: 'workspaces' })} aria-label="Manage workspaces" title="Manage workspaces">
         <Settings size={16} />

@@ -85,7 +85,7 @@ export function App() {
     <RuntimeContextProvider value={runtimeContext}>
     <div className={shellClasses}>
       {band && <HeaderBackdrop variant={appSettings.headerBackdrop} />}
-      <LeftNav route={route} navigate={navigate} workspaces={workspaces} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed} onToggle={toggleLeftNav} onSelectWorkspace={selectWorkspace} />
+      <LeftNav route={route} navigate={navigate} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed} onToggle={toggleLeftNav} />
 
       <header className="topbar">
         <div className="workspace-switcher" ref={workspaceMenuRef}>
