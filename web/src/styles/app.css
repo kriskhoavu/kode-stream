@@ -5290,6 +5290,61 @@ body.is-resizing-drawer {
   border-bottom: 1px solid var(--line);
 }
 
+.workspace-overview-section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+}
+
+.workspace-overview-section-header .workspace-overview-section-toggle {
+  width: auto;
+}
+
+.workspace-overview-section-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.section-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.section-icon-button:hover:not(:disabled),
+.section-icon-button:focus-visible {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-text) 12%, transparent);
+  animation: section-icon-pulse 900ms ease-in-out 2;
+}
+
+.section-icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@keyframes section-icon-pulse {
+  0%, 100% { color: var(--accent-text); }
+  50% { color: color-mix(in srgb, var(--accent-text) 45%, var(--text)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-icon-button:hover:not(:disabled),
+  .section-icon-button:focus-visible {
+    animation: none;
+  }
+}
+
 .workspace-overview-section-toggle {
   width: 100%;
   min-height: 46px;

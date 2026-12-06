@@ -1,4 +1,5 @@
 import { ExternalLink, Pencil, SlidersHorizontal } from 'lucide-react';
+import { SectionIconButton } from './workspaceFields';
 import type { SourceSurface, WorkspaceConfig } from '../../lib/types';
 import { sourcePaths, sourceSurfaces, workspaceSources } from '../../lib/sources';
 import { HarnessSettingsSection } from '../workstream/HarnessSettingsSection';
@@ -32,13 +33,23 @@ export function WorkspaceGeneralSection({ repo, edit, busy, cloudMode, onReveal 
           {repo.remoteUrl && <div><dt>Remote URL</dt><dd>{repo.remoteUrl}</dd></div>}
           <div><dt>Created</dt><dd>{repo.createdAt ? new Date(repo.createdAt).toLocaleString() : 'Unknown'}</dd></div>
         </dl>
-        <div className="repo-row-actions workspace-detail-actions">
-        {!cloudMode && <button className="secondary" type="button" onClick={() => onReveal(repo.path)}><ExternalLink size={16} /> Reveal folder</button>}
-        {!cloudMode && <button className="primary" type="button" onClick={() => edit.startEdit(repo, 'general')}><Pencil size={16} /> Edit general</button>}
-        </div>
       </>}
     </>
   );
+}
+
+/** The General section's header buttons. A Cloud server's workspaces have none. */
+export function GeneralSectionActions({ repo, edit, cloudMode, onReveal }: { repo: WorkspaceConfig; edit: WorkspaceEdit; cloudMode: boolean; onReveal: (path: string) => void }) {
+  if (cloudMode || (edit.editingId === repo.id && edit.editingSection === 'general')) return null;
+  return <>
+    <SectionIconButton label="Reveal folder" onClick={() => onReveal(repo.path)}><ExternalLink size={15} /></SectionIconButton>
+    <SectionIconButton label="Edit general" onClick={() => edit.startEdit(repo, 'general')}><Pencil size={15} /></SectionIconButton>
+  </>;
+}
+
+export function SourcesSectionActions({ repo, edit, canWrite }: { repo: WorkspaceConfig; edit: WorkspaceEdit; canWrite: boolean }) {
+  if (edit.editingId === repo.id && edit.editingSection === 'sources') return null;
+  return <SectionIconButton label="Edit sources" onClick={() => edit.startEdit(repo, 'sources')} disabled={!canWrite}><Pencil size={15} /></SectionIconButton>;
 }
 
 export function WorkspaceSourcesSection({ repo, edit, busy, canWrite, onShownIn, onConfigure }: { repo: WorkspaceConfig; edit: WorkspaceEdit; busy: boolean; canWrite: boolean; onShownIn: (path: string, surface: SourceSurface) => void; onConfigure: (path: string) => void }) {
@@ -62,7 +73,6 @@ export function WorkspaceSourcesSection({ repo, edit, busy, canWrite, onShownIn,
           </div>)}
           {sourcePaths(repo).length === 0 && <div className="empty-inline">No sources configured.</div>}
         </div>
-        <div className="workspace-detail-actions"><button className="primary" type="button" onClick={() => edit.startEdit(repo, 'sources')} disabled={!canWrite}><Pencil size={16} /> Edit sources</button></div>
       </>}
     </>
   );

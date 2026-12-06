@@ -17,7 +17,7 @@ import { useWorkspaceImport } from '../features/workspaces/useWorkspaceImport';
 import { WorkspaceImportReview, WorkspaceImportResults } from '../features/workspaces/workspaceImportReview';
 import { SourceSettingsDialog } from '../features/workspaces/SourceSettingsDialog';
 import { useWorkspaceEdit } from '../features/workspaces/useWorkspaceEdit';
-import { sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
+import { GeneralSectionActions, SourcesSectionActions, sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
 import { type WorkspaceNotice, WorkspaceNoticePanel, scanNotice, scanSummary, scanWarnings } from '../features/workspaces/workspaceNotice';
 import { errorMessage, buildWorkspaceInput, normalizeKnowledgeSettings, inferWorkspaceNameFromRemoteURL, workspaceRemovalMessage, pathFromDrop, settingsEditorFromResult, toggleSourceSurface, type SettingsEditorState } from '../features/workspaces/workspaceDraft';
 import { SourcesField, BranchField, JiraConnectionFields, OverviewSection } from '../features/workspaces/workspaceFields';
@@ -491,11 +491,11 @@ const busy = pendingOperations.length > 0;
                 </header>}
 
                 {activeDetailTab === 'overview' && <section className="workspace-overview-sections">
-                  <OverviewSection title="General" collapsed={collapsedOverviewSections.general} onToggle={() => toggleOverviewSection('general')}>
+                  <OverviewSection title="General" collapsed={collapsedOverviewSections.general} onToggle={() => toggleOverviewSection('general')} actions={<GeneralSectionActions repo={repo} edit={edit} cloudMode={cloudMode} onReveal={(path) => void revealPath(path)} />}>
                     <WorkspaceGeneralSection repo={repo} edit={edit} busy={busy} cloudMode={cloudMode} onReveal={(path) => void revealPath(path)} />
                   </OverviewSection>
 
-                  <OverviewSection title="Sources" collapsed={collapsedOverviewSections.sources} onToggle={() => toggleOverviewSection('sources')}>
+                  <OverviewSection title="Sources" collapsed={collapsedOverviewSections.sources} onToggle={() => toggleOverviewSection('sources')} actions={<SourcesSectionActions repo={repo} edit={edit} canWrite={canWrite} />}>
                     <WorkspaceSourcesSection repo={repo} edit={edit} busy={busy} canWrite={canWrite} onShownIn={(path, surface) => void saveShownIn(repo, path, surface)} onConfigure={(path) => void openSourceSettings(repo, path)} />
                   </OverviewSection>
                 </section>}

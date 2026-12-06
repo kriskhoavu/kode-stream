@@ -6,14 +6,22 @@ import { labels } from '../../lib/vocabulary';
 import { parseSources } from './sourceSettings';
 import { DEFAULT_SOURCES, emptyJiraConnection, defaultRuntimeConfig, errorMessage, normalizeJiraDraft, removeSource, toggleSource } from './workspaceDraft';
 
-export function OverviewSection({ title, collapsed, onToggle, children }: { title: string; collapsed: boolean; onToggle: () => void; children: ReactNode }) {
+/** actions sit beside the title as icon buttons (SectionIconButton), so a section's own controls stay in its header. */
+export function OverviewSection({ title, collapsed, onToggle, actions, children }: { title: string; collapsed: boolean; onToggle: () => void; actions?: ReactNode; children: ReactNode }) {
   return <section className="workspace-overview-section">
-    <button className="workspace-overview-section-toggle" type="button" onClick={onToggle} aria-expanded={!collapsed}>
-      {collapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-      <span>{title}</span>
-    </button>
+    <div className="workspace-overview-section-header">
+      <button className="workspace-overview-section-toggle" type="button" onClick={onToggle} aria-expanded={!collapsed}>
+        {collapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+        <span>{title}</span>
+      </button>
+      {actions && <div className="workspace-overview-section-actions">{actions}</div>}
+    </div>
     {!collapsed && <div className="workspace-overview-section-content">{children}</div>}
   </section>;
+}
+
+export function SectionIconButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return <button className="section-icon-button" type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
 export function SourcesField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
