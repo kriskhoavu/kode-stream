@@ -668,7 +668,7 @@ button:disabled {
   color: var(--text);
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 8px;
   padding: 0 10px;
   font-weight: 700;
