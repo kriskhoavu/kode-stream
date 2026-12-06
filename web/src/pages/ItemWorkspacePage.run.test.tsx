@@ -101,7 +101,7 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(screen.getByText('This plan is on another branch. Switch the checkout to it to start an agent.')).toBeInTheDocument();
 	});
 
-	it('opens a ticket with a run and no plan on its Agents tab, and its Task tab shows the ticket', async () => {
+	it('opens a ticket with a run and no plan on its Agents tab, and its Task tab has the plan page panels with the ticket', async () => {
 		stub();
 		const onViewChange = vi.fn();
 		const { rerender } = render(<ItemWorkspacePage itemId={`harness:${working.id}`} refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
@@ -109,7 +109,8 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
 		expect(screen.getByRole('button', { name: 'Interactive' })).toBeDisabled();
 		rerender(<ItemWorkspacePage itemId={`harness:${working.id}`} view="plan" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
-		expect(await screen.findByText(/The harness wrote this task's plan on its own branch/)).toBeInTheDocument();
+		expect(await screen.findByRole('complementary', { name: 'Plan files' })).toBeInTheDocument();
+		expect(screen.getByRole('complementary', { name: 'Work Item' })).toBeInTheDocument();
 		expect(pageTab('Task')).toHaveAttribute('aria-selected', 'true');
 	});
 });
