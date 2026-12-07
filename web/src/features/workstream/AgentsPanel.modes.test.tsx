@@ -24,4 +24,11 @@ describe('AgentsTab modes', () => {
 		expect(screen.getByRole('button', { name: 'New session' })).toBeInTheDocument();
 		expect(screen.queryByText('The run')).not.toBeInTheDocument();
 	});
+
+	it('offers Run headless beside New session until the card has a run', () => {
+		const onRunHeadless = vi.fn();
+		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onLaunched={vi.fn()} onError={vi.fn()} onRunHeadless={onRunHeadless} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		expect(onRunHeadless).toHaveBeenCalledOnce();
+	});
 });

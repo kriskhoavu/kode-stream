@@ -264,7 +264,6 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
             <p>{plan ? `${plan.scope} / ${plan.branch}` : ''}</p>
           </div>
           <div className="drawer-actions">
-            {onRunWithHarness && !work && <button type="button" className="secondary" onClick={onRunWithHarness}><Bot size={14} /> Run headless</button>}
             <button type="button" className="secondary drawer-open-details" onClick={openFullDetails}>Open details</button>
             <button type="button" className="icon-button" aria-label="Close preview" onClick={closeDrawer}><X size={16} /></button>
           </div>
@@ -355,7 +354,7 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
                 <ItemGitPanel git={git} className="drawer-git-panel" activityOpenPreference="workstream.drawer.gitActivityOpen" branchPlaceholder="new-branch-name" unavailable={{ className: 'metadata-callout', hint: 'Open details to run Git actions.' }} />
               )}
               {sideTab === 'jira' && <JiraItemPanel itemId={itemId} />}
-              {sideTab === 'agents' && <AgentsTab itemId={itemId} agents={agents} focus={agentFocus} onFocus={onAgentFocus} onError={setError} harnessRun={harnessRun} mode={agentsMode} onModeChange={setAgentsMode} onLaunched={(result) => { void Promise.resolve(onAgentsChanged()).then(() => onAgentFocus({ kind: 'session', id: result.session.id })); }} />}
+              {sideTab === 'agents' && <AgentsTab itemId={itemId} agents={agents} focus={agentFocus} onFocus={onAgentFocus} onError={setError} harnessRun={harnessRun} mode={agentsMode} onModeChange={setAgentsMode} onRunHeadless={onRunWithHarness && !work ? onRunWithHarness : undefined} onLaunched={(result) => { void Promise.resolve(onAgentsChanged()).then(() => onAgentFocus({ kind: 'session', id: result.session.id })); }} />}
             </div>
           </aside>
           )}

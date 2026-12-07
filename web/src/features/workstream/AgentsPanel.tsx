@@ -61,7 +61,7 @@ export function AgentCluster({ agents, title, onOpen }: { agents?: ItemAgents; t
 	</span>;
 }
 
-export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError, harnessRun, mode, onModeChange }: { itemId: string; agents?: ItemAgents; focus?: AgentFocus; onFocus: (focus: AgentFocus) => void; onLaunched: (result: EmbeddedAISessionResult) => void; onError: (message: string) => void; harnessRun?: React.ReactNode; mode?: AgentsMode; onModeChange?: (mode: AgentsMode) => void }) {
+export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError, harnessRun, mode, onModeChange, onRunHeadless }: { itemId: string; agents?: ItemAgents; focus?: AgentFocus; onFocus: (focus: AgentFocus) => void; onLaunched: (result: EmbeddedAISessionResult) => void; onError: (message: string) => void; harnessRun?: React.ReactNode; mode?: AgentsMode; onModeChange?: (mode: AgentsMode) => void; /** Hands the card to Headless, when it has no run yet. */ onRunHeadless?: () => void }) {
 	const [earlierOpen, setEarlierOpen] = useState(false);
 	const [message, setMessage] = useState('');
 	const [ownMode, setOwnMode] = useState<AgentsMode>('run');
@@ -79,7 +79,10 @@ export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError,
 		{current === 'run' && harnessRun}
 		{current === 'sessions' && <>
 		<div className="agents-tab-launch">
-			<AISessionLaunchControl itemId={itemId} buttonLabel="New session" onLaunched={setMessage} onError={(caught) => onError(caught instanceof Error ? caught.message : 'The session could not be started.')} onEmbeddedLaunched={onLaunched} />
+			<div className="agents-tab-launch-row">
+				<AISessionLaunchControl itemId={itemId} buttonLabel="New session" onLaunched={setMessage} onError={(caught) => onError(caught instanceof Error ? caught.message : 'The session could not be started.')} onEmbeddedLaunched={onLaunched} />
+				{onRunHeadless && !harnessRun && <button type="button" className="secondary" onClick={onRunHeadless}><Bot size={14} aria-hidden="true" /> Run headless</button>}
+			</div>
 			{message && <p className="agents-tab-message" role="status">{message}</p>}
 		</div>
 		<AgentGroup title="Live" empty="No session is running for this card.">
