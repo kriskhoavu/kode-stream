@@ -18,17 +18,18 @@ export interface FlowAgent {
 	live: boolean;
 }
 
-export type PhasesState = { state: 'loading' } | { state: 'missing' } | { state: 'error'; message: string } | { state: 'read'; phases: PlanPhase[] };
+export type PhasesState = { state: 'loading' } | { state: 'missing'; message?: string } | { state: 'error'; message: string } | { state: 'read'; phases: PlanPhase[] };
 
-// usePhases reads the plan's implementation plan once per source key. `load` returns undefined when the plan has none.
-export function usePhases(key: string | undefined, load: (signal: AbortSignal) => Promise<string | undefined>): PhasesState {
+// usePhases reads the plan's implementation plan once per source key. `load` returns undefined when the plan has none, or
+// why it cannot be read.
+export function usePhases(key: string | undefined, load: (signal: AbortSignal) => Promise<string | { missing: string } | undefined>): PhasesState {
 	const [state, setState] = useState<PhasesState>({ state: 'loading' });
 	useEffect(() => {
 		if (!key) { setState({ state: 'missing' }); return; }
 		const controller = new AbortController();
 		setState({ state: 'loading' });
 		load(controller.signal)
-			.then((markdown) => { if (!controller.signal.aborted) setState(markdown === undefined ? { state: 'missing' } : { state: 'read', phases: readPhases(markdown) }); })
+			.then((markdown) => { if (!controller.signal.aborted) setState(markdown === undefined ? { state: 'missing' } : typeof markdown === 'string' ? { state: 'read', phases: readPhases(markdown) } : { state: 'missing', message: markdown.missing }); })
 			.catch((caught) => { if (!controller.signal.aborted) setState({ state: 'error', message: caught instanceof Error ? caught.message : 'The plan could not be read.' }); });
 		return () => controller.abort();
 		// `load` is rebuilt on every render. The key names what it reads.
@@ -63,35 +64,40 @@ export function FlowModeSwitch({ mode, onChange }: { mode: FlowMode; onChange: (
 // PlanFlow draws a plan as its work moves: the planner that wrote it, its phases from the implementation plan, and the
 // agents and checks that work through them. Open phases are outlined in the accent colour, the way the numbered steps
 // are. A phase opens to its checkboxes, and each box opens what it names when the view can show it.
-export function PlanFlow({ planKey, subtitle, phases, agents, checks, onOpenPlan, onSelectAgent, onOpenChecks }: {
+export function PlanFlow({ planKey, subtitle, phases, agents, checks, planners, checkers, onOpenPlan, onSelectAgent, onOpenChecks }: {
 	planKey: string;
 	subtitle: string;
 	phases: PhasesState;
 	agents: FlowAgent[];
 	checks: string;
+	/** The planner's own rounds, when the view knows them. */
+	planners?: FlowAgent[];
+	/** The checker's own rounds, when the view knows them. */
+	checkers?: FlowAgent[];
 	/** Opens the plan the planner wrote. */
 	onOpenPlan?: () => void;
 	onSelectAgent?: (id: string) => void;
 	onOpenChecks?: () => void;
 }) {
 	const [opened, setOpened] = useState<string>();
-	const [allAgents, setAllAgents] = useState(false);
 	const read = phases.state === 'read' ? phases.phases : [];
 	const closed = read.filter((phase) => phase.status === 'done');
 	const open = read.filter((phase) => phase.status !== 'done');
-	const shown = allAgents ? agents : agents.slice(0, 3);
 	const row = (phase: PlanPhase) => <PhaseRow key={phase.id} phase={phase} open={opened === phase.id} onToggle={() => setOpened((current) => current === phase.id ? undefined : phase.id)} />;
 	// The planner and its phases fill the left; the agents that work through the phases stand beside them, so a long plan
 	// grows down without pushing the agents out of sight.
 	return <div className="plan-flow-frame"><section className="plan-flow" aria-label={`Flow of ${planKey}`}>
 		<div className="plan-flow-top">
-			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Planner</>} label={`Open the plan of ${planKey}`} onClick={onOpenPlan}><span>{`${planKey} · ${subtitle}`}</span></FlowBox>
+			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Planner</>} label={`Open the plan of ${planKey}`} onClick={planners?.length ? undefined : onOpenPlan}>
+				<span>{`${planKey} · ${subtitle}`}</span>
+				{planners && planners.length > 0 && <AgentList label="Planner rounds" agents={planners} onSelect={onSelectAgent} />}
+			</FlowBox>
 		</div>
 		<FlowStep className="plan-flow-down plan-flow-write" label="1. Write the plan" />
 		<div className="plan-flow-panel">
 			<header><strong>Phases</strong><span>implementation-plan.md</span></header>
 			{phases.state === 'loading' && <p className="plan-flow-note">Reading the plan…</p>}
-			{phases.state === 'missing' && <p className="plan-flow-note">This plan has no implementation-plan.md, so it has no phases to show.</p>}
+			{phases.state === 'missing' && <p className="plan-flow-note">{phases.message ?? 'This plan has no implementation-plan.md, so it has no phases to show.'}</p>}
 			{phases.state === 'error' && <p className="plan-flow-note" role="alert">{phases.message}</p>}
 			{phases.state === 'read' && read.length === 0 && <p className="plan-flow-note">implementation-plan.md names no phases.</p>}
 			{read.length > 0 && <table className="plan-flow-phases">
@@ -101,26 +107,38 @@ export function PlanFlow({ planKey, subtitle, phases, agents, checks, onOpenPlan
 			</table>}
 		</div>
 		<div className="plan-flow-side">
+			<div className="plan-flow-stacked" aria-hidden="true">
+				<FlowStep className="plan-flow-down" label="3. Read open phases" />
+				<FlowStep className="plan-flow-up" label="6. Mark done" />
+			</div>
 			<div className="plan-flow-across" aria-hidden="true">
 				<span className="plan-flow-right">3. Read open phases</span>
 				<span className="plan-flow-left">6. Mark done</span>
 			</div>
 			<div className="plan-flow-box">
 				<strong><Bot size={15} aria-hidden="true" /> Agent Implementer</strong>
-				{shown.length === 0
-					? <span>No agent yet</span>
-					: <ul aria-label="Agents on this plan">
-						{shown.map((agent) => <li key={agent.id} className={agent.live ? 'live' : ''}>{onSelectAgent ? <button type="button" className="plan-flow-link" onClick={() => onSelectAgent(agent.id)}>{agent.label}</button> : agent.label}</li>)}
-						{agents.length > 3 && <li><button type="button" className="plan-flow-link plan-flow-more" onClick={() => setAllAgents((value) => !value)}>{allAgents ? 'Show fewer' : `and ${agents.length - 3} more`}</button></li>}
-					</ul>}
+				{agents.length === 0 ? <span>No agent yet</span> : <AgentList label="Agents on this plan" agents={agents} onSelect={onSelectAgent} />}
 			</div>
 			<div className="plan-flow-checks">
 				<FlowStep className="plan-flow-down" label="4. Verify" />
 				<FlowStep className="plan-flow-up" label="5. Report back" />
 			</div>
-			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Checker</>} label={`Open the checks of ${planKey}`} onClick={onOpenChecks}><span>{checks}</span></FlowBox>
+			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Checker</>} label={`Open the checks of ${planKey}`} onClick={checkers?.length ? undefined : onOpenChecks}>
+				<span>{checks}</span>
+				{checkers && checkers.length > 0 && <AgentList label="Checker rounds" agents={checkers} onSelect={onSelectAgent} />}
+			</FlowBox>
 		</div>
 	</section></div>;
+}
+
+// AgentList names a box's agents, the first three and the rest on request. A name opens its agent when the view can.
+function AgentList({ label, agents, onSelect }: { label: string; agents: FlowAgent[]; onSelect?: (id: string) => void }) {
+	const [all, setAll] = useState(false);
+	const shown = all ? agents : agents.slice(0, 3);
+	return <ul aria-label={label}>
+		{shown.map((agent) => <li key={agent.id} className={agent.live ? 'live' : ''}>{onSelect ? <button type="button" className="plan-flow-link" onClick={() => onSelect(agent.id)}>{agent.label}</button> : agent.label}</li>)}
+		{agents.length > 3 && <li><button type="button" className="plan-flow-link plan-flow-more" onClick={() => setAll((value) => !value)}>{all ? 'Show fewer' : `and ${agents.length - 3} more`}</button></li>}
+	</ul>;
 }
 
 // FlowBox is a box of the flow, a button when it opens something.

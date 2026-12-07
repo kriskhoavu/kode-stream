@@ -40,6 +40,15 @@ describe('PlanFlow', () => {
 		expect(screen.getByText('No agent yet')).toBeInTheDocument();
 	});
 
+	it('names each box its own rounds and says why a plan cannot be read', () => {
+		const picked: string[] = [];
+		render(<PlanFlow planKey="DI-1" subtitle="Plan" phases={{ state: 'missing', message: 'The Planner has not written a plan yet.' }} agents={[{ id: 'b', label: 'Build · round 1', live: true }]} planners={[{ id: 'p', label: 'Plan · round 1', live: false }]} checkers={[{ id: 'c', label: 'Code check · round 1', live: false }]} checks="Code check and test" onOpenPlan={() => picked.push('plan')} onSelectAgent={(id) => picked.push(id)} />);
+		expect(screen.getByText('The Planner has not written a plan yet.')).toBeInTheDocument();
+		fireEvent.click(within(screen.getByRole('list', { name: 'Planner rounds' })).getByRole('button', { name: 'Plan · round 1' }));
+		fireEvent.click(within(screen.getByRole('list', { name: 'Checker rounds' })).getByRole('button', { name: 'Code check · round 1' }));
+		expect(picked).toEqual(['p', 'c']);
+	});
+
 	it('switches between Flow and Pipeline', () => {
 		const chosen: string[] = [];
 		render(<FlowModeSwitch mode="flow" onChange={(mode) => chosen.push(mode)} />);

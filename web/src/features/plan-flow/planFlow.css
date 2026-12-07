@@ -7,7 +7,9 @@
 .plan-flow-panel { grid-column: 1; }
 .plan-flow-side { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: var(--across) var(--side); align-items: center; padding-top: 14px; }
 .plan-flow-side > .plan-flow-box { grid-column: 2; }
-.plan-flow-checks { grid-column: 2; display: flex; justify-content: center; gap: 22px; }
+.plan-flow-checks, .plan-flow-stacked { grid-column: 2; display: flex; justify-content: center; gap: 22px; }
+/* Beside the phases steps 3 and 6 run across; stacked under them they run down and up. */
+.plan-flow-stacked { display: none; }
 .plan-flow-box { display: grid; gap: 3px; min-width: 200px; padding: 12px 18px; border: 1.5px solid var(--text); border-radius: 10px; background: var(--panel); text-align: center; }
 .plan-flow-box strong { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
 .plan-flow-box-action { font: inherit; color: inherit; cursor: pointer; transition: border-color 120ms, box-shadow 120ms; }
@@ -65,8 +67,9 @@
 /* The frame, not the window, decides: the flow also sits in Agent Space's narrow workbench. */
 @container (max-width: 860px) {
 	.plan-flow { grid-template-columns: minmax(0, 1fr); }
-	.plan-flow-side { grid-column: 1; grid-row: auto; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding-top: 12px; }
-	.plan-flow-side > .plan-flow-box, .plan-flow-checks, .plan-flow-across { grid-column: 1; }
-	.plan-flow-across { display: flex; gap: 22px; }
+	.plan-flow-side { grid-column: 1; grid-row: auto; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding-top: 0; }
+	.plan-flow-side > .plan-flow-box, .plan-flow-checks, .plan-flow-stacked { grid-column: 1; }
+	.plan-flow-across { display: none; }
+	.plan-flow-stacked { display: flex; }
 	.plan-flow-side > .plan-flow-box { width: min(100%, 360px); }
 }

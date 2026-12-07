@@ -69,8 +69,20 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	const model = useMemo(() => pipelineModel(detail), [detail]);
 	const [flowMode, setFlowMode] = useFlowMode();
 	// The run's plan is on its own branch, so Flow reads it from the run, again when the run moves.
-	const phases = usePhases(flowMode === 'flow' && client.runPlan ? `${run.id}:${run.revision}` : undefined, async (signal) => (await client.runPlan!(run.id, signal)).files.find((file) => file.path.endsWith(implementationPlanFile))?.content);
-	const flowAgents = useMemo<FlowAgent[]>(() => startedAgents(detail).reverse().map((agentRun) => ({ id: agentRun.id, label: `${agentRoleLabels[agentRun.role]} · round ${agentRun.round}`, live: agentRun.state === 'running' })), [detail]);
+	const phases = usePhases(flowMode === 'flow' && client.runPlan ? `${run.id}:${run.revision}` : undefined, async (signal) => {
+		const plan = await client.runPlan!(run.id, signal);
+		const file = plan.files.find((candidate) => candidate.path.endsWith(implementationPlanFile));
+		if (file) return file.content;
+		if (plan.files.length > 0) return undefined;
+		return { missing: plan.from === '' ? 'This run\'s copy and branch are gone. Once merged, the plan is on the board.' : 'The Planner has not written a plan yet.' };
+	});
+	// Each run stands in the box of the agent that ran it, newest first, counted per step: a run sent back from review starts
+	// its rounds again, so a round number alone repeats.
+	const flowRounds = useMemo(() => {
+		const counted = startedAgents(detail).map((agentRun, index, all) => ({ agentRun, count: all.slice(0, index + 1).filter((other) => roleSteps[other.role] === roleSteps[agentRun.role]).length }));
+		const rounds = (roles: HarnessAgentRole[]) => counted.filter(({ agentRun }) => roles.includes(agentRun.role)).reverse().map<FlowAgent>(({ agentRun, count }) => ({ id: agentRun.id, label: `${hxSteps[roleSteps[agentRun.role]].label} · run ${count}`, live: agentRun.state === 'running' }));
+		return { planners: rounds(['planner', 'plan_reviewer']), builders: rounds(['coder', 'qa_fixer']), checkers: rounds(['code_reviewer']) };
+	}, [detail]);
 	const picked = pick?.agentRunId ? agents.find((agentRun) => agentRun.id === pick.agentRunId) : undefined;
 	const atReview = run.state === 'running' && run.currentStage?.kind === 'review';
 	const agent: HarnessAgentRun | undefined = pick ? picked : atReview ? undefined : focusAgent(detail);
@@ -143,7 +155,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		{gates.length > 0 && <div className="session-harness-gates">{gates.map(gateCard)}</div>}
 		<section className="session-harness-steps" ref={steps} aria-label="Steps">
 			<div className="session-harness-steps-bar"><FlowModeSwitch mode={flowMode} onChange={setFlowMode} /></div>
-			{flowMode === 'flow' ? <PlanFlow planKey={task?.source.key ?? 'Plan'} subtitle={task?.title ?? 'Headless run'} phases={phases} agents={flowAgents} checks="Code check and test" onOpenPlan={() => openStep('plan')} onSelectAgent={openAgent} onOpenChecks={() => openStep('code_check')} /> : <>
+			{flowMode === 'flow' ? <PlanFlow planKey={task?.source.key ?? 'Plan'} subtitle={task?.title ?? 'Headless run'} phases={phases} agents={flowRounds.builders} planners={flowRounds.planners} checkers={flowRounds.checkers} checks="Code check and test" onOpenPlan={() => openStep('plan')} onSelectAgent={openAgent} onOpenChecks={() => openStep('code_check')} /> : <>
 			<PipelineStepper
 				model={model}
 				label={`Steps of ${task?.source.key ?? 'this run'}`}
