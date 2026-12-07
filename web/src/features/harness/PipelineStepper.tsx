@@ -114,7 +114,7 @@ onClick={onSelect}
 				onAnimationEnd={(event) => { if (event.animationName === 'hx-glow') setJustDone(false); }}
 			>
 				{dot
-					? <Icon aria-hidden="true" strokeWidth={2.5} key={card.status} className={justDone ? 'hx-check-draw' : undefined} />
+					? null
 					: <>
 						<span className="hx-stage-status"><Icon aria-hidden="true" strokeWidth={2.5} key={card.status} className={justDone ? 'hx-check-draw' : undefined} />{meta.label}</span>
 						<span className="hx-stage-name">{card.label}</span>
