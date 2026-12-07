@@ -28,6 +28,10 @@ function row(overrides: Partial<SafeSessionRecord> = {}, rowOverrides: Partial<G
 	return { record: record(overrides), workspaceName: 'Workspace One', checkoutBranch: 'main', ...rowOverrides };
 }
 
+function openGroups() {
+	for (const toggle of document.querySelectorAll('.session-browser-group-toggle[aria-expanded="false"]')) fireEvent.click(toggle);
+}
+
 function visibleTerminal(): HTMLElement | undefined {
 	return screen.queryAllByTestId('mock-terminal').find((terminal) => terminal.dataset.visible === 'true');
 }
@@ -47,8 +51,9 @@ describe('SessionBrowser', () => {
 		];
 		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test" onStop={vi.fn()} onReload={vi.fn()} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
-		const groupTitles = [...document.querySelectorAll('.session-browser-group-title')].map((element) => element.textContent);
+		const groupTitles = [...document.querySelectorAll('.session-browser-group-title > button > span:nth-child(2)')].map((element) => element.textContent);
 		expect(groupTitles).toEqual(['Plan A', 'Plan B', 'Plan C', 'Plan D']);
+		openGroups();
 		expect(screen.getByRole('button', { name: 'Plan A, Running' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Plan B, Exited' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Plan C, Failed' })).toBeInTheDocument();
@@ -62,7 +67,7 @@ describe('SessionBrowser', () => {
 		];
 		render(<SessionBrowser rows={rows} grouping="workspace-plan" persistKey="test" onStop={vi.fn()} onReload={vi.fn()} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
-		const groupTitles = [...document.querySelectorAll('.session-browser-group-title')].map((element) => element.textContent);
+		const groupTitles = [...document.querySelectorAll('.session-browser-group-title > button > span:nth-child(2)')].map((element) => element.textContent);
 		expect(groupTitles).toEqual(['Workspace One · Plan A', 'Workspace Two · Plan B']);
 	});
 
@@ -88,6 +93,7 @@ describe('SessionBrowser', () => {
 		expect(screen.getByRole('button', { name: 'Live plan, Running' })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Finished plan, Exited' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
+		openGroups();
 		expect(screen.getByRole('button', { name: 'Finished plan, Exited' })).toBeInTheDocument();
 	});
 
@@ -125,6 +131,7 @@ describe('SessionBrowser', () => {
 		const { unmount } = render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-single" onStop={vi.fn()} onReload={vi.fn()} />);
 		expect(screen.getAllByTestId('mock-terminal')).toHaveLength(1);
 		fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
+		openGroups();
 		fireEvent.click(screen.getByRole('button', { name: 'Plan B, Exited' }));
 		const terminals = () => screen.getAllByTestId('mock-terminal').map((terminal) => `${terminal.dataset.session}:${terminal.dataset.visible}`);
 		expect(terminals()).toEqual(['a:false', 'b:true']);
@@ -173,6 +180,7 @@ describe('SessionBrowser', () => {
 		];
 		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-remove" onStop={vi.fn()} onRemove={onRemove} onReload={vi.fn()} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
+		openGroups();
 		expect(screen.queryByRole('button', { name: 'Remove Live plan session' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Remove Finished plan session' }));
 		const dialog = screen.getByRole('dialog');
@@ -215,12 +223,29 @@ describe('SessionBrowser', () => {
 		expect(screen.getByText('No sessions yet.')).toBeInTheDocument();
 	});
 
+	it('opens only the top group, and opens or closes a group when its title is clicked', () => {
+		const rows = [
+			row({ id: 'a' }, { planTitle: 'Plan A', planKey: 'PM-1' }),
+			row({ id: 'b' }, { planTitle: 'Plan B', planKey: 'PM-2' })
+		];
+		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-collapse" onStop={vi.fn()} onReload={vi.fn()} />);
+		const toggles = [...document.querySelectorAll<HTMLButtonElement>('.session-browser-group-toggle')];
+		expect(toggles.map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['true', 'false']);
+		expect(toggles[1]).toHaveTextContent('1');
+		expect(screen.queryByRole('button', { name: 'Plan B, Running' })).not.toBeInTheDocument();
+		fireEvent.click(toggles[1]);
+		expect(screen.getByRole('button', { name: 'Plan B, Running' })).toBeInTheDocument();
+		fireEvent.click(toggles[0]);
+		expect(screen.queryByRole('button', { name: 'Plan A, Running' })).not.toBeInTheDocument();
+	});
+
 	it('keeps the card list reachable by falling the roving tabindex back to the first visible row when the selection is filtered out', () => {
 		const rows = [
 			row({ id: 'a', intent: 'Ship the thing' }, { planTitle: undefined }),
 			row({ id: 'b', intent: 'Fix the bug' }, { planTitle: undefined })
 		];
 		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-roving" onStop={vi.fn()} onReload={vi.fn()} />);
+		openGroups();
 		fireEvent.click(screen.getByRole('button', { name: 'Ship the thing, Running' }));
 		fireEvent.change(screen.getByRole('searchbox', { name: 'Filter sessions' }), { target: { value: 'bug' } });
 		expect(screen.queryByRole('button', { name: 'Ship the thing, Running' })).not.toBeInTheDocument();
@@ -270,11 +295,11 @@ describe('SessionBrowser', () => {
 			expect(groups).toHaveLength(1);
 			expect(groups[0].querySelector('.session-browser-group-title')).toHaveTextContent('DI-7 · Fix the price');
 			const card = screen.getByRole('button', { name: 'DI-7 harness run, Working' });
+			expect(card).toHaveTextContent('Working');
 			expect(card).toHaveTextContent('Planner · round 2');
-			expect(card).toHaveTextContent('2 rounds');
 			expect(screen.queryByRole('button', { name: /round 1/ })).not.toBeInTheDocument();
 			fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
-			expect(within(groups[0] as HTMLElement).getByText('Interactive')).toBeInTheDocument();
+			expect(within(groups[0] as HTMLElement).getByRole('button', { name: 'Fix the price, Exited' })).toHaveTextContent('Codex');
 		});
 
 		it('filters by kind and opens a harness card in its own detail, not a terminal', () => {

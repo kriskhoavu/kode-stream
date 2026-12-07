@@ -10,6 +10,7 @@ import { SessionChangesPanel } from './SessionChangesPanel';
 import { HarnessSessionCard, SessionCard, SessionKindTag, TerminalSessionCard, sessionTitle } from './SessionCard';
 import { formatDuration, formatSessionDate, isSessionLive, SessionConfirmDialog } from './sessionDisplay';
 import { useSessionBrowserSelection } from './useSessionBrowserSelection';
+import { ChevronRight } from 'lucide-react';
 import { handOffToDock } from '../ai-session/terminalSessions';
 import { agentRoleLabels } from '../harness/vocabulary';
 import '../harness/harness.css';
@@ -99,8 +100,13 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	}, [sessions, kind, liveOnly, query]);
 
 	const groups = useMemo(() => buildGroups(filteredRows, grouping), [filteredRows, grouping]);
-	const visibleRows = useMemo(() => groups.flatMap((group) => group.rows), [groups]);
-	const { selectedId, select } = useSessionBrowserSelection(persistKey, sessions, visibleRows, liveOnly, setLiveOnly);
+	const listedRows = useMemo(() => groups.flatMap((group) => group.rows), [groups]);
+	const { selectedId, select } = useSessionBrowserSelection(persistKey, sessions, listedRows, liveOnly, setLiveOnly);
+	// A group is closed until the person opens it. The top group, the chosen session's group and every group a filter found stay open.
+	const [toggled, setToggled] = useState<Record<string, boolean>>({});
+	const searching = query.trim() !== '';
+	const groupOpen = (group: Group, index: number) => hideGroupTitles || (toggled[group.key] ?? (searching || index === 0 || group.rows.some((row) => row.id === selectedId)));
+	const visibleRows = groups.flatMap((group, index) => groupOpen(group, index) ? group.rows : []);
 	const focusListed = Boolean(focusId && sessions.some((session) => session.id === focusId));
 	useEffect(() => {
 		if (focusId && focusListed) select(focusId);
@@ -151,16 +157,22 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 			</div>}
 			{sessions.length === 0 && <p className="session-browser-empty">{emptyMessage}</p>}
 			{sessions.length > 0 && visibleRows.length === 0 && <p className="session-browser-empty">No sessions match the current filter.</p>}
-			{groups.map((group) => <section key={group.key} className="session-browser-group">
-				{!hideGroupTitles && <h3 className="session-browser-group-title" title={group.title}><span>{group.title}</span></h3>}
-				<ul className="session-browser-cards">
+			{groups.map((group, index) => { const open = groupOpen(group, index); return <section key={group.key} className="session-browser-group">
+				{!hideGroupTitles && <h3 className="session-browser-group-title" title={group.title}>
+					<button type="button" className="session-browser-group-toggle" aria-expanded={open} onClick={() => setToggled((current) => ({ ...current, [group.key]: !open }))}>
+						<ChevronRight aria-hidden="true" size={13} className="session-browser-group-chevron" />
+						<span>{group.title}</span>
+						<span className="session-browser-group-count">{group.rows.length}</span>
+					</button>
+				</h3>}
+				{open && <ul className="session-browser-cards">
 					{group.rows.map((session) => session.kind === 'interactive'
-						? <SessionCard key={session.id} row={session.row} tagged={mixed} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => choose(session.id)} onRemove={onRemove ? () => { setRemoveError(''); setRemoveTarget(session.row); } : undefined} onKeyDown={onCardKeyDown(session.id)} />
+						? <SessionCard key={session.id} row={session.row} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => choose(session.id)} onRemove={onRemove ? () => { setRemoveError(''); setRemoveTarget(session.row); } : undefined} onKeyDown={onCardKeyDown(session.id)} />
 						: session.kind === 'terminal'
 						? <TerminalSessionCard key={session.id} row={session.terminal} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => choose(session.id)} onKeyDown={onCardKeyDown(session.id)} />
 						: <HarnessSessionCard key={session.id} row={session.harness} selected={session.id === selectedId} tabIndex={session.id === rovingId ? 0 : -1} cardRef={cardRef(session.id)} onSelect={() => choose(session.id)} onKeyDown={onCardKeyDown(session.id)} />)}
-				</ul>
-			</section>)}
+				</ul>}
+			</section>; })}
 		</div>;
 	const detail = <div className="session-browser-detail">
 			{held.map((row) => <SessionDetail key={row.record.id} row={row} hidden={!(selected?.kind === 'interactive' && selected.row.record.id === row.record.id)} tagged={mixed} brief={hideGroupTitles} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />)}

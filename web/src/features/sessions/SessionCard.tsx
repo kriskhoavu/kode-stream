@@ -24,44 +24,45 @@ export function sessionTitle(row: GlobalSessionRow): string {
 	return row.planTitle || row.record.intent || row.record.provider;
 }
 
-export function SessionCard({ row, selected, tabIndex, cardRef, onSelect, onRemove, onKeyDown, tagged = false }: {
-	row: GlobalSessionRow;
-	tagged?: boolean;
+type CardProps = {
 	selected: boolean;
 	tabIndex: number;
 	cardRef: (element: HTMLButtonElement | null) => void;
 	onSelect: () => void;
-	onRemove?: () => void;
 	onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
+};
+
+// One line: what it is doing, which kind it is, one fact, and how long ago. The group title or the page names the plan.
+function SessionCardShell({ label, status, statusLabel, kind, fact, age, card, after }: {
+	label: string;
+	status: HxStatus;
+	statusLabel: string;
+	kind: SessionKind;
+	fact: string;
+	age: string;
+	card: CardProps;
+	after?: React.ReactNode;
 }) {
+	const Icon = kind === 'harness' ? Bot : SquareTerminal;
+	return <li className="session-card-item">
+		<button type="button" ref={card.cardRef} className={card.selected ? 'session-card selected' : 'session-card'} tabIndex={card.tabIndex} aria-current={card.selected ? 'true' : undefined} aria-label={label} title={label} onClick={card.onSelect} onKeyDown={card.onKeyDown}>
+			<HxStatusBadge status={status} label={statusLabel} size="sm" className="session-card-state" />
+			<Icon aria-hidden="true" size={13} className={`session-card-kind ${kind}`} />
+			<span className="session-card-fact">{fact}</span>
+			<span className="session-card-age" title={age}>{age.replace(/ ago$/, '')}</span>
+		</button>
+		{after}
+	</li>;
+}
+
+export function SessionCard({ row, onRemove, ...card }: CardProps & { row: GlobalSessionRow; onRemove?: () => void }) {
 	const glyph = sessionGlyph(row.record);
 	const title = sessionTitle(row);
 	const finished = !isSessionLive(row.record);
-	return <li className="session-card-item">
-		<button
-			type="button"
-			ref={cardRef}
-			className={selected ? 'session-card selected' : 'session-card'}
-			tabIndex={tabIndex}
-			aria-current={selected ? 'true' : undefined}
-			aria-label={`${title}, ${glyph.label}`}
-			onClick={onSelect}
-			onKeyDown={onKeyDown}
-		>
-			<span className="session-card-body">
-				<span className="session-card-head">
-					<span className="session-card-title">{tagged && <SessionKindTag kind="interactive" />}<span>{title}</span></span>
-					<span className="session-card-age">{formatAge(row.record.startedAt)}</span>
-				</span>
-				<span className="session-card-meta">
-					<HxStatusBadge status={glyph.status} label={glyph.label} size="sm" className="session-card-state" />
-					<span>{providerLabel(row.record.provider)}</span>
-					{finished && typeof row.record.exitCode === 'number' && <span>{`Exit ${row.record.exitCode}`}</span>}
-				</span>
-			</span>
-		</button>
-		{finished && onRemove && <button type="button" className="session-card-remove" aria-label={`Remove ${title} session`} title="Remove session" onClick={onRemove}><Trash2 size={14} /></button>}
-	</li>;
+	const exit = finished && typeof row.record.exitCode === 'number' && row.record.exitCode !== 0 ? ` · Exit ${row.record.exitCode}` : '';
+	const fact = `${providerLabel(row.record.provider)}${exit}`;
+	return <SessionCardShell label={`${title}, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="interactive" fact={fact} age={formatAge(row.record.startedAt)} card={card}
+		after={finished && onRemove && <button type="button" className="session-card-remove" aria-label={`Remove ${title} session`} title="Remove session" onClick={onRemove}><Trash2 size={14} /></button>} />;
 }
 
 export function SessionKindTag({ kind }: { kind: SessionKind }) {
@@ -114,66 +115,23 @@ export function harnessRunGlyph(run: HarnessRun): SessionGlyph {
 	}
 }
 
-export function HarnessSessionCard({ row, selected, tabIndex, cardRef, onSelect, onKeyDown }: {
-	row: HarnessSessionRow;
-	selected: boolean;
-	tabIndex: number;
-	cardRef: (element: HTMLButtonElement | null) => void;
-	onSelect: () => void;
-	onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
-}) {
+export function HarnessSessionCard({ row, ...card }: CardProps & { row: HarnessSessionRow }) {
 	const detail = row.runs[0];
 	const run = harnessRun(row);
 	const glyph = harnessRunGlyph(run);
 	const agent = focusAgent(detail);
-	const rounds = startedAgents(detail).length;
-	const title = row.runs.length > 1 ? `Harness run · ${plural(row.runs.length, 'run')}` : 'Harness run';
-	return <li className="session-card-item">
-		<button type="button" ref={cardRef} className={selected ? 'session-card selected' : 'session-card'} tabIndex={tabIndex} aria-current={selected ? 'true' : undefined} aria-label={`${row.task ? `${row.key} ` : ''}harness run, ${glyph.label}`} onClick={onSelect} onKeyDown={onKeyDown}>
-			<span className="session-card-body">
-				<span className="session-card-head">
-					<span className="session-card-title"><SessionKindTag kind="harness" /><span>{title}</span></span>
-					<span className="session-card-age">{formatAge(run.startedAt)}</span>
-				</span>
-				<span className="session-card-meta">
-					<HxStatusBadge status={glyph.status} label={glyph.label} size="sm" className="session-card-state" />
-					{agent && <span>{harnessAgentTitle(agent)}</span>}
-					<span>{plural(rounds, 'round')}</span>
-				</span>
-			</span>
-		</button>
-	</li>;
+	const fact = [agent ? harnessAgentTitle(agent) : 'Harness run', row.runs.length > 1 ? plural(row.runs.length, 'run') : ''].filter(Boolean).join(' · ');
+	return <SessionCardShell label={`${row.task ? `${row.key} ` : ''}harness run, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="harness" fact={fact} age={formatAge(run.startedAt)} card={card} />;
 }
 
 export function terminalTitle(row: TerminalSessionRow): string {
 	return row.planTitle || 'Claude Code';
 }
 
-// A Claude Code conversation in the person's own terminal: read only here, with a hollow chip.
-export function TerminalSessionCard({ row, selected, tabIndex, cardRef, onSelect, onKeyDown }: {
-	row: TerminalSessionRow;
-	selected: boolean;
-	tabIndex: number;
-	cardRef: (element: HTMLButtonElement | null) => void;
-	onSelect: () => void;
-	onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
-}) {
+// A Claude Code conversation in the person's own terminal: read only here.
+export function TerminalSessionCard({ row, ...card }: CardProps & { row: TerminalSessionRow }) {
 	const { transcript } = row;
 	const active = transcriptActive(transcript);
-	const title = terminalTitle(row);
-	return <li className="session-card-item">
-		<button type="button" ref={cardRef} className={selected ? 'session-card selected' : 'session-card'} tabIndex={tabIndex} aria-current={selected ? 'true' : undefined} aria-label={`${title}, in your terminal, ${active ? 'active' : 'idle'}`} onClick={onSelect} onKeyDown={onKeyDown}>
-			<span className="session-card-body">
-				<span className="session-card-head">
-					<span className="session-card-title"><SessionKindTag kind="interactive" /><span>{title}</span></span>
-					<span className="session-card-age">{formatAge(transcript.lastActiveAt)}</span>
-				</span>
-				<span className="session-card-meta">
-					<HxStatusBadge status={active ? 'working' : 'stopped'} label={active ? 'Active' : 'Idle'} size="sm" className="session-card-state" />
-					<span>In your terminal</span>
-					<span>{plural(transcript.messages, 'message')}</span>
-				</span>
-			</span>
-		</button>
-	</li>;
+	const fact = plural(transcript.messages, 'message');
+	return <SessionCardShell label={`${terminalTitle(row)}, in your terminal, ${active ? 'active' : 'idle'}`} status={active ? 'working' : 'stopped'} statusLabel={active ? 'Active' : 'Idle'} kind="interactive" fact={fact} age={formatAge(transcript.lastActiveAt)} card={card} />;
 }

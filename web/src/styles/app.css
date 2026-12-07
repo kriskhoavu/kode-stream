@@ -8870,58 +8870,6 @@ body.is-resizing-panel {
   background: color-mix(in srgb, var(--button-accent) 8%, var(--panel));
 }
 
-.session-card-glyph {
-  flex: 0 0 auto;
-  width: 10px;
-  height: 10px;
-  margin-top: 4px;
-  border-radius: 50%;
-}
-
-.session-card-glyph.glyph-dot.tone-success { background: var(--green); }
-.session-card-glyph.glyph-dot.tone-danger { background: var(--danger); }
-.session-card-glyph.glyph-dot.tone-neutral { background: var(--muted); }
-
-.session-card-glyph.glyph-spinner {
-  border: 2px solid color-mix(in srgb, var(--blue) 30%, transparent);
-  border-top-color: var(--blue);
-  width: 10px;
-  height: 10px;
-  animation: session-card-spin .8s linear infinite;
-}
-
-@keyframes session-card-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .session-card-glyph.glyph-spinner {
-    animation: none;
-    border-top-color: color-mix(in srgb, var(--blue) 30%, transparent);
-    background: var(--blue);
-  }
-}
-
-.session-card-body {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.session-card-title {
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.session-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
 .session-card-state {
   font-weight: 600;
 }

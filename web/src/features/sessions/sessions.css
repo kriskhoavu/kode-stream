@@ -37,32 +37,29 @@
 .session-browser .session-browser-group,
 .session-browser .session-browser-cards { grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; }
 
-.session-browser .session-browser-group-title {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-height: 18px;
-	margin: 0 2px;
-	color: var(--muted);
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0;
-	text-transform: none;
-}
-
-.session-browser .session-browser-group-title > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-browser .session-browser-group-title { margin: 0; min-width: 0; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.session-browser .session-browser-group-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 22px; padding: 2px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.session-browser .session-browser-group-toggle:hover { color: var(--text); }
+.session-browser .session-browser-group-toggle > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-browser-group-chevron { flex: none; transition: transform 120ms ease; }
+.session-browser-group-toggle[aria-expanded="true"] .session-browser-group-chevron { transform: rotate(90deg); }
+.session-browser-group-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 9px; background: color-mix(in srgb, var(--muted) 14%, transparent); font-size: 10.5px; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 
 .session-browser .session-card {
-	align-items: flex-start;
-	gap: 10px;
-	padding: 9px 12px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 10px;
 	border-color: var(--line);
 	border-radius: 8px;
 	background: var(--panel);
 	color: var(--text);
+	white-space: nowrap;
+	overflow: hidden;
 }
 
-.session-browser .session-card-item:has(.session-card-remove) .session-card { padding-right: 40px; }
+.session-browser .session-card-item:has(.session-card-remove) .session-card { padding-right: 36px; }
 .session-browser .session-card:hover { border-color: color-mix(in srgb, var(--button-accent) 35%, var(--line)); }
 
 .session-browser .session-card.selected,
@@ -72,19 +69,10 @@
 	box-shadow: none;
 }
 
-.session-browser .session-card-body { flex: 1; gap: 3px; }
-
-.session-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.session-browser .session-card-title { display: flex; align-items: center; flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 18px; }
-.session-browser .session-card-title > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-browser .session-card > .hx-badge { flex: none; }
+.session-card-kind { flex: none; color: var(--muted); }
+.session-card-fact { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; line-height: 18px; }
 .session-card-age { flex: none; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-
-/* One line: what it is doing, then the facts, cut short rather than wrapped. */
-.session-browser .session-card-meta { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; overflow: hidden; color: var(--muted); font-size: 11.5px; line-height: 18px; white-space: nowrap; }
-.session-browser .session-card-meta > span:not(.hx-badge) { overflow: hidden; text-overflow: ellipsis; }
-.session-browser .session-card-meta > span + span:not(.hx-badge)::before { content: '·'; margin: 0 6px; color: color-mix(in srgb, var(--muted) 60%, transparent); }
-.session-browser .session-card-meta > .hx-badge { flex: none; margin-right: 8px; }
-.session-browser .session-card-meta > span.hx-badge + span:not(.hx-badge)::before { content: none; }
 
 /* ── Detail: header ────────────────────────────────────────────────────── */
 
@@ -244,9 +232,5 @@
 .session-browser.session-browser-part > .session-browser-list { padding: 0; border-right: 0; background: transparent; overflow: visible; }
 .session-browser.session-browser-part > .session-browser-detail { flex: 1; min-height: 0; }
 .explorer-agent-area > .session-browser-part { height: 100%; }
-/* A side panel is narrow: a card's title wraps onto two lines beside its tag, and its facts wrap under it. */
-.session-browser.session-browser-part .session-card-title { flex-wrap: wrap; row-gap: 4px; }
-.session-browser.session-browser-part .session-card-title > span:last-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-basis: 100%; }
-.session-browser.session-browser-part .session-card-meta { flex-wrap: wrap; }
 .session-browser.session-browser-part .session-browser-toolbar { flex-wrap: wrap; }
 .session-browser.session-browser-part .session-browser-filter { flex: 1 1 120px; min-width: 0; }
