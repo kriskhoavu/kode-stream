@@ -54,6 +54,11 @@ describe('HarnessSessionDetail', () => {
 		expect(screen.getByText('Planner · round 1')).toBeInTheDocument();
 		expect(client.agentRunTranscript).toHaveBeenLastCalledWith('planner-1', 50, expect.anything());
 
+		fireEvent.click(stepButton('Plan'));
+		expect(stepButton('Plan')).toHaveAttribute('aria-pressed', 'false');
+		expect(screen.queryByRole('tab', { name: 'Conversation' })).not.toBeInTheDocument();
+		expect(screen.queryByText(/Planner · round/)).not.toBeInTheDocument();
+
 		fireEvent.click(stepButton('Test'));
 		expect(screen.getByText(/Test has no agent conversation in this run/)).toBeInTheDocument();
 		expect(screen.queryByRole('tab', { name: 'Conversation' })).not.toBeInTheDocument();

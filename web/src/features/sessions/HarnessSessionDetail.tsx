@@ -25,7 +25,8 @@ import { formatSessionDate } from './sessionDisplay';
 
 const roleSteps: Record<HarnessAgentRole, HxStep> = { planner: 'plan', plan_reviewer: 'plan_check', coder: 'build', code_reviewer: 'code_check', qa_fixer: 'fix' };
 
-type StepChoice = { step: HxStep; agentRunId?: string };
+// A choice without a step is the person closing the step they had open.
+type StepChoice = { step?: HxStep; agentRunId?: string };
 
 type StepTab = 'output' | 'conversation';
 
@@ -66,7 +67,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	const picked = pick?.agentRunId ? agents.find((agentRun) => agentRun.id === pick.agentRunId) : undefined;
 	const atReview = run.state === 'running' && run.currentStage?.kind === 'review';
 	const agent: HarnessAgentRun | undefined = pick ? picked : atReview ? undefined : focusAgent(detail);
-	const step: HxStep | undefined = pick?.step ?? (atReview ? 'review' : agent ? roleSteps[agent.role] : undefined);
+	const step: HxStep | undefined = pick ? pick.step : atReview ? 'review' : agent ? roleSteps[agent.role] : undefined;
 	const rounds = step ? agents.filter((agentRun) => roleSteps[agentRun.role] === step) : [];
 	const output = step ? stepOutputs[step] : undefined;
 	const tab: StepTab = !agent ? 'output' : !output ? 'conversation' : chosenTab ?? firstTab(step, agent);
@@ -135,17 +136,18 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 			<PipelineStepper
 				model={model}
 				label={`Steps of ${task?.source.key ?? 'this run'}`}
-				selectedId={step}
+				selectedId={step ?? ''}
 				legend={false}
 				onSelect={(card) => {
+					if (card.step === step) { choose({}); return; }
 					const own = agents.filter((agentRun) => roleSteps[agentRun.role] === card.step);
 					choose({ step: card.step, agentRunId: own.at(-1)?.id });
 				}}
 			/>
-			<p className="session-harness-hint">Click a step to see what it made and its agent&apos;s conversation, or Your review to try the change yourself.</p>
+			<p className="session-harness-hint">Click a step to see what it made and its agent&apos;s conversation, and click it again to close it. Your review is where you try the change yourself.</p>
 		</section>
 		{step === 'review' && <HarnessReviewPanel detail={detail} task={task} changes={changes} decide={decide} />}
-		{step !== 'review' && <div className="session-harness-agent-bar">
+		{(step ? step !== 'review' : !pick) && <div className="session-harness-agent-bar">
 			{agent
 				? <p className="session-harness-agent">
 					<strong>{`${agentRoleLabels[agent.role]} · round ${agent.round}`}</strong>
