@@ -137,5 +137,5 @@ export function terminalTitle(row: TerminalSessionRow): string {
 export function TerminalSessionCard({ row, ...card }: CardProps & { row: TerminalSessionRow }) {
 	const { transcript } = row;
 	const active = transcriptActive(transcript);
-	return <SessionCardShell label={`${terminalTitle(row)}, in your terminal, ${active ? 'active' : 'idle'}`} status={active ? 'working' : 'stopped'} statusLabel={active ? 'Active' : 'Idle'} kind="interactive" fact="" note={transcript.topic} age={formatAge(transcript.lastActiveAt)} card={card} />;
+	return <SessionCardShell label={`${terminalTitle(row)}, in your terminal, ${active ? 'active' : 'idle'}`} status={active ? 'working' : 'idle'} statusLabel={active ? 'Active' : 'Idle'} kind="interactive" fact="" note={transcript.topic} age={formatAge(transcript.lastActiveAt)} card={card} />;
 }

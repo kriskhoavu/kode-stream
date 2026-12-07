@@ -1,4 +1,4 @@
-import { Check, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, MessageCircleQuestion, OctagonX, SkipForward, UserCheck, Wrench } from 'lucide-react';
+import { Check, CircleDashed, CircleDot, CirclePause, CircleStop, CircleX, Hand, LoaderCircle, MessageCircleQuestion, SkipForward, UserCheck, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type {
 	HarnessAgentRole,
@@ -15,7 +15,7 @@ import type {
 
 // Every word the harness shows comes from this module. Raw ids appear only in tooltips.
 
-export type HxStatus = 'not_started' | 'up_next' | 'starting' | 'working' | 'waiting' | 'reporter' | 'done' | 'needs_fix' | 'failed' | 'stopped' | 'skipped' | 'manual';
+export type HxStatus = 'not_started' | 'up_next' | 'starting' | 'working' | 'waiting' | 'reporter' | 'done' | 'needs_fix' | 'failed' | 'stopped' | 'idle' | 'skipped' | 'manual';
 
 export type HxTone = 'idle' | 'running' | 'waiting' | 'done' | 'stopped' | 'manual';
 
@@ -29,7 +29,9 @@ export const hxStatuses: Record<HxStatus, { label: string; tone: HxTone; icon: L
 	done: { label: 'Done', tone: 'done', icon: Check },
 	needs_fix: { label: 'Needs a fix', tone: 'waiting', icon: Wrench },
 	failed: { label: "Didn't pass", tone: 'stopped', icon: CircleX },
-	stopped: { label: 'Stopped', tone: 'stopped', icon: OctagonX },
+	// Stopping is a choice, not an error: grey, like a run that has not started. Only a failure is red.
+	stopped: { label: 'Stopped', tone: 'idle', icon: CircleStop },
+	idle: { label: 'Idle', tone: 'idle', icon: CirclePause },
 	skipped: { label: 'Skipped', tone: 'idle', icon: SkipForward },
 	manual: { label: 'Done by hand', tone: 'manual', icon: UserCheck }
 };

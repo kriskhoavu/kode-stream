@@ -165,7 +165,6 @@
 	box-shadow: var(--hx-ring), var(--hx-card-shadow);
 }
 
-.hx-stage-stopped,
 .hx-stage-failed {
 	border-color: var(--hx-stopped);
 }
