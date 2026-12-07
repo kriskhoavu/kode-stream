@@ -64,19 +64,19 @@ export function FlowModeSwitch({ mode, onChange }: { mode: FlowMode; onChange: (
 // PlanFlow draws a plan as its work moves: the planner that wrote it, its phases from the implementation plan, and the
 // agents and checks that work through them. Open phases are outlined in the accent colour, the way the numbered steps
 // are. A phase opens to its checkboxes, and each box opens what it names when the view can show it.
-export function PlanFlow({ planKey, subtitle, phases, agents, checks, planners, checkers, onOpenPlan, onSelectAgent, onOpenChecks }: {
+export function PlanFlow({ planKey, subtitle, phases, agents, checks, builds, onOpenPlan, onSelectAgent, onOpenBuilds, onOpenChecks }: {
 	planKey: string;
 	subtitle: string;
 	phases: PhasesState;
 	agents: FlowAgent[];
 	checks: string;
-	/** The planner's own rounds, when the view knows them. */
-	planners?: FlowAgent[];
-	/** The checker's own rounds, when the view knows them. */
-	checkers?: FlowAgent[];
+	/** What the implementer did, shown in place of its agents when the box opens its work. */
+	builds?: string;
 	/** Opens the plan the planner wrote. */
 	onOpenPlan?: () => void;
 	onSelectAgent?: (id: string) => void;
+	/** Opens the implementer's work. */
+	onOpenBuilds?: () => void;
 	onOpenChecks?: () => void;
 }) {
 	const [opened, setOpened] = useState<string>();
@@ -88,10 +88,7 @@ export function PlanFlow({ planKey, subtitle, phases, agents, checks, planners, 
 	// grows down without pushing the agents out of sight.
 	return <div className="plan-flow-frame"><section className="plan-flow" aria-label={`Flow of ${planKey}`}>
 		<div className="plan-flow-top">
-			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Planner</>} label={`Open the plan of ${planKey}`} onClick={planners?.length ? undefined : onOpenPlan}>
-				<span>{`${planKey} · ${subtitle}`}</span>
-				{planners && planners.length > 0 && <AgentList label="Planner rounds" agents={planners} onSelect={onSelectAgent} />}
-			</FlowBox>
+			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Planner</>} label={`Open the plan of ${planKey}`} onClick={onOpenPlan}><span>{`${planKey} · ${subtitle}`}</span></FlowBox>
 		</div>
 		<FlowStep className="plan-flow-down plan-flow-write" label="1. Write the plan" />
 		<div className="plan-flow-panel">
@@ -115,18 +112,17 @@ export function PlanFlow({ planKey, subtitle, phases, agents, checks, planners, 
 				<span className="plan-flow-right">3. Read open phases</span>
 				<span className="plan-flow-left">6. Mark done</span>
 			</div>
-			<div className="plan-flow-box">
-				<strong><Bot size={15} aria-hidden="true" /> Agent Implementer</strong>
-				{agents.length === 0 ? <span>No agent yet</span> : <AgentList label="Agents on this plan" agents={agents} onSelect={onSelectAgent} />}
-			</div>
+			{onOpenBuilds
+				? <FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Implementer</>} label={`Open the build of ${planKey}`} onClick={onOpenBuilds}><span>{builds}</span></FlowBox>
+				: <div className="plan-flow-box">
+					<strong><Bot size={15} aria-hidden="true" /> Agent Implementer</strong>
+					{agents.length === 0 ? <span>No agent yet</span> : <AgentList label="Agents on this plan" agents={agents} onSelect={onSelectAgent} />}
+				</div>}
 			<div className="plan-flow-checks">
 				<FlowStep className="plan-flow-down" label="4. Verify" />
 				<FlowStep className="plan-flow-up" label="5. Report back" />
 			</div>
-			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Checker</>} label={`Open the checks of ${planKey}`} onClick={checkers?.length ? undefined : onOpenChecks}>
-				<span>{checks}</span>
-				{checkers && checkers.length > 0 && <AgentList label="Checker rounds" agents={checkers} onSelect={onSelectAgent} />}
-			</FlowBox>
+			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Checker</>} label={`Open the checks of ${planKey}`} onClick={onOpenChecks}><span>{checks}</span></FlowBox>
 		</div>
 	</section></div>;
 }

@@ -53,7 +53,7 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 
 ## Plan Flow
 
-[live] The Flow draws the Agent Planner that wrote a plan, its phases, the Agent Implementer that works through them and the Agent Checker, in the order the work moves. A phase opens to its checkboxes. An agent's name opens that agent. The phases sit under the planner, and the implementer and checker stand beside the phases. On a headless run each box lists its own runs: plan and plan check under the planner, build and fix under the implementer, code check under the checker. When the run's copy is gone, the phases say so. Evidence: `web/src/features/plan-flow/PlanFlow.tsx:66`.
+[live] The Flow draws the Agent Planner that wrote a plan, its phases, the Agent Implementer that works through them and the Agent Checker, in the order the work moves. A phase opens to its checkboxes. An agent's name opens that agent. The phases sit under the planner, and the implementer and checker stand beside the phases. On a headless run each box opens its step: the planner the plan, the implementer the build, the checker the code check. When the run's copy is gone, the phases say so. Evidence: `web/src/features/plan-flow/PlanFlow.tsx:66`.
 
 [live] The phases come from `implementation-plan.md`: each `### Phase <ID>: <title>` heading, its checkboxes up to the next heading of the same or a higher level, and its wave from the Delegation table. A phase is done when every checkbox is ticked. A phase with no checkboxes shows **no checklist**. Open phases are outlined in the accent colour. Evidence: `web/src/features/plan-flow/planPhases.ts:2`.
 

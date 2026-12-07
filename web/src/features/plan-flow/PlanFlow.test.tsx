@@ -40,13 +40,14 @@ describe('PlanFlow', () => {
 		expect(screen.getByText('No agent yet')).toBeInTheDocument();
 	});
 
-	it('names each box its own rounds and says why a plan cannot be read', () => {
-		const picked: string[] = [];
-		render(<PlanFlow planKey="DI-1" subtitle="Plan" phases={{ state: 'missing', message: 'The Planner has not written a plan yet.' }} agents={[{ id: 'b', label: 'Build · round 1', live: true }]} planners={[{ id: 'p', label: 'Plan · round 1', live: false }]} checkers={[{ id: 'c', label: 'Code check · round 1', live: false }]} checks="Code check and test" onOpenPlan={() => picked.push('plan')} onSelectAgent={(id) => picked.push(id)} />);
+	it('opens each agent box on its own and says why a plan cannot be read', () => {
+		const opened: string[] = [];
+		render(<PlanFlow planKey="DI-1" subtitle="Plan" phases={{ state: 'missing', message: 'The Planner has not written a plan yet.' }} agents={[]} builds="Build and fix" checks="Code check and test" onOpenPlan={() => opened.push('plan')} onOpenBuilds={() => opened.push('build')} onOpenChecks={() => opened.push('check')} />);
 		expect(screen.getByText('The Planner has not written a plan yet.')).toBeInTheDocument();
-		fireEvent.click(within(screen.getByRole('list', { name: 'Planner rounds' })).getByRole('button', { name: 'Plan · round 1' }));
-		fireEvent.click(within(screen.getByRole('list', { name: 'Checker rounds' })).getByRole('button', { name: 'Code check · round 1' }));
-		expect(picked).toEqual(['p', 'c']);
+		fireEvent.click(screen.getByRole('button', { name: 'Open the plan of DI-1' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Open the build of DI-1' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Open the checks of DI-1' }));
+		expect(opened).toEqual(['plan', 'build', 'check']);
 	});
 
 	it('switches between Flow and Pipeline', () => {
