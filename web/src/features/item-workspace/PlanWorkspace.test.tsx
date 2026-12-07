@@ -41,4 +41,14 @@ describe('PlanWorkspace', () => {
 		expect(shown.source).toBeUndefined();
 		expect(screen.getByText("Your checkout's Git")).toBeInTheDocument();
 	});
+
+	it('leaves the Plan view empty for an agent without a plan, and Explorer shows the workspace', () => {
+		const agents = { center: <p>agent</p>, centerActive: true, side: <p>list</p>, sideTitle: 'Agents', onExplorerNavigate: vi.fn() };
+		const { rerender } = render(page(agents));
+		expect(screen.getByText(/This agent has no plan\./)).toBeInTheDocument();
+		rerender(<PlanWorkspace workspace={workspace} onLocationChange={vi.fn()} mode="plan" treeRootPath="plans/PM-1" onModeChange={vi.fn()} gitPanel={null} collapsed={false} onToggleCollapsed={vi.fn()} agents={agents} />);
+		expect(screen.queryByText(/has no plan/)).not.toBeInTheDocument();
+		rerender(<PlanWorkspace workspace={workspace} onLocationChange={vi.fn()} mode="workspace" onModeChange={vi.fn()} gitPanel={null} collapsed={false} onToggleCollapsed={vi.fn()} agents={agents} />);
+		expect(screen.queryByText(/has no plan/)).not.toBeInTheDocument();
+	});
 });

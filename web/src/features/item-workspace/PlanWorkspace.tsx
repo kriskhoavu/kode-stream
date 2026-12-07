@@ -54,6 +54,8 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 		onLocationChange({ workspaceId: workspace.id, path: mode === 'plan' ? treeRootPath : undefined, mode: 'all' });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [sourceKey]);
+	// The Plan view shows the plan folder only. An agent without one leaves it empty, and Explorer shows the workspace.
+	const noPlan = mode === 'plan' && !treeRootPath;
 	const openRunPath = (path: string) => onLocationChange({ workspaceId: workspace.id, path, mode: 'all' });
 	const view = (value: DetailViewMode, label: string) => <button type="button" className={mode === value ? 'active' : ''} aria-selected={mode === value} onClick={() => onModeChange(value)}>{label}</button>;
 	// The explorer opens its first file on its own, so only a person's click in it hands the middle to the editor.
@@ -68,7 +70,7 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 			embedded
 			showModeSelector={false}
 			treeRootPath={mode === 'plan' ? treeRootPath : undefined}
-			leftPanelContent={mode === 'git' ? (source ? <RunChanges changes={changes} active={location?.path} onOpen={openRunPath} /> : gitPanel) : undefined}
+			leftPanelContent={mode === 'git' ? (source ? <RunChanges changes={changes} active={location?.path} onOpen={openRunPath} /> : gitPanel) : noPlan ? <p className="explorer-empty plan-workspace-no-plan">{agents ? 'This agent has no plan.' : 'This item has no plan folder.'} Open Explorer to browse the workspace.</p> : undefined}
 			source={source}
 			sourceNotice={run && (source
 				? <span title="The headless agent works in a copy of its own. Nothing here changes your checkout."><GitBranch size={13} aria-hidden="true" /> {run.branch} · read only</span>
