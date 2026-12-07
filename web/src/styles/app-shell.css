@@ -20,6 +20,13 @@
   color: var(--text);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(16px);
+  /*
+   * The blur makes the topbar a stacking context, so its popups, such as the workspace menu, rank no higher than
+   * the topbar itself. It outranks page content, which comes later in the DOM, and stays under every overlay at 20
+   * or above.
+   */
+  position: relative;
+  z-index: 3;
 }
 
 /*
