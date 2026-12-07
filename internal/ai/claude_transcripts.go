@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -63,7 +64,8 @@ type claudeTranscriptScan struct {
 	summary  ClaudeTranscript
 	cwd      string
 	needles  string
-	mentions []string
+	// mentions counts, per needle, the lines that name it.
+	mentions map[string]int
 }
 
 func claudeConfigDir() (string, error) {
@@ -300,8 +302,16 @@ func transcriptText(content json.RawMessage) string {
 	return strings.Join(parts, "\n\n")
 }
 
-// Tool output is left out: a search result that lists a plan's files says nothing about the work.
+// Claude Code attaches context, such as the git status, inside these tags. A plan it lists is not one the person names.
+var attachedContext = regexp.MustCompile(`(?s)<system-reminder>.*?</system-reminder>`)
+
+// Tool output is left out: a search result that lists a plan's files says nothing about the work. So is the context
+// Claude Code attaches to a person's message.
 func authoredText(line claudeTranscriptLine) []byte {
+	return attachedContext.ReplaceAll(writtenText(line), nil)
+}
+
+func writtenText(line claudeTranscriptLine) []byte {
 	if (line.Type != "user" && line.Type != "assistant") || line.IsMeta || line.Message == nil {
 		return nil
 	}

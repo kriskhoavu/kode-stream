@@ -39,7 +39,7 @@ The pane shows the live terminal beside a Changes view, **Pop out to dock** and 
 <!-- chunkId: workspace-card-agent-sessions-claude -->
 <!-- keywords: transcript, continue here, resume, fork -->
 
-[live] Kode Stream reads the user's Claude Code conversations in the workspace root from Claude Code's project directory. It ties each one to the items that the prompts, replies, or file reads and edits name. A plan named only in tool output does not count. A conversation shows its last turns read-only, with **Continue here**, which resumes it in an embedded terminal. Evidence: `internal/ai/claude_transcripts.go:122`, `internal/ai/ai_embedded_service.go:153`.
+[live] Kode Stream reads the user's Claude Code conversations in the workspace root from Claude Code's project directory. It ties each one to the items that the prompts, replies, or file reads and edits name. A plan named only in tool output, or in the context Claude Code attaches to a prompt such as its git status, does not count. The items come most named first, and the first one titles and groups the conversation. A conversation shows its last turns read-only, with **Continue here**, which resumes it in an embedded terminal. Evidence: `internal/ai/claude_transcripts.go:122`, `internal/ai/claude_transcript_scan.go:120`, `internal/ai/ai_embedded_service.go:153`.
 
 An embedded Claude session is named after its conversation, so Kode Stream's own conversations never show as the user's. A conversation written in the last two minutes may still be open elsewhere. Continuing it forks it, and the pane says so. Evidence: `web/src/features/workstream/AgentsPanel.tsx:234`.
 

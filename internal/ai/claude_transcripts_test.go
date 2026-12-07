@@ -189,7 +189,8 @@ func TestClaudeTranscriptsMatchOnlyWhatTheUserOrClaudeWrote(t *testing.T) {
 	service, item, workspace, projectDir := transcriptTestService(t)
 	toolOutput := `{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"plans/platform/PM-018/plan.yaml\nPM-018 notes"}]},"toolUseResult":{"stdout":"PM-018"}}`
 	injected := `{"type":"user","isMeta":true,"message":{"role":"user","content":"git status: plans/platform/PM-018/README.md"}}`
-	writeTranscript(t, projectDir, conversationA+".jsonl", workspace.Path, toolOutput, injected)
+	attached := `{"type":"user","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>gitStatus: ?? plans/platform/PM-018/</system-reminder>"},{"type":"text","text":"Fix the map"}]}}`
+	writeTranscript(t, projectDir, conversationA+".jsonl", workspace.Path, toolOutput, injected, attached)
 	writeTranscript(t, projectDir, conversationB+".jsonl", workspace.Path, `{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Read","input":{"file_path":"`+workspace.Path+`/plans/platform/PM-018/implementation-plan.md"}}]}}`)
 	writeTranscript(t, projectDir, conversationC+".jsonl", workspace.Path, `{"type":"user","message":{"role":"user","content":"What does PM-018 still need?"}}`)
 
@@ -202,7 +203,7 @@ func TestClaudeTranscriptsMatchOnlyWhatTheUserOrClaudeWrote(t *testing.T) {
 		matched[transcript.SessionID] = len(transcript.ItemIDs) == 1 && transcript.ItemIDs[0] == item.ID
 	}
 	if matched[conversationA] || !matched[conversationB] || !matched[conversationC] {
-		t.Fatalf("matched = %v; want only the tool call (B) and the prompt (C), not tool output or injected context (A)", matched)
+		t.Fatalf("matched = %v; want only the tool call (B) and the prompt (C), not tool output, injected or attached context (A)", matched)
 	}
 }
 
@@ -210,5 +211,13 @@ func TestTranscriptNeedlesIgnorePlainWordIdentifiers(t *testing.T) {
 	needles := transcriptNeedles([]models.ItemSummary{{ItemPath: "wiki/platform", Identifier: "platform"}, {ItemPath: "plans/api/PM-365", Identifier: "PM-365"}})
 	if strings.Join(needles, ",") != "PM-365,plans/api/PM-365,wiki/platform" {
 		t.Fatalf("needles = %v", needles)
+	}
+}
+
+func TestMatchedItemIDsPutTheMostNamedItemFirst(t *testing.T) {
+	items := []models.ItemSummary{{ID: "passed", ItemPath: "plans/api/DI-202604", Identifier: "DI-202604"}, {ID: "worked", ItemPath: "plans/customer/DI-765", Identifier: "DI-765"}, {ID: "unnamed", ItemPath: "plans/web/DI-1", Identifier: "DI-1"}}
+	ids := matchedItemIDs(items, map[string]int{"plans/api/DI-202604": 1, "DI-765": 40, "plans/customer/DI-765": 12})
+	if strings.Join(ids, ",") != "worked,passed" {
+		t.Fatalf("ids = %v; want the conversation's own plan first", ids)
 	}
 }

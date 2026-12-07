@@ -30,10 +30,7 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 		return cached, nil
 	}
 	scan := claudeTranscriptScan{size: info.Size(), modified: info.ModTime(), needles: needlesKey(needles), summary: ClaudeTranscript{SessionID: strings.TrimSuffix(filepath.Base(path), ".jsonl"), ItemIDs: []string{}}}
-	pending := map[string]bool{}
-	for _, needle := range needles {
-		pending[needle] = true
-	}
+	scan.mentions = map[string]int{}
 	err := readTranscriptLines(path, func(line claudeTranscriptLine, _ []byte) {
 		if scan.cwd == "" && line.Cwd != "" {
 			scan.cwd = line.Cwd
@@ -51,10 +48,12 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 			scan.summary.Messages++
 		}
 		authored := authoredText(line)
-		for needle := range pending {
-			if len(authored) > 0 && mentions(authored, needle) {
-				scan.mentions = append(scan.mentions, needle)
-				delete(pending, needle)
+		if len(authored) == 0 {
+			return
+		}
+		for _, needle := range needles {
+			if mentions(authored, needle) {
+				scan.mentions[needle]++
 			}
 		}
 	})
@@ -116,16 +115,24 @@ func transcriptNeedles(items []models.ItemSummary) []string {
 	return needles
 }
 
-func matchedItemIDs(items []models.ItemSummary, found []string) []string {
-	mentioned := map[string]bool{}
-	for _, needle := range found {
-		mentioned[needle] = true
+// matchedItemIDs lists the items a conversation names, the most named first: the page titles the conversation by the
+// first. A plan the conversation only passes, in a git status or a list, comes after the one it works on.
+func matchedItemIDs(items []models.ItemSummary, found map[string]int) []string {
+	type match struct {
+		id    string
+		count int
 	}
-	ids := []string{}
+	matches := []match{}
 	for _, item := range items {
-		if mentioned[strings.Trim(item.ItemPath, "/")] || mentioned[strings.TrimSpace(item.Identifier)] {
-			ids = append(ids, item.ID)
+		count := max(found[strings.Trim(item.ItemPath, "/")], found[strings.TrimSpace(item.Identifier)])
+		if count > 0 {
+			matches = append(matches, match{item.ID, count})
 		}
+	}
+	sort.SliceStable(matches, func(i, j int) bool { return matches[i].count > matches[j].count })
+	ids := make([]string, 0, len(matches))
+	for _, candidate := range matches {
+		ids = append(ids, candidate.id)
 	}
 	return ids
 }
