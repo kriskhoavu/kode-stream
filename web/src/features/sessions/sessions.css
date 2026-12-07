@@ -26,8 +26,9 @@
 .session-browser .session-browser-filter { min-height: 32px; }
 
 /* The kind filter is the harness's segmented control, as on a task's details: it spans the list. */
-.session-browser .session-browser-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-.session-browser .session-browser-kinds button { justify-content: center; min-width: 0; }
+/* Each kind takes the width its label needs, then shares what is left, so a narrow list never squeezes "Interactive". */
+.session-browser .session-browser-kinds { display: flex; width: 100%; box-sizing: border-box; }
+.session-browser .session-browser-kinds button { flex: 1 1 auto; justify-content: center; min-width: 0; padding-inline: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Its chosen kind reads as a task's details mark a chosen tab: in the tab-selection colour, on a light accent wash. */
 .session-browser .session-browser-kinds button.on { background: color-mix(in srgb, var(--button-accent) 12%, var(--panel)); color: var(--accent-text); }
 .session-browser .session-browser-kinds button:not(.on):hover { color: var(--text); }
