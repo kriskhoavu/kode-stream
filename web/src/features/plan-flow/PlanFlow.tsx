@@ -81,33 +81,38 @@ export function PlanFlow({ planKey, subtitle, phases, agents, checks, onOpenPlan
 	const open = read.filter((phase) => phase.status !== 'done');
 	const shown = allAgents ? agents : agents.slice(0, 3);
 	const row = (phase: PlanPhase) => <PhaseRow key={phase.id} phase={phase} open={opened === phase.id} onToggle={() => setOpened((current) => current === phase.id ? undefined : phase.id)} />;
+	// The flow is two columns: the rail of step 2, from the planner down to the implementer, and the work beside it.
 	return <div className="plan-flow-frame"><section className="plan-flow" aria-label={`Flow of ${planKey}`}>
+		<div className="plan-flow-rail plan-flow-rail-start" aria-hidden="true" />
 		<div className="plan-flow-top">
-			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Planner</>} label={`Open the plan of ${planKey}`} onClick={onOpenPlan}><span>{`${planKey} · ${subtitle}`}</span></FlowBox>
+			<i className="plan-flow-lead" aria-hidden="true" />
+			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Planner</>} label={`Open the plan of ${planKey}`} onClick={onOpenPlan}><span>{`${planKey} · ${subtitle}`}</span></FlowBox>
+			<i className="plan-flow-trail" aria-hidden="true" />
 		</div>
-		<FlowStep className="plan-flow-down" label="1. Write the plan" />
-		<div className="plan-flow-middle">
-			<div className="plan-flow-rail" aria-hidden="true"><span>2. Hand to an agent</span></div>
-			<div className="plan-flow-panel">
-				<header><strong>Phases</strong><span>implementation-plan.md</span></header>
-				{phases.state === 'loading' && <p className="plan-flow-note">Reading the plan…</p>}
-				{phases.state === 'missing' && <p className="plan-flow-note">This plan has no implementation-plan.md, so it has no phases to show.</p>}
-				{phases.state === 'error' && <p className="plan-flow-note" role="alert">{phases.message}</p>}
-				{phases.state === 'read' && read.length === 0 && <p className="plan-flow-note">implementation-plan.md names no phases.</p>}
-				{read.length > 0 && <table className="plan-flow-phases">
-					<thead><tr><th scope="col">Wave</th><th scope="col">Phase</th><th scope="col">Checks</th><th scope="col">Status</th></tr></thead>
-					<tbody className="plan-flow-closed">{closed.map(row)}</tbody>
-					{open.length > 0 && <tbody className="plan-flow-open" aria-label="Open phases">{open.map(row)}</tbody>}
-				</table>}
-			</div>
+		<div className="plan-flow-rail" aria-hidden="true" />
+		<FlowStep className="plan-flow-down plan-flow-write" label="1. Write the plan" />
+		<div className="plan-flow-rail plan-flow-rail-label" aria-hidden="true"><span>2. Hand to an agent</span></div>
+		<div className="plan-flow-panel">
+			<header><strong>Phases</strong><span>implementation-plan.md</span></header>
+			{phases.state === 'loading' && <p className="plan-flow-note">Reading the plan…</p>}
+			{phases.state === 'missing' && <p className="plan-flow-note">This plan has no implementation-plan.md, so it has no phases to show.</p>}
+			{phases.state === 'error' && <p className="plan-flow-note" role="alert">{phases.message}</p>}
+			{phases.state === 'read' && read.length === 0 && <p className="plan-flow-note">implementation-plan.md names no phases.</p>}
+			{read.length > 0 && <table className="plan-flow-phases">
+				<thead><tr><th scope="col">Wave</th><th scope="col">Phase</th><th scope="col">Checks</th><th scope="col">Status</th></tr></thead>
+				<tbody className="plan-flow-closed">{closed.map(row)}</tbody>
+				{open.length > 0 && <tbody className="plan-flow-open" aria-label="Open phases">{open.map(row)}</tbody>}
+			</table>}
 		</div>
+		<div className="plan-flow-rail" aria-hidden="true" />
 		<div className="plan-flow-links">
 			<FlowStep className="plan-flow-down" label="3. Read open phases" />
 			<FlowStep className="plan-flow-up" label="6. Mark done" />
 		</div>
+		<div className="plan-flow-rail plan-flow-rail-end" aria-hidden="true" />
 		<div className="plan-flow-loop">
 			<div className="plan-flow-box">
-				<strong>Agent</strong>
+				<strong><Bot size={15} aria-hidden="true" /> Agent Implementer</strong>
 				{shown.length === 0
 					? <span>No agent yet</span>
 					: <ul aria-label="Agents on this plan">
@@ -119,7 +124,7 @@ export function PlanFlow({ planKey, subtitle, phases, agents, checks, onOpenPlan
 				<span className="plan-flow-right">4. Verify</span>
 				<span className="plan-flow-left">5. Report back</span>
 			</div>
-			<FlowBox title="Checks" label={`Open the checks of ${planKey}`} onClick={onOpenChecks}><span>{checks}</span></FlowBox>
+			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Agent Checker</>} label={`Open the checks of ${planKey}`} onClick={onOpenChecks}><span>{checks}</span></FlowBox>
 		</div>
 	</section></div>;
 }
