@@ -1,19 +1,13 @@
 .plan-flow-frame { container-type: inline-size; }
-.plan-flow { --flow-accent: var(--button-accent); --flow-wash: color-mix(in srgb, var(--muted) 7%, var(--panel)); --rail-x: 12px; display: grid; grid-template-columns: 110px minmax(0, 1fr); max-width: 980px; margin: 0 auto; padding: 18px 8px 24px; color: var(--text); }
-/* Step 2's rail: it leaves the planner's left side, runs down beside the phases and ends in an arrow at the implementer's title. */
-.plan-flow-rail { position: relative; }
-.plan-flow-rail::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--rail-x); border-left: 1.5px dashed var(--flow-accent); }
-.plan-flow-rail-start::before { top: 50%; right: 0; border-top: 1.5px dashed var(--flow-accent); border-top-left-radius: 2px; }
-.plan-flow-rail-end::before { bottom: auto; height: 30px; right: 4px; border-bottom: 1.5px dashed var(--flow-accent); border-bottom-left-radius: 2px; }
-.plan-flow-rail-end::after { content: ''; position: absolute; top: 25.25px; right: -1px; border: 4.75px solid transparent; border-left: 7px solid var(--flow-accent); border-right: 0; }
-.plan-flow-rail-label span { position: absolute; top: 46%; left: calc(var(--rail-x) + 8px); width: 76px; color: var(--flow-accent); font-size: 13px; font-weight: 700; line-height: 1.3; }
-.plan-flow-top { display: flex; align-items: center; }
-.plan-flow-lead, .plan-flow-trail { flex: 1; min-width: 0; }
-.plan-flow-lead { border-top: 1.5px dashed var(--flow-accent); }
+.plan-flow { --flow-accent: var(--button-accent); --flow-wash: color-mix(in srgb, var(--muted) 7%, var(--panel)); --side: 250px; --across: 150px; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--across) + var(--side)); align-items: start; max-width: 1240px; margin: 0 auto; padding: 18px 8px 24px; color: var(--text); }
+/* The planner and its arrow stand over the phases, the agents column beside the phases. */
+.plan-flow-top, .plan-flow-write { grid-column: 1; }
+.plan-flow-top { display: flex; justify-content: center; }
 .plan-flow-write { padding-left: calc(50% - 0.75px); }
-.plan-flow-links { display: flex; gap: 46px; padding-left: 60px; }
-.plan-flow-loop { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(130px, 170px) minmax(200px, 1fr); align-items: start; }
-.plan-flow-loop > .plan-flow-box:last-child, .plan-flow-across { align-self: center; }
+.plan-flow-panel { grid-column: 1; }
+.plan-flow-side { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: var(--across) var(--side); align-items: center; padding-top: 14px; }
+.plan-flow-side > .plan-flow-box { grid-column: 2; }
+.plan-flow-checks { grid-column: 2; display: flex; justify-content: center; gap: 22px; }
 .plan-flow-box { display: grid; gap: 3px; min-width: 200px; padding: 12px 18px; border: 1.5px solid var(--text); border-radius: 10px; background: var(--panel); text-align: center; }
 .plan-flow-box strong { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
 .plan-flow-box-action { font: inherit; color: inherit; cursor: pointer; transition: border-color 120ms, box-shadow 120ms; }
@@ -58,7 +52,7 @@
 .plan-flow-open .plan-flow-phase td { border-color: var(--flow-accent); border-width: 1.5px; }
 .plan-flow-open .plan-flow-phase td:last-child { color: var(--flow-accent); font-weight: 700; }
 .plan-flow-open .plan-flow-phase.status-no_checklist td:last-child { color: var(--muted); font-weight: 600; }
-.plan-flow-across { display: grid; gap: 10px; padding: 0 6px; color: var(--flow-accent); font-size: 13px; font-weight: 700; text-align: center; }
+.plan-flow-across { grid-column: 1; display: grid; gap: 10px; padding: 0 8px; color: var(--flow-accent); font-size: 13px; font-weight: 700; text-align: center; }
 .plan-flow-across span { position: relative; display: block; padding: 0 0 4px; border-bottom: 1.5px solid var(--flow-accent); }
 .plan-flow-across span::after { content: ''; position: absolute; bottom: -5.5px; border: 4.75px solid transparent; }
 .plan-flow-right::after { right: -1px; border-left: 7px solid var(--flow-accent) !important; border-right: 0 !important; }
@@ -69,11 +63,10 @@
 /* Two choices, not the compact control's three fixed columns. */
 .segmented-control-compact.plan-flow-switch { flex: none; width: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84px, auto); }
 /* The frame, not the window, decides: the flow also sits in Agent Space's narrow workbench. */
-@container (max-width: 760px) {
+@container (max-width: 860px) {
 	.plan-flow { grid-template-columns: minmax(0, 1fr); }
-	.plan-flow-rail, .plan-flow-lead, .plan-flow-trail { display: none; }
-	.plan-flow-top { justify-content: center; }
-	.plan-flow-write { padding-left: 50%; }
-	.plan-flow-links { padding-left: 24px; }
-	.plan-flow-loop { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	.plan-flow-side { grid-column: 1; grid-row: auto; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding-top: 12px; }
+	.plan-flow-side > .plan-flow-box, .plan-flow-checks, .plan-flow-across { grid-column: 1; }
+	.plan-flow-across { display: flex; gap: 22px; }
+	.plan-flow-side > .plan-flow-box { width: min(100%, 360px); }
 }
