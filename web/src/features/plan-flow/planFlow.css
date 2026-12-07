@@ -62,6 +62,37 @@
 .plan-flow-view { display: grid; gap: 12px; padding: 14px 18px; overflow: auto; }
 .plan-flow-view > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .plan-flow-view > header p { margin: 0; color: var(--muted); font-size: 13px; }
+/* Motion, after the pipeline's: the working agent's box pulses, the box it left glows once, and its arrow's dashes run.
+   The phase it works on breathes and fills a line by its checkboxes; a phase that closes draws its check. */
+.plan-flow-box { position: relative; }
+.plan-flow-box.working::after { content: ''; position: absolute; inset: -5px; border: 2px solid var(--flow-accent); border-radius: 13px; pointer-events: none; animation: plan-flow-pulse 1.8s ease-in-out infinite; }
+.plan-flow-box.handed-off { animation: plan-flow-glow .6s ease-out; }
+.plan-flow-step.moving i { background: repeating-linear-gradient(180deg, var(--flow-accent) 0 6px, transparent 6px 11px); background-size: 1.5px 22px; animation: plan-flow-down .7s linear infinite; }
+.plan-flow-up.moving i { animation-direction: reverse; }
+.plan-flow-across span.moving { border-bottom-color: transparent; background: repeating-linear-gradient(90deg, var(--flow-accent) 0 6px, transparent 6px 11px) left bottom / 22px 1.5px repeat-x; animation: plan-flow-across .7s linear infinite; }
+.plan-flow-across .plan-flow-left.moving { animation-direction: reverse; }
+.plan-flow-phase.current td { animation: plan-flow-breathe 1.8s ease-in-out infinite; }
+.plan-flow-count { display: inline-block; }
+.plan-flow-count.ticked { animation: plan-flow-tick .35s ease-out; }
+.plan-flow-progress { display: block; height: 2px; margin-top: 4px; border-radius: 1px; background: color-mix(in srgb, var(--flow-accent) 16%, transparent); }
+.plan-flow-progress > i { display: block; height: 100%; border-radius: 1px; background: var(--flow-accent); transition: width .5s ease; }
+.plan-flow-phase.closing td { animation: plan-flow-closed 1.6s ease-out; }
+.plan-flow-closed-check { margin-right: 4px; vertical-align: -2px; color: var(--flow-accent); }
+.plan-flow-closed-check path, .plan-flow-closed-check polyline { stroke-dasharray: 24; stroke-dashoffset: 24; animation: plan-flow-draw .35s ease-out .1s forwards; }
+@keyframes plan-flow-pulse { 0%, 100% { opacity: .9; transform: scale(1); } 50% { opacity: .25; transform: scale(1.02); } }
+@keyframes plan-flow-draw { to { stroke-dashoffset: 0; } }
+@keyframes plan-flow-glow { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--flow-accent) 55%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }
+@keyframes plan-flow-down { to { background-position: 0 22px; } }
+@keyframes plan-flow-across { to { background-position: 22px bottom; } }
+@keyframes plan-flow-breathe { 50% { background: color-mix(in srgb, var(--flow-accent) 9%, var(--panel)); } }
+@keyframes plan-flow-tick { from { transform: translateY(-4px); opacity: 0; } }
+@keyframes plan-flow-closed { from { background: color-mix(in srgb, var(--flow-accent) 14%, var(--panel)); } }
+@media (prefers-reduced-motion: reduce) {
+	.plan-flow-box.working::after, .plan-flow-box.handed-off, .plan-flow-step.moving i, .plan-flow-across span.moving, .plan-flow-phase.current td,
+	.plan-flow-count.ticked, .plan-flow-phase.closing td, .plan-flow-closed-check path, .plan-flow-closed-check polyline { animation: none; }
+	.plan-flow-closed-check path, .plan-flow-closed-check polyline { stroke-dashoffset: 0; }
+	.plan-flow-progress > i { transition: none; }
+}
 /* Two choices, not the compact control's three fixed columns. */
 .segmented-control-compact.plan-flow-switch { flex: none; width: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84px, auto); }
 /* The frame, not the window, decides: the flow also sits in Agent Space's narrow workbench. */

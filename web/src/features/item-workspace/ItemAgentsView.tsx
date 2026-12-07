@@ -149,18 +149,22 @@ export function headlessStart(harness: HarnessController, work: CardWork | undef
 }
 
 const flowOpenKey = 'plan-flow-open';
+const livePollMs = 4000;
+const idlePollMs = 15000;
 
 // ItemPlanFlow is the plan's flow above an interactive or terminal agent, folded away when the person wants the room.
 function ItemPlanFlow({ itemId, planKey, title, agents, onSelectAgent }: { itemId: string; planKey?: string; title: string; agents?: ItemAgents; onSelectAgent: (id: string) => void }) {
 	const [open, setOpen] = useState(() => readPreference<boolean>(flowOpenKey, (value) => typeof value === 'boolean' ? value : undefined, true));
-	const phases = useItemPhases(open ? itemId : undefined);
 	const flowAgents = [
 		...(agents?.live ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: true })),
 		...(agents?.transcripts ?? []).map((transcript) => ({ id: `terminal:${transcript.sessionId}`, label: `Terminal · ${transcript.topic || 'Claude Code'}`, live: transcriptActive(transcript) })),
 		...(agents?.ended ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: false })),
 	].sort((a, b) => Number(b.live) - Number(a.live));
+	const live = flowAgents.some((agent) => agent.live);
+	// The checkout's plan is read again while the Flow is open, often while an agent works, so its ticks show uncommitted.
+	const phases = useItemPhases(open ? itemId : undefined, undefined, live ? livePollMs : idlePollMs);
 	return <details className="session-plan-flow" open={open} onToggle={(event) => { const next = event.currentTarget.open; if (next !== open) { setOpen(next); writePreference(flowOpenKey, next); } }}>
 		<summary>Flow</summary>
-		{open && <PlanFlow planKey={planKey || 'Plan'} subtitle={title} phases={phases} agents={flowAgents} checks="Tester and reviewer" onSelectAgent={onSelectAgent} />}
+		{open && <PlanFlow planKey={planKey || 'Plan'} subtitle={title} phases={phases} agents={flowAgents} checks="Tester and reviewer" working={live ? { box: 'implementer', step: 'read' } : undefined} onSelectAgent={onSelectAgent} />}
 	</details>;
 }

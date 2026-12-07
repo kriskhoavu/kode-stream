@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { FlowModeSwitch, PlanFlow } from './PlanFlow';
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FlowModeSwitch, PlanFlow, usePhases } from './PlanFlow';
 import type { PlanPhase } from './planPhases';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const phases: PlanPhase[] = [
 	{ id: 'B1', title: 'Map projection', wave: 1, done: 2, total: 2, status: 'done', items: [{ text: 'Read the map', done: true }, { text: 'Cap it', done: true }] },
@@ -48,6 +48,34 @@ describe('PlanFlow', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Open the build of DI-1' }));
 		fireEvent.click(screen.getByRole('button', { name: 'Open the checks of DI-1' }));
 		expect(opened).toEqual(['plan', 'build', 'check']);
+	});
+
+	it('moves the working box, its arrow and the phase it works on, then marks a phase that closes', () => {
+		const flow = (read: PlanPhase[]) => <PlanFlow planKey="DI-1" subtitle="Plan" phases={{ state: 'read', phases: read }} agents={[]} builds="Build and fix" checks="Code check and test" working={{ box: 'implementer', step: 'read' }} onOpenBuilds={() => undefined} />;
+		const { rerender, container } = render(flow(phases));
+		expect(screen.getByRole('button', { name: 'Open the build of DI-1' })).toHaveClass('working');
+		expect(screen.getAllByText('3. Read open phases').some((label) => label.closest('.moving'))).toBe(true);
+		expect(container.querySelector('tr[data-phase="B2"]')).toHaveClass('current');
+		expect(container.querySelector('tr[data-phase="B1"]')).not.toHaveClass('closing');
+		rerender(flow(phases.map((phase) => phase.id === 'B2' ? { ...phase, done: 2, status: 'done' } : phase)));
+		expect(container.querySelector('tr[data-phase="B2"]')).toHaveClass('closing');
+		expect(within(screen.getByRole('rowgroup', { name: 'Open phases' })).queryByText('Page cap')).toBeNull();
+		expect(screen.getAllByText('6. Mark done').some((label) => label.closest('.moving'))).toBe(true);
+	});
+
+	it('polls the plan and changes the state only when the plan changed', async () => {
+		vi.useFakeTimers();
+		const plans = ['### Phase B1: One\n- [ ] a', '### Phase B1: One\n- [ ] a', '### Phase B1: One\n- [x] a'];
+		const load = vi.fn(async () => plans.shift() ?? '### Phase B1: One\n- [x] a');
+		const { result } = renderHook(() => usePhases('k', load, 1000));
+		await act(async () => { await Promise.resolve(); });
+		const first = result.current;
+		expect(first.state === 'read' && first.phases[0].done).toBe(0);
+		await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+		expect(result.current).toBe(first);
+		await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+		expect(result.current.state === 'read' && result.current.phases[0].done).toBe(1);
+		expect(load).toHaveBeenCalledTimes(3);
 	});
 
 	it('switches between Flow and Pipeline', () => {
