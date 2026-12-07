@@ -52,7 +52,7 @@ function searchText(session: AgentSession): string {
 	return `${key} ${task?.title ?? ''} ${runs.map((detail) => detail.run.branch).join(' ')} ${agents} harness run`;
 }
 
-export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, toolbar, focusId, persistKey, layout, onChoose, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
+export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, openLatest = false, toolbar, focusId, persistKey, layout, onChoose, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
 	rows: GlobalSessionRow[];
 	/** Claude Code conversations in the person's own terminal. */
 	terminals?: TerminalSessionRow[];
@@ -63,6 +63,8 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	grouping: SessionBrowserGrouping;
 	/** True where every row belongs to one plan: group titles and the detail's plan, branch and commit would only repeat the page's own header. */
 	hideGroupTitles?: boolean;
+	/** Opens on the latest session, live first, in place of the one chosen last time. */
+	openLatest?: boolean;
 	/** Shown above the filter, such as a New agent control. */
 	toolbar?: ReactNode;
 	/** A session to select once it is listed, such as one just started. */
@@ -101,7 +103,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 
 	const groups = useMemo(() => buildGroups(filteredRows, grouping), [filteredRows, grouping]);
 	const listedRows = useMemo(() => groups.flatMap((group) => group.rows), [groups]);
-	const { selectedId, select } = useSessionBrowserSelection(persistKey, sessions, listedRows, liveOnly, setLiveOnly);
+	const { selectedId, select } = useSessionBrowserSelection(persistKey, sessions, listedRows, liveOnly, setLiveOnly, openLatest);
 	// A group is closed until the person opens it. The top group, the chosen session's group and every group a filter found stay open.
 	const [toggled, setToggled] = useState<Record<string, boolean>>({});
 	const searching = query.trim() !== '';

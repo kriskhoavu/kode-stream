@@ -32,7 +32,7 @@ A harness row is one ticket: its runs among those 12, newest first, with their a
 - Groups with a live row come first, then by title. Inside a group, live rows come first, then newest.
 - **Live only** keeps an interactive session that is starting or running, and a harness session whose agent works.
 - The text filter matches titles, ticket keys, branches, providers, agent roles, engines and models.
-- The selection is remembered per workspace. Evidence: `web/src/features/sessions/useSessionBrowserSelection.ts:7`.
+- Agent Space and an item's Agents tab open on the latest session, live first, and show it in the middle. Until the person picks a session, the choice follows the latest as sessions arrive. Elsewhere the selection is remembered per workspace. Evidence: `web/src/features/sessions/useSessionBrowserSelection.ts:9`.
 
 ## Cards
 <!-- chunkId: workspace-agent-sessions-reference-cards -->

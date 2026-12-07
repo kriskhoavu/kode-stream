@@ -282,6 +282,21 @@ describe('SessionBrowser', () => {
 		expect(screen.getByRole('button', { name: 'Plan A, Running' })).toHaveAttribute('aria-current', 'true');
 	});
 
+	it('opens on the latest session with openLatest, not the one remembered, and follows sessions that arrive later', () => {
+		const older = row({ id: 'a', live: false, state: 'exited', exitCode: 0, startedAt: new Date(Date.now() - 60_000).toISOString() }, { planTitle: 'Plan A' });
+		const newer = row({ id: 'b', live: false, state: 'exited', exitCode: 0, startedAt: new Date(Date.now() - 1000).toISOString() }, { planTitle: 'Plan B' });
+		writePreference('sessionBrowser.selection.test-latest', 'a');
+		const { rerender } = render(<SessionBrowser rows={[older]} grouping="plan" openLatest persistKey="test-latest" onStop={vi.fn()} onReload={vi.fn()} />);
+		expect(screen.getByRole('button', { name: 'Plan A, Exited' })).toHaveAttribute('aria-current', 'true');
+		rerender(<SessionBrowser rows={[older, newer]} grouping="plan" openLatest persistKey="test-latest" onStop={vi.fn()} onReload={vi.fn()} />);
+		expect(screen.getByRole('button', { name: 'Plan B, Exited' })).toHaveAttribute('aria-current', 'true');
+		openGroups();
+		fireEvent.click(screen.getByRole('button', { name: 'Plan A, Exited' }));
+		const third = row({ id: 'c', live: false, state: 'exited', exitCode: 0, startedAt: new Date().toISOString() }, { planTitle: 'Plan C' });
+		rerender(<SessionBrowser rows={[older, newer, third]} grouping="plan" openLatest persistKey="test-latest" onStop={vi.fn()} onReload={vi.fn()} />);
+		expect(screen.getByRole('button', { name: 'Plan A, Exited' })).toHaveAttribute('aria-current', 'true');
+	});
+
 	describe('with harness sessions', () => {
 		const run = { id: 'run-1', taskId: 'task-1', workspaceId: 'workspace-1', branch: 'harness/DI-7-1', state: 'running', startedAt: new Date(Date.now() - 3_600_000).toISOString(), revision: 1, totals: { costUsd: 0, durationMs: 0, turns: 0 } } as unknown as HarnessRun;
 		const task = { id: 'task-1', source: { kind: 'jira', key: 'DI-7', labels: [] }, title: 'Fix the price' } as unknown as HarnessTask;

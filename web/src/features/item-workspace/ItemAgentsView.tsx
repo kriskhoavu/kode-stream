@@ -92,6 +92,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				onTerminalResumed={launched}
 				grouping="plan"
 				hideGroupTitles
+				openLatest
 				toolbar={toolbar}
 				focusId={focusId}
 				persistKey={`item:${itemId}`}
