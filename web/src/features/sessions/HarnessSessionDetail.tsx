@@ -95,7 +95,6 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	}), [run.id, run.state]);
 	const sum = (key: 'durationMs' | 'costUsd') => detail.agentRuns.reduce((total, agentRun) => total + agentRun[key], 0);
 	const runOrder = [...row.runs].sort((a, b) => Date.parse(a.run.startedAt) - Date.parse(b.run.startedAt));
-	const runGlyph = harnessRunGlyph(run);
 	// The review gate is answered in Your review. Every other gate waits above the steps.
 	const gates = decide ? detail.approvals.filter((approval) => approval.gate !== 'review' && (approval.state === 'requested' || decide.decisions[approval.id])) : [];
 	const openAgent = (agentRunId: string) => {
@@ -121,7 +120,6 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 				<h3><SessionKindTag kind="harness" /><span>{task ? `${task.source.key} · ${task.title}` : 'Harness run'}</span></h3>
 				<dl>
 					{row.runs.length > 1 && <div><dt>Run</dt><dd>{runPicker}</dd></div>}
-					<div><dt>State</dt><dd><HxStatusBadge status={runGlyph.status} label={runGlyph.label} size="sm" /></dd></div>
 					{!hideBranch && <div><dt>Branch</dt><dd><code>{branch}</code></dd></div>}
 					<div><dt>Started</dt><dd>{formatSessionDate(run.startedAt)}</dd></div>
 					<div><dt>Work</dt><dd>{[plural(agents.length, 'round'), formatMinutes(sum('durationMs')), formatCost(sum('costUsd'))].join(' · ')}</dd></div>
