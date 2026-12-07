@@ -3910,6 +3910,27 @@ body.is-resizing-drawer {
   color: var(--accent-contrast);
 }
 
+/*
+ * A narrow drawer cannot hold the title beside every action, so the actions take their own row above the title,
+ * which then keeps the full width.
+ */
+.plan-drawer {
+  container-type: inline-size;
+}
+
+@container (max-width: 760px) {
+  .plan-drawer-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .plan-drawer-header .drawer-actions {
+    order: -1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
 .drawer-error {
   margin: 12px 24px 0;
 }
