@@ -201,10 +201,11 @@ describe('SessionBrowser', () => {
 	});
 
 	it('lists a conversation from your own terminal as interactive, and shows its transcript when selected', () => {
-		const terminal: TerminalSessionRow = { transcript: { sessionId: 'conv-1', branch: 'main', startedAt: '', lastActiveAt: new Date(Date.now() - 30 * 60_000).toISOString(), messages: 4, itemIds: [] }, workspaceId: 'workspace-1', planKey: 'PM-1', planTitle: 'Plan A' };
+		const terminal: TerminalSessionRow = { transcript: { sessionId: 'conv-1', branch: 'main', startedAt: '', lastActiveAt: new Date(Date.now() - 30 * 60_000).toISOString(), messages: 4, topic: 'Bounded memory for the map search', itemIds: [] }, workspaceId: 'workspace-1', planKey: 'PM-1', planTitle: 'Plan A' };
 		render(<SessionBrowser rows={[row({ id: 'a', state: 'exited', live: false }, { planTitle: 'Plan A', planKey: 'PM-1' })]} terminals={[terminal]} harness={[]} grouping="plan" persistKey="terminal" onStop={vi.fn()} onReload={vi.fn()} />);
 		const card = screen.getByRole('button', { name: 'Plan A, in your terminal, idle' });
-		expect(card).toHaveTextContent('4 messages');
+		expect(card).toHaveTextContent('Bounded memory for the map search');
+		expect(card).not.toHaveTextContent('4 messages');
 		fireEvent.click(screen.getByRole('tab', { name: 'Harness' }));
 		expect(screen.queryByRole('button', { name: 'Plan A, in your terminal, idle' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole('tab', { name: 'Interactive' }));

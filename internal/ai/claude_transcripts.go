@@ -35,7 +35,9 @@ type ClaudeTranscript struct {
 	StartedAt    time.Time `json:"startedAt"`
 	LastActiveAt time.Time `json:"lastActiveAt"`
 	Messages     int       `json:"messages"`
-	ItemIDs      []string  `json:"itemIds"`
+	// Topic says what the conversation is about: the title Claude Code gave it, else its first prompt.
+	Topic   string   `json:"topic,omitempty"`
+	ItemIDs []string `json:"itemIds"`
 }
 
 type ClaudeTurn struct {
@@ -52,6 +54,8 @@ type claudeTranscriptLine struct {
 	Timestamp   time.Time `json:"timestamp"`
 	IsSidechain bool      `json:"isSidechain"`
 	IsMeta      bool      `json:"isMeta"`
+	CustomTitle string    `json:"customTitle"`
+	Summary     string    `json:"summary"`
 	Message     *struct {
 		Role    string          `json:"role"`
 		Content json.RawMessage `json:"content"`
@@ -64,6 +68,8 @@ type claudeTranscriptScan struct {
 	summary  ClaudeTranscript
 	cwd      string
 	needles  string
+	title    string
+	prompt   string
 	// mentions counts, per needle, the lines that name it.
 	mentions map[string]int
 }
@@ -355,4 +361,27 @@ func sameDirectory(a, b string) bool {
 	resolvedA, errA := filepath.EvalSymlinks(a)
 	resolvedB, errB := filepath.EvalSymlinks(b)
 	return errA == nil && errB == nil && resolvedA == resolvedB
+}
+
+const transcriptTopicLimit = 160
+
+// firstPromptLine is the first line the person wrote that is not a command or attached markup, cut to a short topic.
+func firstPromptLine(authored []byte) string {
+	for _, line := range strings.Split(string(authored), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "<") || strings.HasPrefix(line, "/") || strings.HasPrefix(line, "[Image") {
+			continue
+		}
+		return shortTopic(line)
+	}
+	return ""
+}
+
+func shortTopic(text string) string {
+	text = strings.Join(strings.Fields(text), " ")
+	runes := []rune(text)
+	if len(runes) <= transcriptTopicLimit {
+		return text
+	}
+	return strings.TrimSpace(string(runes[:transcriptTopicLimit-1])) + "…"
 }

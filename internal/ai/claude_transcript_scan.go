@@ -44,12 +44,22 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 			}
 			scan.summary.LastActiveAt = line.Timestamp
 		}
-		if _, ok := transcriptTurn(line); ok {
+		switch {
+		case line.Type == "custom-title" && strings.TrimSpace(line.CustomTitle) != "":
+			scan.title = shortTopic(line.CustomTitle)
+		case line.Type == "summary" && strings.TrimSpace(line.Summary) != "" && scan.title == "":
+			scan.title = shortTopic(line.Summary)
+		}
+		_, turn := transcriptTurn(line)
+		if turn {
 			scan.summary.Messages++
 		}
 		authored := authoredText(line)
 		if len(authored) == 0 {
 			return
+		}
+		if scan.prompt == "" && turn && line.Type == "user" {
+			scan.prompt = firstPromptLine(authored)
 		}
 		for _, needle := range needles {
 			if mentions(authored, needle) {
@@ -59,6 +69,10 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 	})
 	if err != nil {
 		return claudeTranscriptScan{}, err
+	}
+	scan.summary.Topic = scan.title
+	if scan.summary.Topic == "" {
+		scan.summary.Topic = scan.prompt
 	}
 	if scan.summary.LastActiveAt.IsZero() {
 		scan.summary.LastActiveAt = info.ModTime()

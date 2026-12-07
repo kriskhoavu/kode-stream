@@ -32,13 +32,15 @@ type CardProps = {
 	onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
 };
 
-// One line: what it is doing, which kind it is, one fact, and how long ago. The group title or the page names the plan.
-function SessionCardShell({ label, status, statusLabel, kind, fact, age, card, after }: {
+// One line: what it is doing, which kind it is, one fact, and how long ago, and an optional short note under it.
+// The group title or the page names the plan.
+function SessionCardShell({ label, status, statusLabel, kind, fact, note, age, card, after }: {
 	label: string;
 	status: HxStatus;
 	statusLabel: string;
 	kind: SessionKind;
 	fact: string;
+	note?: string;
 	age: string;
 	card: CardProps;
 	after?: React.ReactNode;
@@ -46,10 +48,13 @@ function SessionCardShell({ label, status, statusLabel, kind, fact, age, card, a
 	const Icon = kind === 'harness' ? Bot : SquareTerminal;
 	return <li className="session-card-item">
 		<button type="button" ref={card.cardRef} className={card.selected ? 'session-card selected' : 'session-card'} tabIndex={card.tabIndex} aria-current={card.selected ? 'true' : undefined} aria-label={label} title={label} onClick={card.onSelect} onKeyDown={card.onKeyDown}>
-			<HxStatusBadge status={status} label={statusLabel} size="sm" className="session-card-state" />
-			<Icon aria-hidden="true" size={13} className={`session-card-kind ${kind}`} />
-			<span className="session-card-fact">{fact}</span>
-			<span className="session-card-age" title={age}>{age.replace(/ ago$/, '')}</span>
+			<span className="session-card-line">
+				<HxStatusBadge status={status} label={statusLabel} size="sm" className="session-card-state" />
+				<Icon aria-hidden="true" size={13} className={`session-card-kind ${kind}`} />
+				<span className="session-card-fact">{fact}</span>
+				<span className="session-card-age" title={age}>{age.replace(/ ago$/, '')}</span>
+			</span>
+			{note && <span className="session-card-note">{note}</span>}
 		</button>
 		{after}
 	</li>;
@@ -132,6 +137,5 @@ export function terminalTitle(row: TerminalSessionRow): string {
 export function TerminalSessionCard({ row, ...card }: CardProps & { row: TerminalSessionRow }) {
 	const { transcript } = row;
 	const active = transcriptActive(transcript);
-	const fact = plural(transcript.messages, 'message');
-	return <SessionCardShell label={`${terminalTitle(row)}, in your terminal, ${active ? 'active' : 'idle'}`} status={active ? 'working' : 'stopped'} statusLabel={active ? 'Active' : 'Idle'} kind="interactive" fact={fact} age={formatAge(transcript.lastActiveAt)} card={card} />;
+	return <SessionCardShell label={`${terminalTitle(row)}, in your terminal, ${active ? 'active' : 'idle'}`} status={active ? 'working' : 'stopped'} statusLabel={active ? 'Active' : 'Idle'} kind="interactive" fact="" note={transcript.topic} age={formatAge(transcript.lastActiveAt)} card={card} />;
 }

@@ -53,6 +53,7 @@ func TestClaudeTranscriptsListWorkspaceConversationsByItem(t *testing.T) {
 		`{"type":"assistant","timestamp":"2026-10-01T09:01:00Z","message":{"role":"assistant","content":[{"type":"text","text":"Reading plans/platform/PM-018/plan.yaml"},{"type":"tool_use","name":"Read"}]}}`,
 		`{"type":"user","timestamp":"2026-10-01T09:02:00Z","message":{"role":"user","content":[{"type":"tool_result","content":"secret"}]}}`,
 		`{"type":"user","isMeta":true,"timestamp":"2026-10-01T09:03:00Z","message":{"role":"user","content":"meta"}}`,
+		`{"type":"custom-title","customTitle":"Plan check for PM-018"}`,
 	)
 	writeTranscript(t, projectDir, conversationB+".jsonl", workspace.Path, `{"type":"assistant","timestamp":"2026-10-01T10:00:00Z","message":{"role":"assistant","content":[{"type":"text","text":"PM-0180 is a different ticket"}]}}`)
 	writeTranscript(t, projectDir, conversationC+".jsonl", filepath.Join(workspace.Path, "elsewhere"), `{"type":"assistant","message":{"role":"assistant","content":"PM-018"}}`)
@@ -73,8 +74,14 @@ func TestClaudeTranscriptsListWorkspaceConversationsByItem(t *testing.T) {
 	if len(a.ItemIDs) != 1 || a.ItemIDs[0] != item.ID || a.Messages != 2 || a.Branch != "main" || !a.LastActiveAt.Equal(time.Date(2026, 10, 1, 9, 3, 0, 0, time.UTC)) {
 		t.Fatalf("A = %#v", a)
 	}
+	if a.Topic != "Plan check for PM-018" {
+		t.Fatalf("A topic = %q, want the title Claude Code gave it", a.Topic)
+	}
 	if b := byID[conversationB]; len(b.ItemIDs) != 0 {
 		t.Fatalf("PM-0180 matched PM-018: %#v", b)
+	}
+	if b := byID[conversationB]; b.Topic != "Look at the plan" {
+		t.Fatalf("B topic = %q, want its first prompt", b.Topic)
 	}
 }
 
@@ -219,5 +226,16 @@ func TestMatchedItemIDsPutTheMostNamedItemFirst(t *testing.T) {
 	ids := matchedItemIDs(items, map[string]int{"plans/api/DI-202604": 1, "DI-765": 40, "plans/customer/DI-765": 12})
 	if strings.Join(ids, ",") != "worked,passed" {
 		t.Fatalf("ids = %v; want the conversation's own plan first", ids)
+	}
+}
+
+func TestFirstPromptLineSkipsCommandsAndMarkup(t *testing.T) {
+	got := firstPromptLine([]byte("<command-name>/clear</command-name>\n/model opus\n\n  Fix   the map search  \nmore"))
+	if got != "Fix the map search" {
+		t.Fatalf("got %q", got)
+	}
+	long := strings.Repeat("a", 200)
+	if got := []rune(shortTopic(long)); len(got) != transcriptTopicLimit || got[len(got)-1] != '…' {
+		t.Fatalf("long topic = %q", string(got))
 	}
 }
