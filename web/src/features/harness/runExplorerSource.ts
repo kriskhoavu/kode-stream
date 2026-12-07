@@ -4,7 +4,7 @@ import type { HarnessClient } from './harnessClient';
 
 const changeStatus: Record<string, GitChangeStatus> = { A: 'added', M: 'modified', D: 'deleted', added: 'added', modified: 'modified', deleted: 'deleted' };
 
-// runExplorerSource reads a harness run's own copy: its worktree while it is there, then its branch.
+// runExplorerSource reads a headless run's own copy: its worktree while it is there, then its branch.
 export function runExplorerSource(client: HarnessClient, runId: string, version: string): ExplorerSource | undefined {
 	const { runTree, runFile, runFileDiff } = client;
 	if (!runTree || !runFile) return undefined;

@@ -7,7 +7,7 @@ import { HarnessSettingsSection } from '../workstream/HarnessSettingsSection';
 import '../harness/harness.css';
 
 type OwnSettingsTab = 'tools' | 'models';
-const tabs: { id: OwnSettingsTab; label: string }[] = [{ id: 'tools', label: 'Tools and harness' }, { id: 'models', label: 'Models and skills' }];
+const tabs: { id: OwnSettingsTab; label: string }[] = [{ id: 'tools', label: 'Tools and headless' }, { id: 'models', label: 'Models and skills' }];
 
 // One harness form spans both tabs, so an edit survives a tab switch and one Save keeps both.
 export function WorkspaceOwnSettings({ workspace }: { workspace: WorkspaceConfig }) {

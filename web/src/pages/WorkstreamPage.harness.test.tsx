@@ -5,7 +5,7 @@ import type { ItemSummary, WorkstreamBranchLoadResult } from '../lib/types';
 import { approval, run, stage, status, task } from '../features/harness/testData';
 
 const workspace = { id: 'ws', name: 'Sample', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '2026-10-01T00:00:00Z' };
-const item: ItemSummary = { id: 'p1', workspaceId: 'ws', workspaceName: 'Sample', branch: 'main', scope: 'platform', identifier: 'PM-1', title: 'Built by the harness', status: 'in_progress', tags: [], metadataSource: 'plan.yaml', itemPath: 'plans/platform/PM-1' };
+const item: ItemSummary = { id: 'p1', workspaceId: 'ws', workspaceName: 'Sample', branch: 'main', scope: 'platform', identifier: 'PM-1', title: 'Built by Headless', status: 'in_progress', tags: [], metadataSource: 'plan.yaml', itemPath: 'plans/platform/PM-1' };
 const quiet: ItemSummary = { ...item, id: 'p2', identifier: 'PM-2', title: 'Quiet card', itemPath: 'plans/platform/PM-2' };
 const decision: ItemSummary = { ...item, id: 'p3', identifier: 'PM-3', title: 'Needs a decision', itemPath: 'plans/platform/PM-3' };
 
@@ -57,11 +57,11 @@ function column(status: string): HTMLElement {
 
 afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
-describe('WorkstreamPage with the harness', () => {
+describe('WorkstreamPage with Headless', () => {
 	it('shows one card per key: who works on it, its stage and progress, a ticket no plan holds, and plans by hand', async () => {
 		stubBoard();
 		renderBoard();
-		const card = await screen.findByRole('group', { name: 'Harness: Working, Build · round 2 of 3' });
+		const card = await screen.findByRole('group', { name: 'Headless: Working, Build · round 2 of 3' });
 		expect(within(card).getByText('Claude · Opus 5.5')).toBeInTheDocument();
 		expect(within(card).getByText('Build · round 2 of 3')).toBeInTheDocument();
 		expect(within(card).getByRole('progressbar', { name: 'Run progress' })).toHaveAttribute('aria-valuenow', '42');
@@ -71,7 +71,7 @@ describe('WorkstreamPage with the harness', () => {
 		expect(screen.getByText('Needs a decision').closest('.plan-card')).toHaveClass('needs-you-card');
 		expect(screen.getByText('Quiet card')).toBeInTheDocument();
 		expect(screen.getByText('By hand')).toBeInTheDocument();
-		expect(screen.getAllByText('Built by the harness')).toHaveLength(1);
+		expect(screen.getAllByText('Built by Headless')).toHaveLength(1);
 		expect(screen.queryByRole('group', { name: 'Show on the board' })).not.toBeInTheDocument();
 	});
 
@@ -82,7 +82,7 @@ describe('WorkstreamPage with the harness', () => {
 		expect(within(column('unsorted')).getByRole('heading', { name: 'To do' })).toBeInTheDocument();
 		expect(within(column('unsorted')).getByText('Found by the Finder')).toBeInTheDocument();
 		expect(within(column('draft')).getByText('Needs a decision')).toBeInTheDocument();
-		expect(within(column('in_progress')).getByText('Built by the harness')).toBeInTheDocument();
+		expect(within(column('in_progress')).getByText('Built by Headless')).toBeInTheDocument();
 		expect(within(column('in_progress')).getByText('Quiet card')).toBeInTheDocument();
 		expect(screen.getAllByRole('button', { name: 'Move item status' })).toHaveLength(1);
 		expect(within(screen.getByText('Quiet card').closest('.plan-card') as HTMLElement).getByRole('button', { name: 'Move item status' })).toBeInTheDocument();
@@ -116,13 +116,13 @@ describe('WorkstreamPage with the harness', () => {
 		await screen.findByText('Found by the Finder');
 		// The configure column takes a narrow track of its own.
 		expect((document.querySelector('.workstream-board') as HTMLElement).style.gridTemplateColumns.split(' 44px')).toHaveLength(2);
-		expect(screen.queryByTitle('Configure AI and harness')).not.toBeInTheDocument();
+		expect(screen.queryByTitle('Configure AI and headless')).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Configure workspace' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByTitle('Configure source items'));
 		let dialog = screen.getByRole('dialog', { name: 'Configure workspace' });
 		expect(within(dialog).getByText('Sample')).toBeInTheDocument();
-		fireEvent.click(within(dialog).getByRole('tab', { name: 'AI & Harness' }));
-		expect(within(dialog).getByRole('tab', { name: 'AI & Harness' })).toHaveAttribute('aria-selected', 'true');
+		fireEvent.click(within(dialog).getByRole('tab', { name: 'AI & Headless' }));
+		expect(within(dialog).getByRole('tab', { name: 'AI & Headless' })).toHaveAttribute('aria-selected', 'true');
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Close configure workspace' }));
 		expect(screen.queryByRole('dialog', { name: 'Configure workspace' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByTitle('Configure source items'));
@@ -156,11 +156,11 @@ describe('WorkstreamPage with the harness', () => {
 		await screen.findByText('Claude · Opus 5.5');
 		fireEvent.click(screen.getByRole('button', { name: /Worked by/ }));
 		fireEvent.click(screen.getByRole('checkbox', { name: 'By hand' }));
-		await waitFor(() => expect(screen.queryByText('Built by the harness')).not.toBeInTheDocument());
+		await waitFor(() => expect(screen.queryByText('Built by Headless')).not.toBeInTheDocument());
 		expect(screen.getByText('Quiet card')).toBeInTheDocument();
 	});
 
-	it('keeps a quiet board when the harness is off', async () => {
+	it('keeps a quiet board when Headless is off', async () => {
 		stubBoard({ enabled: false });
 		renderBoard();
 		await screen.findByText('Quiet card');
@@ -252,14 +252,14 @@ describe('WorkstreamPage board views', () => {
 	});
 });
 
-describe('WorkstreamPage runs a card with the harness', () => {
-	it('offers Run with the harness on a card by hand and posts the ticket', async () => {
+describe('WorkstreamPage runs a card with Headless', () => {
+	it('offers Run headless on a card by hand and posts the ticket', async () => {
 		const fetchMock = stubBoard();
 		renderBoard();
 		const quietCard = (await screen.findByText('Quiet card')).closest('.plan-card')!;
-		fireEvent.click(within(quietCard as HTMLElement).getByRole('button', { name: 'Run with the harness' }));
-		const dialog = await screen.findByRole('dialog', { name: 'Run PM-2 with the harness' });
-		fireEvent.click(within(dialog).getByRole('button', { name: 'Run with the harness' }));
+		fireEvent.click(within(quietCard as HTMLElement).getByRole('button', { name: 'Run headless' }));
+		const dialog = await screen.findByRole('dialog', { name: 'Run PM-2 headless' });
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Run headless' }));
 		await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url) === '/api/harness/tasks' && init?.method === 'POST')).toBe(true));
 		const body = JSON.parse(String(fetchMock.mock.calls.find(([url, init]) => String(url) === '/api/harness/tasks' && init?.method === 'POST')?.[1]?.body));
 		expect(body).toMatchObject({ workspaceId: 'ws', key: 'PM-2', title: 'Quiet card', startNow: true });
@@ -274,8 +274,8 @@ describe('WorkstreamPage ticket cards', () => {
 		const ticket = (await screen.findByText('Found by the Finder')).closest('.plan-card') as HTMLElement;
 		expect(ticket).toHaveClass('ticket-card');
 		expect(within(ticket).getByText('Task')).toBeInTheDocument();
-		expect(within(ticket).getByTitle('Jira ticket. No plan yet: the harness writes it.')).toBeInTheDocument();
-		const held = screen.getByText('Built by the harness').closest('.plan-card') as HTMLElement;
+		expect(within(ticket).getByTitle('Jira ticket. No plan yet: Headless writes it.')).toBeInTheDocument();
+		const held = screen.getByText('Built by Headless').closest('.plan-card') as HTMLElement;
 		expect(held).toHaveClass('plan-kind-card');
 		expect(within(held).getByText('Plan')).toBeInTheDocument();
 		expect(within(ticket).getByText('no plan yet')).toBeInTheDocument();

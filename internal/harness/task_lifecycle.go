@@ -164,7 +164,7 @@ func (s *Service) ClearQueue(ctx context.Context, workspaceID string, actor doma
 	}
 	if workspaceID != "" {
 		if _, ok := s.settingsNow(ctx).Workspace(workspaceID); !ok {
-			return 0, domain.Invalid("workspace %s has no harness sources", workspaceID)
+			return 0, domain.Invalid("workspace %s has no headless sources", workspaceID)
 		}
 	}
 	removed := 0

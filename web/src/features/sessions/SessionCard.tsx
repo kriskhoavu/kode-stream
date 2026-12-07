@@ -72,7 +72,7 @@ export function SessionCard({ row, onRemove, ...card }: CardProps & { row: Globa
 
 export function SessionKindTag({ kind }: { kind: SessionKind }) {
 	const Icon = kind === 'harness' ? Bot : SquareTerminal;
-	return <span className={`hx-chip session-kind-tag ${kind}`}><Icon aria-hidden="true" size={12} />{kind === 'harness' ? 'Harness' : 'Interactive'}</span>;
+	return <span className={`hx-chip session-kind-tag ${kind}`}><Icon aria-hidden="true" size={12} />{kind === 'harness' ? 'Headless' : 'Interactive'}</span>;
 }
 
 export function harnessGlyph(agentRun: HarnessAgentRun): SessionGlyph {
@@ -125,8 +125,8 @@ export function HarnessSessionCard({ row, ...card }: CardProps & { row: HarnessS
 	const run = harnessRun(row);
 	const glyph = harnessRunGlyph(run);
 	const agent = focusAgent(detail);
-	const fact = [agent ? harnessAgentTitle(agent) : 'Harness run', row.runs.length > 1 ? plural(row.runs.length, 'run') : ''].filter(Boolean).join(' · ');
-	return <SessionCardShell label={`${row.task ? `${row.key} ` : ''}harness run, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="harness" fact={fact} age={formatAge(run.startedAt)} card={card} />;
+	const fact = [agent ? harnessAgentTitle(agent) : 'Headless run', row.runs.length > 1 ? plural(row.runs.length, 'run') : ''].filter(Boolean).join(' · ');
+	return <SessionCardShell label={`${row.task ? `${row.key} ` : ''}headless run, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="harness" fact={fact} age={formatAge(run.startedAt)} card={card} />;
 }
 
 export function terminalTitle(row: TerminalSessionRow): string {

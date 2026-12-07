@@ -40,7 +40,7 @@ function firstTab(step: HxStep | undefined, agent: HarnessAgentRun | undefined):
 	return step && stepOutputs[step] && agent?.state !== 'running' ? 'output' : 'conversation';
 }
 
-// HarnessSessionDetail is one task's harness runs: the questions waiting for a person, the steps, and for the chosen
+// HarnessSessionDetail is one task's headless runs: the questions waiting for a person, the steps, and for the chosen
 // step what it made and its agent's conversation.
 export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide, hideBranch, onRunShown }: {
 	row: HarnessSessionRow;
@@ -92,7 +92,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		live: run.state === 'running',
 		loadChanges: (id, signal) => api.harnessRunChanges(id, signal),
 		loadDiff: (id, path, signal) => api.harnessRunFileDiff(id, path, signal),
-		note: 'The whole run\'s changes, read from its own worktree while it runs and from its branch after. The harness keeps one worktree per run, not per round.'
+		note: 'The whole run\'s changes, read from its own worktree while it runs and from its branch after. Headless keeps one worktree per run, not per round.'
 	}), [run.id, run.state]);
 	const sum = (key: 'durationMs' | 'costUsd') => detail.agentRuns.reduce((total, agentRun) => total + agentRun[key], 0);
 	const runOrder = [...row.runs].sort((a, b) => Date.parse(a.run.startedAt) - Date.parse(b.run.startedAt));
@@ -118,7 +118,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	return <div className="session-browser-detail-content session-harness-detail">
 		<header className="session-browser-detail-header">
 			<div className="session-browser-detail-heading">
-				<h3><SessionKindTag kind="harness" /><span>{task ? `${task.source.key} · ${task.title}` : 'Harness run'}</span></h3>
+				<h3><SessionKindTag kind="harness" /><span>{task ? `${task.source.key} · ${task.title}` : 'Headless run'}</span></h3>
 				<dl>
 					{row.runs.length > 1 && <div><dt>Run</dt><dd>{runPicker}</dd></div>}
 					{!hideBranch && <div><dt>Branch</dt><dd><code>{branch}</code></dd></div>}
@@ -179,7 +179,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		{step !== 'review' && agent && tab === 'conversation' && <div className="session-harness-conversation">
 			{transcript.error
 				? <p className="error" role="alert">{transcript.error}</p>
-				: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Harness', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief the harness gave it" />}
+				: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief Headless gave it" />}
 		</div>}
 	</div>;
 }

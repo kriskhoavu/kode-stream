@@ -6,7 +6,7 @@ import { status } from '../harness/testData';
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('HarnessSettingsSection', () => {
-	it('shows the harness settings under Settings, with the roles to pause', async () => {
+	it('shows Headless settings under Settings, with the roles to pause', async () => {
 		vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
 			const url = String(input);
 			if (url === '/api/harness/status') return Promise.resolve({ ok: true, json: async () => status({ roles: [{ role: 'coder', paused: false, working: 0, slots: 1, queued: 0 }] }) });
@@ -15,7 +15,7 @@ describe('HarnessSettingsSection', () => {
 			return Promise.resolve({ ok: true, json: async () => ({}) });
 		}));
 		render(<HarnessSettingsSection />);
-		expect(await screen.findByRole('heading', { name: 'The harness' })).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Headless' })).toBeInTheDocument();
 		expect(await screen.findByRole('heading', { name: 'Pause a role' })).toBeInTheDocument();
 	});
 });

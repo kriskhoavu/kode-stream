@@ -73,7 +73,7 @@ export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError,
 	const setMode = (next: AgentsMode) => { setOwnMode(next); onModeChange?.(next); };
 	return <section className="agents-tab" aria-label="Agents">
 		{harnessRun && <div className="segmented-control segmented-control-compact agents-mode" role="tablist" aria-label="Agents mode">
-			<button type="button" role="tab" aria-selected={current === 'run'} className={current === 'run' ? 'active' : ''} onClick={() => setMode('run')}>Harness run</button>
+			<button type="button" role="tab" aria-selected={current === 'run'} className={current === 'run' ? 'active' : ''} onClick={() => setMode('run')}>Headless run</button>
 			<button type="button" role="tab" aria-selected={current === 'sessions'} className={current === 'sessions' ? 'active' : ''} onClick={() => setMode('sessions')}>Sessions</button>
 		</div>}
 		{current === 'run' && harnessRun}
@@ -148,9 +148,9 @@ export function AgentPane({ focus, heldSessionIds, itemId, workspaceId, agents, 
 		</section>}
 		{focus?.kind === 'transcript' && <TranscriptPane conversation={focus.id} transcript={transcript} itemId={itemId} workspaceId={workspaceId} back={back} onResumed={(result) => { void onReload(); onFocus({ kind: 'session', id: result.session.id }); }} />}
 		{focus?.kind === 'harness' && <HarnessConversationPane agentRunId={focus.id} harness={harness} back={back} />}
-		{focus?.kind === 'harness-plan' && <section className="agent-pane agent-pane-harness hx" aria-label="The harness's plan">
-			<header className="agent-pane-header">{back}<span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Harness</strong><span>The plan, not merged yet</span></span></header>
-			<div className="agent-pane-body agent-pane-harness-body">{harness?.run ? <RunPlanPanel client={harness.client} run={harness.run} /> : <p className="agents-empty">The harness is not available here.</p>}</div>
+		{focus?.kind === 'harness-plan' && <section className="agent-pane agent-pane-harness hx" aria-label="The headless run's plan">
+			<header className="agent-pane-header">{back}<span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Headless</strong><span>The plan, not merged yet</span></span></header>
+			<div className="agent-pane-body agent-pane-harness-body">{harness?.run ? <RunPlanPanel client={harness.client} run={harness.run} /> : <p className="agents-empty">Headless is not available here.</p>}</div>
 		</section>}
 		{sessionIds.map((id) => {
 			const record = agents?.live.find((candidate) => candidate.id === id) ?? agents?.ended.find((candidate) => candidate.id === id);
@@ -256,13 +256,13 @@ function HarnessConversationPane({ agentRunId, harness, back }: { agentRunId: st
 	const detail = harness?.detail;
 	const agentRuns = detail?.agentRuns ?? (harness?.run?.activeAgentRun ? [harness.run.activeAgentRun] : []);
 	const selected = agentRuns.find((agentRun) => agentRun.id === agentRunId);
-	return <section className="agent-pane agent-pane-harness hx" aria-label="Harness conversation">
+	return <section className="agent-pane agent-pane-harness hx" aria-label="Headless conversation">
 		<header className="agent-pane-header">
 			{back}
-			<span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Harness</strong><span>{selected ? `${agentRoleLabels[selected.role]} · round ${selected.round}` : 'Conversation'}</span></span>
+			<span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Headless</strong><span>{selected ? `${agentRoleLabels[selected.role]} · round ${selected.round}` : 'Conversation'}</span></span>
 		</header>
 		<div className="agent-pane-body agent-pane-harness-body">
-			{harness ? <LiveTab client={harness.client} focus={agentRunId} stages={detail?.stages ?? []} agentRuns={agentRuns} onReload={harness.reload} /> : <p className="agents-empty">The harness is not available here.</p>}
+			{harness ? <LiveTab client={harness.client} focus={agentRunId} stages={detail?.stages ?? []} agentRuns={agentRuns} onReload={harness.reload} /> : <p className="agents-empty">Headless is not available here.</p>}
 		</div>
 	</section>;
 }

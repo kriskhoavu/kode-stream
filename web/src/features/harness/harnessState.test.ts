@@ -40,7 +40,7 @@ describe('harness reducer', () => {
 		expect(asked.tasks['task-C'].needsYou).toBe(true);
 	});
 
-	it('drops a task the harness removed, and ignores one it never held', () => {
+	it('drops a task Headless removed, and ignores one it never held', () => {
 		const state = loaded();
 		const removed = harnessReducer(state, { type: 'event', event: { seq: 11, at: '', type: 'task.removed', taskId: 'task-A' } });
 		expect(removed.tasks['task-A']).toBeUndefined();

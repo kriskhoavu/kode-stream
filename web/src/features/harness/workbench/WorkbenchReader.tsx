@@ -116,7 +116,7 @@ export function Conversation({ client, agentRun }: { client: HarnessClient; agen
 	return (
 		<div className="hx-workbench-thread">
 			<p className="hx-workbench-thread-meta">{threadMeta(agentRun)}</p>
-			{transcript.error ? <p className="hx-banner" role="alert">{transcript.error}</p> : <TranscriptTurns className="hx-transcript" turns={transcript.turns} label={`${agentRoleLabels[agentRun.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Harness', assistant: agentRoleLabels[agentRun.role] }} />}
+			{transcript.error ? <p className="hx-banner" role="alert">{transcript.error}</p> : <TranscriptTurns className="hx-transcript" turns={transcript.turns} label={`${agentRoleLabels[agentRun.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[agentRun.role] }} />}
 		</div>
 	);
 }

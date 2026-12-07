@@ -1,6 +1,6 @@
 ---
 slug: workspace-agent-sessions
-title: Interactive And Harness Sessions
+title: Interactive And Headless Sessions
 pageType: CONCEPT
 topics: workspace, sessions, harness, agent space, terminal
 summary: Every agent conversation is a session of one of two kinds — interactive, which a person drives in a terminal, or harness, which the harness drives headless — and Agent Space lists both in one list.
@@ -44,7 +44,7 @@ A harness agent is never a session record, and an interactive session is never p
 <!-- chunkId: workspace-agent-sessions-agent-space -->
 <!-- keywords: sessions view, kind filter, live only, ticket group -->
 
-[live] Agent Space's Sessions view lists both kinds, grouped by ticket or plan, in the panels of an item's Agents tab: **Plan**, **Explorer** and **Git** on the left, the chosen agent in the middle and the list on the right. **Plan** is rooted at the chosen agent's plan folder. Each card has an **Interactive** or **Harness** chip and a status badge. **All · Interactive · Harness** filters by kind, and **Live only** keeps running sessions. Evidence: `web/src/features/sessions/SessionBrowser.tsx:124`, `web/src/features/sessions/agentSessions.ts:37`.
+[live] Agent Space's Sessions view lists both kinds, grouped by ticket or plan, in the panels of an item's Agents tab: **Plan**, **Explorer** and **Git** on the left, the chosen agent in the middle and the list on the right. **Plan** is rooted at the chosen agent's plan folder. Each card has an **Interactive** or **Headless** chip and a status badge. **All · Interactive · Headless** filters by kind, and **Live only** keeps running sessions. Evidence: `web/src/features/sessions/SessionBrowser.tsx:124`, `web/src/features/sessions/agentSessions.ts:37`.
 
 - A ticket's harness sessions share one card, however many rounds they took. Evidence: `web/src/features/sessions/SessionCard.tsx:118`.
 - An interactive card opens its terminal and Changes.

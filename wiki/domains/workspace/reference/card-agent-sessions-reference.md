@@ -3,7 +3,7 @@ slug: workspace-card-agent-sessions-reference
 title: Card Agent Sessions Reference
 pageType: REFERENCE
 topics: sessions, claude, transcripts, api, canvas
-summary: Reference for Claude conversation discovery, transcript tails, resume, board polling, ephemeral Canvas session nodes, and conversation and harness run nodes on the Canvas.
+summary: Reference for Claude conversation discovery, transcript tails, resume, board polling, ephemeral Canvas session nodes, and conversation and headless run nodes on the Canvas.
 sourceRef: |
   PM-043 | Implementation Plan
 lastVerified: 2026-10-03
@@ -43,13 +43,13 @@ Each result carries the conversation ID, branch, first and last activity, the co
 
 [live] A live session with a plan reference and no placement, whose plan is placed, is projected with `ephemeral: true` to the right of its plan, expanded. Moving, resizing, collapsing or **Pin to Canvas** places it. Evidence: `internal/canvas/projection_nodes.go:52`.
 
-## Conversations And Harness Runs On The Canvas
+## Conversations And Headless Runs On The Canvas
 <!-- chunkId: workspace-card-agent-sessions-reference-canvas-agents -->
-<!-- keywords: terminal conversation node, harness run node, agent row, agent_works_on -->
+<!-- keywords: terminal conversation node, headless run node, agent row, agent_works_on -->
 
-[live] The Canvas draws the 12 latest terminal conversations of the branch and the 12 latest harness runs of the workspace in one row below every other node. Each node is `ephemeral: true` and is never placed, so it cannot be moved, collapsed or removed. It leaves the Canvas when its source drops it. Evidence: `internal/canvas/agent_nodes.go:72`.
+[live] The Canvas draws the 12 latest terminal conversations of the branch and the 12 latest headless runs of the workspace in one row below every other node. Each node is `ephemeral: true` and is never placed, so it cannot be moved, collapsed or removed. It leaves the Canvas when its source drops it. Evidence: `internal/canvas/agent_nodes.go:72`.
 
-[live] An `agent_works_on` connection joins a conversation to the first plan on the Canvas that it names, and a harness run to the plan whose identifier is the run's ticket key. Selecting a conversation shows its latest turns and **Continue here**. Selecting a harness run offers **Open run**. Evidence: `internal/canvas/agent_nodes.go:122`, `web/src/features/canvas/CanvasWorkbench.tsx`.
+[live] An `agent_works_on` connection joins a conversation to the first plan on the Canvas that it names, and a headless run to the plan whose identifier is the run's ticket key. Selecting a conversation shows its latest turns and **Continue here**. Selecting a headless run offers **Open run**. Evidence: `internal/canvas/agent_nodes.go:122`, `web/src/features/canvas/CanvasWorkbench.tsx`.
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-reference-not-supported -->

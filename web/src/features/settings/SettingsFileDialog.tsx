@@ -6,7 +6,7 @@ import { api } from '../../shared/api';
 
 export const partLabels: Record<SettingsFilePart, string> = {
 	provider: 'AI provider',
-	pipeline: 'Harness switches',
+	pipeline: 'Headless switches',
 	tests: 'Test command',
 	scope: 'Paths the Builder may change',
 	models: 'Models',

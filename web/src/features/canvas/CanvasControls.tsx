@@ -4,7 +4,7 @@ import { useReactFlow } from '@xyflow/react';
 import { ChevronDown, Expand, LayoutGrid, Maximize, Minimize2, Minus, Plus, RotateCcw, Search, WandSparkles } from 'lucide-react';
 
 export function CanvasNodeLegend() {
-	return <aside className="canvas-node-legend" aria-label="Node type legend"><span className="workspace"><i />Workspace group</span><span className="service"><i />Service group</span><span className="plan"><i />Plan</span><span className="session"><i />Kode Stream session</span><span className="transcript"><i />Terminal conversation</span><span className="harness_run"><i />Harness run</span></aside>;
+	return <aside className="canvas-node-legend" aria-label="Node type legend"><span className="workspace"><i />Workspace group</span><span className="service"><i />Service group</span><span className="plan"><i />Plan</span><span className="session"><i />Kode Stream session</span><span className="transcript"><i />Terminal conversation</span><span className="harness_run"><i />Headless run</span></aside>;
 }
 
 export function CanvasGraphControls({ layoutAvailable, layoutMessage, onArrange, serviceGridColumns, onReset, isFullscreen, onToggleFullscreen }: { layoutAvailable: boolean; layoutMessage?: string; onArrange: (grouping: 'status' | 'service' | 'service_status' | 'service_grid') => void; serviceGridColumns: number; onReset: () => void; isFullscreen: boolean; onToggleFullscreen: () => void }) {

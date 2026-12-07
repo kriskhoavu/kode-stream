@@ -181,7 +181,7 @@ func (e *agentExecution) finish(outcome agentOutcome) {
 		switch {
 		case outcome.checkErr != nil:
 			current.State = domain.AgentFailed
-			current.FailureReason = "the harness could not check the work: " + boundedText(outcome.checkErr.Error(), 400)
+			current.FailureReason = "Headless could not check the work: " + boundedText(outcome.checkErr.Error(), 400)
 		case result.IsError:
 			current.State = domain.AgentFailed
 			current.FailureReason = failureText(result)

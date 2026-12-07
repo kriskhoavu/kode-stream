@@ -71,7 +71,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const harness = useBoardHarness();
   const harnessOn = Boolean(harness.state.loaded && harness.state.status?.enabled && harness.state.status.storageSupported);
   const { layout: shownLayout, setLayout, planScope, setPlanScope } = useBoardView();
-  // With the harness off, the board holds plans only.
+  // With Headless off, the board holds plans only.
   const cards = useMemo(() => boardCards(items, harnessOn ? harness.state : { ...harness.state, loaded: false }, workspace?.id), [items, harnessOn, harness.state, workspace?.id]);
   const cardById = useMemo(() => new Map(cards.map((card) => [card.item.id, card])), [cards]);
   const boardItems = useMemo(() => cards.map((card) => card.item), [cards]);
@@ -200,7 +200,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
     try {
       const [result, polled] = await Promise.all([
         api.loadWorkstreamCheckout(workspace.id, { force: true }, controller.signal),
-        pollScouts ? pollScouts(workspaceID).then(async (answer) => { await harness.refresh(); return sourceCheckSummary(answer.sources ?? []); }, (caught: unknown) => { const message = plainError(caught, 'the check failed'); return message.includes('has no harness sources') ? '' : `Sources: ${message}`; }) : Promise.resolve('')
+        pollScouts ? pollScouts(workspaceID).then(async (answer) => { await harness.refresh(); return sourceCheckSummary(answer.sources ?? []); }, (caught: unknown) => { const message = plainError(caught, 'the check failed'); return message.includes('has no headless sources') ? '' : `Sources: ${message}`; }) : Promise.resolve('')
       ]);
 			if (controller.signal.aborted || !active()) return;
       notifyReliabilityChanged();

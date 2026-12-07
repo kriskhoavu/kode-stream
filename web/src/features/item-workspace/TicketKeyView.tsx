@@ -23,7 +23,7 @@ export function TicketKeyView({ taskId, view, workspaces, onViewChange, onBack, 
 	const [gitProblem, setGitProblem] = useState('');
 	const git = useItemGit({ workspaceId: workspace?.id, activityPath: '', onChanged: () => onContentChanged?.(), onProblem: (problem) => setGitProblem('result' in problem ? problem.result.message ?? 'The Git action failed.' : problem.caught instanceof Error ? problem.caught.message : problem.fallback) });
 	if (!harness.state.loaded) return <section className="empty-state" role="status">Loading the ticket…</section>;
-	if (!task || !work) return <section className="empty-state" role="alert"><p>The harness no longer holds this ticket.</p><button type="button" className="secondary" onClick={onBack}>Back to the board</button></section>;
+	if (!task || !work) return <section className="empty-state" role="alert"><p>Headless no longer holds this ticket.</p><button type="button" className="secondary" onClick={onBack}>Back to the board</button></section>;
 	const tab: ItemView = view ?? (work.run || hasActiveRun(task, work.run) ? 'agents' : 'plan');
 	const tabs = <KeyTabs value={tab} planLabel="Task" agents={hasActiveRun(task, work.run) ? 1 : 0} onChange={(next) => onViewChange?.(next)} />;
 	const path = <KeyPath branch={<KeyBranchPicker workspace={workspaces.find((workspace) => workspace.id === task.workspaceId)} onSwitched={onContentChanged} />} run={work.run} />;
@@ -31,7 +31,7 @@ export function TicketKeyView({ taskId, view, workspaces, onViewChange, onBack, 
 	const taskPlan = (agents?: AgentsFrame) => workspace
 		? <TaskPlanView task={task} runPlan={runPlan} fixture={Boolean(harness.client.fixture)} workspace={workspace} branch={git.status?.branch || workspace.baselineBranch} git={git} gitProblem={gitProblem} agents={agents} />
 		: <p className="empty-state" role="alert">The workspace of this ticket is not registered here.</p>;
-	if (tab === 'agents') return <ItemAgentsView title={task.title} path={path} tabs={tabs} actions={gitRefresh} frame={workspace ? taskPlan : undefined} itemId={taskId} workspaceId={task.workspaceId} workspaceName={workspace?.name} branch={workspace?.baselineBranch ?? ''} planKey={task.source.key} work={work} harness={harness} headless={headlessStart(harness, work)} interactiveDisabledReason="An interactive agent starts from a plan. The harness writes this ticket's plan when its run starts." onReloadAgents={() => harness.refresh()} onBack={onBack} />;
+	if (tab === 'agents') return <ItemAgentsView title={task.title} path={path} tabs={tabs} actions={gitRefresh} frame={workspace ? taskPlan : undefined} itemId={taskId} workspaceId={task.workspaceId} workspaceName={workspace?.name} branch={workspace?.baselineBranch ?? ''} planKey={task.source.key} work={work} harness={harness} headless={headlessStart(harness, work)} interactiveDisabledReason="An interactive agent starts from a plan. Headless writes this ticket's plan when its run starts." onReloadAgents={() => harness.refresh()} onBack={onBack} />;
 	return (
 		<section className="workspace-page" aria-label={`${task.source.key}, task`}>
 			<KeyHeader title={task.title} path={path} tabs={tabs} onBack={onBack} actions={gitRefresh} />

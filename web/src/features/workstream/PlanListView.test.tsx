@@ -29,7 +29,7 @@ describe('PlanListView', () => {
 		expect(onOpen).toHaveBeenCalledTimes(1);
 	});
 
-	it('shows what the card shows, and offers the harness on a plan it does not hold', () => {
+	it('shows what the card shows, and offers Headless on a plan it does not hold', () => {
 		const onRunWithHarness = vi.fn();
 		render(<PlanListView items={[plan({ description: 'Rank the work by score.', tags: ['harness', 'web'], author: 'Anna', updatedAt: new Date().toISOString() })]} loading={false} pendingIds={new Set()} workOf={() => undefined} harnessOn onPreview={vi.fn()} onOpen={vi.fn()} onMove={vi.fn()} onRunWithHarness={onRunWithHarness} />);
 		expect(screen.getByText('Rank the work by score.')).toBeInTheDocument();

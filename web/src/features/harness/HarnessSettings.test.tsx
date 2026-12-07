@@ -12,7 +12,7 @@ async function setup(workspaceId?: string, part?: 'workspace' | 'sources') {
 	const onResume = vi.fn().mockResolvedValue(undefined);
 	const onSaved = vi.fn();
 	render(<HarnessSettings client={client} status={status} workspaceId={workspaceId} part={part} onPause={onPause} onResume={onResume} onSaved={onSaved} />);
-	await screen.findByRole('heading', { name: !workspaceId ? 'The harness' : part === 'sources' ? 'Where work comes from' : 'Who does what here' });
+	await screen.findByRole('heading', { name: !workspaceId ? 'Headless' : part === 'sources' ? 'Where work comes from' : 'Who does what here' });
 	return { client, onPause, onResume, onSaved };
 }
 

@@ -37,7 +37,7 @@ describe('boardCards', () => {
 		expect(cards.get('harness:task-PM-9')?.work?.synthetic).toBe(true);
 	});
 
-	it('skips tasks of another workspace, dismissed and stale tasks, and shows plans alone while the harness is not loaded', () => {
+	it('skips tasks of another workspace, dismissed and stale tasks, and shows plans alone while Headless is not loaded', () => {
 		const state = loaded({ tasks: { a: task('PM-1', { id: 'a', workspaceId: 'other' }), b: task('PM-2', { id: 'b', state: 'dismissed' }), c: task('PM-3', { id: 'c', state: 'stale' }) } });
 		expect(boardCards([item('p1', 'PM-1')], state, 'ws').map((card) => [card.item.id, Boolean(card.work)])).toEqual([['p1', false]]);
 		expect(boardCards([item('p1', 'PM-1')], initialHarnessState, 'ws').map((card) => card.item.id)).toEqual(['p1']);

@@ -1,6 +1,6 @@
 ---
 slug: workspace-agent-sessions-reference
-title: Interactive And Harness Sessions Reference
+title: Interactive And Headless Sessions Reference
 pageType: REFERENCE
 topics: sessions, harness, agent space, api, session browser
 summary: Reference for how Agent Space's Sessions view reads, groups, filters and shows interactive and harness sessions, and which routes each kind uses.

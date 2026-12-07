@@ -4,7 +4,7 @@ import { api } from '../shared/api';
 import { defaultAppSettings } from '../features/settings/appSettings';
 import { SettingsPage } from './SettingsPage';
 
-vi.mock('../features/workstream/HarnessSettingsSection', () => ({ HarnessSettingsSection: () => <section aria-label="Harness settings" /> }));
+vi.mock('../features/workstream/HarnessSettingsSection', () => ({ HarnessSettingsSection: () => <section aria-label="Headless settings" /> }));
 
 vi.mock('../shared/api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../shared/api')>();
@@ -93,10 +93,10 @@ describe('SettingsPage areas', () => {
 
     expect(within(menu).getByRole('button', { name: /Appearance/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('radiogroup', { name: 'Header backdrop' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Harness settings' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Headless settings' })).not.toBeInTheDocument();
 
-    fireEvent.click(within(menu).getByRole('button', { name: /Harness/ }));
-    expect(screen.getByRole('region', { name: 'Harness settings' })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('button', { name: /Headless/ }));
+    expect(screen.getByRole('region', { name: 'Headless settings' })).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Header backdrop' })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Settings area' }), { target: { value: 'appearance' } });

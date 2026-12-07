@@ -20,7 +20,7 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
   agents?: ItemAgents;
   work?: CardWork;
   harnessOn?: boolean;
-  // False while the harness owns the column, or when the plan is not on the checkout.
+  // False while Headless owns the column, or when the plan is not on the checkout.
   movable?: boolean;
   startable?: boolean;
   onRunWithHarness?: () => void;
@@ -88,7 +88,7 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
       )}
       {!docs && (
         <div className="card-kind-row">
-          <span className={synthetic ? 'card-kind ticket' : 'card-kind plan'} title={synthetic ? `${ticketOrigin}. No plan yet: the harness writes it.` : undefined}>
+          <span className={synthetic ? 'card-kind ticket' : 'card-kind plan'} title={synthetic ? `${ticketOrigin}. No plan yet: Headless writes it.` : undefined}>
             {synthetic ? <Ticket size={13} aria-hidden="true" /> : <FileText size={13} aria-hidden="true" />}
             <span>{synthetic ? ticketLabel : 'Plan'}</span>
             {keyOpens && <><span aria-hidden="true">·</span><button type="button" className="card-kind-key" title={`Open ${plan.identifier}`} onPointerDown={(event) => event.stopPropagation()} onClick={navigate}>{plan.identifier}</button></>}
@@ -118,13 +118,13 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
           <time>{plan.updatedAt ? new Date(plan.updatedAt).toLocaleDateString() : 'No date'}</time>
         </span>
         {work
-          ? <span className="plan-card-mode" title="The harness works on this card"><Bot aria-hidden="true" size={12} /><span className="plan-card-mode-label">Harness</span></span>
+          ? <span className="plan-card-mode" title="Headless works on this card"><Bot aria-hidden="true" size={12} /><span className="plan-card-mode-label">Headless</span></span>
           : byHand && <span className="plan-card-mode" title="A person works on this card"><Hand aria-hidden="true" size={12} /><span className="plan-card-mode-label">By hand</span></span>}
       </footer>}
       {(canMove || (byHand && onRunWithHarness)) && (
         <div className="plan-card-actions">
           {canMove && <StatusMenu value={plan.status} onChange={onMove} ariaLabel="Move item status" />}
-          {byHand && onRunWithHarness && <button type="button" className="secondary plan-card-run" aria-label="Run with the harness" title="Run with the harness" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onRunWithHarness(); }}><Play aria-hidden="true" size={12} />Run</button>}
+          {byHand && onRunWithHarness && <button type="button" className="secondary plan-card-run" aria-label="Run headless" title="Run headless" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onRunWithHarness(); }}><Play aria-hidden="true" size={12} />Run</button>}
         </div>
       )}
     </article>

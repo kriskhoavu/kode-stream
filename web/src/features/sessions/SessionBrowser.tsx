@@ -49,7 +49,7 @@ function searchText(session: AgentSession): string {
 	if (session.kind === 'interactive') return `${sessionTitle(session.row)} ${session.row.record.intent ?? ''} ${session.row.record.provider} ${session.row.planKey ?? ''}`;
 	const { task, key, runs } = session.harness;
 	const agents = runs.flatMap((detail) => detail.agentRuns).map((agentRun) => `${agentRoleLabels[agentRun.role]} ${agentRun.engine} ${agentRun.model}`).join(' ');
-	return `${key} ${task?.title ?? ''} ${runs.map((detail) => detail.run.branch).join(' ')} ${agents} harness run`;
+	return `${key} ${task?.title ?? ''} ${runs.map((detail) => detail.run.branch).join(' ')} ${agents} headless run`;
 }
 
 export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, openLatest = false, toolbar, focusId, persistKey, layout, onChoose, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
@@ -187,11 +187,11 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	return <div className="session-browser">{list}{detail}{dialog}</div>;
 }
 
-const kindLabels: Record<KindFilter, string> = { all: 'All', interactive: 'Interactive', harness: 'Harness' };
+const kindLabels: Record<KindFilter, string> = { all: 'All', interactive: 'Interactive', harness: 'Headless' };
 const kindHints: Record<KindFilter, string> = {
 	all: 'Every agent session of this workspace',
 	interactive: 'Agents a person types into: terminals here and Claude Code in your own terminal',
-	harness: 'Agents the harness ran for a task, headless, in a worktree of their own'
+	harness: 'Agents Headless ran for a task, headless, in a worktree of their own'
 };
 
 // The selected interactive session, and every live one opened before it, stay mounted (hidden), so their terminals

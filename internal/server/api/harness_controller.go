@@ -22,7 +22,7 @@ type harnessController struct {
 }
 
 func (a *harnessController) route(handler http.HandlerFunc) gin.HandlerFunc {
-	return guardedHTTPHandler(a.harness != nil, "the harness is unavailable", handler)
+	return guardedHTTPHandler(a.harness != nil, "Headless is unavailable", handler)
 }
 
 func writeHarnessError(w http.ResponseWriter, err error) {

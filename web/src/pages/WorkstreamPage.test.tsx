@@ -583,7 +583,7 @@ describe('filterPlans by who works on a card', () => {
   const items = [base, { ...base, id: 'p2', identifier: 'PM-2' }];
   const workedByOf = (item: { id: string }) => (item.id === 'p1' ? 'harness' as const : 'hand' as const);
 
-  it('keeps the cards the harness works on, or the ones by hand', () => {
+  it('keeps the cards Headless works on, or the ones by hand', () => {
     expect(filterPlans(items, { ...emptyFilters, workedBy: ['harness'] }, '', undefined, workedByOf).map((plan) => plan.id)).toEqual(['p1']);
     expect(filterPlans(items, { ...emptyFilters, workedBy: ['hand'] }, '', undefined, workedByOf).map((plan) => plan.id)).toEqual(['p2']);
     expect(filterPlans(items, { ...emptyFilters, workedBy: ['harness'] }, '').map((plan) => plan.id)).toEqual([]);

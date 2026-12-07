@@ -16,7 +16,7 @@ import type { DetailViewMode, RightPanelTab } from './itemWorkspaceTypes';
 import { ItemFacts, PlanWorkspace } from './PlanWorkspace';
 import type { AgentsFrame } from './PlanWorkspace';
 import { useItemQuality } from './useItemQuality';
-// RunPlan is the plan a key's harness run wrote: undefined while it loads or with no run, empty files before the
+// RunPlan is the plan a key's headless run wrote: undefined while it loads or with no run, empty files before the
 // Planner writes it.
 export type RunPlan = { plan?: HarnessRunPlan; error: string; reload: () => void };
 
@@ -79,7 +79,7 @@ export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, g
 			info={<>
 				<div className="metadata-callout">
 					<strong>No plan yet</strong>
-					<span>{runPlan.plan?.files.length ? `The harness wrote the plan on its own branch, in ${folder}. It shows here once merged, and the Agents tab shows it now.` : 'The harness writes the plan when its run starts. The Plan view shows it once it is on the checkout.'}</span>
+					<span>{runPlan.plan?.files.length ? `Headless wrote the plan on its own branch, in ${folder}. It shows here once merged, and the Agents tab shows it now.` : 'Headless writes the plan when its run starts. The Plan view shows it once it is on the checkout.'}</span>
 				</div>
 				<ItemFacts workspaceName={workspace.name} identifier={task.source.key} branch={branch} status={item.status} metadata="No plan yet" author={task.source.assignee || 'Unknown'} files={0} />
 			</>}

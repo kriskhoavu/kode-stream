@@ -9,7 +9,7 @@ export function HarnessCardChips({ work }: { work: CardWork }) {
 	const agent = run?.activeAgentRun;
 	const working = status === 'working';
 	const note = work.synthetic ? planNote(work) : '';
-	const said = working ? [`Harness: ${hxStatuses[status].label}`, work.stageLabel] : [`Harness: ${badgeLabel(work) ?? hxStatuses[status].label}`];
+	const said = working ? [`Headless: ${hxStatuses[status].label}`, work.stageLabel] : [`Headless: ${badgeLabel(work) ?? hxStatuses[status].label}`];
 	const label = [...said, note].filter(Boolean).join(', ');
 	return (
 		<div className="plan-card-harness" role="group" aria-label={label}>
@@ -17,7 +17,7 @@ export function HarnessCardChips({ work }: { work: CardWork }) {
 				<HxStatusBadge status={status} size="sm" label={badgeLabel(work)} />
 				{agent
 					? <WorkerChip engine={agent.engine} model={agent.model} role={agentRoleLabels[agent.role]} />
-					: working && <WorkerChip role={run?.currentStage?.kind === 'qa' ? 'Tester' : 'Harness'} />}
+					: working && <WorkerChip role={run?.currentStage?.kind === 'qa' ? 'Tester' : 'Headless'} />}
 				{note && <span className="plan-card-no-plan">{note}</span>}
 			</span>
 			{work.progress !== undefined && (

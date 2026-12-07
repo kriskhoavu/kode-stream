@@ -56,7 +56,7 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 			if (settings && asks !== settings.askQuestions) await harness.setQuestions(task, asks);
 			onStarted(task);
 		} catch (caught) {
-			setError(plainError(caught, 'The harness could not take this card.'));
+			setError(plainError(caught, 'Headless could not take this card.'));
 			setBusy(false);
 		}
 	};
@@ -72,7 +72,7 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 				<header className="rwh-header">
 					<div className="rwh-heading">
 						<span className="rwh-eyebrow"><Bot size={14} aria-hidden="true" /> Headless agent</span>
-						<h2 id={dialog.titleId}>Run {key} with the harness</h2>
+						<h2 id={dialog.titleId}>Run {key} headless</h2>
 						<p className="rwh-subtitle" title={item.title}>{item.title}</p>
 					</div>
 					<button className="icon-button" type="button" aria-label="Close dialog" onClick={onClose}>×</button>
@@ -104,7 +104,7 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 							<section className="rwh-card" aria-label="Branch">
 								<h3 className="rwh-label">Branch</h3>
 								<p className="rwh-branch"><GitBranch size={14} aria-hidden="true" /><code>{harnessBranchFor(key)}</code></p>
-								<small>From <code>{baseline}</code>. The harness never pushes to it.</small>
+								<small>From <code>{baseline}</code>. Headless never pushes to it.</small>
 							</section>
 							<label className="rwh-card rwh-switch">
 								<span className="rwh-switch-text"><strong>Questions</strong><small>The agents may stop and ask me when they cannot decide alone</small></span>
@@ -127,10 +127,10 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 					</div>
 					{error && <p className="hx-field-error" role="alert">{error}</p>}
 					<footer className="rwh-footer">
-						<small className="hx-muted">Models and approvals are set for every task in Settings, Harness.</small>
+						<small className="hx-muted">Models and approvals are set for every task in Settings, Headless.</small>
 						<span className="rwh-actions">
 							<button className="ghost" type="button" onClick={onClose}>Cancel</button>
-							<button className="primary" type="submit" disabled={busy || !key}><Bot size={15} aria-hidden="true" /> {busy ? 'Handing over…' : startNow ? 'Run with the harness' : 'Add to the Task Queue'}</button>
+							<button className="primary" type="submit" disabled={busy || !key}><Bot size={15} aria-hidden="true" /> {busy ? 'Handing over…' : startNow ? 'Run headless' : 'Add to the Task Queue'}</button>
 						</span>
 					</footer>
 				</form>

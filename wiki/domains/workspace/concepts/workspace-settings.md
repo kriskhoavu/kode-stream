@@ -13,7 +13,7 @@ lastVerified: 2026-11-20
 <!-- chunkId: workspace-settings-two-layers -->
 <!-- keywords: defaults, workspace override, workspaces page, own models -->
 
-[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (AI and harness tab), and its sources beside its Jira connection (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:24`, `web/src/features/workspaces/workspaceDetailTabs.ts:6`.
+[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (AI and headless tab), and its sources beside its Jira connection (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:24`, `web/src/features/workspaces/workspaceDetailTabs.ts:6`.
 
 - A workspace's switches follow the defaults until it sets them. Each field names the default, as in `Default (on)`.
 - A workspace with no provider starts with Claude while Claude is enabled, else with the default provider.

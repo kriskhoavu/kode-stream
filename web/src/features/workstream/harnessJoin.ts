@@ -6,7 +6,7 @@ import { stageKindLabels, taskStatus } from '../harness/vocabulary';
 
 export type WorkedBy = 'harness' | 'hand';
 
-export const workedByLabels: Record<WorkedBy, string> = { harness: 'Harness', hand: 'By hand' };
+export const workedByLabels: Record<WorkedBy, string> = { harness: 'Headless', hand: 'By hand' };
 
 export interface CardWork {
 	task: HarnessTask;
@@ -136,7 +136,7 @@ export function taskColumn(task: HarnessTask, run?: HarnessRun): ItemStatus {
 	}
 }
 
-// A run is active from the moment its task starts until it passes, fails or stops. While it is, the harness owns the
+// A run is active from the moment its task starts until it passes, fails or stops. While it is, Headless owns the
 // card's column.
 export function hasActiveRun(task: HarnessTask, run?: HarnessRun): boolean {
 	if (isFinishedTask(task) || task.state === 'cancelled') return false;

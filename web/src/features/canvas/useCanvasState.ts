@@ -192,7 +192,7 @@ export function useCanvasState(workspaceId?: string) {
 	const moveNode = useCallback((nodeId: string, position: CanvasPosition) => {
 		const current = projectionRef.current;
 		const node = current?.nodes.find((candidate) => candidate.id === nodeId);
-		// Conversations and harness runs are drawn from their sources, so nothing about them is saved.
+		// Conversations and headless runs are drawn from their sources, so nothing about them is saved.
 		if (!current || !node || isAgentNode(node)) return;
 		const existing = dirtyRef.current.get(nodeId);
 		const mutation = ++mutationRef.current;

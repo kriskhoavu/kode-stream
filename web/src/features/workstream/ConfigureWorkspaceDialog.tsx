@@ -17,7 +17,7 @@ import './configureWorkspace.css';
 export type ConfigureSection = 'sources' | 'harness';
 // A Workstream source with no plan branches of its own reads these. The server holds the same default.
 const defaultPlanBranches = ['harness/*', 'feature/*'];
-const sections: { id: ConfigureSection; label: string }[] = [{ id: 'sources', label: 'Sources' }, { id: 'harness', label: 'AI & Harness' }];
+const sections: { id: ConfigureSection; label: string }[] = [{ id: 'sources', label: 'Sources' }, { id: 'harness', label: 'AI & Headless' }];
 
 // One dialog configures a workspace: its plan sources and plan branches, and its AI tools and harness.
 export function ConfigureWorkspaceDialog({ workspace, section: initialSection, initialDirectory, harnessStatus, onClose, onSaved }: {
@@ -284,7 +284,7 @@ function PlanBranchesField({ workspace, directory, saving, setSaving, onSaved }:
 	);
 }
 
-// The harness keeps tickets and runs in SQLite or Postgres. Under a data directory it offers the copy into SQLite.
+// Headless keeps tickets and runs in SQLite or Postgres. Under a data directory it offers the copy into SQLite.
 function HarnessStorageNotice() {
 	const [status, setStatus] = useState<StorageStatus | null>(null);
 	const [pending, setPending] = useState(false);
@@ -302,7 +302,7 @@ function HarnessStorageNotice() {
 		try {
 			await api.syncStorage('datadir_to_database');
 			await api.saveStorageOption('database');
-			setMessage('Copied into SQLite. Restart Kode Stream to use the harness.');
+			setMessage('Copied into SQLite. Restart Kode Stream to use Headless.');
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : 'The copy into SQLite failed');
 		} finally {
@@ -312,8 +312,8 @@ function HarnessStorageNotice() {
 	const offer = status?.storageOption === 'datadir' && status.storageDriver !== 'postgres';
 	return (
 		<div className="metadata-callout configure-storage-notice" role="note">
-			<strong>The harness needs SQLite</strong>
-			<span>The harness keeps tickets and runs in SQLite or Postgres. This Kode Stream stores its state in a data directory, so the board shows plans only. SQLite is one file in the data directory and needs no server.</span>
+			<strong>Headless needs SQLite</strong>
+			<span>Headless keeps tickets and runs in SQLite or Postgres. This Kode Stream stores its state in a data directory, so the board shows plans only. SQLite is one file in the data directory and needs no server.</span>
 			{offer && !message && (
 				<button className="secondary" type="button" onClick={() => void switchToSQLite()} disabled={pending}>
 					<ArrowLeftRight size={15} /> {pending ? 'Copying…' : 'Copy into SQLite'}

@@ -43,7 +43,7 @@ describe('RunDrawer', () => {
 		expect(await screen.findByText('Writing LoginForm.tsx and its test')).toBeInTheDocument();
 		expect(screen.getAllByText(/Builder/).length).toBeGreaterThan(0);
 		const conversation = await screen.findByRole('list', { name: 'Builder conversation' });
-		await waitFor(() => expect(conversation).toHaveTextContent('Harness'));
+		await waitFor(() => expect(conversation).toHaveTextContent('Headless'));
 		expect(conversation).toHaveTextContent('Writing LoginForm.tsx and its test');
 	});
 

@@ -43,7 +43,7 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 	// A headless agent's run: Plan, Explorer and Git read its own copy, read only.
 	const run = agents?.run;
 	const changes = useRunChanges(run?.client, run?.runId, run?.version ?? '');
-	// Once the harness has removed the run's worktree and branch, there is nothing of its own to read.
+	// Once Headless has removed the run's worktree and branch, there is nothing of its own to read.
 	const gone = changes.value?.availability === 'unavailable';
 	const source = useMemo(() => (run && !gone ? runExplorerSource(run.client, run.runId, run.version) : undefined), [run?.client, run?.runId, run?.version, gone]);
 	const sourceKey = source?.key ?? '';
@@ -71,7 +71,7 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 			leftPanelContent={mode === 'git' ? (source ? <RunChanges changes={changes} active={location?.path} onOpen={openRunPath} /> : gitPanel) : undefined}
 			source={source}
 			sourceNotice={run && (source
-				? <span title="The harness agent works in a copy of its own. Nothing here changes your checkout."><GitBranch size={13} aria-hidden="true" /> {run.branch} · read only</span>
+				? <span title="The headless agent works in a copy of its own. Nothing here changes your checkout."><GitBranch size={13} aria-hidden="true" /> {run.branch} · read only</span>
 				: gone && <span><GitBranch size={13} aria-hidden="true" /> {run.branch} is gone. This is your checkout.</span>)}
 			preferDiff={Boolean(source) && mode === 'git'}
 			agentArea={agents && { content: agents.center, active: agents.centerActive }}

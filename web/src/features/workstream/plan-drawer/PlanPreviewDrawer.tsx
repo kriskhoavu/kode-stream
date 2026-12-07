@@ -264,7 +264,7 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
             <p>{plan ? `${plan.scope} / ${plan.branch}` : ''}</p>
           </div>
           <div className="drawer-actions">
-            {onRunWithHarness && !work && <button type="button" className="secondary" onClick={onRunWithHarness}><Bot size={14} /> Run with the harness</button>}
+            {onRunWithHarness && !work && <button type="button" className="secondary" onClick={onRunWithHarness}><Bot size={14} /> Run headless</button>}
             <button type="button" className="secondary drawer-open-details" onClick={openFullDetails}>Open details</button>
             <button type="button" className="icon-button" aria-label="Close preview" onClick={closeDrawer}><X size={16} /></button>
           </div>

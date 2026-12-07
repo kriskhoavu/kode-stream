@@ -39,7 +39,7 @@ export function orderPlanFiles<T extends { path: string }>(files: T[]): T[] {
 }
 
 export function planSourceLine(plan: HarnessRunPlan): string {
-	if (plan.from === 'worktree') return 'Live from the harness\'s own copy. Not merged yet.';
+	if (plan.from === 'worktree') return 'Live from the headless run\'s own copy. Not merged yet.';
 	if (plan.from === 'branch') return `From branch ${plan.branch}. Not merged yet.`;
 	return '';
 }

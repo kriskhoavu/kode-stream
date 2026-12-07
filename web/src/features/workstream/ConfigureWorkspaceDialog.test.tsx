@@ -50,16 +50,16 @@ describe('ConfigureWorkspaceDialog', () => {
 		expect(vi.mocked(api.updateWorkspace).mock.calls[0][1].sources[0]).toEqual({ path: 'plans', shownIn: ['workstream'], planBranches: [] });
 	});
 
-	it('explains under a data directory that the harness needs SQLite and offers the copy', async () => {
+	it('explains under a data directory that Headless needs SQLite and offers the copy', async () => {
 		vi.mocked(api.storageStatus).mockResolvedValue({ storageOption: 'datadir', storageDriver: 'sqlite' } as Awaited<ReturnType<typeof api.storageStatus>>);
 		vi.mocked(api.syncStorage).mockResolvedValue({} as Awaited<ReturnType<typeof api.syncStorage>>);
 		vi.mocked(api.saveStorageOption).mockResolvedValue({ storageOption: 'database', restartRequired: true });
 		vi.spyOn(window, 'confirm').mockReturnValue(true);
 		renderDialog({ section: 'harness', harnessStatus: { mode: 'local', storageSupported: false, enabled: false } as HarnessStatus });
-		expect(screen.getByText('The harness needs SQLite')).toBeInTheDocument();
+		expect(screen.getByText('Headless needs SQLite')).toBeInTheDocument();
 		expect(screen.getByRole('region', { name: 'Own settings for ws' })).toBeInTheDocument();
 		fireEvent.click(await screen.findByRole('button', { name: /Copy into SQLite/ }));
-		await screen.findByText('Copied into SQLite. Restart Kode Stream to use the harness.');
+		await screen.findByText('Copied into SQLite. Restart Kode Stream to use Headless.');
 		expect(api.syncStorage).toHaveBeenCalledWith('datadir_to_database');
 		expect(api.saveStorageOption).toHaveBeenCalledWith('database');
 	});

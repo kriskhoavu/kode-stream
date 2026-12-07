@@ -28,7 +28,7 @@ export function nodeSearchText(node: DomainNode) {
 	if (node.workspace) return `${node.workspace.name ?? ''} ${node.workspace.branch ?? ''}`.trim();
 	if (node.plan) return `${node.plan.identifier ?? ''} ${node.plan.title ?? ''} ${node.plan.branch ?? ''}`.trim();
 	if (node.transcript) return `${node.transcript.transcript.topic ?? ''} conversation`.trim();
-	if (node.harnessRun) return `${node.harnessRun.run.sourceKey ?? ''} ${node.harnessRun.run.title ?? ''} harness run`.trim();
+	if (node.harnessRun) return `${node.harnessRun.run.sourceKey ?? ''} ${node.harnessRun.run.title ?? ''} headless run`.trim();
 	if (node.session) return `${node.session.record.provider} ${node.session.record.requestedBranch} ${node.session.record.state}`;
 	return `${node.kind} ${node.entityRef.identifier ?? node.entityRef.sessionId ?? ''}`.trim();
 }

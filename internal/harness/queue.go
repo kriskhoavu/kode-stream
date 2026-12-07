@@ -268,7 +268,7 @@ func (s *Service) PollNow(ctx context.Context, workspaceID string) ([]SourceHeal
 	settings := s.settingsNow(ctx)
 	if workspaceID != "" {
 		if _, ok := settings.Workspace(workspaceID); !ok {
-			return nil, domain.Invalid("workspace %s has no harness sources", workspaceID)
+			return nil, domain.Invalid("workspace %s has no headless sources", workspaceID)
 		}
 	}
 	polled, err := s.poller.Poll(ctx, settings, workspaceID)
@@ -414,7 +414,7 @@ func (s *Service) CreateTask(ctx context.Context, input CreateTaskInput, actor d
 	var task domain.Task
 	switch {
 	case found && domain.TaskTerminal(existing.State):
-		return domain.Task{}, domain.Invalid("%s already ran through the harness and does not reopen", key)
+		return domain.Task{}, domain.Invalid("%s already ran headless and does not reopen", key)
 	case found && existing.WorkspaceID != workspaceID:
 		return domain.Task{}, domain.Invalid("%s is in the queue of another workspace", key)
 	case found:

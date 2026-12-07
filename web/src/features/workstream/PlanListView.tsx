@@ -83,7 +83,7 @@ export function PlanListView({ items, workspace, loading, pendingIds, workOf, ag
 											? <HarnessCardChips work={work} />
 											: harnessOn && <>
 												<ByHandChip />
-												{runnable && <button type="button" className="secondary hx-small-button" title="Run with the harness" onClick={() => onRunWithHarness?.(item)}><Play size={12} aria-hidden="true" />Run</button>}
+												{runnable && <button type="button" className="secondary hx-small-button" title="Run headless" onClick={() => onRunWithHarness?.(item)}><Play size={12} aria-hidden="true" />Run</button>}
 											</>}
 									</span>
 									<span className="plan-list-status" onClick={(event) => event.stopPropagation()}>

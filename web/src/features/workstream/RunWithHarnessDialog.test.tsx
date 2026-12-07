@@ -36,12 +36,12 @@ describe('RunWithHarnessDialog', () => {
 		const harness = controller();
 		const onStarted = vi.fn();
 		render(<RunWithHarnessDialog item={item} workspace={{ id: 'ws', name: 'Sample', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '' }} harness={harness} onClose={vi.fn()} onStarted={onStarted} />);
-		expect(screen.getByRole('dialog', { name: 'Run PM-2 with the harness' })).toBeInTheDocument();
+		expect(screen.getByRole('dialog', { name: 'Run PM-2 headless' })).toBeInTheDocument();
 		expect(screen.getByText('harness/PM-2-…')).toBeInTheDocument();
 		expect(await screen.findByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Writes the codeBuilder · Codex · gpt-5, Codex · gpt-5-pro when the plan is hard')).toBeInTheDocument();
 		expect(screen.getByText('You approve the plan')).toBeInTheDocument();
 		expect(screen.getByText('You try it, then hand it off')).toBeInTheDocument();
-		fireEvent.click(screen.getByRole('button', { name: 'Run with the harness' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
 		await waitFor(() => expect(onStarted).toHaveBeenCalled());
 		expect(harness.createTask).toHaveBeenCalledWith({ workspaceId: 'ws', key: 'PM-2', title: 'Quiet card', body: 'What the ticket says', startNow: true });
 		expect(harness.setQuestions).not.toHaveBeenCalled();
@@ -60,15 +60,15 @@ describe('RunWithHarnessDialog', () => {
 		expect(harness.setQuestions).toHaveBeenCalledWith(expect.objectContaining({ source: expect.objectContaining({ key: 'PM-2' }) }), false);
 	});
 
-	it('shows why the harness refused', async () => {
+	it('shows why Headless refused', async () => {
 		const harness = controller();
-		(harness.createTask as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('PM-2 already ran through the harness and does not reopen'));
+		(harness.createTask as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('PM-2 already ran through Headless and does not reopen'));
 		render(<RunWithHarnessDialog item={item} harness={harness} onClose={vi.fn()} onStarted={vi.fn()} />);
-		fireEvent.click(screen.getByRole('button', { name: 'Run with the harness' }));
-		expect(await screen.findByRole('alert')).toHaveTextContent('The harness could not take this card.');
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Headless could not take this card.');
 	});
 
-	it('names the branch the way the harness does', () => {
+	it('names the branch the way Headless does', () => {
 		expect(harnessBranchFor('PM-2')).toBe('harness/PM-2-…');
 		expect(harnessBranchFor('a key/with spaces')).toBe('harness/a-key-with-spaces-…');
 	});

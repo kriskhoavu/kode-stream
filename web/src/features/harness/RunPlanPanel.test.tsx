@@ -18,7 +18,7 @@ describe('RunPlanPanel', () => {
 		const runPlan = vi.fn().mockResolvedValue(plan);
 		render(<RunPlanPanel client={{ ...apiHarnessClient, runPlan }} run={run('run-1', 'task-1')} />);
 		expect(await screen.findByRole('heading', { name: 'The plan' })).toBeInTheDocument();
-		expect(screen.getByText("Live from the harness's own copy. Not merged yet.")).toBeInTheDocument();
+		expect(screen.getByText("Live from the headless run's own copy. Not merged yet.")).toBeInTheDocument();
 		expect(runPlan).toHaveBeenCalledWith('run-1', expect.anything());
 		const list = screen.getByRole('list', { name: 'Plan files, in reading order' });
 		fireEvent.click(within(list).getByRole('button', { name: /steps\.md/ }));

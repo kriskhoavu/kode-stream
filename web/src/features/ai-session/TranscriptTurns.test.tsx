@@ -17,7 +17,7 @@ const turns: ClaudeTurn[] = [
 describe('TranscriptTurns', () => {
 	it('folds the work before an answer into it, and leaves unanswered work open', () => {
 		expect(transcriptBlocks(turns).map((block) => [block.work.length, block.turn?.role])).toEqual([[0, 'user'], [3, 'assistant'], [1, undefined]]);
-		render(<TranscriptTurns turns={turns} label="Planner conversation" names={{ user: 'Harness', assistant: 'Planner' }} />);
+		render(<TranscriptTurns turns={turns} label="Planner conversation" names={{ user: 'Headless', assistant: 'Planner' }} />);
 		const items = within(screen.getByRole('list', { name: 'Planner conversation' })).getAllByRole('listitem').filter((item) => item.classList.contains('agent-turn'));
 		expect(items).toHaveLength(3);
 		const answer = items[1];

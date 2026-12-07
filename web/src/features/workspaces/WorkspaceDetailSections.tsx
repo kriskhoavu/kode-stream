@@ -95,7 +95,7 @@ export function WorkspaceIntegrations({ repo, edit, busy }: { repo: WorkspaceCon
   );
 }
 
-/** Where the harness finds this workspace's tasks: Jira, a tracker, or a local task folder. */
+/** Where Headless finds this workspace's tasks: Jira, a tracker, or a local task folder. */
 export function WorkspaceTaskSources({ repo, settingsKey }: { repo: WorkspaceConfig; settingsKey: string }) {
   return <div className="workspace-task-sources"><HarnessSettingsSection key={settingsKey} workspaceId={repo.id} part="sources" /></div>;
 }

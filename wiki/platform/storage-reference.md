@@ -59,7 +59,7 @@ The data dir resolves in this order: `KODE_STREAM_DATA_DIR`, then `bootstrap.yam
 
 Evidence: `internal/system/system_config_repository.go:52`.
 
-[live] Under `datadir` the Workstream board keeps its plans: plans on every plan branch, the item page's Plan tab and Configure workspace's Sources. Tickets and runs come from the harness, so a `datadir` board has plan cards only. Configure workspace's AI & Harness says the harness needs SQLite and offers the `datadir_to_database` copy, then the switch to SQLite after a restart. SQLite is one file in the data dir and needs no server. Evidence: `web/src/features/workstream/ConfigureWorkspaceDialog.tsx:288`.
+[live] Under `datadir` the Workstream board keeps its plans: plans on every plan branch, the item page's Plan tab and Configure workspace's Sources. Tickets and runs come from the harness, so a `datadir` board has plan cards only. Configure workspace's AI & Headless says the harness needs SQLite and offers the `datadir_to_database` copy, then the switch to SQLite after a restart. SQLite is one file in the data dir and needs no server. Evidence: `web/src/features/workstream/ConfigureWorkspaceDialog.tsx:288`.
 
 Repository source and Git history never enter app-owned storage. Canvas storage holds layout identity, viewport, coordinates, collapsed state, references and revisions only. `/api/health` reports database health and `migrationVersion`. `/api/storage/status` reports the effective option, the lock, the data dir and database health.
 

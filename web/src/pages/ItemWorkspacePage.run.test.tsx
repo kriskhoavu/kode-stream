@@ -54,7 +54,7 @@ describe('ItemWorkspacePage tabs', () => {
 		render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={onBack} onViewChange={onViewChange} />);
 		expect(await screen.findByRole('region', { name: 'Drag cards, agents' })).toBeInTheDocument();
 		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
-		expect(await screen.findByRole('button', { name: /harness run/ })).toBeInTheDocument();
+		expect(await screen.findByRole('button', { name: /headless run/ })).toBeInTheDocument();
 		expect(await screen.findByRole('list', { name: 'Steps of PM-012' })).toBeInTheDocument();
 		expect(screen.queryByRole('tab', { name: 'Workbench' })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Headless' })).toBeDisabled();
@@ -75,7 +75,7 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(within(panel).queryByRole('button', { name: /Agents/ })).not.toBeInTheDocument();
 	});
 
-	it('opens a plan with no run on its Plan tab, and its Agents tab hands the plan to the harness', async () => {
+	it('opens a plan with no run on its Plan tab, and its Agents tab hands the plan to Headless', async () => {
 		stub({ tasks: [], runs: [] });
 		const onViewChange = vi.fn();
 		const { rerender } = render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
@@ -86,7 +86,7 @@ describe('ItemWorkspacePage tabs', () => {
 		rerender(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		expect(await screen.findByText('No agent has worked on this yet. Start one with New agent.')).toBeInTheDocument();
 		fireEvent.click(await screen.findByRole('button', { name: 'Headless' }));
-		expect(await screen.findByRole('dialog', { name: 'Run PM-012 with the harness' })).toBeInTheDocument();
+		expect(await screen.findByRole('dialog', { name: 'Run PM-012 headless' })).toBeInTheDocument();
 	});
 
 	it('reads a plan on another person\'s branch, read only, and starts no agent on it', async () => {

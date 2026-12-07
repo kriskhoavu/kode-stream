@@ -166,7 +166,7 @@ func (s *Service) openPullRequest(ctx context.Context, settings domain.Settings,
 		}
 	}
 	if adapter == nil {
-		return "", errors.New("no pull request provider is configured for this workspace: set its GitHub repository or Bitbucket repository in Harness settings")
+		return "", errors.New("no pull request provider is configured for this workspace: set its GitHub repository or Bitbucket repository in Headless settings")
 	}
 	if s.worktrees == nil {
 		return "", errors.New("worktrees are unavailable")

@@ -206,7 +206,7 @@ describe('SessionBrowser', () => {
 		const card = screen.getByRole('button', { name: 'Plan A, in your terminal, idle' });
 		expect(card).toHaveTextContent('Bounded memory for the map search');
 		expect(card).not.toHaveTextContent('4 messages');
-		fireEvent.click(screen.getByRole('tab', { name: 'Harness' }));
+		fireEvent.click(screen.getByRole('tab', { name: 'Headless' }));
 		expect(screen.queryByRole('button', { name: 'Plan A, in your terminal, idle' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole('tab', { name: 'Interactive' }));
 		fireEvent.click(screen.getByRole('button', { name: 'Plan A, in your terminal, idle' }));
@@ -310,7 +310,7 @@ describe('SessionBrowser', () => {
 			const groups = [...document.querySelectorAll('.session-browser-group')];
 			expect(groups).toHaveLength(1);
 			expect(groups[0].querySelector('.session-browser-group-title')).toHaveTextContent('DI-7 · Fix the price');
-			const card = screen.getByRole('button', { name: 'DI-7 harness run, Working' });
+			const card = screen.getByRole('button', { name: 'DI-7 headless run, Working' });
 			expect(card).toHaveTextContent('Working');
 			expect(card).toHaveTextContent('Planner · round 2');
 			expect(screen.queryByRole('button', { name: /round 1/ })).not.toBeInTheDocument();
@@ -321,16 +321,16 @@ describe('SessionBrowser', () => {
 		it('filters by kind and opens a harness card in its own detail, not a terminal', () => {
 			const rows = [row({ id: 'i-1', state: 'running', live: true }, { planTitle: 'Other plan' })];
 			render(<SessionBrowser rows={rows} harness={harness} renderHarnessDetail={(selected) => <div data-testid="harness-detail">{selected.key}</div>} grouping="plan" persistKey="test-kinds" onStop={vi.fn()} onReload={vi.fn()} />);
-			fireEvent.click(screen.getByRole('tab', { name: 'Harness' }));
+			fireEvent.click(screen.getByRole('tab', { name: 'Headless' }));
 			expect(screen.queryByRole('button', { name: /Other plan/ })).not.toBeInTheDocument();
-			fireEvent.click(screen.getByRole('button', { name: 'DI-7 harness run, Working' }));
+			fireEvent.click(screen.getByRole('button', { name: 'DI-7 headless run, Working' }));
 			expect(screen.getByTestId('harness-detail')).toHaveTextContent('DI-7');
 			expect(visibleTerminal()).toBeUndefined();
 			fireEvent.click(screen.getByRole('tab', { name: 'Interactive' }));
-			expect(screen.queryByRole('button', { name: /harness run/ })).not.toBeInTheDocument();
+			expect(screen.queryByRole('button', { name: /headless run/ })).not.toBeInTheDocument();
 		});
 
-		it('shows no kind filter when the harness is off', () => {
+		it('shows no kind filter when Headless is off', () => {
 			render(<SessionBrowser rows={[row()]} grouping="plan" persistKey="test-plain" onStop={vi.fn()} onReload={vi.fn()} />);
 			expect(screen.queryByRole('tablist', { name: 'Session kind' })).not.toBeInTheDocument();
 		});

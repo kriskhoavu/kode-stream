@@ -120,8 +120,8 @@ export function HarnessRunCanvasNode({ data }: NodeProps<CanvasFlowNode>) {
 	const run = data.node.harnessRun?.run;
 	if (!run) return null;
 	const glyph = harnessRunGlyph(run);
-	return <NodeFrame data={data} eyebrow="Harness run" icon={<Bot size={15} />}>
-		<strong>{run.sourceKey || 'Harness run'}</strong>
+	return <NodeFrame data={data} eyebrow="Headless run" icon={<Bot size={15} />}>
+		<strong>{run.sourceKey || 'Headless run'}</strong>
 		{run.title && <span className="canvas-agent-topic">{run.title}</span>}
 		<span className="canvas-agent-state"><HxStatusBadge status={glyph.status} label={glyph.label} size="sm" /> {formatAge(run.startedAt)}</span>
 	</NodeFrame>;

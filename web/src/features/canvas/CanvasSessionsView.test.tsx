@@ -70,7 +70,7 @@ describe('CanvasSessionsView', () => {
 		harnessState.current = { status: { enabled: false, storageSupported: true }, runs: {}, details: {}, tasks: {} };
 	});
 
-	it('lists interactive sessions alone while the harness is off', async () => {
+	it('lists interactive sessions alone while Headless is off', async () => {
 		render(<CanvasSessionsView workspaceId="workspace-1" checkoutBranch="main" projection={projection()} onOpenOnBoard={vi.fn()} onOpenHarnessRun={vi.fn()} onReload={vi.fn()} />);
 		expect(await screen.findByTestId('session-browser')).toHaveAttribute('data-harness', 'off');
 	});

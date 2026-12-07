@@ -540,7 +540,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
     return <section className="empty-state"><button className="ghost" onClick={goBack}><ArrowLeft size={16} /> Back</button>{error ? <p className="error">{error}</p> : <p>Loading item...</p>}</section>;
   }
 
-  // The Agents tab lists every agent of this plan. Without a choice the page opens it while the harness works.
+  // The Agents tab lists every agent of this plan. Without a choice the page opens it while Headless works.
   const pageTab: ItemView = view ?? (work?.run && (hasActiveRun(work.task, work.run) || work.waiting.length > 0) ? 'agents' : 'plan');
   const liveAgents = (agents?.live.length ?? 0) + (work?.run && hasActiveRun(work.task, work.run) ? 1 : 0);
   const keyTabs = <KeyTabs value={pageTab} agents={liveAgents} onChange={(next) => onViewChange?.(next)} />;

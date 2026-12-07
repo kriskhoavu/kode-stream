@@ -202,7 +202,7 @@ function planOf(projection: CanvasProjection, itemId?: string) {
 
 function HarnessRunSummary({ run, plan, onOpen }: { run: NonNullable<CanvasNode['harnessRun']>['run']; plan: { planKey?: string; planTitle?: string }; onOpen?: (runId: string) => void }) {
 	const glyph = harnessRunGlyph(run);
-	return <section className="canvas-workbench-section" aria-label="Harness run"><h2><Bot size={15} /> {run.sourceKey || 'Harness run'}</h2>{run.title && <p>{run.title}</p>}<dl><dt>State</dt><dd>{glyph.label}</dd><dt>Plan</dt><dd>{plan.planKey ? `${plan.planKey}${plan.planTitle ? ` · ${plan.planTitle}` : ''}` : 'Not on this Canvas'}</dd><dt>Branch</dt><dd><code>{run.branch}</code></dd><dt>Started</dt><dd>{formatSessionDate(run.startedAt)}</dd></dl>{onOpen && <button className="primary" type="button" onClick={() => onOpen(run.id)}>Open run</button>}</section>;
+	return <section className="canvas-workbench-section" aria-label="Headless run"><h2><Bot size={15} /> {run.sourceKey || 'Headless run'}</h2>{run.title && <p>{run.title}</p>}<dl><dt>State</dt><dd>{glyph.label}</dd><dt>Plan</dt><dd>{plan.planKey ? `${plan.planKey}${plan.planTitle ? ` · ${plan.planTitle}` : ''}` : 'Not on this Canvas'}</dd><dt>Branch</dt><dd><code>{run.branch}</code></dd><dt>Started</dt><dd>{formatSessionDate(run.startedAt)}</dd></dl>{onOpen && <button className="primary" type="button" onClick={() => onOpen(run.id)}>Open run</button>}</section>;
 }
 
 function abortableDelay(milliseconds: number, signal: AbortSignal) {

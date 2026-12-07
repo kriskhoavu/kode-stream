@@ -24,7 +24,7 @@ type SettingsArea = 'appearance' | 'ai' | 'harness' | 'storage';
 const areas: { id: SettingsArea; label: string; hint: string; icon: typeof Palette }[] = [
   { id: 'appearance', label: 'Appearance', hint: 'Board columns and header backdrop', icon: Palette },
   { id: 'ai', label: 'AI tools', hint: 'Providers and terminals', icon: TerminalSquare },
-  { id: 'harness', label: 'Harness', hint: 'Defaults and role pauses', icon: Bot },
+  { id: 'harness', label: 'Headless', hint: 'Defaults and role pauses', icon: Bot },
   { id: 'storage', label: 'Storage', hint: 'Where app state lives', icon: Database }
 ];
 
@@ -44,7 +44,7 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
     <section className="settings-page settings-layout">
       <header className="settings-title">
         <h1><SettingsIcon size={22} /> Settings</h1>
-        <p>How Kode Stream looks and runs on this machine, and the harness defaults. A workspace's own provider, harness choices, models and sources are on its page under Workspaces.</p>
+        <p>How Kode Stream looks and runs on this machine, and Headless defaults. A workspace's own provider, headless choices, models and sources are on its page under Workspaces.</p>
       </header>
 
       <div className="settings-shell">

@@ -17,7 +17,7 @@ type harnessBotController struct {
 }
 
 func (a *harnessBotController) route(handler http.HandlerFunc) gin.HandlerFunc {
-	return guardedHTTPHandler(a.harness != nil, "the harness is unavailable", func(w http.ResponseWriter, r *http.Request) {
+	return guardedHTTPHandler(a.harness != nil, "Headless is unavailable", func(w http.ResponseWriter, r *http.Request) {
 		token := a.harness.Config().BotToken
 		if token == "" {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the harness bot token is not configured", "code": "unavailable", "recoveryHint": "Set " + harness.EnvBotToken + " and restart Kode Stream."})

@@ -98,7 +98,7 @@ func (a *Adapter) Supports(workspace models.WorkspaceConfig, settings domain.Wor
 func (a *Adapter) CreateDraft(ctx context.Context, request ports.PullRequest) (string, error) {
 	target, ok := a.Target(request.Workspace, request.Settings)
 	if !ok {
-		return "", fmt.Errorf("workspace %s has no Bitbucket repository: its origin is not a Bitbucket host and Harness settings name none", request.Workspace.ID)
+		return "", fmt.Errorf("workspace %s has no Bitbucket repository: its origin is not a Bitbucket host and Headless settings name none", request.Workspace.ID)
 	}
 	config := &target
 	token, err := a.Tokens.Resolve(config.TokenEnvVar)

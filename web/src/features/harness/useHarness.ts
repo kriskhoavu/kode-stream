@@ -47,7 +47,7 @@ export function useHarness(client: HarnessClient): HarnessController {
 			dispatch({ type: 'snapshot', status, tasks, runs, approvals, cost });
 		} catch (error) {
 			if (active.signal.aborted) return;
-			dispatch({ type: 'snapshot.failed', error: plainError(error, 'The harness could not be reached.') });
+			dispatch({ type: 'snapshot.failed', error: plainError(error, 'Headless could not be reached.') });
 		}
 	}, [client]);
 
@@ -96,7 +96,7 @@ export function useHarness(client: HarnessClient): HarnessController {
 	const start = useCallback((task: HarnessTask) => saveTask(() => client.start(task, newIdempotencyKey())), [client, saveTask]);
 	const setQuestions = useCallback((task: HarnessTask, askQuestions: boolean | null) => saveTask(() => client.setQuestions(task, askQuestions)), [client, saveTask]);
 	const createTask = useCallback(async (input: Omit<HarnessCreateTaskInput, 'idempotencyKey'>) => {
-		if (!client.createTask) throw new Error('The harness cannot take a card here.');
+		if (!client.createTask) throw new Error('Headless cannot take a card here.');
 		// One key per card, so a retry replays instead of creating a second task.
 		const keyName = `create:${input.workspaceId}:${input.key}`;
 		const key = keys.current.get(keyName) ?? newIdempotencyKey('harness');
@@ -107,13 +107,13 @@ export function useHarness(client: HarnessClient): HarnessController {
 	}, [client]);
 
 	const removeTask = useCallback(async (task: HarnessTask) => {
-		if (!client.removeTask) throw new Error('The harness cannot remove a task here.');
+		if (!client.removeTask) throw new Error('Headless cannot remove a task here.');
 		await client.removeTask(task);
 		await refresh();
 	}, [client, refresh]);
 
 	const resetTask = useCallback(async (task: HarnessTask) => {
-		if (!client.resetTask) throw new Error('The harness cannot reset a task here.');
+		if (!client.resetTask) throw new Error('Headless cannot reset a task here.');
 		await client.resetTask(task);
 		await refresh();
 	}, [client, refresh]);

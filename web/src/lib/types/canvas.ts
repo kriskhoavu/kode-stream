@@ -10,7 +10,7 @@ export interface CapabilityRecoveryAction { action: string; label: string; }
 export interface ActionCapability { action: WorkspaceAction; state: ActionCapabilityState; reasonCode?: string; message?: string; recoveryActions: CapabilityRecoveryAction[]; }
 export interface WorkspaceProviderAxes { topology: string; contentProvider: string; executionProvider: string; datastore?: string; }
 
-/** Conversations and harness runs are drawn from their sources and never placed. */
+/** Conversations and headless runs are drawn from their sources and never placed. */
 export type CanvasEntityKind = 'workspace' | 'plan' | 'session' | 'transcript' | 'harness_run';
 export interface CanvasEntityRef { kind: CanvasEntityKind; workspaceId: string; itemId?: string; itemPath?: string; identifier?: string; branchKey?: string; observedCommit?: string; sessionId?: string; runId?: string; }
 export interface CanvasPosition { x: number; y: number; }
@@ -25,7 +25,7 @@ export type SessionFileStatus = 'A' | 'M' | 'D' | 'R' | 'C' | '?';
 export interface SessionFile { path: string; status: SessionFileStatus; oldPath?: string; }
 export type SessionChangesAvailability = 'available' | 'unavailable';
 export type SessionChangesReason = 'launch_commit_unknown' | 'launch_commit_missing' | 'workspace_missing';
-export interface SessionChanges { sessionId: string; launchCommit: string; headCommit: string; headMoved: number; files: SessionFile[]; additions: number; deletions: number; truncated: boolean; availability: SessionChangesAvailability; reason?: SessionChangesReason; /** A harness run's changes: where they were read, its own copy or its branch. */ from?: 'worktree' | 'branch'; branch?: string; }
+export interface SessionChanges { sessionId: string; launchCommit: string; headCommit: string; headMoved: number; files: SessionFile[]; additions: number; deletions: number; truncated: boolean; availability: SessionChangesAvailability; reason?: SessionChangesReason; /** A headless run's changes: where they were read, its own copy or its branch. */ from?: 'worktree' | 'branch'; branch?: string; }
 export interface ClaudeTranscript { sessionId: string; branch?: string; startedAt: string; lastActiveAt: string; messages: number; topic?: string; itemIds: string[]; }
 /** `tool` and `thinking` turns appear only when the reader asks for the model's work. */
 export interface ClaudeTurn { role: 'user' | 'assistant' | 'tool' | 'thinking'; text: string; at?: string; }

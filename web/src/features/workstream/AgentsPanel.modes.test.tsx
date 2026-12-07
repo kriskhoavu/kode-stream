@@ -7,16 +7,16 @@ vi.mock('../ai-session/AISessionLaunchControl', () => ({ AISessionLaunchControl:
 afterEach(cleanup);
 
 describe('AgentsTab modes', () => {
-	it('is the hand-driven tab alone without a harness run', () => {
+	it('is the hand-driven tab alone without a headless run', () => {
 		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onLaunched={vi.fn()} onError={vi.fn()} />);
 		expect(screen.queryByRole('tablist', { name: 'Agents mode' })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'New session' })).toBeInTheDocument();
 	});
 
-	it('opens on the harness run and switches to the sessions', () => {
+	it('opens on the headless run and switches to the sessions', () => {
 		const onModeChange = vi.fn();
 		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onLaunched={vi.fn()} onError={vi.fn()} harnessRun={<p>The run</p>} onModeChange={onModeChange} />);
-		expect(screen.getByRole('tab', { name: 'Harness run' })).toHaveAttribute('aria-selected', 'true');
+		expect(screen.getByRole('tab', { name: 'Headless run' })).toHaveAttribute('aria-selected', 'true');
 		expect(screen.getByText('The run')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'New session' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole('tab', { name: 'Sessions' }));

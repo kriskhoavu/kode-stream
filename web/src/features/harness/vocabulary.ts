@@ -13,7 +13,7 @@ import type {
 	HarnessTask
 } from '../../lib/types';
 
-// Every word the harness shows comes from this module. Raw ids appear only in tooltips.
+// Every word Headless shows comes from this module. Raw ids appear only in tooltips.
 
 export type HxStatus = 'not_started' | 'up_next' | 'starting' | 'working' | 'waiting' | 'reporter' | 'done' | 'needs_fix' | 'failed' | 'stopped' | 'idle' | 'skipped' | 'manual';
 

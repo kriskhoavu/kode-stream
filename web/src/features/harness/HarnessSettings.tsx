@@ -56,7 +56,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 
 	const load = () => {
 		setError('');
-		client.settings().then((settings) => { setSaved(settings); setDraft(settings); }).catch((caught) => setError(plainError(caught, 'The harness settings could not be loaded.')));
+		client.settings().then((settings) => { setSaved(settings); setDraft(settings); }).catch((caught) => setError(plainError(caught, 'Headless settings could not be loaded.')));
 	};
 	useEffect(load, [client]);
 	useEffect(() => {
@@ -69,7 +69,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 	if (!draft || !saved) {
 		return error
 			? <section className="hx-card hx-state" role="alert"><p>{error}</p><button type="button" className="primary" onClick={load}>Try again</button></section>
-			: <section className="hx-card hx-state" aria-busy="true">Loading the harness settings…</section>;
+			: <section className="hx-card hx-state" aria-busy="true">Loading Headless settings…</section>;
 	}
 
 	const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -143,23 +143,23 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 		<div className="settings-page hx-settings">
 			{!workspaceId && <>
 			<section className="settings-section">
-				<header><div><span className="settings-group-label">Harness</span><h2>The harness</h2><p>What runs on its own, and what waits for a person.</p></div></header>
+				<header><div><span className="settings-group-label">Headless</span><h2>Headless</h2><p>What runs on its own, and what waits for a person.</p></div></header>
 				<div className="settings-toggle-list">
-					<Toggle label="Turn the harness on" hint="When off, nothing is found, planned or built." checked={draft.enabled} onChange={(enabled) => update({ enabled })} />
+					<Toggle label="Turn Headless on" hint="When off, nothing is found, planned or built." checked={draft.enabled} onChange={(enabled) => update({ enabled })} />
 					<Toggle label="Start tasks on their own" hint="When off, a person approves each task before the Planner starts." checked={draft.autoStart} onChange={(autoStart) => update({ autoStart })} />
 					<Toggle label="Review before hand-off" hint="When on, a person tries each change in a session of their own once its tests pass, then hands it off or sends it back to Build or Plan. When off, the draft pull request opens at once." checked={draft.requireReview} onChange={(requireReview) => update({ requireReview })} />
 					<Toggle label="Let an agent stop and ask you" hint="When on, an agent that cannot decide alone stops its round and waits for your answer. When off, it goes on with its best guess and its questions show on the plan approval. A workspace or a task can say otherwise." checked={draft.askQuestions} onChange={(askQuestions) => update({ askQuestions })} />
 				</div>
-				<p className="hx-muted">Every workspace starts from these. A workspace's own choices, models, tests and role skills are on its page under Workspaces, in AI and harness. Its sources are in Integrations.</p>
+				<p className="hx-muted">Every workspace starts from these. A workspace's own choices, models, tests and role skills are on its page under Workspaces, in AI and headless. Its sources are in Integrations.</p>
 			</section>
 
 			</>}
 
 			{workspaceId && part === 'workspace' && view !== 'models' && (
 			<section className="settings-section">
-				<header><div><span className="settings-group-label">Harness</span><h2>The harness in this workspace</h2><p>Each choice follows the defaults until you set it here.</p></div></header>
+				<header><div><span className="settings-group-label">Headless</span><h2>Headless in this workspace</h2><p>Each choice follows the defaults until you set it here.</p></div></header>
 				<div className="settings-toggle-list">
-					<Override label="Run the harness here" hint="Off: the Finder skips this workspace and none of its tasks start." value={own.enabled} fallback={draft.enabled} onChange={(enabled) => updateOwn({ enabled })} />
+					<Override label="Run Headless here" hint="Off: the Finder skips this workspace and none of its tasks start." value={own.enabled} fallback={draft.enabled} onChange={(enabled) => updateOwn({ enabled })} />
 					<Override label="Start tasks on their own" hint="Off: a person approves each task before the Planner starts." value={own.autoStart} fallback={draft.autoStart} onChange={(autoStart) => updateOwn({ autoStart })} />
 					<Override label="Review before hand-off" hint="On: a person tries each change once its tests pass, then hands it off or sends it back." value={own.requireReview} fallback={draft.requireReview} onChange={(requireReview) => updateOwn({ requireReview })} />
 					<Override label="Let an agent stop and ask you" hint="Off: an agent goes on with its best guess and its questions show on the plan approval." value={own.askQuestions} fallback={draft.askQuestions} onChange={(askQuestions) => updateOwn({ askQuestions })} />
@@ -214,7 +214,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 			</section>
 
 			<section className="settings-section">
-				<header><div><span className="settings-group-label">Role skills</span><h2>The repository's own procedure</h2><p>A role given a skill follows that skill of the repository, and the track of it when one is named. A role without one keeps the harness's own instructions.</p></div></header>
+				<header><div><span className="settings-group-label">Role skills</span><h2>The repository's own procedure</h2><p>A role given a skill follows that skill of the repository, and the track of it when one is named. A role without one keeps the headless run's own instructions.</p></div></header>
 				<div className="hx-table-card">
 					<table className="hx-table">
 						<thead><tr><th scope="col">Role</th><th scope="col">Skill</th><th scope="col">Track</th></tr></thead>

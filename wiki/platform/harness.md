@@ -26,7 +26,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 <!-- chunkId: platform-harness-repository-procedure -->
 <!-- keywords: role skills, track, skill file, brief -->
 
-[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder`, `code_reviewer` or `qa_fixer`. Set it under Role skills on the workspace's AI and harness tab. Evidence: `internal/harness/build.go:223`, `internal/harness/application/brief/brief.go:104`.
+[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder`, `code_reviewer` or `qa_fixer`. Set it under Role skills on the workspace's AI and headless tab. Evidence: `internal/harness/build.go:223`, `internal/harness/application/brief/brief.go:104`.
 
 - The brief tells the role to follow that skill and track, or to read `.claude/skills/<skill>/SKILL.md` where the CLI cannot load skills.
 - The brief's scope, constraints, report and verification still win over the skill.
@@ -123,7 +123,7 @@ The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/f
 **Configure workspace**, in the board's toolbar, holds two sections. **Configure source items** beside To do opens it on Sources. Evidence: `web/src/features/workstream/ConfigureWorkspaceDialog.tsx:23`.
 
 - **Sources**: each source's plan branches and how its folders split into board items.
-- **AI & Harness**: the workspace's own provider, harness switches, models and role skills. Under `datadir` it says the harness needs SQLite and offers the copy into SQLite.
+- **AI & Headless**: the workspace's own provider, harness switches, models and role skills. Under `datadir` it says the harness needs SQLite and offers the copy into SQLite.
 - A hosted workspace's sources and declared harness settings are read only.
 
 Task actions:
@@ -138,7 +138,7 @@ Task actions:
 | The key has                           | Opens on        | The Agents tab                                                  |
 |---------------------------------------|-----------------|-----------------------------------------------------------------|
 | A run that waits on you or is running | Agents          | The run, open on its workbench                                  |
-| A plan, no run                        | Plan            | **Headless** opens **Run with the harness**                     |
+| A plan, no run                        | Plan            | **Headless** opens **Run headless**                             |
 | A run, no plan                        | Agents          | The run. The first tab reads the run's plan beside the ticket     |
 | A plan off the checkout               | Plan, read only | Lists its agents. Starting one asks you to switch the checkout  |
 

@@ -37,7 +37,7 @@ export function consequence(approval: HarnessApproval): string {
 		case 'start': return `Approving lets the Planner start on this task. Nothing runs before that.${usually}`;
 		case 'plan': return `Approving lets the Builder start writing code.${usually}`;
 		case 'review': return 'The tests passed twice. Try the change in a session of your own in its worktree, and change what you like. Hand off commits your changes, tests them again if there are any, and opens a draft pull request. Nothing merges on its own.';
-		case 'resume': return approval.summary ?? 'The harness stopped and cannot decide alone how to continue.';
+		case 'resume': return approval.summary ?? 'Headless stopped and cannot decide alone how to continue.';
 		case 'question': return `${approval.summary ?? `The ${askerLabel(approval)} stopped to ask you before going on.`} Nothing runs on this task until you answer.`;
 		case 'clarify': return `The Planner found the ticket does not say enough to plan from. ${approval.summary ?? ''} Post the comment below on the ticket: when ${reporterLabel(approval)} replies there, the Planner reads the reply and goes on. Kode Stream posts nothing.`.replace(/ {2,}/g, ' ');
 	}
@@ -168,7 +168,7 @@ export function GateDecisionDialog({ title, label, placeholder, submitLabel, que
 	const [error, setError] = useState('');
 	const submit = () => {
 		if (!reason.trim() && !optional) {
-			setError('Write a few words first. The harness sends them with your decision.');
+			setError('Write a few words first. Headless sends them with your decision.');
 			return;
 		}
 		onSubmit(reason.trim());

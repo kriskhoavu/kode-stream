@@ -67,7 +67,7 @@ type Status struct {
 
 const StorageHint = "Switch Storage to SQLite in Settings and restart Kode Stream."
 
-const CloudHint = "The harness runs coding CLIs on this machine, so it is available in Local mode only."
+const CloudHint = "Headless runs coding CLIs on this machine, so it is available in Local mode only."
 
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	status := Status{Mode: "local", Engines: []EngineStatus{}, Roles: []RoleHealth{}, Sources: []SourceHealth{}}
@@ -151,7 +151,7 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	}
 	status.LastEventSeq, err = s.repository.LastEventSeq(ctx)
 	if !settings.Enabled && status.Hint == "" {
-		status.Hint = "The harness is off. Turn it on in Harness settings."
+		status.Hint = "Headless is off. Turn it on in Headless settings."
 	}
 	return status, err
 }
