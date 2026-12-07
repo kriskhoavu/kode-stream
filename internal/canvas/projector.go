@@ -2,6 +2,7 @@ package canvas
 
 import (
 	"context"
+	"sort"
 	"strings"
 
 	"kode-stream/internal/ai"
@@ -42,8 +43,12 @@ func (s *Service) projectContext(ctx context.Context, layout Layout, workspaceCo
 	}
 	if !p.readForbidden {
 		nodes = append(nodes, ephemeralSessionNodes(nodes, sessions, p.placed)...)
+		transcripts, runs := p.agentSources()
+		nodes = append(nodes, agentNodes(layout.WorkspaceID, nodes, transcripts, runs)...)
 	}
-	return Projection{Layout: layout, Nodes: nodes, Connections: derivedConnections(nodes), Unplaced: p.unplaced(items, sessions)}
+	connections := append(derivedConnections(nodes), agentConnections(nodes)...)
+	sort.Slice(connections, func(i, j int) bool { return connections[i].ID < connections[j].ID })
+	return Projection{Layout: layout, Nodes: nodes, Connections: connections, Unplaced: p.unplaced(items, sessions)}
 }
 
 // Rebind by path: (workspace, branch, path) determines the current ID after an ID scheme change.

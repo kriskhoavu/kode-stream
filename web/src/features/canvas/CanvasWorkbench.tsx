@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHorizontalDrag } from '../../components/useHorizontalDrag';
-import { GitCompare, GripVertical, Info, PanelRightClose, PanelRightOpen, Play, RefreshCw, TerminalSquare, Ticket } from 'lucide-react';
+import { Bot, GitCompare, GripVertical, Info, PanelRightClose, PanelRightOpen, Play, RefreshCw, TerminalSquare, Ticket } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { AISessionLaunchResult, AutomationDisplayMode, CanvasNode, CanvasProjection, E2ERunbook, EmbeddedAISessionResult, VerificationJob, VerifyProfile } from '../../lib/types';
 import { AISessionLaunchDialog } from '../ai-session/AISessionLaunchDialog';
@@ -9,10 +9,13 @@ import { SessionChangesPanel } from '../sessions/SessionChangesPanel';
 import { CanvasItemInfo } from './CanvasItemInfo';
 import { CanvasQualityPanel, VerificationSummary, shortSHA } from './CanvasQualityPanel';
 import { SessionTerminalSummary } from './SessionTerminalSummary';
+import { TerminalSessionDetail } from '../sessions/TerminalSessionDetail';
+import { harnessRunGlyph } from '../sessions/SessionCard';
+import { formatSessionDate } from '../sessions/sessionDisplay';
 
 type WorkbenchTab = 'info' | 'jira' | 'quality' | 'terminal' | 'changes';
 
-export function CanvasWorkbench({ projection, selectedNode, aiSessionDialogOpen = false, onAISessionDialogOpenChange, onReload, onSelectNode, onPlaceSession, onOpenFullView }: { projection: CanvasProjection; selectedNode?: CanvasNode; aiSessionDialogOpen?: boolean; onAISessionDialogOpenChange?: (open: boolean) => void; onReload: () => Promise<unknown> | void; onSelectNode: (id: string) => void; onPlaceSession: (sessionId: string) => Promise<unknown> | void; onOpenFullView?: (node: CanvasNode) => void }) {
+export function CanvasWorkbench({ projection, selectedNode, aiSessionDialogOpen = false, onAISessionDialogOpenChange, onReload, onSelectNode, onPlaceSession, onOpenFullView, onOpenHarnessRun }: { projection: CanvasProjection; selectedNode?: CanvasNode; aiSessionDialogOpen?: boolean; onAISessionDialogOpenChange?: (open: boolean) => void; onReload: () => Promise<unknown> | void; onSelectNode: (id: string) => void; onPlaceSession: (sessionId: string) => Promise<unknown> | void; onOpenFullView?: (node: CanvasNode) => void; onOpenHarnessRun?: (runId: string) => void }) {
 	const [rightPanelTab, setRightPanelTab] = useState<WorkbenchTab>('info');
 	const [collapsed, setCollapsed] = useState(false);
 	const [panelWidth, setPanelWidth] = useState(410);
@@ -183,11 +186,23 @@ export function CanvasWorkbench({ projection, selectedNode, aiSessionDialogOpen 
 		{selectedNode?.workspace && verificationContext && rightPanelTab === 'info' && <section className="canvas-workbench-section canvas-verification"><h2>Verification</h2>{verificationJob ?? verificationContext.verification ? <VerificationSummary job={verificationJob ?? verificationContext.verification!} /> : <p>No verification result in this application run.</p>}<button className="primary" type="button" disabled={verificationCapability?.state !== 'available' || verifying} title={verificationCapability?.state !== 'available' ? verificationCapability?.message : undefined} onClick={() => void runVerification('smoke')}><Play size={14} /> {verifying ? 'Verifying…' : 'Run smoke verification'}</button></section>}
 		{selectedNode?.plan && <section className="canvas-item-panel" aria-label="Workbench"><div className="side-panel-tabs" role="tablist" aria-label="Workbench tabs"><button type="button" className={rightPanelTab === 'info' ? 'active' : ''} aria-selected={rightPanelTab === 'info'} onClick={() => setRightPanelTab('info')}><Info size={14} /> Info</button><button type="button" className={rightPanelTab === 'jira' ? 'active' : ''} aria-selected={rightPanelTab === 'jira'} onClick={() => setRightPanelTab('jira')}><Ticket size={14} /> Jira</button><button type="button" className={rightPanelTab === 'quality' ? 'active' : ''} aria-selected={rightPanelTab === 'quality'} onClick={() => setRightPanelTab('quality')}><GitCompare size={14} /> Quality</button></div>{rightPanelTab === 'info' && <CanvasItemInfo itemId={selectedNode.plan.itemId} node={selectedNode} workspace={verificationContext} onSaved={() => void onReload()} />}{rightPanelTab === 'jira' && <JiraItemPanel itemId={selectedNode.plan.itemId} />}{rightPanelTab === 'quality' && <CanvasQualityPanel itemId={selectedNode.plan.itemId} workspaceId={verificationContext?.id} capability={verificationCapability} job={verificationJob ?? verificationContext?.verification} verifying={verifying} runbooks={e2eRunbooks} onRun={runVerification} onRunAutomation={runAutomationVerification} onRerun={rerunVerification} onRefresh={() => void refreshE2ERunbooks()} />}</section>}
 		{selectedNode?.session && <section className="canvas-item-panel" aria-label="Workbench"><div className="side-panel-tabs" role="tablist" aria-label="Workbench tabs"><button type="button" className={rightPanelTab === 'terminal' ? 'active' : ''} aria-selected={rightPanelTab === 'terminal'} onClick={() => setRightPanelTab('terminal')}><TerminalSquare size={14} /> Terminal</button><button type="button" className={rightPanelTab === 'changes' ? 'active' : ''} aria-selected={rightPanelTab === 'changes'} onClick={() => setRightPanelTab('changes')}><GitCompare size={14} /> Changes</button></div>{rightPanelTab === 'terminal' && <SessionTerminalSummary record={selectedNode.session.record} onReload={onReload} />}{rightPanelTab === 'changes' && <SessionChangesPanel session={selectedNode.session.record} />}</section>}
+		{selectedNode?.transcript && <section className="canvas-item-panel canvas-agent-panel" aria-label="Terminal conversation"><TerminalSessionDetail row={{ transcript: selectedNode.transcript.transcript, workspaceId: projection.layout.workspaceId, itemId: selectedNode.transcript.itemId, ...planOf(projection, selectedNode.transcript.itemId) }} onResumed={() => void onReload()} /></section>}
+		{selectedNode?.harnessRun && <HarnessRunSummary run={selectedNode.harnessRun.run} plan={planOf(projection, selectedNode.harnessRun.itemId)} onOpen={onOpenHarnessRun} />}
 		{error && <p className="canvas-workbench-error" role="alert">{error}</p>}
 		<button className="panel-resize-handle panel-resize-handle-right canvas-workbench-resize-handle" type="button" aria-label="Resize Workbench panel" onPointerDown={startResize}><GripVertical size={16} /></button>
 		</>}
 		{aiSessionDialogOpen && (selectedNode.plan || selectedNode.workspace) && <AISessionLaunchDialog itemId={selectedNode.plan?.itemId} workspaceTarget={selectedNode.workspace ? { workspaceId: selectedNode.workspace.id } : undefined} embeddedLaunchGuards={{ expectedWorkspaceId: projection.layout.workspaceId, expectedBranch: selectedNode.plan?.branch || selectedNode.workspace?.branch || projection.layout.branchKey, observedCommit: selectedNode.plan?.commit || selectedNode.workspace?.commit || selectedNode.entityRef.observedCommit, idempotencyKey: newIdempotencyKey() }} onClose={() => onAISessionDialogOpenChange?.(false)} onLaunched={sessionLaunched} />}
 	</aside>;
+}
+
+function planOf(projection: CanvasProjection, itemId?: string) {
+	const plan = itemId ? projection.nodes.find((node) => node.plan?.itemId === itemId)?.plan : undefined;
+	return { planKey: plan?.identifier, planTitle: plan?.title };
+}
+
+function HarnessRunSummary({ run, plan, onOpen }: { run: NonNullable<CanvasNode['harnessRun']>['run']; plan: { planKey?: string; planTitle?: string }; onOpen?: (runId: string) => void }) {
+	const glyph = harnessRunGlyph(run);
+	return <section className="canvas-workbench-section" aria-label="Harness run"><h2><Bot size={15} /> {run.sourceKey || 'Harness run'}</h2>{run.title && <p>{run.title}</p>}<dl><dt>State</dt><dd>{glyph.label}</dd><dt>Plan</dt><dd>{plan.planKey ? `${plan.planKey}${plan.planTitle ? ` · ${plan.planTitle}` : ''}` : 'Not on this Canvas'}</dd><dt>Branch</dt><dd><code>{run.branch}</code></dd><dt>Started</dt><dd>{formatSessionDate(run.startedAt)}</dd></dl>{onOpen && <button className="primary" type="button" onClick={() => onOpen(run.id)}>Open run</button>}</section>;
 }
 
 function abortableDelay(milliseconds: number, signal: AbortSignal) {

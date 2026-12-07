@@ -8,6 +8,9 @@ const (
 	EntityWorkspace EntityKind = "workspace"
 	EntityPlan      EntityKind = "plan"
 	EntitySession   EntityKind = "session"
+	// Conversations and harness runs are drawn from their sources and never placed.
+	EntityTranscript EntityKind = "transcript"
+	EntityHarnessRun EntityKind = "harness_run"
 )
 
 type Viewport struct {
@@ -35,6 +38,7 @@ type EntityRef struct {
 	BranchKey      string     `json:"branchKey,omitempty" yaml:"branchKey,omitempty"`
 	ObservedCommit string     `json:"observedCommit,omitempty" yaml:"observedCommit,omitempty"`
 	SessionID      string     `json:"sessionId,omitempty" yaml:"sessionId,omitempty"`
+	RunID          string     `json:"runId,omitempty" yaml:"runId,omitempty"`
 }
 
 type Layout struct {

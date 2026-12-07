@@ -16,7 +16,10 @@ export function focusNodeSize(node: DomainNode, focusOn: boolean): { width: numb
 	return expanded ? node.size ?? DEFAULT_SESSION_SIZE : { width: 245, height: 116 };
 }
 
+export function isAgentNode(node: DomainNode) { return node.kind === 'transcript' || node.kind === 'harness_run'; }
+
 export function canMove(node: DomainNode, workspaceLayoutAvailable = false) {
+	if (isAgentNode(node)) return false;
 	const actions = node.workspace?.actions ?? node.plan?.actions;
 	return actions?.['layout.move']?.state === 'available' || (!actions && workspaceLayoutAvailable);
 }
@@ -24,6 +27,8 @@ export function canMove(node: DomainNode, workspaceLayoutAvailable = false) {
 export function nodeSearchText(node: DomainNode) {
 	if (node.workspace) return `${node.workspace.name ?? ''} ${node.workspace.branch ?? ''}`.trim();
 	if (node.plan) return `${node.plan.identifier ?? ''} ${node.plan.title ?? ''} ${node.plan.branch ?? ''}`.trim();
+	if (node.transcript) return `${node.transcript.transcript.topic ?? ''} conversation`.trim();
+	if (node.harnessRun) return `${node.harnessRun.run.sourceKey ?? ''} ${node.harnessRun.run.title ?? ''} harness run`.trim();
 	if (node.session) return `${node.session.record.provider} ${node.session.record.requestedBranch} ${node.session.record.state}`;
 	return `${node.kind} ${node.entityRef.identifier ?? node.entityRef.sessionId ?? ''}`.trim();
 }

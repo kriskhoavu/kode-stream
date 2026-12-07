@@ -83,6 +83,12 @@
 .canvas-semantic-node.kind-workspace .canvas-node-select-target > header { border-bottom-color: color-mix(in srgb, var(--blue) 26%, var(--line)); background: color-mix(in srgb, var(--blue) 9%, var(--panel)); color: var(--blue); }
 .canvas-semantic-node.kind-session { border-color: color-mix(in srgb, #8b5a3c 46%, var(--line)); background: color-mix(in srgb, #8b5a3c 5%, var(--panel)); }
 .canvas-semantic-node.kind-session .canvas-node-select-target > header { border-bottom-color: color-mix(in srgb, #8b5a3c 32%, var(--line)); background: color-mix(in srgb, #8b5a3c 10%, var(--panel)); color: #8b5a3c; }
+.canvas-semantic-node.kind-transcript { --agent-tone: #0f766e; }
+.canvas-semantic-node.kind-harness_run { --agent-tone: #6d28d9; }
+.canvas-semantic-node.kind-transcript, .canvas-semantic-node.kind-harness_run { border-color: color-mix(in srgb, var(--agent-tone) 42%, var(--line)); background: color-mix(in srgb, var(--agent-tone) 4%, var(--panel)); }
+.canvas-semantic-node.kind-transcript .canvas-node-select-target > header, .canvas-semantic-node.kind-harness_run .canvas-node-select-target > header { border-bottom-color: color-mix(in srgb, var(--agent-tone) 28%, var(--line)); background: color-mix(in srgb, var(--agent-tone) 9%, var(--panel)); color: var(--agent-tone); }
+.canvas-node-summary .canvas-agent-topic { display: -webkit-box; overflow: hidden; white-space: normal; font-size: 13px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.canvas-node-summary .canvas-agent-state { display: inline-flex; align-items: center; gap: 6px; }
 .canvas-section-boundary { width: 100%; height: 100%; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--blue) 55%, var(--line)); border-radius: 16px; background: color-mix(in srgb, var(--blue) 5%, transparent); color: var(--muted); pointer-events: none; }
 .canvas-section-boundary.workspace { border-color: color-mix(in srgb, var(--button-accent) 48%, var(--line)); background: color-mix(in srgb, var(--button-accent) 4%, transparent); }
 .canvas-section-boundary > header { display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); margin: 10px; padding: 5px 8px; border: 1px solid color-mix(in srgb, var(--blue) 32%, var(--line)); border-radius: 7px; background: var(--panel); box-shadow: var(--shadow-soft); cursor: grab; pointer-events: auto; transform: translateY(-22px); }
@@ -113,7 +119,7 @@
 .canvas-node-summary span { display: flex; align-items: center; gap: 5px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .canvas-derived-handle { opacity: 0; pointer-events: none; }
 .canvas-edge { stroke: var(--line); stroke-width: 1.5; }
-.canvas-edge-session_launched_from { stroke-dasharray: 5 4; }
+.canvas-edge-session_launched_from, .canvas-edge-agent_works_on { stroke-dasharray: 5 4; }
 .canvas-session-state.state-running { color: var(--green); font-weight: 700; }
 .canvas-verification-result { font-weight: 700; text-transform: capitalize; }
 .canvas-verification-result.result-passed.freshness-fresh { color: var(--green); }
@@ -131,6 +137,8 @@
 .canvas-node-legend .service { color: var(--blue); }
 .canvas-node-legend .plan { color: var(--muted); }
 .canvas-node-legend .session { color: #8b5a3c; }
+.canvas-node-legend .transcript { color: #0f766e; }
+.canvas-node-legend .harness_run { color: #6d28d9; }
 .canvas-board-shell:fullscreen { width: 100%; height: 100%; background: var(--panel); }
 .canvas-workbench { flex: 0 0 0; width: 0; min-width: 0; overflow: hidden; border-left: 0 solid var(--line); background: var(--panel); transition: flex-basis .18s ease; }
 .canvas-workbench.open { display: flex; flex-direction: column; flex-basis: min(var(--canvas-workbench-width, 410px), 38vw); width: min(var(--canvas-workbench-width, 410px), 38vw); border-left-width: 1px; overflow-y: auto; }

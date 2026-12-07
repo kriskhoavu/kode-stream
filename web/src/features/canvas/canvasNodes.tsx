@@ -1,10 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { Handle, NodeResizer, Position, useReactFlow } from '@xyflow/react';
 import type { Node as XYNode, NodeProps } from '@xyflow/react';
-import { Box, GitBranch, Maximize2, Minimize2, Play, TerminalSquare, Workflow, X } from 'lucide-react';
+import { Bot, Box, GitBranch, Maximize2, Minimize2, Play, SquareTerminal, TerminalSquare, Workflow, X } from 'lucide-react';
 import type { CanvasNode as DomainNode, CanvasPosition, CanvasSection, CanvasSize, GitStatus } from '../../lib/types';
 import { SessionTerminal } from '../ai-session/SessionTerminal';
 import { canMove, formatFacet, nodeSearchText } from './canvasBoardUtils';
+import { harnessRunGlyph } from '../sessions/SessionCard';
+import { HxStatusBadge } from '../harness/HxStatusBadge';
+import { formatAge } from '../sessions/sessionDisplay';
+import { transcriptActive } from '../workstream/useItemSessions';
 
 export interface CanvasNodeData extends Record<string, unknown> {
 	node: DomainNode;
@@ -98,6 +102,28 @@ export function SessionCanvasNode({ data }: NodeProps<CanvasFlowNode>) {
 		<strong>{record?.provider || 'Unavailable session'}</strong>
 		<span className={`canvas-session-state state-${record?.state || 'stale'}`}><Play size={11} /> {record?.state || stateLabel(data.node)}</span>
 		<span>{record?.requestedBranch || data.node.entityRef.branchKey}</span>
+	</NodeFrame>;
+}
+
+// A Claude Code conversation in the person's own terminal, drawn from its transcript.
+export function TranscriptCanvasNode({ data }: NodeProps<CanvasFlowNode>) {
+	const transcript = data.node.transcript?.transcript;
+	if (!transcript) return null;
+	const active = transcriptActive(transcript);
+	return <NodeFrame data={data} eyebrow="Terminal conversation" icon={<SquareTerminal size={15} />}>
+		<strong className="canvas-agent-topic">{transcript.topic || 'Claude Code'}</strong>
+		<span className="canvas-agent-state"><HxStatusBadge status={active ? 'working' : 'idle'} label={active ? 'Active' : 'Idle'} size="sm" /> {formatAge(transcript.lastActiveAt)}</span>
+	</NodeFrame>;
+}
+
+export function HarnessRunCanvasNode({ data }: NodeProps<CanvasFlowNode>) {
+	const run = data.node.harnessRun?.run;
+	if (!run) return null;
+	const glyph = harnessRunGlyph(run);
+	return <NodeFrame data={data} eyebrow="Harness run" icon={<Bot size={15} />}>
+		<strong>{run.sourceKey || 'Harness run'}</strong>
+		{run.title && <span className="canvas-agent-topic">{run.title}</span>}
+		<span className="canvas-agent-state"><HxStatusBadge status={glyph.status} label={glyph.label} size="sm" /> {formatAge(run.startedAt)}</span>
 	</NodeFrame>;
 }
 

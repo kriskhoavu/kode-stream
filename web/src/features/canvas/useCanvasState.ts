@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../shared/api';
 import { acceptSaved, countRetries, rebaseConflicts, type DirtyPlacement } from './placementQueue';
+import { isAgentNode } from './canvasBoardUtils';
 import type { CanvasNode, CanvasPosition, CanvasProjection, CanvasSize, CanvasViewport } from '../../lib/types';
 
 
@@ -191,7 +192,8 @@ export function useCanvasState(workspaceId?: string) {
 	const moveNode = useCallback((nodeId: string, position: CanvasPosition) => {
 		const current = projectionRef.current;
 		const node = current?.nodes.find((candidate) => candidate.id === nodeId);
-		if (!current || !node) return;
+		// Conversations and harness runs are drawn from their sources, so nothing about them is saved.
+		if (!current || !node || isAgentNode(node)) return;
 		const existing = dirtyRef.current.get(nodeId);
 		const mutation = ++mutationRef.current;
 		dirtyRef.current.set(nodeId, { patch: { nodeId, entityRef: node.entityRef, position, size: node.size, collapsed: node.collapsed, expectedRevision: existing?.patch.expectedRevision ?? node.revision }, mutation, retries: 0 });
@@ -307,7 +309,7 @@ export function useCanvasState(workspaceId?: string) {
 	const setNodeCollapsed = useCallback((nodeId: string, collapsed: boolean) => {
 		const current = projectionRef.current;
 		const node = current?.nodes.find((candidate) => candidate.id === nodeId);
-		if (!current || !node || node.collapsed === collapsed) return;
+		if (!current || !node || isAgentNode(node) || node.collapsed === collapsed) return;
 		const existing = dirtyRef.current.get(nodeId);
 		const mutation = ++mutationRef.current;
 		dirtyRef.current.set(nodeId, { patch: { nodeId, entityRef: node.entityRef, position: node.position, size: node.size, collapsed, expectedRevision: existing?.patch.expectedRevision ?? node.revision }, mutation, retries: 0 });
@@ -319,7 +321,7 @@ export function useCanvasState(workspaceId?: string) {
 	const resetPositions = useCallback(() => {
 		const current = projectionRef.current;
 		if (!current) return;
-		const ordered = [...current.nodes].sort((left, right) => left.kind.localeCompare(right.kind) || left.id.localeCompare(right.id));
+		const ordered = current.nodes.filter((node) => !isAgentNode(node)).sort((left, right) => left.kind.localeCompare(right.kind) || left.id.localeCompare(right.id));
 		for (const [index, node] of ordered.entries()) moveNode(node.id, deterministicPosition(index, node.kind));
 	}, [moveNode]);
 

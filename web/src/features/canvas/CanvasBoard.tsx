@@ -5,12 +5,12 @@ import { Bot, Eye, EyeOff, Pin, Trash2 } from 'lucide-react';
 import type { CanvasNode as DomainNode, CanvasPosition, CanvasProjection, CanvasSection, CanvasSize, CanvasViewport } from '../../lib/types';
 import { readPreference, writePreference } from '../../shared/preferences/store';
 import '@xyflow/react/dist/style.css';
-import { type CanvasFlowNode, CanvasSectionNode, WorkspaceCanvasNode, PlanCanvasNode, SessionCanvasNode } from './canvasNodes';
+import { type CanvasFlowNode, CanvasSectionNode, WorkspaceCanvasNode, PlanCanvasNode, SessionCanvasNode, TranscriptCanvasNode, HarnessRunCanvasNode } from './canvasNodes';
 import { CanvasSearch, CanvasFacetMenu, CanvasArrangeMenu, CanvasGraphControls, CanvasNodeLegend } from './CanvasControls';
 import { CanvasSearchViewport, CanvasFocusViewport } from './canvasViewports';
-import { focusPreferenceKey, isFocusActiveSession, FOCUS_GUTTER, FOCUS_PLAN_WIDTH, focusNodeSize, canMove, nodeSearchText, formatFacet, toggleValue } from './canvasBoardUtils';
+import { focusPreferenceKey, isFocusActiveSession, FOCUS_GUTTER, FOCUS_PLAN_WIDTH, focusNodeSize, canMove, isAgentNode, nodeSearchText, formatFacet, toggleValue } from './canvasBoardUtils';
 
-const nodeTypes = { workspace: memo(WorkspaceCanvasNode), plan: memo(PlanCanvasNode), session: memo(SessionCanvasNode), section: memo(CanvasSectionNode) };
+const nodeTypes = { workspace: memo(WorkspaceCanvasNode), plan: memo(PlanCanvasNode), session: memo(SessionCanvasNode), transcript: memo(TranscriptCanvasNode), harness_run: memo(HarnessRunCanvasNode), section: memo(CanvasSectionNode) };
 
 export function CanvasBoard({ projection, sections = [], conflicts, selectedId, onSelect, onMoveNode, onResizeNode = () => {}, onSetCollapsed, onArrange, serviceGridColumns = 1, onSaveViewport, onReload, onReloadPosition, onReapplyPosition, onReset, onRemove, onCreateSection, onMoveSection, onRemoveSection, onPinSession, onOpenAISession, aiSessionDisabled = true }: {
 	projection: CanvasProjection;
@@ -80,7 +80,7 @@ export function CanvasBoard({ projection, sections = [], conflicts, selectedId, 
 				if (matchingIDs.has(connection.source)) return [connection.target];
 				if (matchingIDs.has(connection.target)) return [connection.source];
 				return [];
-			}).filter((id) => canvasNodes.some((node) => node.id === id && node.kind === 'session')));
+			}).filter((id) => canvasNodes.some((node) => node.id === id && (node.kind === 'session' || isAgentNode(node)))));
 			return canvasNodes.filter((node) => baseMatches(node) && (matchingIDs.has(node.id) || linkedSessionIDs.has(node.id)));
 		})();
 		if (!focusOn) return filteredMatches;
@@ -222,7 +222,7 @@ export function CanvasBoard({ projection, sections = [], conflicts, selectedId, 
 					<CanvasFacetMenu title="Status" options={statuses.map((value) => ({ value, label: formatFacet(value) }))} selected={statusFilters} open={openMenu === 'status'} onOpen={() => setOpenMenu(openMenu === 'status' ? '' : 'status')} onClose={() => setOpenMenu('')} onToggle={(value) => setStatusFilters((current) => toggleValue(current, value))} onClear={() => setStatusFilters([])} />
 					<CanvasFacetMenu title="Service" options={services.map((value) => ({ value, label: value }))} selected={serviceFilters} open={openMenu === 'service'} onOpen={() => setOpenMenu(openMenu === 'service' ? '' : 'service')} onClose={() => setOpenMenu('')} onToggle={(value) => setServiceFilters((current) => toggleValue(current, value))} onClear={() => setServiceFilters([])} />
 					<CanvasArrangeMenu open={openMenu === 'group'} disabled={!layoutAvailable} onOpen={() => setOpenMenu(openMenu === 'group' ? '' : 'group')} onClose={() => setOpenMenu('')} onArrange={onArrange} />
-					<CanvasFacetMenu title="Node type" options={[{ value: 'plan', label: 'Plans' }, { value: 'session', label: 'Terminal sessions' }]} selected={nodeTypeFilters} open={openMenu === 'nodeType'} onOpen={() => setOpenMenu(openMenu === 'nodeType' ? '' : 'nodeType')} onClose={() => setOpenMenu('')} onToggle={(value) => setNodeTypeFilters((current) => toggleValue(current, value))} onClear={() => setNodeTypeFilters([])} />
+					<CanvasFacetMenu title="Node type" options={[{ value: 'plan', label: 'Plans' }, { value: 'session', label: 'Kode Stream sessions' }, { value: 'transcript', label: 'Terminal conversations' }, { value: 'harness_run', label: 'Harness runs' }]} selected={nodeTypeFilters} open={openMenu === 'nodeType'} onOpen={() => setOpenMenu(openMenu === 'nodeType' ? '' : 'nodeType')} onClose={() => setOpenMenu('')} onToggle={(value) => setNodeTypeFilters((current) => toggleValue(current, value))} onClear={() => setNodeTypeFilters([])} />
 					<button className={focusOn ? 'secondary canvas-focus-toggle active' : 'secondary canvas-focus-toggle'} type="button" aria-pressed={focusOn} onClick={() => setFocusOn((value) => !value)}>{focusOn ? <Eye size={15} /> : <EyeOff size={15} />} Focus</button>
 				</div>
 				<span className="filter-summary">{visibleDomainNodes.length} of {canvasNodes.length} nodes{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}</span>

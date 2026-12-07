@@ -51,18 +51,20 @@ type SessionNode struct {
 }
 
 type ProjectedNode struct {
-	ID        string         `json:"id"`
-	Kind      EntityKind     `json:"kind"`
-	State     NodeState      `json:"state"`
-	EntityRef EntityRef      `json:"entityRef"`
-	Position  Position       `json:"position"`
-	Size      *Size          `json:"size,omitempty"`
-	Collapsed bool           `json:"collapsed"`
-	Revision  int64          `json:"revision"`
-	Workspace *WorkspaceNode `json:"workspace,omitempty"`
-	Plan      *PlanNode      `json:"plan,omitempty"`
-	Session   *SessionNode   `json:"session,omitempty"`
-	Ephemeral bool           `json:"ephemeral,omitempty"`
+	ID         string          `json:"id"`
+	Kind       EntityKind      `json:"kind"`
+	State      NodeState       `json:"state"`
+	EntityRef  EntityRef       `json:"entityRef"`
+	Position   Position        `json:"position"`
+	Size       *Size           `json:"size,omitempty"`
+	Collapsed  bool            `json:"collapsed"`
+	Revision   int64           `json:"revision"`
+	Workspace  *WorkspaceNode  `json:"workspace,omitempty"`
+	Plan       *PlanNode       `json:"plan,omitempty"`
+	Session    *SessionNode    `json:"session,omitempty"`
+	Transcript *TranscriptNode `json:"transcript,omitempty"`
+	HarnessRun *HarnessRunNode `json:"harnessRun,omitempty"`
+	Ephemeral  bool            `json:"ephemeral,omitempty"`
 }
 
 type Connection struct {
@@ -108,6 +110,7 @@ type Service struct {
 	items         itemindex.Repository
 	git           gitReader
 	sessions      sessionReader
+	harnessRuns   HarnessRunReader
 	verification  verificationReader
 	mode          models.RuntimeMode
 	datastore     models.AppStateDatastore

@@ -1,6 +1,7 @@
 import { type EmbeddedAISessionState } from './ai';
 import { type ItemStatus } from './common';
 import { type GitStatus } from './git';
+import { type HarnessRun } from './harness';
 import { type VerificationJob } from './runtime';
 
 export type WorkspaceAction = 'layout.move' | 'repo.read' | 'git.status' | 'terminal.launch' | 'verification.run';
@@ -9,8 +10,9 @@ export interface CapabilityRecoveryAction { action: string; label: string; }
 export interface ActionCapability { action: WorkspaceAction; state: ActionCapabilityState; reasonCode?: string; message?: string; recoveryActions: CapabilityRecoveryAction[]; }
 export interface WorkspaceProviderAxes { topology: string; contentProvider: string; executionProvider: string; datastore?: string; }
 
-export type CanvasEntityKind = 'workspace' | 'plan' | 'session';
-export interface CanvasEntityRef { kind: CanvasEntityKind; workspaceId: string; itemId?: string; itemPath?: string; identifier?: string; branchKey?: string; observedCommit?: string; sessionId?: string; }
+/** Conversations and harness runs are drawn from their sources and never placed. */
+export type CanvasEntityKind = 'workspace' | 'plan' | 'session' | 'transcript' | 'harness_run';
+export interface CanvasEntityRef { kind: CanvasEntityKind; workspaceId: string; itemId?: string; itemPath?: string; identifier?: string; branchKey?: string; observedCommit?: string; sessionId?: string; runId?: string; }
 export interface CanvasPosition { x: number; y: number; }
 export interface CanvasSize { width: number; height: number; }
 export interface CanvasViewport extends CanvasPosition { zoom: number; }
@@ -33,8 +35,11 @@ export interface GlobalSessionsResponse { rows: GlobalSessionRow[]; truncated: b
 export interface CanvasWorkspaceNode { id: string; name?: string; branch?: string; commit?: string; git?: GitStatus; providerAxes: WorkspaceProviderAxes; actions: Partial<Record<WorkspaceAction, ActionCapability>>; verification?: VerificationJob; }
 export interface CanvasPlanNode { itemId: string; identifier?: string; title?: string; service?: string; status: ItemStatus; branch?: string; commit?: string; editable: boolean; actions: Partial<Record<WorkspaceAction, ActionCapability>>; }
 export interface CanvasSessionNode { record: SafeSessionRecord; }
+/** `itemId` is the plan on this Canvas the agent works on. */
+export interface CanvasTranscriptNode { transcript: ClaudeTranscript; itemId?: string; }
+export interface CanvasHarnessRunNode { run: HarnessRun; itemId?: string; }
 /** An `ephemeral` node leaves the Canvas when its session stops, unless pinned. */
-export interface CanvasNode { id: string; kind: CanvasEntityKind; state: 'resolved' | 'stale' | 'forbidden'; entityRef: CanvasEntityRef; position: CanvasPosition; size?: CanvasSize; collapsed: boolean; revision: number; workspace?: CanvasWorkspaceNode; plan?: CanvasPlanNode; session?: CanvasSessionNode; ephemeral?: boolean; }
+export interface CanvasNode { id: string; kind: CanvasEntityKind; state: 'resolved' | 'stale' | 'forbidden'; entityRef: CanvasEntityRef; position: CanvasPosition; size?: CanvasSize; collapsed: boolean; revision: number; workspace?: CanvasWorkspaceNode; plan?: CanvasPlanNode; session?: CanvasSessionNode; transcript?: CanvasTranscriptNode; harnessRun?: CanvasHarnessRunNode; ephemeral?: boolean; }
 export interface CanvasSection { id: string; title: string; position: CanvasPosition; width: number; height: number; nodeIds: string[]; }
 export interface CanvasConnection { id: string; source: string; target: string; kind: 'repository_contains' | 'session_launched_from' | string; sourceOfTruth: 'derived'; }
 export interface CanvasProjection { layout: CanvasLayout; nodes: CanvasNode[]; connections: CanvasConnection[]; unplaced: CanvasEntityRef[]; }

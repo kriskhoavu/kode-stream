@@ -128,7 +128,9 @@ describe('CanvasBoard', () => {
 		expect(screen.getByLabelText('Node type legend')).toHaveTextContent('Workspace group');
 		expect(screen.getByLabelText('Node type legend')).toHaveTextContent('Service group');
 		expect(screen.getByLabelText('Node type legend')).toHaveTextContent('Plan');
-		expect(screen.getByLabelText('Node type legend')).toHaveTextContent('Terminal session');
+		expect(screen.getByLabelText('Node type legend')).toHaveTextContent('Kode Stream session');
+		expect(screen.getByLabelText('Node type legend')).toHaveTextContent('Terminal conversation');
+		expect(screen.getByLabelText('Node type legend')).toHaveTextContent('Harness run');
 	});
 
 	it('filters Canvas nodes by identifier without showing autocomplete results', () => {
@@ -400,5 +402,21 @@ describe('CanvasBoard ephemeral sessions', () => {
 		fireEvent.click(screen.getByRole('button', { name: /Pin to Canvas/ }));
 		expect(onPinSession).toHaveBeenCalledWith('session-1');
 		expect(onRemove).not.toHaveBeenCalled();
+	});
+	it('draws terminal conversations and harness runs as fixed nodes joined to their plans', () => {
+		const base = baseProjection();
+		const transcript: CanvasNode = { id: 'transcript:talk-1', kind: 'transcript', state: 'resolved', entityRef: { kind: 'transcript', workspaceId: 'workspace-1', sessionId: 'talk-1' }, position: { x: 0, y: 400 }, collapsed: true, revision: 0, ephemeral: true, transcript: { transcript: { sessionId: 'talk-1', startedAt: '2026-01-07T08:00:00Z', lastActiveAt: '2026-01-07T08:00:00Z', messages: 4, topic: 'Map memory cap', itemIds: ['item-1'] }, itemId: 'item-1' } };
+		const run: CanvasNode = { id: 'harness:run-1', kind: 'harness_run', state: 'resolved', entityRef: { kind: 'harness_run', workspaceId: 'workspace-1', runId: 'run-1' }, position: { x: 273, y: 400 }, collapsed: true, revision: 0, ephemeral: true, harnessRun: { run: { id: 'run-1', taskId: 'task-1', workspaceId: 'workspace-1', sourceKey: 'PM-037', title: 'Focused Canvas', branch: 'harness/PM-037', state: 'passed', totals: { costUsd: 0, inputTokens: 0, outputTokens: 0, durationMs: 0 }, startedAt: '2026-12-07T08:00:00Z', revision: 1 } as never } };
+		const connections = [...base.connections, { id: 'agent_works_on:plan:item-1:transcript:talk-1', source: 'plan:item-1', target: transcript.id, kind: 'agent_works_on', sourceOfTruth: 'derived' as const }];
+		const onMoveNode = vi.fn();
+		renderBoard({ ...base, nodes: [...base.nodes, transcript, run], connections }, { onMoveNode, selectedId: run.id });
+		expect(screen.getByLabelText('Terminal conversation: Map memory cap conversation')).toHaveTextContent('Idle');
+		expect(screen.getByLabelText('Harness run: PM-037 Focused Canvas harness run')).toHaveTextContent('Done');
+		expect(screen.getByTestId('react-flow')).toHaveAttribute('data-edges', '2');
+		expect(document.querySelectorAll('[data-draggable-node="true"]')).toHaveLength(2);
+		expect(screen.queryByRole('button', { name: /Remove from Canvas/ })).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'Node type' }));
+		fireEvent.click(screen.getByLabelText('Terminal conversations'));
+		expect(screen.getByTestId('react-flow')).toHaveAttribute('data-nodes', '1');
 	});
 });

@@ -130,6 +130,9 @@ export interface HarnessRun {
   id: string;
   taskId: string;
   workspaceId: string;
+  /** The ticket key the run works on. */
+  sourceKey?: string;
+  title?: string;
   branch: string;
   state: HarnessRunState;
   currentStageId?: string;
