@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Bot } from 'lucide-react';
 import { api } from '../../shared/api';
-import type { EmbeddedAISessionResult, GlobalSessionRow, HarnessRunDetail } from '../../lib/types';
+import type { EmbeddedAISessionResult, GlobalSessionRow, HarnessRunDetail, ItemStatus, VerificationJob } from '../../lib/types';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
 import type { HarnessController } from '../harness/useHarness';
 import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
@@ -14,7 +14,9 @@ import type { ItemAgents } from '../workstream/useItemSessions';
 import { KeyHeader } from './KeyTabs';
 import type { AgentsFrame } from './PlanWorkspace';
 import { useAgentsFrame } from './useAgentsFrame';
-import { PlanFlow, useItemPhases } from '../plan-flow/PlanFlow';
+import { FlowModeSwitch, PlanFlow, useFlowMode, useItemPhases } from '../plan-flow/PlanFlow';
+import { itemPipeline } from '../plan-flow/itemPipeline';
+import { PipelineStepper } from '../harness/PipelineStepper';
 import { readPreference, writePreference } from '../../shared/preferences/store';
 import { providerLabel } from '../ai-session/providerDisplay';
 import { transcriptActive } from '../workstream/useItemSessions';
@@ -25,7 +27,7 @@ export type HeadlessStart = { onStart: () => void; label?: string } | { disabled
 
 // ItemAgentsView is an item page's Agents tab: Agent Space's session list and detail, kept to the agents of one
 // plan or task. Interactive sessions, conversations in the person's own terminal and the headless run share it.
-export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, planFlow = false, onReloadAgents, onBack }: {
+export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, planFlow = false, itemStatus = 'in_progress', verification, onOpenQuality, onReloadAgents, onBack }: {
 	title: string;
 	path: ReactNode;
 	tabs: ReactNode;
@@ -46,6 +48,11 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 	interactiveDisabledReason?: string;
 	/** Shows the plan's flow above an interactive or terminal agent: true where `itemId` is a plan. */
 	planFlow?: boolean;
+	/** The plan's status in plan.yaml, for the pipeline's Done step. */
+	itemStatus?: ItemStatus;
+	/** The page's latest verify, for the pipeline's Check step. */
+	verification?: VerificationJob | null;
+	onOpenQuality?: () => void;
 	onReloadAgents: () => Promise<unknown> | void;
 	onBack: () => void;
 }) {
@@ -94,7 +101,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				rows={rows}
 				terminals={terminals}
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
-				planFlow={planFlow ? <ItemPlanFlow itemId={itemId} planKey={planKey} title={title} agents={agents} onSelectAgent={(id) => { setFocusId(undefined); window.setTimeout(() => { setFocusId(id); agentsFrame.showAgent(); }); }} /> : undefined}
+				planFlow={planFlow ? <ItemPlanFlow itemId={itemId} planKey={planKey} title={title} agents={agents} status={itemStatus} verification={verification} onOpenQuality={onOpenQuality} onSelectAgent={(id) => { setFocusId(undefined); window.setTimeout(() => { setFocusId(id); agentsFrame.showAgent(); }); }} /> : undefined}
 				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} hideBranch onRunShown={agentsFrame.onRunShown} />}
 				onTerminalResumed={launched}
 				grouping="plan"
@@ -152,19 +159,41 @@ const flowOpenKey = 'plan-flow-open';
 const livePollMs = 4000;
 const idlePollMs = 15000;
 
-// ItemPlanFlow is the plan's flow above an interactive or terminal agent, folded away when the person wants the room.
-function ItemPlanFlow({ itemId, planKey, title, agents, onSelectAgent }: { itemId: string; planKey?: string; title: string; agents?: ItemAgents; onSelectAgent: (id: string) => void }) {
+// ItemPlanFlow is the plan's progress above an interactive or terminal agent, as a pipeline or as the flow, folded away
+// when the person wants the room.
+function ItemPlanFlow({ itemId, planKey, title, agents, status, verification, onOpenQuality, onSelectAgent }: { itemId: string; planKey?: string; title: string; agents?: ItemAgents; status: ItemStatus; verification?: VerificationJob | null; onOpenQuality?: () => void; onSelectAgent: (id: string) => void }) {
 	const [open, setOpen] = useState(() => readPreference<boolean>(flowOpenKey, (value) => typeof value === 'boolean' ? value : undefined, true));
+	const [mode, setMode] = useFlowMode();
 	const flowAgents = [
 		...(agents?.live ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: true })),
 		...(agents?.transcripts ?? []).map((transcript) => ({ id: `terminal:${transcript.sessionId}`, label: `Terminal · ${transcript.topic || 'Claude Code'}`, live: transcriptActive(transcript) })),
 		...(agents?.ended ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: false })),
 	].sort((a, b) => Number(b.live) - Number(a.live));
 	const live = flowAgents.some((agent) => agent.live);
-	// The checkout's plan is read again while the Flow is open, often while an agent works, so its ticks show uncommitted.
+	// The checkout's plan is read again while it is open, often while an agent works, so its ticks show uncommitted.
 	const phases = useItemPhases(open ? itemId : undefined, undefined, live ? livePollMs : idlePollMs);
+	const model = itemPipeline({ phases, agent: live ? flowAgents[0].label : undefined, verification, status });
 	return <details className="session-plan-flow" open={open} onToggle={(event) => { const next = event.currentTarget.open; if (next !== open) { setOpen(next); writePreference(flowOpenKey, next); } }}>
-		<summary>Flow</summary>
-		{open && <PlanFlow planKey={planKey || 'Plan'} subtitle={title} phases={phases} agents={flowAgents} checks="Tester and reviewer" working={live ? { box: 'implementer', step: 'read' } : undefined} onSelectAgent={onSelectAgent} />}
+		<summary>Progress</summary>
+		{open && <div className="session-plan-progress">
+			<div className="session-harness-steps-bar"><FlowModeSwitch mode={mode} onChange={setMode} /></div>
+			{mode === 'flow'
+				? <PlanFlow planKey={planKey || 'Plan'} subtitle={title} phases={phases} agents={flowAgents} checks="Tester and reviewer" working={live ? { box: 'implementer', step: 'read' } : undefined} onSelectAgent={onSelectAgent} />
+				: <div className="session-harness-steps session-plan-pipeline">
+					{/* Drawn once the plan is read, so a step already done does not glow as if it just finished. */}
+					{phases.state !== 'loading' && <PipelineStepper
+						model={model}
+						label={`Steps of ${planKey || 'this plan'}`}
+						legend={false}
+						hint=""
+						onSelect={(card) => {
+							if (card.id === 'plan') setMode('flow');
+							else if (card.id === 'build' && flowAgents.length) onSelectAgent(flowAgents[0].id);
+							else if (card.id === 'check') onOpenQuality?.();
+						}}
+					/>}
+					<p className="session-harness-hint">Plan opens the flow, Build opens the agent, and Check opens Quality.</p>
+				</div>}
+		</div>}
 	</details>;
 }

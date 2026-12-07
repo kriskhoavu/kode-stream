@@ -592,6 +592,9 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
         harness={harness}
         headless={headlessStart(harness, work, { offCheckout, onRunWithHarness: () => setRunDialogOpen(true) })}
         planFlow={!offCheckout}
+        itemStatus={plan.status}
+        verification={quality.verificationJob}
+        onOpenQuality={() => { setRightPanelTab('quality'); setRightCollapsed(false); onViewChange?.('plan'); }}
         interactiveDisabledReason={offCheckout ? 'This plan is on another branch. Switch the checkout to it to start an agent.' : undefined}
         onReloadAgents={reloadAgents}
         onBack={goBack}

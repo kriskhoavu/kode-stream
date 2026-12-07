@@ -119,6 +119,13 @@
 .session-plan-flow { flex: none; border-bottom: 1px solid var(--line); }
 .session-plan-flow > summary { padding: 10px 20px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .session-plan-flow[open] > summary { padding-bottom: 0; }
+/* An interactive plan's pipeline or flow, under the same switch as a headless run's. */
+.session-plan-progress { padding: 6px 20px 0; }
+.session-plan-progress > .session-harness-steps-bar { margin-bottom: 0; }
+.session-harness-steps.session-plan-pipeline { padding: 10px 0 16px; border-bottom: 0; }
+/* Four steps fit the middle panel beside the file tree. */
+.session-harness-steps.session-plan-pipeline .hx-step-group { min-width: 104px; }
+.session-harness-steps.session-plan-pipeline .hx-conn { width: 14px; }
 .session-harness-steps .hx-stepper-wrap { gap: 0; }
 
 /* Groups share the width and one height; a group's cards sit at its middle, the connectors at theirs. */

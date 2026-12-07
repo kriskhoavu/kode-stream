@@ -11,6 +11,8 @@ export interface StepCard {
 	since?: string;
 	current: boolean;
 	agentRun?: HarnessAgentRun;
+	/** What the step does, when it is not a headless step's own explanation. */
+	hint?: string;
 }
 
 export interface StepGroup {

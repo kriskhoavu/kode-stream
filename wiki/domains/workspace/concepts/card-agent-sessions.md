@@ -59,7 +59,7 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 
 [live] A headless run in a plan's Agents tab has a **Pipeline | Flow** switch where its steps are. Flow reads the plan from the run's own branch. The choice holds for every run, and Pipeline comes first. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:145`.
 
-[live] An interactive session or a terminal conversation shows the plan's Flow above its detail. The person can fold it away, and the fold holds. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:154`.
+[live] An interactive session or a terminal conversation shows the plan's Progress above its detail, with the same **Pipeline | Flow** switch, and the choice is shared with headless runs. The person can fold it away, and the fold holds. Its pipeline has four steps taken from what the board knows: Plan is done once `implementation-plan.md` has phases. Build counts the ticked checkboxes, works while an agent is live, and is done when every phase is ticked. Check shows the latest verify started on the plan page. Done follows `plan.yaml`, and waits on the person while the plan is in review. Plan opens the Flow, Build opens the agent, and Check opens Quality. Evidence: `web/src/features/plan-flow/itemPipeline.ts:14`, `web/src/features/item-workspace/ItemAgentsView.tsx:164`.
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-not-supported -->

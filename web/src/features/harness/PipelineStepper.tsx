@@ -129,7 +129,7 @@ onClick={onSelect}
 }
 
 export function stepHint(card: StepCard): string {
-	return `${hxSteps[card.step].explain} ${statusSentence(card.status)}`;
+	return `${card.hint ?? hxSteps[card.step].explain} ${statusSentence(card.status)}`;
 }
 
 function statusSentence(status: HxStatus): string {
