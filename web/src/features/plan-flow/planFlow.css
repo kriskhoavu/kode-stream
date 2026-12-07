@@ -66,7 +66,8 @@
 .plan-flow-view { display: grid; gap: 12px; padding: 14px 18px; overflow: auto; }
 .plan-flow-view > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .plan-flow-view > header p { margin: 0; color: var(--muted); font-size: 13px; }
-.plan-flow-switch { flex: none; }
+/* Two choices, not the compact control's three fixed columns. */
+.segmented-control-compact.plan-flow-switch { flex: none; width: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84px, auto); }
 /* The frame, not the window, decides: the flow also sits in Agent Space's narrow workbench. */
 @container (max-width: 760px) {
 	.plan-flow { grid-template-columns: minmax(0, 1fr); }
