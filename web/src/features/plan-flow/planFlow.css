@@ -1,14 +1,16 @@
 .plan-flow-frame { container-type: inline-size; }
 .plan-flow { --flow-accent: var(--button-accent); --flow-wash: color-mix(in srgb, var(--muted) 7%, var(--panel)); display: grid; gap: 0; max-width: 860px; margin: 0 auto; padding: 18px 8px 24px; color: var(--text); }
 .plan-flow-box { display: grid; gap: 3px; min-width: 200px; padding: 12px 18px; border: 1.5px solid var(--text); border-radius: 10px; background: var(--panel); text-align: center; }
-.plan-flow-box strong { font-size: 15px; }
+.plan-flow-box strong { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
+.plan-flow-box-action { font: inherit; color: inherit; cursor: pointer; transition: border-color 120ms, box-shadow 120ms; }
+.plan-flow-box-action:hover, .plan-flow-box-action:focus-visible { border-color: var(--flow-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--flow-accent) 16%, transparent); outline: none; }
+.plan-flow-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; text-align: center; cursor: pointer; }
+.plan-flow-link:hover, .plan-flow-link:focus-visible { color: var(--flow-accent); text-decoration: underline; outline: none; }
+.plan-flow-more { color: var(--muted); }
 .plan-flow-box span, .plan-flow-box li { color: var(--muted); font-size: 13px; }
 .plan-flow-box ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .plan-flow-box li.live { color: var(--flow-accent); font-weight: 600; }
 .plan-flow-top { display: flex; align-items: center; justify-content: center; gap: 12px; }
-.plan-flow-source { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-.plan-flow-source i { width: 26px; height: 1.5px; background: var(--text); position: relative; }
-.plan-flow-source i::after { content: ''; position: absolute; right: -1px; top: -4px; border: 4.5px solid transparent; border-left: 7px solid var(--text); border-right: 0; }
 .plan-flow-step { display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--flow-accent); font-size: 13px; font-weight: 700; }
 .plan-flow-step i { position: relative; width: 1.5px; height: 34px; background: var(--flow-accent); }
 .plan-flow-down i::after, .plan-flow-up i::after { content: ''; position: absolute; left: -4px; border: 4.75px solid transparent; }
@@ -16,7 +18,8 @@
 .plan-flow-up i::after { top: -1px; border-bottom: 7px solid var(--flow-accent); border-top: 0; }
 .plan-flow > .plan-flow-step { justify-content: center; padding-left: 150px; }
 .plan-flow-middle { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: stretch; }
-.plan-flow-rail { position: relative; border-top: 1.5px dashed var(--flow-accent); border-left: 1.5px dashed var(--flow-accent); margin: -20px 0 -86px 12px; border-top-left-radius: 2px; width: calc(50% + 40px); }
+.plan-flow-rail { position: relative; border-top: 1.5px dashed var(--flow-accent); border-left: 1.5px dashed var(--flow-accent); border-bottom: 1.5px dashed var(--flow-accent); border-bottom-left-radius: 2px; margin: -20px 0 -68px 12px; border-top-left-radius: 2px; width: calc(50% + 40px); }
+.plan-flow-rail::after { content: ''; position: absolute; right: -1px; bottom: -5.75px; border: 4.75px solid transparent; border-left: 7px solid var(--flow-accent); border-right: 0; }
 .plan-flow-rail span { position: absolute; top: 46%; left: 8px; width: 70px; color: var(--flow-accent); font-size: 13px; font-weight: 700; line-height: 1.3; }
 .plan-flow-panel { padding: 14px 18px 18px; border-radius: 14px; background: var(--flow-wash); }
 .plan-flow-panel > header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
@@ -31,10 +34,24 @@
 .plan-flow-phase td:last-child { width: 96px; border-right: 1px solid var(--line); border-radius: 0 8px 8px 0; color: var(--muted); }
 .plan-flow-phase td:nth-child(3) { width: 70px; color: var(--muted); }
 .plan-flow-phase-id { font-weight: 700; }
+.plan-flow-phase.openable { cursor: pointer; }
+.plan-flow-phase.openable:hover td { background: color-mix(in srgb, var(--flow-accent) 5%, var(--panel)); }
+.plan-flow-phase-toggle { display: inline-flex; align-items: baseline; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plan-flow-phase-toggle svg { flex: none; align-self: center; color: var(--muted); transition: transform 120ms; }
+.plan-flow-phase-toggle[aria-expanded='true'] svg { transform: rotate(90deg); }
+.plan-flow-phase-toggle:focus-visible { outline: 2px solid var(--flow-accent); outline-offset: 2px; border-radius: 4px; }
+.plan-flow-items td { padding: 0 12px 6px; }
+.plan-flow-items ul { display: grid; gap: 4px; margin: -2px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--panel); list-style: none; }
+.plan-flow-items code { padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--muted) 12%, transparent); font-size: 12px; }
+.plan-flow-items li { display: flex; align-items: baseline; gap: 8px; color: var(--text); }
+.plan-flow-items li svg { flex: none; align-self: center; color: var(--muted); }
+.plan-flow-items li.done { color: var(--muted); }
+.plan-flow-items li.done svg { color: var(--flow-accent); }
 .plan-flow-open .plan-flow-phase td { border-color: var(--flow-accent); border-width: 1.5px; }
 .plan-flow-open .plan-flow-phase td:last-child { color: var(--flow-accent); font-weight: 700; }
 .plan-flow-open .plan-flow-phase.status-no_checklist td:last-child { color: var(--muted); font-weight: 600; }
 .plan-flow-links { display: flex; gap: 46px; padding-left: 170px; }
+/* The rail ends beside the Agent title, however many agents the box lists. */
 .plan-flow-loop { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(130px, 170px) minmax(200px, 1fr); align-items: center; margin-left: 110px; }
 .plan-flow-across { display: grid; gap: 10px; padding: 0 6px; color: var(--flow-accent); font-size: 13px; font-weight: 700; text-align: center; }
 .plan-flow-across span { position: relative; display: block; padding: 0 0 4px; border-bottom: 1.5px solid var(--flow-accent); }

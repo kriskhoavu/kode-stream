@@ -53,11 +53,11 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 
 ## Plan Flow
 
-[live] The Flow draws a plan, its phases, the agents on it and the checks they run, in the order the work moves. Evidence: `web/src/features/plan-flow/PlanFlow.tsx:64`.
+[live] The Flow draws the planner that wrote a plan, its phases, the agents on it and the checks they run, in the order the work moves. A phase opens to its checkboxes. An agent's name opens that agent. On a headless run the Planner and Checks boxes open their latest round. Evidence: `web/src/features/plan-flow/PlanFlow.tsx:66`.
 
 [live] The phases come from `implementation-plan.md`: each `### Phase <ID>: <title>` heading, its checkboxes up to the next heading of the same or a higher level, and its wave from the Delegation table. A phase is done when every checkbox is ticked. A phase with no checkboxes shows **no checklist**. Open phases are outlined in the accent colour. Evidence: `web/src/features/plan-flow/planPhases.ts:2`.
 
-[live] A headless run in a plan's Agents tab has a **Pipeline | Flow** switch where its steps are. Flow reads the plan from the run's own branch. The choice holds for every run, and Pipeline comes first. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:143`.
+[live] A headless run in a plan's Agents tab has a **Pipeline | Flow** switch where its steps are. Flow reads the plan from the run's own branch. The choice holds for every run, and Pipeline comes first. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:145`.
 
 [live] An interactive session or a terminal conversation shows the plan's Flow above its detail. The person can fold it away, and the fold holds. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:154`.
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Bot, Check, ChevronRight, Circle } from 'lucide-react';
 import { api } from '../../shared/api';
 import { readPreference, writePreference } from '../../shared/preferences/store';
 import type { PhaseStatus, PlanPhase } from './planPhases';
@@ -59,25 +60,30 @@ export function FlowModeSwitch({ mode, onChange }: { mode: FlowMode; onChange: (
 	</div>;
 }
 
-// PlanFlow draws a plan as its work moves: the plan, its phases from the implementation plan, and the agents and
-// checks that work through them. Open phases are outlined in the accent colour, the way the numbered steps are.
-export function PlanFlow({ planKey, subtitle, source, phases, agents, checks }: {
+// PlanFlow draws a plan as its work moves: the planner that wrote it, its phases from the implementation plan, and the
+// agents and checks that work through them. Open phases are outlined in the accent colour, the way the numbered steps
+// are. A phase opens to its checkboxes, and each box opens what it names when the view can show it.
+export function PlanFlow({ planKey, subtitle, phases, agents, checks, onOpenPlan, onSelectAgent, onOpenChecks }: {
 	planKey: string;
 	subtitle: string;
-	/** Where the work comes from, such as the ticket. */
-	source?: string;
 	phases: PhasesState;
 	agents: FlowAgent[];
 	checks: string;
+	/** Opens the plan the planner wrote. */
+	onOpenPlan?: () => void;
+	onSelectAgent?: (id: string) => void;
+	onOpenChecks?: () => void;
 }) {
+	const [opened, setOpened] = useState<string>();
+	const [allAgents, setAllAgents] = useState(false);
 	const read = phases.state === 'read' ? phases.phases : [];
 	const closed = read.filter((phase) => phase.status === 'done');
 	const open = read.filter((phase) => phase.status !== 'done');
-	const shown = agents.slice(0, 3);
+	const shown = allAgents ? agents : agents.slice(0, 3);
+	const row = (phase: PlanPhase) => <PhaseRow key={phase.id} phase={phase} open={opened === phase.id} onToggle={() => setOpened((current) => current === phase.id ? undefined : phase.id)} />;
 	return <div className="plan-flow-frame"><section className="plan-flow" aria-label={`Flow of ${planKey}`}>
 		<div className="plan-flow-top">
-			{source && <span className="plan-flow-source">{source}<i aria-hidden="true" /></span>}
-			<div className="plan-flow-box"><strong>{planKey}</strong><span>{subtitle}</span></div>
+			<FlowBox title={<><Bot size={15} aria-hidden="true" /> Planner</>} label={`Open the plan of ${planKey}`} onClick={onOpenPlan}><span>{`${planKey} · ${subtitle}`}</span></FlowBox>
 		</div>
 		<FlowStep className="plan-flow-down" label="1. Write the plan" />
 		<div className="plan-flow-middle">
@@ -90,8 +96,8 @@ export function PlanFlow({ planKey, subtitle, source, phases, agents, checks }: 
 				{phases.state === 'read' && read.length === 0 && <p className="plan-flow-note">implementation-plan.md names no phases.</p>}
 				{read.length > 0 && <table className="plan-flow-phases">
 					<thead><tr><th scope="col">Wave</th><th scope="col">Phase</th><th scope="col">Checks</th><th scope="col">Status</th></tr></thead>
-					<tbody className="plan-flow-closed">{closed.map((phase) => <PhaseRow key={phase.id} phase={phase} />)}</tbody>
-					{open.length > 0 && <tbody className="plan-flow-open" aria-label="Open phases">{open.map((phase) => <PhaseRow key={phase.id} phase={phase} />)}</tbody>}
+					<tbody className="plan-flow-closed">{closed.map(row)}</tbody>
+					{open.length > 0 && <tbody className="plan-flow-open" aria-label="Open phases">{open.map(row)}</tbody>}
 				</table>}
 			</div>
 		</div>
@@ -104,26 +110,46 @@ export function PlanFlow({ planKey, subtitle, source, phases, agents, checks }: 
 				<strong>Agent</strong>
 				{shown.length === 0
 					? <span>No agent yet</span>
-					: <ul aria-label="Agents on this plan">{shown.map((agent) => <li key={agent.id} className={agent.live ? 'live' : ''}>{agent.label}</li>)}{agents.length > shown.length && <li>{`and ${agents.length - shown.length} more`}</li>}</ul>}
+					: <ul aria-label="Agents on this plan">
+						{shown.map((agent) => <li key={agent.id} className={agent.live ? 'live' : ''}>{onSelectAgent ? <button type="button" className="plan-flow-link" onClick={() => onSelectAgent(agent.id)}>{agent.label}</button> : agent.label}</li>)}
+						{agents.length > 3 && <li><button type="button" className="plan-flow-link plan-flow-more" onClick={() => setAllAgents((value) => !value)}>{allAgents ? 'Show fewer' : `and ${agents.length - 3} more`}</button></li>}
+					</ul>}
 			</div>
 			<div className="plan-flow-across" aria-hidden="true">
 				<span className="plan-flow-right">4. Verify</span>
 				<span className="plan-flow-left">5. Report back</span>
 			</div>
-			<div className="plan-flow-box"><strong>Checks</strong><span>{checks}</span></div>
+			<FlowBox title="Checks" label={`Open the checks of ${planKey}`} onClick={onOpenChecks}><span>{checks}</span></FlowBox>
 		</div>
 	</section></div>;
 }
 
-function PhaseRow({ phase }: { phase: PlanPhase }) {
-	return <tr className={`plan-flow-phase status-${phase.status}`}>
-		<td>{phase.wave ?? '—'}</td>
-		<td><span className="plan-flow-phase-id">{phase.id}</span> {phase.title}</td>
-		<td>{phase.total ? `${phase.done} of ${phase.total}` : '—'}</td>
-		<td>{statusLabels[phase.status]}</td>
-	</tr>;
+// FlowBox is a box of the flow, a button when it opens something.
+function FlowBox({ title, label, onClick, children }: { title: ReactNode; label: string; onClick?: () => void; children: ReactNode }) {
+	const body = <><strong>{title}</strong>{children}</>;
+	return onClick ? <button type="button" className="plan-flow-box plan-flow-box-action" aria-label={label} onClick={onClick}>{body}</button> : <div className="plan-flow-box">{body}</div>;
+}
+
+function PhaseRow({ phase, open, onToggle }: { phase: PlanPhase; open: boolean; onToggle: () => void }) {
+	const openable = phase.items.length > 0;
+	return <>
+		<tr className={`plan-flow-phase status-${phase.status}${openable ? ' openable' : ''}${open ? ' opened' : ''}`} onClick={openable ? onToggle : undefined}>
+			<td>{phase.wave ?? '—'}</td>
+			<td>{openable
+				? <button type="button" className="plan-flow-phase-toggle" aria-expanded={open} onClick={(event) => { event.stopPropagation(); onToggle(); }}><ChevronRight size={13} aria-hidden="true" /><span className="plan-flow-phase-id">{phase.id}</span> {phase.title}</button>
+				: <><span className="plan-flow-phase-id">{phase.id}</span> {phase.title}</>}</td>
+			<td>{phase.total ? `${phase.done} of ${phase.total}` : '—'}</td>
+			<td>{statusLabels[phase.status]}</td>
+		</tr>
+		{open && <tr className="plan-flow-items"><td /><td colSpan={3}><ul aria-label={`Checkboxes of ${phase.id}`}>{phase.items.map((item, index) => <li key={index} className={item.done ? 'done' : ''}>{item.done ? <Check size={13} aria-label="Done" /> : <Circle size={13} aria-label="Open" />}<span>{inlineCode(item.text)}</span></li>)}</ul></td></tr>}
+	</>;
 }
 
 function FlowStep({ className, label }: { className: string; label: ReactNode }) {
 	return <div className={`plan-flow-step ${className}`}><i aria-hidden="true" /><span>{label}</span></div>;
+}
+
+// inlineCode shows a checkbox's `code` spans as code, the way the plan renders them.
+function inlineCode(text: string): ReactNode[] {
+	return text.split(/(`[^`]+`)/).filter(Boolean).map((part, index) => part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={index}>{part.slice(1, -1)}</code> : part);
 }

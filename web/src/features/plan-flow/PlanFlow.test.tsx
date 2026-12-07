@@ -6,9 +6,9 @@ import type { PlanPhase } from './planPhases';
 afterEach(cleanup);
 
 const phases: PlanPhase[] = [
-	{ id: 'B1', title: 'Map projection', wave: 1, done: 2, total: 2, status: 'done' },
-	{ id: 'B2', title: 'Page cap', wave: 1, done: 1, total: 2, status: 'in_progress' },
-	{ id: 'P1', title: 'Benchmark', done: 0, total: 0, status: 'no_checklist' },
+	{ id: 'B1', title: 'Map projection', wave: 1, done: 2, total: 2, status: 'done', items: [{ text: 'Read the map', done: true }, { text: 'Cap it', done: true }] },
+	{ id: 'B2', title: 'Page cap', wave: 1, done: 1, total: 2, status: 'in_progress', items: [{ text: 'Count first', done: true }, { text: 'Split boxes', done: false }] },
+	{ id: 'P1', title: 'Benchmark', done: 0, total: 0, status: 'no_checklist', items: [] },
 ];
 
 describe('PlanFlow', () => {
@@ -20,6 +20,18 @@ describe('PlanFlow', () => {
 		expect(within(open).queryByText('Map projection')).toBeNull();
 		expect(screen.getByText('1 of 2')).toBeInTheDocument();
 		expect(within(screen.getByRole('list', { name: 'Agents on this plan' })).getByText('Headless · working')).toHaveClass('live');
+	});
+
+	it('opens a phase to its checkboxes and an agent by its id', () => {
+		const picked: string[] = [];
+		render(<PlanFlow planKey="DI-1" subtitle="Plan" phases={{ state: 'read', phases }} agents={[{ id: 'terminal:a', label: 'Terminal · Map', live: false }]} checks="Tester and reviewer" onSelectAgent={(id) => picked.push(id)} />);
+		fireEvent.click(screen.getByRole('button', { name: /B2 Page cap/ }));
+		const items = screen.getByRole('list', { name: 'Checkboxes of B2' });
+		expect(within(items).getByText('Split boxes')).toBeInTheDocument();
+		expect(within(items).getByLabelText('Done')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'Terminal · Map' }));
+		expect(picked).toEqual(['terminal:a']);
+		expect(screen.queryByRole('button', { name: /Open the checks/ })).toBeNull();
 	});
 
 	it('says when the plan has no implementation plan', () => {

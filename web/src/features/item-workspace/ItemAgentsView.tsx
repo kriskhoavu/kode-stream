@@ -94,7 +94,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				rows={rows}
 				terminals={terminals}
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
-				planFlow={planFlow ? <ItemPlanFlow itemId={itemId} planKey={planKey} title={title} agents={agents} /> : undefined}
+				planFlow={planFlow ? <ItemPlanFlow itemId={itemId} planKey={planKey} title={title} agents={agents} onSelectAgent={(id) => { setFocusId(undefined); window.setTimeout(() => { setFocusId(id); agentsFrame.showAgent(); }); }} /> : undefined}
 				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} hideBranch onRunShown={agentsFrame.onRunShown} />}
 				onTerminalResumed={launched}
 				grouping="plan"
@@ -151,16 +151,16 @@ export function headlessStart(harness: HarnessController, work: CardWork | undef
 const flowOpenKey = 'plan-flow-open';
 
 // ItemPlanFlow is the plan's flow above an interactive or terminal agent, folded away when the person wants the room.
-function ItemPlanFlow({ itemId, planKey, title, agents }: { itemId: string; planKey?: string; title: string; agents?: ItemAgents }) {
+function ItemPlanFlow({ itemId, planKey, title, agents, onSelectAgent }: { itemId: string; planKey?: string; title: string; agents?: ItemAgents; onSelectAgent: (id: string) => void }) {
 	const [open, setOpen] = useState(() => readPreference<boolean>(flowOpenKey, (value) => typeof value === 'boolean' ? value : undefined, true));
 	const phases = useItemPhases(open ? itemId : undefined);
 	const flowAgents = [
 		...(agents?.live ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: true })),
-		...(agents?.transcripts ?? []).map((transcript) => ({ id: transcript.sessionId, label: `Terminal · ${transcript.topic || 'Claude Code'}`, live: transcriptActive(transcript) })),
+		...(agents?.transcripts ?? []).map((transcript) => ({ id: `terminal:${transcript.sessionId}`, label: `Terminal · ${transcript.topic || 'Claude Code'}`, live: transcriptActive(transcript) })),
 		...(agents?.ended ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: false })),
 	].sort((a, b) => Number(b.live) - Number(a.live));
 	return <details className="session-plan-flow" open={open} onToggle={(event) => { const next = event.currentTarget.open; if (next !== open) { setOpen(next); writePreference(flowOpenKey, next); } }}>
 		<summary>Flow</summary>
-		{open && <PlanFlow planKey={planKey || 'Plan'} subtitle={['Plan', title].join(' · ')} source={planKey ? `Ticket ${planKey}` : undefined} phases={phases} agents={flowAgents} checks="Tester and reviewer" />}
+		{open && <PlanFlow planKey={planKey || 'Plan'} subtitle={title} phases={phases} agents={flowAgents} checks="Tester and reviewer" onSelectAgent={onSelectAgent} />}
 	</details>;
 }

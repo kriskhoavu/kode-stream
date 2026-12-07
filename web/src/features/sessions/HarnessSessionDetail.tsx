@@ -109,6 +109,8 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		const own = agents.find((agentRun) => agentRun.id === agentRunId);
 		if (own) { setPick({ step: roleSteps[own.role], agentRunId }); setTab('conversation'); }
 	};
+	// Opens a step's latest round from the flow, the way clicking the step in the pipeline does.
+	const openStep = (target: HxStep) => choose({ step: target, agentRunId: agents.filter((agentRun) => roleSteps[agentRun.role] === target).at(-1)?.id });
 	const gateCard = (approval: HarnessApproval) => decide && <GateCard
 		key={approval.id}
 		approval={approval}
@@ -141,7 +143,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		{gates.length > 0 && <div className="session-harness-gates">{gates.map(gateCard)}</div>}
 		<section className="session-harness-steps" ref={steps} aria-label="Steps">
 			<div className="session-harness-steps-bar"><FlowModeSwitch mode={flowMode} onChange={setFlowMode} /></div>
-			{flowMode === 'flow' ? <PlanFlow planKey={task?.source.key ?? 'Plan'} subtitle={['Plan', task?.title].filter(Boolean).join(' · ')} source={task ? `Ticket ${task.source.key}` : undefined} phases={phases} agents={flowAgents} checks="Code check and test" /> : <>
+			{flowMode === 'flow' ? <PlanFlow planKey={task?.source.key ?? 'Plan'} subtitle={task?.title ?? 'Headless run'} phases={phases} agents={flowAgents} checks="Code check and test" onOpenPlan={() => openStep('plan')} onSelectAgent={openAgent} onOpenChecks={() => openStep('code_check')} /> : <>
 			<PipelineStepper
 				model={model}
 				label={`Steps of ${task?.source.key ?? 'this run'}`}

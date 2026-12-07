@@ -11,11 +11,18 @@ export interface PlanPhase {
 	done: number;
 	total: number;
 	status: PhaseStatus;
+	/** The phase's checkboxes, in the plan's order. */
+	items: PhaseItem[];
+}
+
+export interface PhaseItem {
+	text: string;
+	done: boolean;
 }
 
 const phaseHeading = /^(#{2,4})\s+Phase\s+([A-Za-z0-9.-]+)\s*[:—–-]\s*(.+?)\s*$/;
 const heading = /^(#{1,6})\s/;
-const checkbox = /^\s*[-*]\s+\[( |x|X)\]\s/;
+const checkbox = /^\s*[-*]\s+\[( |x|X)\]\s+(.*)$/;
 
 // readPhases reads every "Phase <id>: <title>" heading and counts the checkboxes under it, up to the next heading of
 // the same or a higher level. A phase with no checkbox has no status to read, so it says so instead of pending.
@@ -25,7 +32,7 @@ export function readPhases(markdown: string): PlanPhase[] {
 	for (const line of markdown.split(/\r?\n/)) {
 		const found = phaseHeading.exec(line);
 		if (found) {
-			current = { phase: { id: found[2], title: found[3], done: 0, total: 0, status: 'no_checklist' }, level: found[1].length };
+			current = { phase: { id: found[2], title: found[3], done: 0, total: 0, status: 'no_checklist', items: [] }, level: found[1].length };
 			phases.push(current.phase);
 			continue;
 		}
@@ -33,8 +40,10 @@ export function readPhases(markdown: string): PlanPhase[] {
 		if (other && current && other[1].length <= current.level) current = undefined;
 		const box = current && checkbox.exec(line);
 		if (current && box) {
+			const done = box[1] !== ' ';
 			current.phase.total += 1;
-			if (box[1] !== ' ') current.phase.done += 1;
+			if (done) current.phase.done += 1;
+			current.phase.items.push({ text: box[2].trim(), done });
 		}
 	}
 	const waves = readWaves(markdown);
