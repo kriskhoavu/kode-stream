@@ -4,7 +4,6 @@ import { Bot } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { EmbeddedAISessionResult, GlobalSessionRow, HarnessRunDetail } from '../../lib/types';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
-import { HarnessRunWorkbench } from '../harness/HarnessRunWorkbench';
 import type { HarnessController } from '../harness/useHarness';
 import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
 import { HarnessSessionDetail } from '../sessions/HarnessSessionDetail';
@@ -89,7 +88,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				rows={rows}
 				terminals={terminals}
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
-				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} renderWorkbench={(runId) => <HarnessRunWorkbench harness={harness} runId={runId} readerOnly={Boolean(frame)} />} view={agentsFrame.harnessView} onViewChange={agentsFrame.setHarnessView} hideBranch onRunShown={agentsFrame.onRunShown} />}
+				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} hideBranch onRunShown={agentsFrame.onRunShown} />}
 				onTerminalResumed={launched}
 				grouping="plan"
 				hideGroupTitles

@@ -230,20 +230,12 @@
 	font-size: 12px;
 }
 
-.session-harness-views { flex: none; }
-.session-harness-run-choice { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-.session-harness-workbench { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: auto; }
+/* ── Harness detail: what a step made, and the gates waiting above the steps ── */
 
-/* The workbench sits beside the session list, so it lays out by its own width, not the window's. */
-.session-harness-workbench { container-type: inline-size; }
-@container (max-width: 1080px) {
-	.session-harness-workbench .explorer-grid.hx-workbench { height: auto; grid-template-columns: minmax(200px, 36%) minmax(0, 1fr); grid-template-rows: minmax(420px, 70vh) auto; }
-	.session-harness-workbench .hx-workbench .explorer-inspector { grid-column: 1 / -1; max-height: none; overflow: visible; }
-}
-@container (max-width: 620px) {
-	.session-harness-workbench .explorer-grid.hx-workbench { display: flex; flex-direction: column; }
-	.session-harness-workbench .hx-workbench .explorer-tree-panel { max-height: 320px; }
-}
+.session-harness-gates { display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 0; }
+.session-harness-gates .hx-gate { margin: 0; }
+.session-harness-output { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 12px 20px 24px; overflow: auto; }
+.session-harness-output > .hx-workbench-reader { flex: 1; min-height: 420px; }
 
 /* A browser placed apart: its list in a side panel and its detail in a page's middle, each without the browser's frame. */
 .session-browser.session-browser-part { display: flex; flex-direction: column; min-height: 0; border: 0; border-radius: 0; background: transparent; overflow: visible; }

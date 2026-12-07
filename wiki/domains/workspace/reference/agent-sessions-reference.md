@@ -50,15 +50,15 @@ A terminal card is a Claude Code conversation in the person's own terminal. It c
 
 |            | Interactive                                                                    | Harness                                                                                                    |
 |------------|--------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| Navigation | None                                                                           | Compact run stepper, round chips for a repeated step, a run picker after a Reset                           |
-| First tab  | **Terminal**: the live embedded terminal                                       | **Conversation**: `GET /api/harness/agent-runs/{id}/transcript?limit=50`, reread every 5 s while it works |
+| Navigation | None                                                                           | Gates waiting for a person, the run stepper, round chips, a run picker after a Reset                       |
+| First tab  | **Terminal**: the live embedded terminal                                       | What the step made, or **Conversation** (`GET /api/harness/agent-runs/{id}/transcript?limit=50`) while it works |
 | Changes    | `GET /api/sessions/{id}/changes` and `/diff?path=`: the checkout since launch  | `GET /api/harness/runs/{id}/changes` and `/diff?path=`: the run's worktree, then its branch                |
 | Actions    | **Open on board**, **Open on card**, **Stop** (`DELETE /api/ai/sessions/{id}`) | **Open run page** (`/harness/runs/{id}`), **Stop** while the run works                                     |
 | Header     | Plan, branch, launch commit, started, duration                                 | Ticket, run, branch, started, rounds, time, cost, then the chosen agent's role, round, state, engine, model |
 
-**Steps · Workbench** picks the harness detail's view. Steps is the compact stepper above. Workbench is the run page's own view, the session list beside it, with its run picker after a Reset. The workbench lays out by the detail's width: three columns when wide, the inspector below under about 1080 px, one column under about 620 px. Evidence: `web/src/features/harness/HarnessRunWorkbench.tsx:7`, `web/src/features/sessions/sessions.css`.
+A step's first tab is what it made: **Plan** for Plan and Your approval (`GET /api/harness/runs/{id}/plan`), **Findings** for a check, **Changes** for Build and Fix. A step without an output shows its agent's conversation only. A gate other than the review gate waits above the steps, and the plan gate's **See the plan** opens Your approval. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:34`, `web/src/features/sessions/HarnessSessionDetail.tsx:100`.
 
-The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:47`.
+The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:38`.
 
 - Planner belongs to Plan, plan Checker to Plan check, Builder to Build, code Checker to Code check, fixer to Fix.
 - A step without an agent (Start, plan approval, Test, hand-off) points to the run page.

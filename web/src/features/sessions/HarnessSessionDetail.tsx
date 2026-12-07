@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import type { HarnessAgentRole, HarnessAgentRun, HarnessRun } from '../../lib/types';
+import type { HarnessAgentRole, HarnessAgentRun, HarnessApproval, HarnessRun } from '../../lib/types';
 import { api } from '../../shared/api';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
+import { GateCard } from '../harness/GateCard';
 import type { HarnessClient } from '../harness/harnessClient';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
 import { PipelineStepper } from '../harness/PipelineStepper';
 import { pipelineModel } from '../harness/pipeline';
 import { useAgentTranscript } from '../harness/runAgents';
+import { RunWorkbench } from '../harness/RunWorkbench';
+import { CheckerList } from '../harness/workbench/WorkbenchSide';
 import { StopRunButton, canStopRun } from '../harness/StopRunButton';
 import { agentRoleLabels, formatCost, formatMinutes, hxStatuses, hxSteps, plural } from '../harness/vocabulary';
 import type { HxStep } from '../harness/vocabulary';
@@ -25,31 +27,36 @@ const roleSteps: Record<HarnessAgentRole, HxStep> = { planner: 'plan', plan_revi
 
 type StepChoice = { step: HxStep; agentRunId?: string };
 
-export type HarnessDetailView = 'steps' | 'workbench';
+type StepTab = 'output' | 'conversation';
 
-export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide, renderWorkbench, view: shownView, onViewChange, hideBranch, onRunShown }: {
+// What a step made: the plan for the plan steps, the findings for a check, the run's changes for Build and Fix.
+type StepOutput = 'plan' | 'findings' | 'changes';
+const stepOutputs: Partial<Record<HxStep, StepOutput>> = { plan: 'plan', approval: 'plan', plan_check: 'findings', code_check: 'findings', build: 'changes', fix: 'changes' };
+const outputLabels: Record<StepOutput, string> = { plan: 'Plan', findings: 'Findings', changes: 'Changes' };
+
+// A step opens on what it made. A step whose agent is still at work has made nothing yet, so it opens on the agent.
+function firstTab(step: HxStep | undefined, agent: HarnessAgentRun | undefined): StepTab {
+	return step && stepOutputs[step] && agent?.state !== 'running' ? 'output' : 'conversation';
+}
+
+// HarnessSessionDetail is one task's harness runs: the questions waiting for a person, the steps, and for the chosen
+// step what it made and its agent's conversation.
+export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide, hideBranch, onRunShown }: {
 	row: HarnessSessionRow;
 	client: HarnessClient;
 	onOpenRun?: (runId: string) => void;
 	onStopRun?: (run: HarnessRun) => Promise<void>;
 	decide?: ReviewDecide;
-	/** The run's full workbench. Given, a Steps and Workbench switch picks between it and the compact steps. */
-	renderWorkbench?: (runId: string) => ReactNode;
 	/** The item page shows the branch in its header already. */
 	hideBranch?: boolean;
-	view?: HarnessDetailView;
-	onViewChange?: (view: HarnessDetailView) => void;
 	/** Told which run the detail shows, the newest unless the person picks another. */
 	onRunShown?: (runId: string) => void;
 }) {
-	const [ownView, setOwnView] = useState<HarnessDetailView>('steps');
-	const view: HarnessDetailView = renderWorkbench ? shownView ?? ownView : 'steps';
-	const changeView = (next: HarnessDetailView) => { setOwnView(next); onViewChange?.(next); };
 	const { task } = row;
 	const [runId, setRunId] = useState<string>();
 	const [pick, setPick] = useState<StepChoice>();
-	const [tab, setTab] = useState<'conversation' | 'changes'>('conversation');
-	useEffect(() => { setRunId(undefined); setPick(undefined); setTab('conversation'); }, [row.key]);
+	const [chosenTab, setTab] = useState<StepTab>();
+	useEffect(() => { setRunId(undefined); setPick(undefined); setTab(undefined); }, [row.key]);
 
 	const detail = row.runs.find((candidate) => candidate.run.id === runId) ?? row.runs[0];
 	const { run } = detail;
@@ -61,7 +68,10 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	const agent: HarnessAgentRun | undefined = pick ? picked : atReview ? undefined : focusAgent(detail);
 	const step: HxStep | undefined = pick?.step ?? (atReview ? 'review' : agent ? roleSteps[agent.role] : undefined);
 	const rounds = step ? agents.filter((agentRun) => roleSteps[agentRun.role] === step) : [];
-	const transcript = useAgentTranscript(client, agent);
+	const output = step ? stepOutputs[step] : undefined;
+	const tab: StepTab = !agent ? 'output' : !output ? 'conversation' : chosenTab ?? firstTab(step, agent);
+	const choose = (next: StepChoice) => { setPick(next); setTab(undefined); };
+	const transcript = useAgentTranscript(client, tab === 'conversation' ? agent : undefined);
 	const readable = useMemo(() => readableTurns(transcript.turns), [transcript.turns]);
 	const steps = useRef<HTMLElement>(null);
 	useEffect(() => {
@@ -85,34 +95,44 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	}), [run.id, run.state]);
 	const sum = (key: 'durationMs' | 'costUsd') => detail.agentRuns.reduce((total, agentRun) => total + agentRun[key], 0);
 	const runOrder = [...row.runs].sort((a, b) => Date.parse(a.run.startedAt) - Date.parse(b.run.startedAt));
+	const runGlyph = harnessRunGlyph(run);
+	// The review gate is answered in Your review. Every other gate waits above the steps.
+	const gates = decide ? detail.approvals.filter((approval) => approval.gate !== 'review' && (approval.state === 'requested' || decide.decisions[approval.id])) : [];
+	const openAgent = (agentRunId: string) => {
+		const own = agents.find((agentRun) => agentRun.id === agentRunId);
+		if (own) { setPick({ step: roleSteps[own.role], agentRunId }); setTab('conversation'); }
+	};
+	const gateCard = (approval: HarnessApproval) => decide && <GateCard
+		key={approval.id}
+		approval={approval}
+		task={task}
+		sent={decide.decisions[approval.id]}
+		onApprove={(reason) => decide.approve(approval, reason)}
+		onReject={(reason, decision) => decide.reject(approval, reason, decision)}
+		onOpen={approval.gate === 'plan' ? () => choose({ step: 'approval' }) : undefined}
+	/>;
 
+	const runPicker = <select className="session-harness-run-picker" aria-label="Run" value={run.id} onChange={(event) => { setRunId(event.target.value); setPick(undefined); setTab(undefined); }}>
+		{row.runs.map((candidate) => <option key={candidate.run.id} value={candidate.run.id}>{`Run ${runOrder.indexOf(candidate) + 1} · ${formatSessionDate(candidate.run.startedAt)} · ${harnessRunGlyph(candidate.run).label}`}</option>)}
+	</select>;
 	return <div className="session-browser-detail-content session-harness-detail">
 		<header className="session-browser-detail-header">
 			<div className="session-browser-detail-heading">
 				<h3><SessionKindTag kind="harness" /><span>{task ? `${task.source.key} · ${task.title}` : 'Harness run'}</span></h3>
-				{view === 'steps' && <dl>
-					{row.runs.length > 1 && <div><dt>Run</dt><dd><select className="session-harness-run-picker" aria-label="Run" value={run.id} onChange={(event) => { setRunId(event.target.value); setPick(undefined); }}>
-							{row.runs.map((candidate) => <option key={candidate.run.id} value={candidate.run.id}>{`Run ${runOrder.indexOf(candidate) + 1} · ${formatSessionDate(candidate.run.startedAt)} · ${harnessRunGlyph(candidate.run).label}`}</option>)}
-						</select></dd></div>}
+				<dl>
+					{row.runs.length > 1 && <div><dt>Run</dt><dd>{runPicker}</dd></div>}
+					<div><dt>State</dt><dd><HxStatusBadge status={runGlyph.status} label={runGlyph.label} size="sm" /></dd></div>
 					{!hideBranch && <div><dt>Branch</dt><dd><code>{branch}</code></dd></div>}
 					<div><dt>Started</dt><dd>{formatSessionDate(run.startedAt)}</dd></div>
 					<div><dt>Work</dt><dd>{[plural(agents.length, 'round'), formatMinutes(sum('durationMs')), formatCost(sum('costUsd'))].join(' · ')}</dd></div>
-				</dl>}
+				</dl>
 			</div>
 			<div className="session-browser-detail-actions">
-				{renderWorkbench && <div className="hx-seg hx-seg-small session-harness-views" role="tablist" aria-label="Run view">
-					<button type="button" role="tab" aria-selected={view === 'steps'} className={view === 'steps' ? 'on' : ''} title="Each step's agent and its conversation" onClick={() => changeView('steps')}>Steps</button>
-					<button type="button" role="tab" aria-selected={view === 'workbench'} className={view === 'workbench' ? 'on' : ''} title="The run's plan, changes and agents, with its checker and answers" onClick={() => changeView('workbench')}>Workbench</button>
-				</div>}
 				{onOpenRun && <button type="button" className="secondary" onClick={() => onOpenRun(run.id)}>Open run page</button>}
-				{view === 'steps' && onStopRun && task && canStopRun(run) && <StopRunButton task={task} run={run} onCancel={onStopRun} />}
+				{onStopRun && task && canStopRun(run) && <StopRunButton task={task} run={run} onCancel={onStopRun} />}
 			</div>
 		</header>
-		{view === 'workbench' && row.runs.length > 1 && <label className="session-harness-run-choice">Run <select className="session-harness-run-picker" aria-label="Run" value={run.id} onChange={(event) => { setRunId(event.target.value); setPick(undefined); }}>
-			{row.runs.map((candidate) => <option key={candidate.run.id} value={candidate.run.id}>{`Run ${runOrder.indexOf(candidate) + 1} · ${formatSessionDate(candidate.run.startedAt)} · ${harnessRunGlyph(candidate.run).label}`}</option>)}
-		</select></label>}
-		{view === 'workbench' && <div className="session-harness-workbench">{renderWorkbench?.(run.id)}</div>}
-		{view === 'steps' && <>
+		{gates.length > 0 && <div className="session-harness-gates">{gates.map(gateCard)}</div>}
 		<section className="session-harness-steps" ref={steps} aria-label="Steps">
 			<PipelineStepper
 				model={model}
@@ -121,11 +141,10 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 				legend={false}
 				onSelect={(card) => {
 					const own = agents.filter((agentRun) => roleSteps[agentRun.role] === card.step);
-					setPick({ step: card.step, agentRunId: own.at(-1)?.id });
-					setTab('conversation');
+					choose({ step: card.step, agentRunId: own.at(-1)?.id });
 				}}
 			/>
-			<p className="session-harness-hint">Click a step to read its agent&apos;s conversation, or Your review to try the change yourself. Other questions and approvals are on the run page.</p>
+			<p className="session-harness-hint">Click a step to see what it made and its agent&apos;s conversation, or Your review to try the change yourself.</p>
 		</section>
 		{step === 'review' && <HarnessReviewPanel detail={detail} task={task} changes={changes} decide={decide} />}
 		{step !== 'review' && <div className="session-harness-agent-bar">
@@ -136,30 +155,31 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 					<span>{harnessAgentLabel(agent)}</span>
 					<span>{[plural(agent.turns, 'turn'), formatMinutes(agent.durationMs), formatCost(agent.costUsd)].join(' · ')}</span>
 				</p>
-				: <p className="session-harness-agent muted">{step ? `${hxSteps[step].label} has no agent conversation in this run. Its record is on the run page.` : 'No agent has started in this run yet.'}</p>}
+				: !output && <p className="session-harness-agent muted">{step ? `${hxSteps[step].label} has no agent conversation in this run. Its record is on the run page.` : 'No agent has started in this run yet.'}</p>}
 			{rounds.length > 1 && <div className="session-harness-rounds" role="group" aria-label={`Rounds of ${step ? hxSteps[step].label : 'this step'}`}>
 				<span className="session-harness-rounds-label">Rounds</span>
 				{rounds.map((agentRun, index) => {
 					const glyph = harnessGlyph(agentRun);
 					const on = agentRun.id === agent?.id;
-					return <button key={agentRun.id} type="button" className={on ? 'session-harness-round active' : 'session-harness-round'} aria-pressed={on} title={`${agentRoleLabels[agentRun.role]} · round ${agentRun.round} · ${glyph.label}`} onClick={() => { setPick({ step: roleSteps[agentRun.role], agentRunId: agentRun.id }); setTab('conversation'); }}>
+					return <button key={agentRun.id} type="button" className={on ? 'session-harness-round active' : 'session-harness-round'} aria-pressed={on} title={`${agentRoleLabels[agentRun.role]} · round ${agentRun.round} · ${glyph.label}`} onClick={() => setPick({ step: roleSteps[agentRun.role], agentRunId: agentRun.id })}>
 						<i className={`hx-swatch hx-tone-${hxStatuses[glyph.status].tone}`} aria-hidden="true" />{index + 1}
 					</button>;
 				})}
 			</div>}
 		</div>}
-		{step !== 'review' && agent && <>
-			<div className="hx-tabs session-browser-detail-tabs" role="tablist" aria-label="Session detail tabs">
-				<button type="button" role="tab" className={tab === 'conversation' ? 'on' : ''} aria-selected={tab === 'conversation'} onClick={() => setTab('conversation')}>Conversation</button>
-				<button type="button" role="tab" className={tab === 'changes' ? 'on' : ''} aria-selected={tab === 'changes'} onClick={() => setTab('changes')}>Changes</button>
-			</div>
-			{tab === 'conversation' && <div className="session-harness-conversation">
-				{transcript.error
-					? <p className="error" role="alert">{transcript.error}</p>
-					: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Harness', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief the harness gave it" />}
-			</div>}
-			{tab === 'changes' && <SessionChangesPanel source={changes} />}
-		</>}
-		</>}
+		{step !== 'review' && output && agent && <div className="hx-tabs session-browser-detail-tabs" role="tablist" aria-label="Step detail tabs">
+			<button type="button" role="tab" className={tab === 'output' ? 'on' : ''} aria-selected={tab === 'output'} onClick={() => setTab('output')}>{outputLabels[output]}</button>
+			<button type="button" role="tab" className={tab === 'conversation' ? 'on' : ''} aria-selected={tab === 'conversation'} onClick={() => setTab('conversation')}>Conversation</button>
+		</div>}
+		{step !== 'review' && output && tab === 'output' && <div className="session-harness-output">
+			{output === 'plan' && <RunWorkbench client={client} detail={detail} readerOnly />}
+			{output === 'findings' && <CheckerList agentRuns={agent ? [agent] : rounds} onOpenRun={openAgent} />}
+			{output === 'changes' && <SessionChangesPanel source={changes} />}
+		</div>}
+		{step !== 'review' && agent && tab === 'conversation' && <div className="session-harness-conversation">
+			{transcript.error
+				? <p className="error" role="alert">{transcript.error}</p>
+				: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Harness', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief the harness gave it" />}
+		</div>}
 	</div>;
 }

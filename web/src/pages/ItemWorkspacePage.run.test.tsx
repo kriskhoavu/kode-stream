@@ -55,8 +55,8 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(await screen.findByRole('region', { name: 'Drag cards, agents' })).toBeInTheDocument();
 		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
 		expect(await screen.findByRole('button', { name: /harness run/ })).toBeInTheDocument();
-		expect(await screen.findByRole('list', { name: 'Progress for PM-012' })).toBeInTheDocument();
-		expect(screen.getByRole('tab', { name: 'Workbench' })).toHaveAttribute('aria-selected', 'true');
+		expect(await screen.findByRole('list', { name: 'Steps of PM-012' })).toBeInTheDocument();
+		expect(screen.queryByRole('tab', { name: 'Workbench' })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Headless' })).toBeDisabled();
 		expect(screen.getByTestId('embedded-explorer')).toBeInTheDocument();
 		expect(within(screen.getByRole('tablist', { name: 'Item detail view mode' })).getAllByRole('button').map((button) => button.textContent)).toEqual(['Plan', 'Explorer', 'Git']);

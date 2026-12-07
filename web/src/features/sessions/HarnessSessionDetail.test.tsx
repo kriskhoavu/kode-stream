@@ -37,7 +37,7 @@ function stepButton(name: string): HTMLElement {
 
 describe('HarnessSessionDetail', () => {
 	it('opens on the agent at work and walks the steps and rounds of one ticket', () => {
-		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }) } as unknown as HarnessClient;
+		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }), runPlan: vi.fn().mockResolvedValue({ files: [] }), runChanges: vi.fn().mockResolvedValue({ files: [] }) } as unknown as HarnessClient;
 		render(<HarnessSessionDetail row={row} client={client} onOpenRun={vi.fn()} />);
 
 		expect(screen.getByText('Builder · round 1')).toBeInTheDocument();
@@ -47,6 +47,8 @@ describe('HarnessSessionDetail', () => {
 
 		fireEvent.click(stepButton('Plan'));
 		expect(screen.getByText('Planner · round 2')).toBeInTheDocument();
+		expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+		fireEvent.click(screen.getByRole('tab', { name: 'Conversation' }));
 		const rounds = screen.getByRole('group', { name: 'Rounds of Plan' });
 		fireEvent.click(rounds.querySelectorAll('button')[0]);
 		expect(screen.getByText('Planner · round 1')).toBeInTheDocument();
@@ -57,22 +59,27 @@ describe('HarnessSessionDetail', () => {
 		expect(screen.queryByRole('tab', { name: 'Conversation' })).not.toBeInTheDocument();
 	});
 
-	it('switches between the compact steps and the run workbench when a workbench is given', () => {
-		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }) } as unknown as HarnessClient;
-		const renderWorkbench = vi.fn((runId: string) => <div data-testid="workbench">{runId}</div>);
-		render(<HarnessSessionDetail row={row} client={client} renderWorkbench={renderWorkbench} />);
-		expect(screen.getByRole('tab', { name: 'Steps' })).toHaveAttribute('aria-selected', 'true');
-		expect(screen.queryByTestId('workbench')).not.toBeInTheDocument();
-
-		fireEvent.click(screen.getByRole('tab', { name: 'Workbench' }));
-		expect(screen.getByTestId('workbench')).toHaveTextContent(detail.run.id);
-		expect(screen.queryByText('Builder · round 1')).not.toBeInTheDocument();
-	});
-
-	it('offers no view switch without a workbench', () => {
+	it('opens a finished step on what it made, and its agent on Conversation', () => {
 		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }) } as unknown as HarnessClient;
 		render(<HarnessSessionDetail row={row} client={client} />);
+		expect(screen.getByRole('tab', { name: 'Conversation' })).toHaveAttribute('aria-selected', 'true');
+
+		fireEvent.click(stepButton('Plan check'));
+		expect(screen.getByRole('tab', { name: 'Findings' })).toHaveAttribute('aria-selected', 'true');
+		expect(screen.getByText('Plan check · round 1')).toBeInTheDocument();
+		fireEvent.click(screen.getByText('Plan check · round 1'));
+		expect(screen.getByRole('tab', { name: 'Conversation' })).toHaveAttribute('aria-selected', 'true');
+		expect(client.agentRunTranscript).toHaveBeenLastCalledWith('checker-1', 50, expect.anything());
 		expect(screen.queryByRole('tab', { name: 'Workbench' })).not.toBeInTheDocument();
+	});
+
+	it('shows a waiting plan approval above the steps and opens the plan from it', () => {
+		const waiting = { id: 'ap-plan', runId: 'run-1', taskId: 'task-1', stageId: 's-plan', gate: 'plan', state: 'requested', requestedAt: minute(4), revision: 1 } as HarnessApproval;
+		const decide = { approve: vi.fn(), reject: vi.fn(), decisions: {} };
+		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }), runPlan: vi.fn().mockResolvedValue({ files: [] }), runChanges: vi.fn().mockResolvedValue({ files: [] }) } as unknown as HarnessClient;
+		render(<HarnessSessionDetail row={{ key: 'DI-7', task, runs: [{ ...detail, approvals: [waiting] } as HarnessRunDetail] }} client={client} decide={decide} />);
+		fireEvent.click(screen.getByRole('button', { name: 'See the plan' }));
+		expect(stepButton('Your approval')).toHaveAttribute('aria-pressed', 'true');
 	});
 });
 

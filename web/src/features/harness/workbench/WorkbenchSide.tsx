@@ -49,7 +49,7 @@ export function Answers({ detail }: { detail: HarnessRunDetail }) {
 	);
 }
 
-export function CheckerList({ agentRuns, onOpen, onOpenRun }: { agentRuns: HarnessAgentRun[]; onOpen: (path: string) => void; onOpenRun: (agentRunId: string) => void }) {
+export function CheckerList({ agentRuns, onOpen, onOpenRun }: { agentRuns: HarnessAgentRun[]; onOpen?: (path: string) => void; onOpenRun: (agentRunId: string) => void }) {
 	const reviews = agentRuns
 		.filter((agentRun) => (agentRun.role === 'plan_reviewer' || agentRun.role === 'code_reviewer') && agentRun.state === 'succeeded')
 		.sort((a, b) => Date.parse(b.startedAt ?? '') - Date.parse(a.startedAt ?? ''));
@@ -64,7 +64,7 @@ export function CheckerList({ agentRuns, onOpen, onOpenRun }: { agentRuns: Harne
 					</button>
 					{(review.findings ?? []).length === 0 && <p className="hx-workbench-empty">Nothing to fix and no suggestions.</p>}
 					{(review.findings ?? []).map((finding, index) => (
-						<button key={index} type="button" className="hx-workbench-finding" disabled={!finding.path} onClick={() => finding.path && onOpen(finding.path)}>
+						<button key={index} type="button" className="hx-workbench-finding" disabled={!finding.path || !onOpen} onClick={() => finding.path && onOpen?.(finding.path)}>
 							<span className={`hx-badge hx-badge-sm ${finding.resolved ? 'hx-tone-done' : finding.severity === 'blocking' ? 'hx-tone-stopped' : 'hx-tone-idle'}`}>{finding.resolved ? 'Fixed' : finding.severity === 'blocking' ? 'Must fix' : 'Suggestion'}</span>
 							<span className="hx-workbench-finding-title">{finding.title}</span>
 							{finding.path && <code>{finding.path.split('/').pop()}{finding.line ? `:${finding.line}` : ''}</code>}
