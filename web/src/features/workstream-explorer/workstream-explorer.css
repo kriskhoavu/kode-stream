@@ -571,3 +571,26 @@
 }
 .explorer-source-notice svg { vertical-align: -2px; }
 .run-changes { overflow-y: auto; }
+
+/* The Git view on the left: the changed files take the room, and Recent Activity sits at the bottom. */
+.explorer-left-panel-content:has(> .git-side-panel) {
+  display: flex;
+  flex-direction: column;
+}
+
+.explorer-left-panel-content > .git-panel.git-side-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.explorer-left-panel-content > .git-side-panel .git-changes {
+  flex: 1 1 0;
+  min-height: 120px;
+  max-height: none;
+}
+
+.explorer-left-panel-content > .git-side-panel .recent-activity-panel {
+  margin-top: auto;
+}
