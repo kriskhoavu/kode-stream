@@ -3550,6 +3550,14 @@ select:disabled {
   box-shadow: 0 10px 22px rgba(17, 24, 39, 0.09);
 }
 
+/*
+ * The hover lift makes the card a stacking context, which holds a menu opened from it, such as the status menu.
+ * While a menu is open the card ranks above the cards after it, so they do not cover the menu.
+ */
+.plan-card:has([aria-expanded="true"]) {
+  z-index: 30;
+}
+
 .plan-card.draggable {
   cursor: grab;
   touch-action: pan-y;
