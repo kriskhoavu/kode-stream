@@ -14,6 +14,10 @@ import type { ItemAgents } from '../workstream/useItemSessions';
 import { KeyHeader } from './KeyTabs';
 import type { AgentsFrame } from './PlanWorkspace';
 import { useAgentsFrame } from './useAgentsFrame';
+import { PlanFlow, useItemPhases } from '../plan-flow/PlanFlow';
+import { readPreference, writePreference } from '../../shared/preferences/store';
+import { providerLabel } from '../ai-session/providerDisplay';
+import { transcriptActive } from '../workstream/useItemSessions';
 import './keyPage.css';
 
 // HeadlessStart is what the New agent row's Headless button does here, or why it cannot.
@@ -21,7 +25,7 @@ export type HeadlessStart = { onStart: () => void; label?: string } | { disabled
 
 // ItemAgentsView is an item page's Agents tab: Agent Space's session list and detail, kept to the agents of one
 // plan or task. Interactive sessions, conversations in the person's own terminal and the headless run share it.
-export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, onReloadAgents, onBack }: {
+export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, planFlow = false, onReloadAgents, onBack }: {
 	title: string;
 	path: ReactNode;
 	tabs: ReactNode;
@@ -40,6 +44,8 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 	harness: HarnessController;
 	headless: HeadlessStart;
 	interactiveDisabledReason?: string;
+	/** Shows the plan's flow above an interactive or terminal agent: true where `itemId` is a plan. */
+	planFlow?: boolean;
 	onReloadAgents: () => Promise<unknown> | void;
 	onBack: () => void;
 }) {
@@ -88,6 +94,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				rows={rows}
 				terminals={terminals}
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
+				planFlow={planFlow ? <ItemPlanFlow itemId={itemId} planKey={planKey} title={title} agents={agents} /> : undefined}
 				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} hideBranch onRunShown={agentsFrame.onRunShown} />}
 				onTerminalResumed={launched}
 				grouping="plan"
@@ -139,4 +146,21 @@ export function headlessStart(harness: HarnessController, work: CardWork | undef
 	}
 	if (options.offCheckout) return { disabledReason: 'This plan is on another branch. Switch the checkout to it to start an agent.' };
 	return options.onRunWithHarness ? { onStart: options.onRunWithHarness } : { disabledReason: 'Headless cannot run this item.' };
+}
+
+const flowOpenKey = 'plan-flow-open';
+
+// ItemPlanFlow is the plan's flow above an interactive or terminal agent, folded away when the person wants the room.
+function ItemPlanFlow({ itemId, planKey, title, agents }: { itemId: string; planKey?: string; title: string; agents?: ItemAgents }) {
+	const [open, setOpen] = useState(() => readPreference<boolean>(flowOpenKey, (value) => typeof value === 'boolean' ? value : undefined, true));
+	const phases = useItemPhases(open ? itemId : undefined);
+	const flowAgents = [
+		...(agents?.live ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: true })),
+		...(agents?.transcripts ?? []).map((transcript) => ({ id: transcript.sessionId, label: `Terminal · ${transcript.topic || 'Claude Code'}`, live: transcriptActive(transcript) })),
+		...(agents?.ended ?? []).map((record) => ({ id: record.id, label: `Interactive · ${providerLabel(record.provider)}`, live: false })),
+	].sort((a, b) => Number(b.live) - Number(a.live));
+	return <details className="session-plan-flow" open={open} onToggle={(event) => { const next = event.currentTarget.open; if (next !== open) { setOpen(next); writePreference(flowOpenKey, next); } }}>
+		<summary>Flow</summary>
+		{open && <PlanFlow planKey={planKey || 'Plan'} subtitle={['Plan', title].join(' · ')} source={planKey ? `Ticket ${planKey}` : undefined} phases={phases} agents={flowAgents} checks="Tester and reviewer" />}
+	</details>;
 }

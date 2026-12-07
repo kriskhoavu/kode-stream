@@ -14,6 +14,9 @@ import { StopRunButton, canStopRun } from '../harness/StopRunButton';
 import { agentRoleLabels, formatCost, formatMinutes, hxStatuses, hxSteps, plural } from '../harness/vocabulary';
 import type { HxStep } from '../harness/vocabulary';
 import '../harness/harness.css';
+import { FlowModeSwitch, PlanFlow, useFlowMode, usePhases } from '../plan-flow/PlanFlow';
+import type { FlowAgent } from '../plan-flow/PlanFlow';
+import { implementationPlanFile } from '../plan-flow/planPhases';
 import { readableTurns } from './agentSessions';
 import { HarnessReviewPanel } from './HarnessReviewPanel';
 import type { ReviewDecide } from './HarnessReviewPanel';
@@ -64,6 +67,10 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	useEffect(() => { onRunShown?.(run.id); }, [onRunShown, run.id]);
 	const agents = useMemo(() => startedAgents(detail), [detail]);
 	const model = useMemo(() => pipelineModel(detail), [detail]);
+	const [flowMode, setFlowMode] = useFlowMode();
+	// The run's plan is on its own branch, so Flow reads it from the run, again when the run moves.
+	const phases = usePhases(flowMode === 'flow' && client.runPlan ? `${run.id}:${run.revision}` : undefined, async (signal) => (await client.runPlan!(run.id, signal)).files.find((file) => file.path.endsWith(implementationPlanFile))?.content);
+	const flowAgents = useMemo<FlowAgent[]>(() => startedAgents(detail).reverse().map((agentRun) => ({ id: agentRun.id, label: `${agentRoleLabels[agentRun.role]} · round ${agentRun.round}`, live: agentRun.state === 'running' })), [detail]);
 	const picked = pick?.agentRunId ? agents.find((agentRun) => agentRun.id === pick.agentRunId) : undefined;
 	const atReview = run.state === 'running' && run.currentStage?.kind === 'review';
 	const agent: HarnessAgentRun | undefined = pick ? picked : atReview ? undefined : focusAgent(detail);
@@ -133,6 +140,8 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		</header>
 		{gates.length > 0 && <div className="session-harness-gates">{gates.map(gateCard)}</div>}
 		<section className="session-harness-steps" ref={steps} aria-label="Steps">
+			<div className="session-harness-steps-bar"><FlowModeSwitch mode={flowMode} onChange={setFlowMode} /></div>
+			{flowMode === 'flow' ? <PlanFlow planKey={task?.source.key ?? 'Plan'} subtitle={['Plan', task?.title].filter(Boolean).join(' · ')} source={task ? `Ticket ${task.source.key}` : undefined} phases={phases} agents={flowAgents} checks="Code check and test" /> : <>
 			<PipelineStepper
 				model={model}
 				label={`Steps of ${task?.source.key ?? 'this run'}`}
@@ -145,6 +154,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 				}}
 			/>
 			<p className="session-harness-hint">Click a step to see what it made and its agent&apos;s conversation, and click it again to close it. Your review is where you try the change yourself.</p>
+			</>}
 		</section>
 		{step === 'review' && <HarnessReviewPanel detail={detail} task={task} changes={changes} decide={decide} />}
 		{(step ? step !== 'review' : !pick) && <div className="session-harness-agent-bar">

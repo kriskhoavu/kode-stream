@@ -115,6 +115,10 @@
 /* ── Harness detail: the run's steps, compact ──────────────────────────── */
 
 .session-harness-steps { padding: 16px 20px 14px; border-bottom: 1px solid var(--line); }
+.session-harness-steps-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.session-plan-flow { flex: none; border-bottom: 1px solid var(--line); }
+.session-plan-flow > summary { padding: 10px 20px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.session-plan-flow[open] > summary { padding-bottom: 0; }
 .session-harness-steps .hx-stepper-wrap { gap: 0; }
 
 /* Groups share the width and one height; a group's cards sit at its middle, the connectors at theirs. */

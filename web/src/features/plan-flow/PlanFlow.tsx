@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { api } from '../../shared/api';
 import { readPreference, writePreference } from '../../shared/preferences/store';
 import type { PhaseStatus, PlanPhase } from './planPhases';
-import { readPhases } from './planPhases';
+import { implementationPlanFile, readPhases } from './planPhases';
 import './planFlow.css';
 
 export type FlowMode = 'flow' | 'pipeline';
@@ -35,17 +36,26 @@ export function usePhases(key: string | undefined, load: (signal: AbortSignal) =
 	return state;
 }
 
-// useFlowMode remembers the person's choice between Flow and Pipeline on every plan.
+// useItemPhases reads the phases of a plan item's implementation-plan.md at its commit.
+export function useItemPhases(itemId: string | undefined, commit?: string): PhasesState {
+	return usePhases(itemId && `${itemId}:${commit ?? ''}`, async (signal) => {
+		const files = await api.files(itemId!, undefined, signal);
+		const file = files.find((candidate) => candidate.path === implementationPlanFile);
+		return file ? (await api.file(itemId!, file.id, undefined, signal)).content : undefined;
+	});
+}
+
+// useFlowMode remembers the person's choice between Pipeline and Flow on every headless run. Pipeline comes first.
 export function useFlowMode(): [FlowMode, (mode: FlowMode) => void] {
-	const [mode, setMode] = useState<FlowMode>(() => readPreference<FlowMode>(modeKey, (value) => value === 'pipeline' ? 'pipeline' : value === 'flow' ? 'flow' : undefined, 'flow'));
+	const [mode, setMode] = useState<FlowMode>(() => readPreference<FlowMode>(modeKey, (value) => value === 'pipeline' ? 'pipeline' : value === 'flow' ? 'flow' : undefined, 'pipeline'));
 	return [mode, (next) => { setMode(next); writePreference(modeKey, next); }];
 }
 
-// FlowModeSwitch offers Pipeline only when the plan has a headless run to draw it from.
+// FlowModeSwitch is the headless run's choice between its steps and its plan's flow.
 export function FlowModeSwitch({ mode, onChange }: { mode: FlowMode; onChange: (mode: FlowMode) => void }) {
 	return <div className="segmented-control segmented-control-compact plan-flow-switch" role="tablist" aria-label="Plan view">
-		<button type="button" role="tab" className={mode === 'flow' ? 'active' : ''} aria-selected={mode === 'flow'} onClick={() => onChange('flow')}>Flow</button>
 		<button type="button" role="tab" className={mode === 'pipeline' ? 'active' : ''} aria-selected={mode === 'pipeline'} onClick={() => onChange('pipeline')}>Pipeline</button>
+		<button type="button" role="tab" className={mode === 'flow' ? 'active' : ''} aria-selected={mode === 'flow'} onClick={() => onChange('flow')}>Flow</button>
 	</div>;
 }
 
@@ -64,7 +74,7 @@ export function PlanFlow({ planKey, subtitle, source, phases, agents, checks }: 
 	const closed = read.filter((phase) => phase.status === 'done');
 	const open = read.filter((phase) => phase.status !== 'done');
 	const shown = agents.slice(0, 3);
-	return <section className="plan-flow" aria-label={`Flow of ${planKey}`}>
+	return <div className="plan-flow-frame"><section className="plan-flow" aria-label={`Flow of ${planKey}`}>
 		<div className="plan-flow-top">
 			{source && <span className="plan-flow-source">{source}<i aria-hidden="true" /></span>}
 			<div className="plan-flow-box"><strong>{planKey}</strong><span>{subtitle}</span></div>
@@ -102,7 +112,7 @@ export function PlanFlow({ planKey, subtitle, source, phases, agents, checks }: 
 			</div>
 			<div className="plan-flow-box"><strong>Checks</strong><span>{checks}</span></div>
 		</div>
-	</section>;
+	</section></div>;
 }
 
 function PhaseRow({ phase }: { phase: PlanPhase }) {

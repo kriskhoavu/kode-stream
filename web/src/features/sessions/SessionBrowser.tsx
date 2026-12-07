@@ -52,12 +52,14 @@ function searchText(session: AgentSession): string {
 	return `${key} ${task?.title ?? ''} ${runs.map((detail) => detail.run.branch).join(' ')} ${agents} headless run`;
 }
 
-export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, onTerminalResumed, grouping, hideGroupTitles = false, openLatest = false, toolbar, focusId, persistKey, layout, onChoose, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
+export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, planFlow, onTerminalResumed, grouping, hideGroupTitles = false, openLatest = false, toolbar, focusId, persistKey, layout, onChoose, onStop, onRemove, onReload, onOpenOnBoard, onOpenOnCard, emptyMessage = 'No sessions yet. Start one from a plan on the Workbench.' }: {
 	rows: GlobalSessionRow[];
 	/** Claude Code conversations in the person's own terminal. */
 	terminals?: TerminalSessionRow[];
 	harness?: HarnessSessionRow[];
 	renderHarnessDetail?: (row: HarnessSessionRow) => ReactNode;
+	/** The plan's flow, shown above an interactive or terminal agent. A headless run shows its own. */
+	planFlow?: ReactNode;
 	/** Called when Continue here resumed a terminal conversation as an embedded session. */
 	onTerminalResumed?: (result: EmbeddedAISessionResult) => Promise<unknown> | void;
 	grouping: SessionBrowserGrouping;
@@ -177,6 +179,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 			</section>; })}
 		</div>;
 	const detail = <div className="session-browser-detail">
+			{planFlow && (selected?.kind === 'interactive' || selected?.kind === 'terminal') && planFlow}
 			{held.map((row) => <SessionDetail key={row.record.id} row={row} hidden={!(selected?.kind === 'interactive' && selected.row.record.id === row.record.id)} tagged={mixed} brief={hideGroupTitles} onStop={onStop} onReload={onReload} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />)}
 			{selected?.kind === 'terminal' && <TerminalSessionDetail row={selected.terminal} brief={hideGroupTitles} onResumed={onTerminalResumed ? (result) => { void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
 			{selected?.kind === 'harness' && renderHarnessDetail?.(selected.harness)}

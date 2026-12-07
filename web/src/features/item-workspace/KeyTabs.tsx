@@ -7,12 +7,11 @@ import './keyPage.css';
 
 export type KeyTab = ItemView;
 
-// The item page's tabs: the plan (the task, on a key without one), its flow when the key has a plan, and every agent that works on it.
-export function KeyTabs({ value, agents, planLabel = 'Plan', flow = false, onChange }: { value: KeyTab; agents?: number; /** Task on a key that has no plan, where the tab shows the ticket. */ planLabel?: string; /** Shows the Flow tab. */ flow?: boolean; onChange: (tab: KeyTab) => void }) {
+// The item page's two tabs: the plan (the task, on a key without one), and every agent that works on it.
+export function KeyTabs({ value, agents, planLabel = 'Plan', onChange }: { value: KeyTab; agents?: number; /** Task on a key that has no plan, where the tab shows the ticket. */ planLabel?: string; onChange: (tab: KeyTab) => void }) {
 	return (
 		<div className="segmented-control segmented-control-compact key-tabs" role="tablist" aria-label="Item page">
 			<button type="button" role="tab" className={value === 'plan' ? 'active' : ''} aria-selected={value === 'plan'} onClick={() => onChange('plan')}>{planLabel}</button>
-			{flow && <button type="button" role="tab" className={value === 'flow' ? 'active' : ''} aria-selected={value === 'flow'} onClick={() => onChange('flow')}>Flow</button>}
 			<button type="button" role="tab" className={value === 'agents' ? 'active' : ''} aria-selected={value === 'agents'} onClick={() => onChange('agents')}>Agents{agents ? <span className="key-tab-count" aria-label={`${agents} running`}>{agents}</span> : null}</button>
 		</div>
 	);
