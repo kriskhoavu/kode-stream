@@ -51,6 +51,14 @@ An embedded Claude session is named after its conversation, so Kode Stream's own
 
 Agent Space opens an interactive session on its card with **Open on card**. Once the harness works on a card, its Agents tab also shows the run, and a harness agent opens there as its conversation. See [[workspace-agent-sessions]]. Evidence: `web/src/features/sessions/SessionBrowser.tsx:199`, `web/src/features/workstream/AgentsPanel.tsx:24`.
 
+## Flow Tab
+
+[live] A plan's page has a **Flow** tab between Plan and Agents. It draws the plan, its phases, the agents on it and the checks they run, in the order the work moves. Evidence: `web/src/features/plan-flow/ItemFlowView.tsx:16`.
+
+[live] The phases come from `implementation-plan.md`: each `### Phase <ID>: <title>` heading, its checkboxes up to the next heading of the same or a higher level, and its wave from the Delegation table. A phase is done when every checkbox is ticked. A phase with no checkboxes shows **no checklist**. Open phases are outlined in the accent colour. Evidence: `web/src/features/plan-flow/planPhases.ts:2`.
+
+[live] When Headless runs the plan, a **Flow | Pipeline** switch shows. Pipeline draws the steps of the latest headless run. The choice holds for every plan. Without a headless run the switch is hidden and the tab shows Flow. Evidence: `web/src/features/plan-flow/PlanFlow.tsx:39`.
+
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-not-supported -->
 <!-- keywords: cloud, other agents, external terminal, worktree -->

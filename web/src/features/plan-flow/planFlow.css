@@ -1,0 +1,52 @@
+.plan-flow { --flow-accent: var(--button-accent); --flow-wash: color-mix(in srgb, var(--muted) 7%, var(--panel)); display: grid; gap: 0; max-width: 860px; margin: 0 auto; padding: 18px 8px 24px; color: var(--text); }
+.plan-flow-box { display: grid; gap: 3px; min-width: 200px; padding: 12px 18px; border: 1.5px solid var(--text); border-radius: 10px; background: var(--panel); text-align: center; }
+.plan-flow-box strong { font-size: 15px; }
+.plan-flow-box span, .plan-flow-box li { color: var(--muted); font-size: 13px; }
+.plan-flow-box ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.plan-flow-box li.live { color: var(--flow-accent); font-weight: 600; }
+.plan-flow-top { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.plan-flow-source { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.plan-flow-source i { width: 26px; height: 1.5px; background: var(--text); position: relative; }
+.plan-flow-source i::after { content: ''; position: absolute; right: -1px; top: -4px; border: 4.5px solid transparent; border-left: 7px solid var(--text); border-right: 0; }
+.plan-flow-step { display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--flow-accent); font-size: 13px; font-weight: 700; }
+.plan-flow-step i { position: relative; width: 1.5px; height: 34px; background: var(--flow-accent); }
+.plan-flow-down i::after, .plan-flow-up i::after { content: ''; position: absolute; left: -4px; border: 4.75px solid transparent; }
+.plan-flow-down i::after { bottom: -1px; border-top: 7px solid var(--flow-accent); border-bottom: 0; }
+.plan-flow-up i::after { top: -1px; border-bottom: 7px solid var(--flow-accent); border-top: 0; }
+.plan-flow > .plan-flow-step { justify-content: center; padding-left: 150px; }
+.plan-flow-middle { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: stretch; }
+.plan-flow-rail { position: relative; border-top: 1.5px dashed var(--flow-accent); border-left: 1.5px dashed var(--flow-accent); margin: -20px 0 -86px 12px; border-top-left-radius: 2px; width: calc(50% + 40px); }
+.plan-flow-rail span { position: absolute; top: 46%; left: 8px; width: 70px; color: var(--flow-accent); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.plan-flow-panel { padding: 14px 18px 18px; border-radius: 14px; background: var(--flow-wash); }
+.plan-flow-panel > header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.plan-flow-panel > header strong { color: var(--flow-accent); font-size: 17px; }
+.plan-flow-panel > header span { color: var(--muted); font-size: 13px; }
+.plan-flow-note { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.plan-flow-phases { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 13px; }
+.plan-flow-phases th { padding: 0 12px; color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; }
+.plan-flow-phases th:last-child, .plan-flow-phase td:last-child { text-align: right; }
+.plan-flow-phase td { padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.plan-flow-phase td:first-child { width: 44px; border-left: 1px solid var(--line); border-radius: 8px 0 0 8px; }
+.plan-flow-phase td:last-child { width: 96px; border-right: 1px solid var(--line); border-radius: 0 8px 8px 0; color: var(--muted); }
+.plan-flow-phase td:nth-child(3) { width: 70px; color: var(--muted); }
+.plan-flow-phase-id { font-weight: 700; }
+.plan-flow-open .plan-flow-phase td { border-color: var(--flow-accent); border-width: 1.5px; }
+.plan-flow-open .plan-flow-phase td:last-child { color: var(--flow-accent); font-weight: 700; }
+.plan-flow-open .plan-flow-phase.status-no_checklist td:last-child { color: var(--muted); font-weight: 600; }
+.plan-flow-links { display: flex; gap: 46px; padding-left: 170px; }
+.plan-flow-loop { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(130px, 170px) minmax(200px, 1fr); align-items: center; margin-left: 110px; }
+.plan-flow-across { display: grid; gap: 10px; padding: 0 6px; color: var(--flow-accent); font-size: 13px; font-weight: 700; text-align: center; }
+.plan-flow-across span { position: relative; display: block; padding: 0 0 4px; border-bottom: 1.5px solid var(--flow-accent); }
+.plan-flow-across span::after { content: ''; position: absolute; bottom: -5.5px; border: 4.75px solid transparent; }
+.plan-flow-right::after { right: -1px; border-left: 7px solid var(--flow-accent) !important; border-right: 0 !important; }
+.plan-flow-left::after { left: -1px; border-right: 7px solid var(--flow-accent) !important; border-left: 0 !important; }
+.plan-flow-view { display: grid; gap: 12px; padding: 14px 18px; overflow: auto; }
+.plan-flow-view > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.plan-flow-view > header p { margin: 0; color: var(--muted); font-size: 13px; }
+.plan-flow-switch { flex: none; }
+@media (max-width: 760px) {
+	.plan-flow-middle { grid-template-columns: minmax(0, 1fr); }
+	.plan-flow-rail { display: none; }
+	.plan-flow > .plan-flow-step, .plan-flow-links { padding-left: 24px; }
+	.plan-flow-loop { margin-left: 0; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}

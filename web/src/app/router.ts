@@ -3,7 +3,7 @@ export interface KnowledgeLocation { workspaceId?: string; slug?: string; view?:
 export type WorkbenchView = 'canvas' | 'sessions';
 export interface CanvasLocation { workspaceId?: string; selectedNodeId?: string; view?: WorkbenchView; }
 export interface ReviewLocation { workspaceId?: string; branch?: string; }
-export type ItemView = 'plan' | 'agents';
+export type ItemView = 'plan' | 'flow' | 'agents';
 export type HarnessRunTab = 'ticket' | 'plan' | 'stages' | 'findings' | 'changes' | 'live' | 'links';
 
 export type Route =
@@ -41,7 +41,7 @@ export function routeFromPath(path: string, search = ''): Route {
     if (!itemId) return { name: 'not-found', path };
     const asked = new URLSearchParams(search).get('view');
     // `run` is the tab's former name, so an old link still opens the Agents tab.
-    const view: ItemView | undefined = asked === 'agents' || asked === 'run' ? 'agents' : asked === 'plan' ? 'plan' : undefined;
+    const view: ItemView | undefined = asked === 'agents' || asked === 'run' ? 'agents' : asked === 'plan' ? 'plan' : asked === 'flow' ? 'flow' : undefined;
     return view ? { name: 'item', itemId, view } : { name: 'item', itemId };
   }
   if (path === '/harness' || path.startsWith('/harness/')) {

@@ -28,6 +28,7 @@ import { useBoardHarness } from '../features/workstream/useBoardHarness';
 import { hasActiveRun, syntheticItemPrefix, workForItem } from '../features/workstream/harnessJoin';
 import { ItemAgentsView, headlessStart } from '../features/item-workspace/ItemAgentsView';
 import { KeyHeader, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
+import { ItemFlowView } from '../features/plan-flow/ItemFlowView';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';
 import { GitRefreshButton, ItemFacts, PlanWorkspace, WorkItemContent } from '../features/item-workspace/PlanWorkspace';
 import type { AgentsFrame } from '../features/item-workspace/PlanWorkspace';
@@ -543,7 +544,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
   // The Agents tab lists every agent of this plan. Without a choice the page opens it while Headless works.
   const pageTab: ItemView = view ?? (work?.run && (hasActiveRun(work.task, work.run) || work.waiting.length > 0) ? 'agents' : 'plan');
   const liveAgents = (agents?.live.length ?? 0) + (work?.run && hasActiveRun(work.task, work.run) ? 1 : 0);
-  const keyTabs = <KeyTabs value={pageTab} agents={liveAgents} onChange={(next) => onViewChange?.(next)} />;
+  const keyTabs = <KeyTabs value={pageTab} agents={liveAgents} flow onChange={(next) => onViewChange?.(next)} />;
   const checkoutBranch = currentCheckoutBranch || workspaceConfig?.baselineBranch;
   const branchPicker = workspaceConfig
     ? <><span className="sr-only">Checkout: {checkoutBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={checkoutBranch ?? ''} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></>
@@ -597,6 +598,14 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
       />
       {runDialog}
     </>;
+  }
+  if (pageTab === 'flow') {
+    return (
+      <section className="workspace-page" aria-label={`${plan.identifier}, flow`}>
+        <KeyHeader title={plan.title} path={keyPath} tabs={keyTabs} onBack={goBack} />
+        <ItemFlowView plan={plan} agents={agents} work={work} harness={harness} />
+      </section>
+    );
   }
   if (offCheckout) {
     return (
