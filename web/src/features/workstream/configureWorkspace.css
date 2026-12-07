@@ -1,6 +1,9 @@
 /* Configure workspace: Sources and AI & Harness in one dialog. */
 .configure-workspace-modal {
 	width: min(980px, calc(100vw - 40px));
+	/* One height for every tab, so switching tabs does not move the dialog. A longer tab scrolls inside it. */
+	height: min(880px, calc(100vh - 40px));
+	align-content: start;
 }
 
 .configure-workspace-modal > header {
