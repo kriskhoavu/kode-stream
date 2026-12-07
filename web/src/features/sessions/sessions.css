@@ -134,6 +134,8 @@
 
 /* The run page's step colours as they are; only the size is compact here. */
 .session-harness-steps .hx-stage { width: 100%; min-height: 0; gap: 3px; padding: 9px 10px 10px; border-radius: 8px; box-shadow: none; }
+/* The chosen step reads at a glance, in the tab-selection colour, whatever its state's border colour is. */
+.session-harness-steps .hx-stage.selected { outline: 2px solid var(--accent-text); outline-offset: 2px; background: color-mix(in srgb, var(--button-accent) 10%, var(--panel)); }
 .session-harness-steps .hx-stage:not(.static):hover { transform: none; }
 
 .session-harness-steps .hx-stage-status { gap: 4px; font-size: 10.5px; font-weight: 700; }
