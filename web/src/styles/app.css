@@ -7840,6 +7840,10 @@ body.is-resizing-panel {
   margin-top: 0;
 }
 
+.git-panel .workspace-actions {
+  margin: 0;
+}
+
 .git-panel h3 {
   margin: 0;
   font-size: 14px;
@@ -7865,6 +7869,7 @@ body.is-resizing-panel {
 
 .git-changes {
   display: grid;
+  align-content: start;
   gap: 6px;
   max-height: 170px;
   overflow: auto;
