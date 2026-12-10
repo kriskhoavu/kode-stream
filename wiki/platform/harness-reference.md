@@ -7,7 +7,8 @@ summary: Reference for the harness's storage, queue, state machines, stages, eng
 sourceRef: |
   PM-044 | Solution 01 backend
   PM-044 | Implementation plan
-lastVerified: 2026-11-07
+  KS-005 | Implementation plan
+lastVerified: 2026-12-11
 ---
 
 ## Package And Ownership
@@ -40,6 +41,8 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 - A workspace may read several local folders. Every folder but one has a name, and a named folder's keys read `<name>.<file key>`, so `ops/T-1.md` in the folder named `ops` is task `ops.T-1`. Evidence: `internal/harness/domain/settings.go:93`. Jira, GitHub and Bitbucket stay one source each per workspace.
 - A local task belongs to its workspace, so two workspaces may each hold task `T-1`. A tracker ticket is one task across every workspace that finds it. Evidence: `internal/harness/application/scout/poller.go:142`.
 - A workspace with a local folder hands off by pushing its branch to origin. It opens no pull request.
+- A request is not a source. Its task has kind `request`, which no scout polls, so no poll updates it or marks it stale. Its text is the task's body, and the digest of the caller's idempotency key is its request id. `harness_sequences` holds each workspace's next request number. Evidence: `internal/harness/requests.go:79`, `internal/storage/sql_harness_tasks.go:71`.
+- A request ends in a draft pull request when its workspace has a GitHub or Bitbucket repository, because the workspace chooses the provider, not the task. Evidence: `internal/harness/stages.go:159`.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 
 [live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:192`.

@@ -2,12 +2,13 @@
 slug: platform-harness-bot-contract
 title: Harness Bot Contract
 pageType: REFERENCE
-topics: harness, chat-bot, webhook, idempotency, task creation, engine unavailable
+topics: harness, chat-bot, webhook, idempotency, task creation, request, engine unavailable
 summary: The API chat-bot calls to read and decide harness work, and the signed webhook the harness sends it.
 sourceRef: |
   PM-044 | Solution 03 bot contract
   KS-001 | Bot creates tasks
-lastVerified: 2026-12-03
+  KS-005 | The route
+lastVerified: 2026-12-11
 ---
 
 ## Authentication
@@ -34,15 +35,45 @@ lastVerified: 2026-12-03
 
 [live] `POST /tasks` takes `workspaceId`, a Jira `key`, `startNow`, `idempotencyKey` and the `person`. The harness reads the ticket itself through the workspace's Jira source, so the bot sends no ticket text. Evidence: `internal/server/api/harness_bot_controller.go:142`, `internal/harness/bot_tasks.go:29`.
 
-| Answer | When                                                                                          |
-|--------|-----------------------------------------------------------------------------------------------|
-| 201    | The task is new. The webhook carries `task.created`                                           |
+| Answer | When                                                                                           |
+|--------|------------------------------------------------------------------------------------------------|
+| 201    | The task is new. The webhook carries `task.created`                                            |
 | 200    | The key already has a task in that workspace. The same task returns, and nothing is read again |
-| 400    | No `person.personId` or no `idempotencyKey`                                                   |
-| 404    | The workspace is not registered                                                               |
-| 422    | `unreadable_key`: the workspace has no Jira source, or Jira returns no such issue to it       |
+| 400    | No `person.personId` or no `idempotencyKey`                                                    |
+| 404    | The workspace is not registered                                                                |
+| 422    | `unreadable_key`: the workspace has no Jira source, or Jira returns no such issue to it        |
 
 The task records channel `webex` and actor `webex:<personId>`. With `startNow`, the task starts at once.
+
+## Sending A Request
+<!-- chunkId: platform-harness-bot-contract-sending-a-request -->
+<!-- keywords: bot requests, text, REQ key, text_too_long, request id -->
+
+[live] `POST /requests` takes a task as text. The harness keeps the text in the task, so the workspace needs no source. Evidence: `internal/server/api/harness_bot_controller.go:194`, `internal/harness/requests.go:42`.
+
+| Field            | Rule                                                                              |
+|------------------|-----------------------------------------------------------------------------------|
+| `workspaceId`    | Required. A registered workspace                                                  |
+| `text`           | Required. At most 16 KiB. Longer text is refused, never cut                       |
+| `title`          | Optional, at most 1,024 characters. Without it, the first line of `text`, bounded |
+| `startNow`       | Optional. Starts the task at once                                                 |
+| `askQuestions`   | Optional. Sets the task's own question setting                                    |
+| `idempotencyKey` | Required. The task records its digest as its request id                           |
+| `person`         | Required, with `personId`                                                         |
+
+| Answer | When                                                                     |
+|--------|--------------------------------------------------------------------------|
+| 201    | The request is new. The webhook carries `task.created`                   |
+| 200    | The workspace already holds a request with this `idempotencyKey`         |
+| 400    | No `person.personId`, no `idempotencyKey`, no `workspaceId` or no `text` |
+| 404    | The workspace is not registered                                          |
+| 422    | `text_too_long`                                                          |
+
+The answer carries the task without its text. Its key is `REQ-<n>`, the workspace's next number. The task records channel `webex`, actor `webex:<personId>` and the person as its reporter. The text reaches an agent only inside the brief's task-data block.
+
+## Commands
+<!-- chunkId: platform-harness-bot-contract-commands -->
+<!-- keywords: harness status, harness queue, approve, reject, confirm card -->
 
 The bot's commands are `/harness status`, `/harness queue [n]`, `/harness run <id>`, `/harness approve <runId> [reason]` and `/harness reject <runId> <reason>`. Each decision needs a draft and a confirm card.
 

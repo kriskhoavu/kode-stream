@@ -11,7 +11,8 @@ sourceRef: |
   KS-001 | Harness on a server
   KS-003 | Cloud is headless
   KS-004 | One board, one item page
-lastVerified: 2026-12-04
+  KS-005 | Overview
+lastVerified: 2026-12-11
 ---
 
 ## What It Does
@@ -19,6 +20,8 @@ lastVerified: 2026-12-04
 <!-- keywords: planner, builder, reviewer, draft pull request -->
 
 [live] The harness turns issues into draft pull requests. Scouts fill a ranked queue. A person starts a task. An orchestrator moves its run through plan, plan approval, build, test, review and draft pull request. Evidence: `internal/harness/domain/transitions.go:112`, `internal/harness/work.go:67`.
+
+[live] A task comes from a source the workspace declares, or as a **request**: text a chat bot sends, which the harness keeps in the task. Every workspace takes requests, with no setting. A request's key is `REQ-<n>`, the workspace's next number. Evidence: `internal/harness/requests.go:42`, `internal/storage/sql_harness_tasks.go:96`.
 
 Each role is a coding CLI run headless in the run's own git worktree: planner, plan checker, builder, code checker and tester. Claude Code is the default. Codex and OpenCode run the same roles through the same port. The harness has no model runtime of its own.
 
@@ -99,7 +102,7 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 
 [live] The harness has no page of its own. The Workstream board shows one card per key. The key joins three layers without case: the ticket from the harness's task source, the plan in `plans/<scope>/<KEY>/` on one branch, and the run. Evidence: `web/src/features/workstream/harnessJoin.ts:149`, `web/src/pages/WorkstreamPage.tsx:77`.
 
-- A card opens with its kind and key: "Plan · key", "Task · key" for a ticket from a tracker, or "Local task · key" for one from the workspace's task folder. The tooltip and the item page name the tracker. A plan off the checkout names its branch on the card.
+- A card opens with its kind and key: "Plan · key", "Task · key" for a ticket from a tracker, "Local task · key" for one from the workspace's task folder, or "Request · key" for a request. The tooltip and the item page name the tracker. A plan off the checkout names its branch on the card.
 - A card with a run shows who works on it, its stage and progress. It rings amber when it waits on a person, and pulses while an agent works.
 - **Needs you**, above the board, lists what waits on a person. "Worked by" is a facet.
 
@@ -130,10 +133,10 @@ Task actions:
 
 - **Stop**, after a confirmation, stops a run. The task stays as Stopped, with **Start again** for a new run.
 - **Reset**, after a confirmation, deletes every run with its stages, conversations, worktree and local `harness/` branch, and puts the task back in the queue. It keeps the pin, priority and questions setting (`POST /api/harness/tasks/{id}/reset`). Evidence: `web/src/features/harness/ResetTaskButton.tsx:17`.
-- **Remove**, after a warning, stops any run and deletes the task with its runs, conversations, sessions, worktree and local branch (`POST /api/harness/tasks/{id}/remove`). If its issue still matches the Finder's search, the Finder adds it back. Evidence: `web/src/features/harness/RemoveTaskButton.tsx:12`.
+- **Remove**, after a warning, stops any run and deletes the task with its runs, conversations, sessions, worktree and local branch (`POST /api/harness/tasks/{id}/remove`). If its issue still matches the Finder's search, the Finder adds it back. A removed request is gone for good, because no source lists it, and its number is never given again. Evidence: `web/src/features/harness/RemoveTaskButton.tsx:12`.
 - Reset and Remove keep a pushed branch and a pull request at the remote.
 
-[live] Each key has one item page with two tabs, **Plan** and **Agents**. Its header holds the checkout branch picker, the plan's branch when it is off the checkout, and the pull request. The ticket opens from the workbench's Jira tab, and the harness row there shows no branch or run state: the header and the pipeline already show them. The Agents tab counts the key's running agents. A key without a plan on the checkout opens the plan page with an empty plan folder, on a first tab named **Task**. It is the plan page's own explorer and Work Item panel: **Plan** is rooted where the run wrote the plan or where it will go, **Explorer** and **Git** are the checkout's, and the Work Item panel has **Info**, the ticket and **Quality**. Evidence: `web/src/features/item-workspace/TaskPlanView.tsx:51`. Evidence: `web/src/features/item-workspace/KeyTabs.tsx:12`, `web/src/features/item-workspace/TicketKeyView.tsx:12`.
+[live] Each key has one item page with two tabs, **Plan** and **Agents**. Its header holds the checkout branch picker, the plan's branch when it is off the checkout, and the pull request. The ticket opens from the workbench's Jira tab, and the harness row there shows no branch or run state: the header and the pipeline already show them. The Agents tab counts the key's running agents. A key without a plan on the checkout opens the plan page with an empty plan folder, on a first tab named **Task**. It is the plan page's own explorer and Work Item panel: **Plan** is rooted where the run wrote the plan or where it will go, **Explorer** and **Git** are the checkout's, and the Work Item panel has **Info**, the ticket and **Quality**. A request's ticket panel shows who sent it and its text, as plain text and read only. Evidence: `web/src/features/item-workspace/TaskPlanView.tsx:51`, `web/src/features/harness/runTabs.tsx:30`. Evidence: `web/src/features/item-workspace/KeyTabs.tsx:12`, `web/src/features/item-workspace/TicketKeyView.tsx:12`.
 
 | The key has                           | Opens on        | The Agents tab                                                  |
 |---------------------------------------|-----------------|-----------------------------------------------------------------|

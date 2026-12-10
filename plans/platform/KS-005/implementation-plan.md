@@ -81,9 +81,9 @@ R1 source kind and creation ──▶ R2 bot route ──▶ R4 docs and wiki
 
 ### Deliverables
 
-- [ ] `wiki/platform/harness-bot-contract.md`: the request route, its fields and its answers.
-- [ ] `wiki/platform/harness.md` and `wiki/platform/harness-reference.md`: what a request is, its key, its card, and
+- [x] `wiki/platform/harness-bot-contract.md`: the request route, its fields and its answers.
+- [x] `wiki/platform/harness.md` and `wiki/platform/harness-reference.md`: what a request is, its key, its card, and
       that **Remove** deletes it for good because no source lists it again.
-- [ ] `deploy/docker/local/cloud-mode/README.md`: one `curl` that sends a request to the local Cloud stack.
-- [ ] `AGENTS.md`: one line, if the harness summary there names the task sources.
+- [x] `deploy/docker/local/cloud-mode/README.md`: one `curl` that sends a request to the local Cloud stack.
+- [x] `AGENTS.md`: unchanged. Its harness summary names no task source.
 - [ ] A local Cloud stack run: send a request, approve its plan through the bot route, and reach Review.

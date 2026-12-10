@@ -36,6 +36,12 @@ The bot routes skip OAuth2Proxy and take the bearer token `local-cloud-bot-token
 curl -s -H "Authorization: Bearer local-cloud-bot-token" http://kode-stream.localhost:4318/api/harness/bot/approvals
 ```
 
+A request gives the harness a task as text, with no file in the tasks folder:
+
+```bash
+curl -s -H "Authorization: Bearer local-cloud-bot-token" -H "Content-Type: application/json" -d '{"workspaceId":"sandbox","text":"Add a goodbye to greet.","startNow":true,"idempotencyKey":"request-1","person":{"personId":"local"}}' http://kode-stream.localhost:4318/api/harness/bot/requests
+```
+
 `scripts/harness-sandbox.sh next .run/cloud-sandbox` adds the next task, with a draft plan on `feature/SANDBOX-<n>`.
 **Refresh** on the board fetches the sandbox and shows the new plan. The run starts from that branch and continues the
 plan in place.
