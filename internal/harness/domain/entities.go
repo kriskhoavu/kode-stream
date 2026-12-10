@@ -13,6 +13,8 @@ const (
 	SourceGitHub    SourceKind = "github"
 	SourceBitbucket SourceKind = "bitbucket"
 	SourceLocal     SourceKind = "local"
+	// A request's text came through the bot API and lives in the task. No scout lists it.
+	SourceRequest SourceKind = "request"
 )
 
 type TaskState string
@@ -78,6 +80,8 @@ type Task struct {
 	WaitingFor       string    `json:"waitingFor,omitempty"`
 	StartRequested   bool      `json:"startRequested"`
 	AskQuestions     *bool     `json:"askQuestions,omitempty"`
+	// RequestID is the digest of the idempotency key a request was created with.
+	RequestID        string    `json:"requestId,omitempty"`
 	Note             string    `json:"note,omitempty"`
 	RunID            string    `json:"runId,omitempty"`
 	Attempts         int       `json:"attempts"`

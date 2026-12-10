@@ -87,6 +87,10 @@ type Repository interface {
 	GetTask(ctx context.Context, id string) (Task, error)
 	// FindTaskBySource looks in one workspace, or in every workspace when workspaceID is empty.
 	FindTaskBySource(ctx context.Context, workspaceID string, kind SourceKind, key string) (Task, bool, error)
+	// FindTaskByRequestID looks for a request in one workspace. requestID is a hex digest.
+	FindTaskByRequestID(ctx context.Context, workspaceID, requestID string) (Task, bool, error)
+	// NextSequence returns 1 for a new name, then one more on each call. A number is never given twice.
+	NextSequence(ctx context.Context, name string) (int64, error)
 	ListTasks(ctx context.Context, filter TaskFilter) ([]Task, error)
 	SaveTask(ctx context.Context, task Task, expect Expect) (Task, error)
 	DeleteTasks(ctx context.Context, filter TaskFilter) ([]Task, error)

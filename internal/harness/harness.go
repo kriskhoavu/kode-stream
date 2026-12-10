@@ -103,6 +103,9 @@ type Service struct {
 	sortWake  chan struct{}
 	workWakes map[string]chan struct{}
 
+	// requestMu makes the request-id lookup and the insert one step, so a repeat that races the first post finds it.
+	requestMu sync.Mutex
+
 	mu             sync.Mutex
 	running        bool
 	orchestrator   *scheduler.Orchestrator

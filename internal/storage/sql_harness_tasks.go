@@ -68,6 +68,37 @@ func (r *SQLHarnessRepository) FindTaskBySource(ctx context.Context, workspaceID
 	return task, err == nil, err
 }
 
+func (r *SQLHarnessRepository) FindTaskByRequestID(ctx context.Context, workspaceID, requestID string) (domain.Task, bool, error) {
+	// The digest holds no LIKE wildcard and no character JSON escapes.
+	if !hexDigest(requestID) {
+		return domain.Task{}, false, nil
+	}
+	task, err := scanTask(r.queryRow(ctx, `SELECT `+taskColumns+` FROM harness_tasks WHERE workspace_id = ? AND source_kind = ? AND data_json LIKE ? ORDER BY discovered_at LIMIT 1`,
+		workspaceID, string(domain.SourceRequest), `%"requestId":"`+requestID+`"%`))
+	if errors.Is(err, domain.ErrNotFound) || (err == nil && task.RequestID != requestID) {
+		return domain.Task{}, false, nil
+	}
+	return task, err == nil, err
+}
+
+func hexDigest(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for _, char := range value {
+		if (char < '0' || char > '9') && (char < 'a' || char > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *SQLHarnessRepository) NextSequence(ctx context.Context, name string) (int64, error) {
+	var value int64
+	err := r.queryRow(ctx, `INSERT INTO harness_sequences (name, value) VALUES (?, 1) ON CONFLICT (name) DO UPDATE SET value = harness_sequences.value + 1 RETURNING value`, name).Scan(&value)
+	return value, err
+}
+
 func (r *SQLHarnessRepository) ListTasks(ctx context.Context, filter domain.TaskFilter) ([]domain.Task, error) {
 	query := `SELECT ` + taskColumns + ` FROM harness_tasks WHERE 1 = 1`
 	args := []any{}

@@ -274,6 +274,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 16,
 		Name:    "harness_tasks_per_workspace",
 		SQL:     harnessTasksPerWorkspaceSQL,
+	}, {
+		Version: 17,
+		Name:    "harness_sequences",
+		SQL:     harnessSequencesSQL,
 	}}
 }
 
@@ -293,7 +297,8 @@ func postgresMigrations() []Migration {
 		{Version: 13, Name: "harness_review_stage", SQL: harnessReviewStageSQL},
 		{Version: 14, Name: "harness_cost_basis", SQL: `ALTER TABLE harness_agent_runs ADD COLUMN IF NOT EXISTS cost_basis TEXT NOT NULL DEFAULT '';`},
 		{Version: 15, Name: "drop_cloud_access_state", SQL: dropCloudAccessStateSQL},
-		{Version: 16, Name: "harness_tasks_per_workspace", SQL: harnessTasksPerWorkspaceSQL}}
+		{Version: 16, Name: "harness_tasks_per_workspace", SQL: harnessTasksPerWorkspaceSQL},
+		{Version: 17, Name: "harness_sequences", SQL: harnessSequencesSQL}}
 
 }
 
@@ -301,6 +306,9 @@ func postgresMigrations() []Migration {
 // A tracker ticket stays one task: the poller looks it up in every workspace.
 const harnessTasksPerWorkspaceSQL = `DROP INDEX IF EXISTS harness_tasks_source;
 CREATE UNIQUE INDEX IF NOT EXISTS harness_tasks_source ON harness_tasks (workspace_id, source_kind, source_key);`
+
+// A request's key takes the next number of its workspace. A removed request never gives its number back.
+const harnessSequencesSQL = `CREATE TABLE IF NOT EXISTS harness_sequences (name TEXT PRIMARY KEY, value BIGINT NOT NULL);`
 
 // A Cloud server serves only its hosted workspaces. It keeps no per-person workspaces, agents or provider tokens.
 const dropCloudAccessStateSQL = `DROP TABLE IF EXISTS cloud_workspaces;

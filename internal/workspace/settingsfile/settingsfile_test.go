@@ -18,6 +18,7 @@ func TestParseRefusesWhatAFileMayNotHold(t *testing.T) {
 		"a bad skill":         "version: 1\nharness:\n  procedure:\n    planner: { skill: Bad Skill }\n",
 		"a source twice":      "version: 1\nharness:\n  sources:\n    - { kind: jira, query: a }\n    - { kind: jira, query: b }\n",
 		"a folder name twice": "version: 1\nharness:\n  sources:\n    - { kind: local, query: a }\n    - { kind: local, query: b }\n",
+		"a request source":    "version: 1\nharness:\n  sources:\n    - { kind: request, enabled: true }\n",
 		"a named jira":        "version: 1\nharness:\n  sources:\n    - { kind: jira, name: x, query: a }\n",
 	} {
 		if _, err := Parse([]byte(text)); err == nil {

@@ -72,6 +72,39 @@ func exerciseHarnessRepository(t *testing.T, repository domain.Repository) {
 		t.Fatalf("find = %#v ok=%v err=%v", found, ok, err)
 	}
 
+	requestID := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	request := domain.Task{ID: "tsk-req", WorkspaceID: "ws", Source: domain.Source{Kind: domain.SourceRequest, Key: "REQ-1", Labels: []string{}}, Title: "Asked", Body: `say "requestId":"x"`, RequestID: requestID, State: domain.TaskDismissed, DiscoveredAt: now, UpdatedAt: now}
+	if err := repository.InsertTask(ctx, request); err != nil {
+		t.Fatal(err)
+	}
+	if asked, ok, err := repository.FindTaskByRequestID(ctx, "ws", requestID); err != nil || !ok || asked.ID != "tsk-req" || asked.Body != request.Body {
+		t.Fatalf("find request = %#v ok=%v err=%v", asked, ok, err)
+	}
+	for name, lookup := range map[string][2]string{"another workspace": {"other", requestID}, "another id": {"ws", "f" + requestID[1:]}, "not a digest": {"ws", "x"}, "a wildcard": {"ws", "%"}} {
+		if _, ok, err := repository.FindTaskByRequestID(ctx, lookup[0], lookup[1]); err != nil || ok {
+			t.Fatalf("%s: ok=%v err=%v", name, ok, err)
+		}
+	}
+	for want := int64(1); want <= 3; want++ {
+		if got, err := repository.NextSequence(ctx, "request:ws"); err != nil || got != want {
+			t.Fatalf("sequence = %d err=%v, want %d", got, err, want)
+		}
+	}
+	if got, err := repository.NextSequence(ctx, "request:other"); err != nil || got != 1 {
+		t.Fatalf("another sequence = %d err=%v", got, err)
+	}
+	if err := repository.Atomic(ctx, func(tx domain.Repository) error {
+		if _, err := tx.NextSequence(ctx, "request:ws"); err != nil {
+			return err
+		}
+		return errors.New("undo")
+	}); err == nil {
+		t.Fatal("the transaction must fail")
+	}
+	if got, err := repository.NextSequence(ctx, "request:ws"); err != nil || got != 4 {
+		t.Fatalf("sequence after a rollback = %d err=%v", got, err)
+	}
+
 	found.State = domain.TaskRanked
 	found.Score = 30
 	saved, err := repository.SaveTask(ctx, found, domain.Expect{State: string(domain.TaskDiscovered), Revision: 0})
