@@ -33,7 +33,7 @@ func Compose(input Input) string {
 func writeGoal(b *strings.Builder, input Input) {
 	b.WriteString(goal(input))
 	b.WriteString(readiness(input))
-	b.WriteString(procedure(input.Procedure))
+	b.WriteString(procedure(input.Procedure, decides(input)))
 }
 
 func writeContext(b *strings.Builder, input Input) {
@@ -139,11 +139,14 @@ func writeConstraints(b *strings.Builder, input Input) {
 	if isReviewer(input.Role) {
 		b.WriteString("- You review only. Do not edit any file.\n")
 	}
+	if decides(input) {
+		b.WriteString("- Nobody answers a question during this run. Where the task, the plan or the code leaves a choice open, take the option that fits them best, and record it under `open`.\n")
+	}
 }
 
 func writeDeliverable(b *strings.Builder, input Input) {
 	fmt.Fprintf(b, "Write `%s` as one JSON object with `\"schema\": %q` and these fields:\n\n", ReportPath, domain.ReportSchema)
-	b.WriteString(deliverable(input.Role))
+	b.WriteString(deliverable(input))
 	if input.ReadyCheck {
 		b.WriteString("\nIf the issue does not say enough to plan from, write no plan and report `status: needs_info` with `summary` (the problem as you understand it) and `open` (the questions for the reporter), and leave `planPath`, `difficulty` and `subtasks` empty.\n")
 	}

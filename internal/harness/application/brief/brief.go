@@ -43,7 +43,9 @@ type Input struct {
 	LogTail       string
 	Reminder      bool
 	ReadyCheck    bool
-	Procedure     Procedure
+	// DecideAlone is set when nobody answers questions during the run: the agent takes the best option and records it.
+	DecideAlone bool
+	Procedure   Procedure
 }
 
 type Procedure struct {
@@ -77,6 +79,11 @@ func isReviewer(role domain.Role) bool {
 	return role == domain.RolePlanReviewer || role == domain.RoleCodeReviewer
 }
 
+// decides reports whether this role takes open choices itself. A reviewer reports findings, never choices.
+func decides(input Input) bool {
+	return input.DecideAlone && !isReviewer(input.Role)
+}
+
 func goal(input Input) string {
 	switch input.Role {
 	case domain.RolePlanner:
@@ -106,7 +113,7 @@ func readiness(input Input) string {
 		"If they do not, write no plan. Report `needs_info` instead (see Deliverable): summarise the problem as you understand it, and list the questions for " + reporter + ", each one answerable on its own. Kode Stream shows them to the assignee, who asks " + reporter + " on the issue; their reply comes back to you as a comment.\n"
 }
 
-func procedure(step Procedure) string {
+func procedure(step Procedure, decide bool) string {
 	if step.Skill == "" {
 		return ""
 	}
@@ -116,7 +123,12 @@ func procedure(step Procedure) string {
 		fmt.Fprintf(&b, ", its %s track", step.Track)
 	}
 	fmt.Fprintf(&b, ". If you cannot load the skill, read `.claude/skills/%s/SKILL.md` and follow it.\n", step.Skill)
-	b.WriteString("Where the skill and this brief disagree, sections 3 to 6 of this brief win: keep to the scope, do not commit, and write the report. Where the skill says to ask the user, put the question in `open` instead.\n")
+	b.WriteString("Where the skill and this brief disagree, sections 3 to 6 of this brief win: keep to the scope, do not commit, and write the report. ")
+	if decide {
+		b.WriteString("Where the skill says to ask the user, decide yourself and record the choice in `open`.\n")
+	} else {
+		b.WriteString("Where the skill says to ask the user, put the question in `open` instead.\n")
+	}
 	return b.String()
 }
 
@@ -138,9 +150,12 @@ func scope(input Input) string {
 	return b.String()
 }
 
-func deliverable(role domain.Role) string {
+func deliverable(input Input) string {
 	common := "- `status`: `done`, or `blocked` when you cannot finish without a person\n- `summary`: what you did, at most 600 characters\n- `open`: questions only a person can answer, if any. Decide routine things yourself and say so in the summary; a question here stops the work until someone answers it.\n"
-	switch role {
+	if decides(input) {
+		common = "- `status`: `done`, or `blocked` only when the work cannot go on and no choice of yours would change that: a missing toolchain, a baseline that does not build, or a needed file outside the scope. A choice the task leaves open is never a reason for `blocked`\n- `summary`: what you did, at most 600 characters\n- `open`: the choices you made where the task left one open, each as one line with the choice and its reason. They do not stop the work. A person reads them before the change is accepted.\n"
+	}
+	switch input.Role {
 	case domain.RolePlanner:
 		return common + "- `planPath`: the plan folder you wrote\n- `difficulty`: `low`, `medium` or `high`\n- `subtasks`: one line per phase\n"
 	case domain.RolePlanReviewer, domain.RoleCodeReviewer:

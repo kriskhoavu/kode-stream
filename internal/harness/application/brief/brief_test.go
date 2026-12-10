@@ -87,3 +87,40 @@ func TestReadReportTakesPlanDriftAsTextOrAList(t *testing.T) {
 		t.Fatalf("object planDrift err = %v", err)
 	}
 }
+
+func TestComposeTellsAProducingRoleToDecideAloneWhenNobodyAnswers(t *testing.T) {
+	base := Input{Task: TaskInfo{Key: "PM-2", Title: "Fix", Body: "Body"}, Branch: "harness/PM-2-abc", Baseline: "main", PlanPath: "plans/platform/PM-2", Procedure: Procedure{Skill: "plan"}}
+	asks := []string{"a question here stops the work until someone answers it", "`blocked` when you cannot finish without a person", "put the question in `open` instead"}
+	decides := []string{"Nobody answers a question during this run", "take the option that fits them best", "the choices you made where the task left one open", "They do not stop the work", "is never a reason for `blocked`", "a missing toolchain, a baseline that does not build, or a needed file outside the scope", "decide yourself and record the choice in `open`"}
+	for _, role := range []domain.Role{domain.RolePlanner, domain.RoleCoder, domain.RoleQAFixer} {
+		input := base
+		input.Role = role
+		asking := Compose(input)
+		input.DecideAlone = true
+		alone := Compose(input)
+		for _, phrase := range asks {
+			if !strings.Contains(asking, phrase) || strings.Contains(alone, phrase) {
+				t.Fatalf("%s: %q must be in the asking brief only", role, phrase)
+			}
+		}
+		for _, phrase := range decides {
+			if strings.Contains(asking, phrase) || !strings.Contains(alone, phrase) {
+				t.Fatalf("%s: %q must be in the decide-alone brief only:\n%s", role, phrase, alone)
+			}
+		}
+		for _, kept := range []string{"Do not commit", ReportPath, "`summary`"} {
+			if !strings.Contains(alone, kept) {
+				t.Fatalf("%s: the decide-alone brief lost %q", role, kept)
+			}
+		}
+	}
+	for _, role := range []domain.Role{domain.RolePlanReviewer, domain.RoleCodeReviewer} {
+		input := base
+		input.Role = role
+		asking := Compose(input)
+		input.DecideAlone = true
+		if alone := Compose(input); alone != asking {
+			t.Fatalf("%s: a reviewer's brief changed with the setting", role)
+		}
+	}
+}

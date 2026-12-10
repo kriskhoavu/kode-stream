@@ -347,6 +347,7 @@ func (s *Service) briefInput(ctx context.Context, run domain.Run, stage domain.S
 		input.Task.Reporter = task.Source.Reporter.Name
 	}
 	input.ReadyCheck = agentRun.Role == domain.RolePlanner && readinessOpen(settings, task, stage)
+	input.DecideAlone = !settings.QuestionGate(task)
 	if workspaceSettings, ok := settings.Workspace(run.WorkspaceID); ok {
 		input.GateCommands = workspaceSettings.VerificationCommands
 	}

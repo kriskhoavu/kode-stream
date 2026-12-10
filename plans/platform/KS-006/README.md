@@ -39,7 +39,7 @@ No new setting. `askQuestions` keeps its three levels and its order: the task, t
 
 ### What the brief says
 
-`brief.Input` gains the setting. With questions off, the brief of every producing role (planner, builder, fixer)
+`brief.Input` gains the setting as `DecideAlone`. With questions off, the brief of every producing role (planner, builder, fixer)
 changes in two places:
 
 - **Constraints** gain one line: nobody answers a question during this run. Where the task, the plan or the code

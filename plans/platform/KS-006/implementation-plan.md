@@ -15,7 +15,7 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 
 | Phase | Name                | Track    | Status  | Verification                        |
 |-------|---------------------|----------|---------|-------------------------------------|
-| D1    | The brief           | Backend  | Pending | `make verify`                       |
+| D1    | The brief           | Backend  | Done    | `make verify`                       |
 | D2    | Readiness and gates | Backend  | Pending | `make verify`, `make test-postgres` |
 | D3    | Board               | Frontend | Pending | `make verify`                       |
 | D4    | Docs and wiki       | Docs     | Pending | `make verify`, a Cloud stack run    |
@@ -33,16 +33,17 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 
 ### Deliverables
 
-- [ ] `brief.Input` gains `AskQuestions`. `Service.briefInput` sets it from `settings.QuestionGate(task)`.
-- [ ] `writeConstraints`: with questions off and a producing role, one line that nobody answers during the run and that
+- [x] `brief.Input` gains `DecideAlone`, false by default so a brief built without it is today's.
+      `Service.briefInput` sets it when `settings.QuestionGate(task)` is false.
+- [x] `writeConstraints`: with questions off and a producing role, one line that nobody answers during the run and that
       the agent takes the option that best fits the task, the plan and the code.
-- [ ] `deliverable`: with questions off, `open` is described as the choices made, one line each with its reason, and
+- [x] `deliverable`: with questions off, `open` is described as the choices made, one line each with its reason, and
       as not stopping the work. `status: blocked` is described as a blocker only, with the three examples of the
       README.
-- [ ] A role skill's rule ("where the skill says to ask the user, put the question in `open`") reads, with questions
+- [x] A role skill's rule ("where the skill says to ask the user, put the question in `open`") reads, with questions
       off, that the agent decides and records the choice.
-- [ ] With questions on, `Compose` returns the text it returns today, byte for byte.
-- [ ] Tests: `Compose` for planner, builder and fixer in both settings; a reviewer's brief is the same in both.
+- [x] With questions on, `Compose` returns the text it returns today, byte for byte.
+- [x] Tests: `Compose` for planner, builder and fixer in both settings; a reviewer's brief is the same in both.
 
 ## Phase D2 — Readiness and gates
 

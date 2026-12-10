@@ -75,6 +75,12 @@ func TestWithTheQuestionGateOffQuestionsReachThePlanGateAndBlockedBlocks(t *test
 	if gate.Gate != domain.GatePlan || len(gate.Context.Questions) != 1 {
 		t.Fatalf("approval = %#v", gate)
 	}
+	if planner := fixture.engine.briefs[domain.RolePlanner]; len(planner) == 0 || !strings.Contains(planner[0], "Nobody answers a question during this run") || strings.Contains(planner[0], "stops the work until someone answers it") {
+		t.Fatalf("the planner was not told to decide alone:\n%v", planner)
+	}
+	if checker := fixture.engine.briefs[domain.RolePlanReviewer]; len(checker) == 0 || strings.Contains(checker[0], "Nobody answers a question") {
+		t.Fatalf("a reviewer's brief changed with the setting:\n%v", checker)
+	}
 
 	yes := true
 	blocked := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
