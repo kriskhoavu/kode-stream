@@ -17,7 +17,7 @@ R1 source kind and creation ──▶ R2 bot route ──▶ R4 docs and wiki
 | Phase | Name                     | Track    | Status  | Verification                        |
 |-------|--------------------------|----------|---------|-------------------------------------|
 | R1    | Source kind and creation | Backend  | Done    | `make verify`, `make test-postgres` |
-| R2    | Bot route                | Backend  | Pending | `make verify`                       |
+| R2    | Bot route                | Backend  | Done    | `make verify`                       |
 | R3    | Board and item page      | Frontend | Pending | `make verify`                       |
 | R4    | Docs and wiki            | Docs     | Pending | `make verify`, a Cloud stack run    |
 
@@ -54,13 +54,13 @@ R1 source kind and creation ──▶ R2 bot route ──▶ R4 docs and wiki
 
 ### Deliverables
 
-- [ ] `POST /harness/bot/requests` in `gin_routes.go`, on the `harness-bot` family, behind the bot token like its
+- [x] `POST /harness/bot/requests` in `gin_routes.go`, on the `harness-bot` family, behind the bot token like its
       neighbours.
-- [ ] The controller decodes `workspaceId`, `text`, `title`, `startNow`, `askQuestions`, `idempotencyKey` and `person`.
+- [x] The controller decodes `workspaceId`, `text`, `title`, `startNow`, `askQuestions`, `idempotencyKey` and `person`.
       It refuses unknown fields, as the key route does.
-- [ ] The route's body limit admits 16 KiB of text. A larger text answers 422 `text_too_long`.
-- [ ] Answers: 201, 200, 400, 404 and 422 as in the README. The task returns without its body.
-- [ ] Tests: each answer; no token and a wrong token; the route inventory lists the route under every runtime mode the
+- [x] The route's body limit admits 16 KiB of text. A larger text answers 422 `text_too_long`.
+- [x] Answers: 201, 200, 400, 404 and 422 as in the README. The task returns without its body.
+- [x] Tests: each answer; no token and a wrong token; the route inventory lists the route under every runtime mode the
       other bot routes serve.
 
 ## Phase R3 — Board and item page

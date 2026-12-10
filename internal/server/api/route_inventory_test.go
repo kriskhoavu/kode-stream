@@ -21,8 +21,8 @@ func TestRouteManifestMatchesRegisteredAPIInventory(t *testing.T) {
 	}
 
 	manifest := routeManifest(apiHandler)
-	if got := len(manifest); got != 162 {
-		t.Fatalf("API route baseline = %d, want 162", got)
+	if got := len(manifest); got != 163 {
+		t.Fatalf("API route baseline = %d, want 163", got)
 	}
 	expected := make(map[string]routeSpec, len(manifest))
 	owners := map[string]bool{}
@@ -38,6 +38,7 @@ func TestRouteManifestMatchesRegisteredAPIInventory(t *testing.T) {
 		http.MethodPost + " /api/harness/bot/runs/:id/decision":    true,
 		http.MethodPost + " /api/harness/bot/approvals/:id/decide": true,
 		http.MethodPost + " /api/harness/bot/tasks":                true,
+		http.MethodPost + " /api/harness/bot/requests":             true,
 	}
 	for _, route := range manifest {
 		key := route.method + " /api" + route.path

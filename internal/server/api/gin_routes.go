@@ -110,6 +110,7 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodPost, "/harness/bot/runs/:id/decision", "harness-bot", publicRoute, a.harnessBot.route(a.harnessBot.decideRun)},
 		{http.MethodPost, "/harness/bot/approvals/:id/decide", "harness-bot", publicRoute, a.harnessBot.route(a.harnessBot.decideApproval)},
 		{http.MethodPost, "/harness/bot/tasks", "harness-bot", publicRoute, a.harnessBot.route(a.harnessBot.createTask)},
+		{http.MethodPost, "/harness/bot/requests", "harness-bot", publicRoute, a.harnessBot.route(a.harnessBot.createRequest)},
 
 		{http.MethodGet, "/audit-events", "audit", protectedRoute, ginHTTPHandler(a.audit.auditEvents)},
 		{http.MethodGet, "/saved-filters", "navigation", protectedRoute, ginHTTPHandler(a.navigation.Filters)},

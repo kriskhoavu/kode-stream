@@ -144,25 +144,68 @@ func (a *harnessBotController) createTask(w http.ResponseWriter, r *http.Request
 	if !decodeLimitedJSON(w, r, &request, maxHarnessBodyBytes, true) {
 		return
 	}
-	if strings.TrimSpace(request.Person.PersonID) == "" {
-		writeHarnessInvalid(w, "person.personId is required")
+	actor, ok := botTaskActor(w, request.Person, request.IdempotencyKey)
+	if !ok {
 		return
 	}
-	if strings.TrimSpace(request.IdempotencyKey) == "" {
-		writeHarnessInvalid(w, "idempotencyKey is required")
-		return
-	}
-	name := strings.TrimSpace(request.Person.DisplayName)
-	if name == "" {
-		name = request.Person.Email
-	}
-	actor := domain.Actor{ActorID: "webex:" + strings.TrimSpace(request.Person.PersonID), DisplayName: boundedHeader(name), Email: boundedHeader(request.Person.Email)}
 	input := harness.CreateTaskInput{WorkspaceID: request.WorkspaceID, Key: request.Key, StartNow: request.StartNow, IdempotencyKey: request.IdempotencyKey}
 	task, created, err := a.harness.CreateTaskFromSource(r.Context(), input, actor, domain.ChannelWebex)
 	task.Body = ""
 	switch {
 	case harness.IsUnreadableKey(err):
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error(), "code": "unreadable_key"})
+	case err != nil:
+		writeHarnessError(w, err)
+	case created:
+		writeJSON(w, http.StatusCreated, task)
+	default:
+		writeJSON(w, http.StatusOK, task)
+	}
+}
+
+// botTaskActor names the person a bot creates a task for. It answers 400 itself when the person or the key is missing.
+func botTaskActor(w http.ResponseWriter, person harnessBotActor, idempotencyKey string) (domain.Actor, bool) {
+	if strings.TrimSpace(person.PersonID) == "" {
+		writeHarnessInvalid(w, "person.personId is required")
+		return domain.Actor{}, false
+	}
+	if strings.TrimSpace(idempotencyKey) == "" {
+		writeHarnessInvalid(w, "idempotencyKey is required")
+		return domain.Actor{}, false
+	}
+	name := strings.TrimSpace(person.DisplayName)
+	if name == "" {
+		name = person.Email
+	}
+	return domain.Actor{ActorID: "webex:" + strings.TrimSpace(person.PersonID), DisplayName: boundedHeader(name), Email: boundedHeader(person.Email)}, true
+}
+
+type harnessBotRequest struct {
+	WorkspaceID    string          `json:"workspaceId"`
+	Title          string          `json:"title"`
+	Text           string          `json:"text"`
+	StartNow       bool            `json:"startNow"`
+	AskQuestions   *bool           `json:"askQuestions"`
+	IdempotencyKey string          `json:"idempotencyKey"`
+	Person         harnessBotActor `json:"person"`
+}
+
+// createRequest takes a task as text. The harness keeps the text in the task, and no source lists it.
+func (a *harnessBotController) createRequest(w http.ResponseWriter, r *http.Request) {
+	var request harnessBotRequest
+	if !decodeLimitedJSON(w, r, &request, maxHarnessBodyBytes, true) {
+		return
+	}
+	actor, ok := botTaskActor(w, request.Person, request.IdempotencyKey)
+	if !ok {
+		return
+	}
+	input := harness.CreateRequestInput{WorkspaceID: request.WorkspaceID, Title: request.Title, Text: request.Text, StartNow: request.StartNow, AskQuestions: request.AskQuestions, IdempotencyKey: request.IdempotencyKey}
+	task, created, err := a.harness.CreateRequest(r.Context(), input, actor, domain.ChannelWebex)
+	task.Body = ""
+	switch {
+	case harness.IsTextTooLong(err):
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error(), "code": "text_too_long"})
 	case err != nil:
 		writeHarnessError(w, err)
 	case created:

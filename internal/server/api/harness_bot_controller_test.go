@@ -189,3 +189,94 @@ func TestHarnessBotCreatesATaskByKey(t *testing.T) {
 		}
 	}
 }
+
+func TestHarnessBotCreatesARequestFromText(t *testing.T) {
+	repository, closeStore, err := storage.OpenSQLiteHarness(filepath.Join(t.TempDir(), "harness.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = closeStore() })
+	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Notifier: &recordingNotifier{}, Config: harness.Config{LocalMode: true, BotToken: "s3cret"}})
+	settings := domain.DefaultSettings()
+	settings.Workspaces = []domain.WorkspaceSettings{{WorkspaceID: "ws"}}
+	if _, err := service.SaveSettings(context.Background(), settings, 0, domain.Actor{}); err != nil {
+		t.Fatal(err)
+	}
+	handler := New(Dependencies{Harness: service}).Routes()
+	const path = "/api/harness/bot/requests"
+	const body = `{"workspaceId":"ws","text":"Add a goodbye to greet.\nKeep hello as it is.","askQuestions":false,"idempotencyKey":"msg-1","person":{"personId":"p-1","displayName":"Anna"}}`
+
+	created := serveBot(handler, http.MethodPost, path, "s3cret", body)
+	if created.Code != http.StatusCreated {
+		t.Fatalf("create = %d %s", created.Code, created.Body.String())
+	}
+	var task domain.Task
+	_ = json.Unmarshal(created.Body.Bytes(), &task)
+	if task.Source.Kind != domain.SourceRequest || task.Source.Key != "REQ-1" || task.Title != "Add a goodbye to greet." || task.Body != "" || task.AskQuestions == nil || *task.AskQuestions {
+		t.Fatalf("task = %#v", task)
+	}
+	stored, _ := repository.GetTask(context.Background(), task.ID)
+	if stored.Body != "Add a goodbye to greet.\nKeep hello as it is." {
+		t.Fatalf("stored body = %q", stored.Body)
+	}
+	events, _ := repository.EventsAfter(context.Background(), 0, 100)
+	createdEvents := 0
+	for _, event := range events {
+		if event.Kind == domain.EventTaskCreated {
+			createdEvents++
+			if event.Actor == nil || event.Actor.ActorID != "webex:p-1" {
+				t.Fatalf("task.created actor = %#v", event.Actor)
+			}
+		}
+	}
+	if createdEvents != 1 {
+		t.Fatalf("task.created events = %d", createdEvents)
+	}
+	if due, _ := repository.DueNotifications(context.Background(), time.Now().Add(time.Hour), 10); len(due) != 1 {
+		t.Fatalf("outbox = %d, want task.created queued for the webhook", len(due))
+	}
+
+	replay := serveBot(handler, http.MethodPost, path, "s3cret", body)
+	var again domain.Task
+	_ = json.Unmarshal(replay.Body.Bytes(), &again)
+	if replay.Code != http.StatusOK || again.ID != task.ID {
+		t.Fatalf("replay = %d %s", replay.Code, replay.Body.String())
+	}
+
+	started := serveBot(handler, http.MethodPost, path, "s3cret", `{"workspaceId":"ws","title":"Named","text":"Body","startNow":true,"idempotencyKey":"msg-2","person":{"personId":"p-1"}}`)
+	var second domain.Task
+	_ = json.Unmarshal(started.Body.Bytes(), &second)
+	if started.Code != http.StatusCreated || second.Source.Key != "REQ-2" || second.Title != "Named" || !second.StartRequested {
+		t.Fatalf("started = %d %s", started.Code, started.Body.String())
+	}
+
+	long := `{"workspaceId":"ws","text":"` + strings.Repeat("x", domain.MaxTaskBodyBytes+1) + `","idempotencyKey":"msg-3","person":{"personId":"p-1"}}`
+	cases := []struct {
+		name, token, body string
+		code              int
+		errorCode         string
+	}{
+		{"unknown workspace", "s3cret", `{"workspaceId":"nope","text":"x","idempotencyKey":"msg-4","person":{"personId":"p-1"}}`, http.StatusNotFound, "not_found"},
+		{"text too long", "s3cret", long, http.StatusUnprocessableEntity, "text_too_long"},
+		{"missing text", "s3cret", `{"workspaceId":"ws","idempotencyKey":"msg-5","person":{"personId":"p-1"}}`, http.StatusBadRequest, "invalid_request"},
+		{"missing workspace", "s3cret", `{"text":"x","idempotencyKey":"msg-6","person":{"personId":"p-1"}}`, http.StatusBadRequest, "invalid_request"},
+		{"missing person", "s3cret", `{"workspaceId":"ws","text":"x","idempotencyKey":"msg-7","person":{}}`, http.StatusBadRequest, "invalid_request"},
+		{"missing key", "s3cret", `{"workspaceId":"ws","text":"x","person":{"personId":"p-1"}}`, http.StatusBadRequest, "invalid_request"},
+		{"a key the route does not take", "s3cret", `{"workspaceId":"ws","text":"x","key":"PM-1","idempotencyKey":"msg-8","person":{"personId":"p-1"}}`, http.StatusBadRequest, ""},
+		{"wrong token", "wrong", body, http.StatusUnauthorized, "unauthorized"},
+		{"no token", "", body, http.StatusUnauthorized, "unauthorized"},
+	}
+	for _, tc := range cases {
+		response := serveBot(handler, http.MethodPost, path, tc.token, tc.body)
+		var answer struct {
+			Code string `json:"code"`
+		}
+		_ = json.Unmarshal(response.Body.Bytes(), &answer)
+		if response.Code != tc.code || (tc.errorCode != "" && answer.Code != tc.errorCode) {
+			t.Fatalf("%s = %d %s", tc.name, response.Code, response.Body.String())
+		}
+	}
+	if queue, _ := service.Queue(context.Background(), "", 10); len(queue) != 2 {
+		t.Fatalf("queue = %d tasks, want the two requests", len(queue))
+	}
+}
