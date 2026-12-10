@@ -16,7 +16,7 @@ func TestCreateRequestStoresTheTextUnderTheNextKey(t *testing.T) {
 	service, repository := newQueueService(t)
 	off := false
 	first, created, err := service.CreateRequest(ctx, CreateRequestInput{WorkspaceID: " ws ", Text: "# Add a goodbye\n\nSay goodbye in greet.", AskQuestions: &off, IdempotencyKey: "msg-1"}, requestActor, domain.ChannelWebex)
-	if err != nil || !created || first.Source.Kind != domain.SourceRequest || first.Source.Key != "REQ-1" || first.State != domain.TaskRanked || first.Title != "Add a goodbye" || first.Body != "" || first.StartRequested {
+	if err != nil || !created || first.Source.Kind != domain.SourceRequest || first.Source.Key != "REQ-1" || first.State != domain.TaskRanked || first.Title != "Add a goodbye" || first.Body != "" || first.StartRequested || first.Source.Reporter == nil || first.Source.Reporter.Name != "Anna" {
 		t.Fatalf("first = %#v created=%v err=%v", first, created, err)
 	}
 	stored, err := repository.GetTask(ctx, first.ID)

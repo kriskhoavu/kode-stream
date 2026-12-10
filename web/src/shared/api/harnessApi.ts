@@ -1,10 +1,11 @@
-import type { EmbeddedAISessionResult, SafeSessionRecord, SessionChanges, HarnessAgentRun, HarnessApproval, HarnessCostSummary, HarnessDecision, HarnessRoleHealth, HarnessRoleId, HarnessRun, HarnessRunDetail, HarnessSettings, SettingsFilePart, SettingsFileView, HarnessStatus, HarnessCreateTaskInput, HarnessRunFileDiff, HarnessRunPlan, HarnessRunTree, FileContent, HarnessSourcePoll, HarnessTask, HarnessTranscript } from '../../lib/types';
+import type { EmbeddedAISessionResult, SafeSessionRecord, SessionChanges, HarnessAgentRun, HarnessApproval, HarnessCostSummary, HarnessDecision, HarnessRoleHealth, HarnessRoleId, HarnessRun, HarnessRunDetail, HarnessSettings, SettingsFilePart, SettingsFileView, HarnessStatus, HarnessCreateTaskInput, HarnessRunFileDiff, HarnessRunPlan, HarnessRunTree, FileContent, HarnessSourcePoll, HarnessTask, HarnessTaskDetail, HarnessTranscript } from '../../lib/types';
 import { ApiError, request } from './http';
 import { normalizeHarnessTask, normalizeHarnessRunDetail, normalizeHarnessSettings } from './normalize';
 
 export const harnessApi = {
   harnessStatus: (signal?: AbortSignal) => request<HarnessStatus>('/api/harness/status', { signal }, !signal),
   harnessTasks: async (signal?: AbortSignal) => (await request<{ tasks?: HarnessTask[] | null }>('/api/harness/tasks', { signal }, !signal)).tasks?.map(normalizeHarnessTask) ?? [],
+  harnessTask: async (taskId: string, signal?: AbortSignal): Promise<HarnessTaskDetail> => { const task = await request<HarnessTaskDetail>(`/api/harness/tasks/${encodeURIComponent(taskId)}`, { signal }, !signal); return { ...normalizeHarnessTask(task), body: task.body ?? '' }; },
   harnessQueue: async (signal?: AbortSignal) => (await request<{ tasks?: HarnessTask[] | null }>('/api/harness/queue', { signal }, !signal)).tasks?.map(normalizeHarnessTask) ?? [],
   harnessRuns: async (signal?: AbortSignal) => (await request<{ runs?: HarnessRun[] | null }>('/api/harness/runs', { signal }, !signal)).runs ?? [],
   harnessRun: async (runId: string, signal?: AbortSignal) => normalizeHarnessRunDetail(await request<HarnessRunDetail>(`/api/harness/runs/${encodeURIComponent(runId)}`, { signal }, !signal)),

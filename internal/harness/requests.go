@@ -87,8 +87,13 @@ func (s *Service) insertRequest(ctx context.Context, workspaceID, text string, i
 		return domain.Task{}, false, err
 	}
 	now := s.now()
+	source := domain.Source{Kind: domain.SourceRequest, Key: fmt.Sprintf("%s%d", RequestKeyPrefix, number), Labels: []string{}}
+	// The person who sent a request is its reporter.
+	if actor.ActorID != "" || actor.DisplayName != "" {
+		source.Reporter = &domain.Person{Name: boundedText(actorName(actor), 200)}
+	}
 	task := domain.Task{
-		ID: domain.NewID("tsk"), WorkspaceID: workspaceID, Source: domain.Source{Kind: domain.SourceRequest, Key: fmt.Sprintf("%s%d", RequestKeyPrefix, number), Labels: []string{}},
+		ID: domain.NewID("tsk"), WorkspaceID: workspaceID, Source: source,
 		Title: requestTitle(input.Title, text), Body: text, State: domain.TaskRanked, AskQuestions: input.AskQuestions, RequestID: id,
 		ScoreReasons: []string{}, DependsOn: []string{}, DiscoveredAt: now, UpdatedAt: now,
 	}

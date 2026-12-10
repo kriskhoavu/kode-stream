@@ -2,7 +2,8 @@ import { type ClaudeTurn } from './canvas';
 
 // Timestamps are RFC 3339 strings. Costs are US dollars.
 
-export type HarnessSourceKind = 'jira' | 'github' | 'bitbucket' | 'local';
+/** A `request` came as text through the bot API. No workspace declares it as a source. */
+export type HarnessSourceKind = 'jira' | 'github' | 'bitbucket' | 'local' | 'request';
 export type HarnessTaskState = 'discovered' | 'ranked' | 'running' | 'blocked' | 'done' | 'dismissed' | 'stale' | 'cancelled';
 export type HarnessRunState = 'running' | 'blocked' | 'passed' | 'failed' | 'cancelled';
 export type HarnessStageKind = 'plan' | 'plan_approval' | 'implement' | 'qa' | 'review' | 'draft_pr';
@@ -31,6 +32,9 @@ export interface HarnessTaskSource {
   updatedAt?: string;
   reporter?: { name: string; mention?: string };
 }
+
+/** One task read by id carries its untrusted text. A list never does. */
+export interface HarnessTaskDetail extends HarnessTask { body?: string }
 
 export interface HarnessTask {
   id: string;

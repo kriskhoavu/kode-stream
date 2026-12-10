@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import type { HarnessAgentRun, HarnessTask, SessionChanges } from '../../lib/types';
 import { SessionChangesPanel } from '../sessions/SessionChangesPanel';
 import { JiraItemPanel } from '../jira/JiraItemPanel';
+import { api } from '../../shared/api';
 import type { HarnessClient } from './harnessClient';
 import { FindingsList } from './FindingsPanel';
 import { hxSteps, plural, sourceLabels } from './vocabulary';
@@ -10,6 +11,7 @@ import { useAgentSession } from './runAgents';
 
 export function TicketTab({ task, fixture }: { task: HarnessTask; fixture: boolean }) {
 	if (task.source.kind === 'jira' && !fixture) return <div className="hx-ticket"><JiraItemPanel workspaceId={task.workspaceId} issueKey={task.source.key} /></div>;
+	if (task.source.kind === 'request' && !fixture) return <RequestText task={task} />;
 	return (
 		<div className="hx-ticket hx-ticket-summary">
 			<dl>
@@ -20,6 +22,30 @@ export function TicketTab({ task, fixture }: { task: HarnessTask; fixture: boole
 			</dl>
 			{task.source.url && <a href={task.source.url} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Open {task.source.key} in {sourceLabels[task.source.kind]}</a>}
 			{fixture && <p className="hx-muted">The sample data has no tracker behind it; a real task shows the whole ticket here.</p>}
+		</div>
+	);
+}
+
+// RequestText shows the text a request came with, as plain text: it is untrusted, and nobody edits it here.
+function RequestText({ task }: { task: HarnessTask }) {
+	const [text, setText] = useState<string | undefined>();
+	const [error, setError] = useState('');
+	useEffect(() => {
+		setText(undefined);
+		setError('');
+		const controller = new AbortController();
+		api.harnessTask(task.id, controller.signal)
+			.then((detail) => { if (!controller.signal.aborted) setText(detail.body ?? ''); })
+			.catch(() => { if (!controller.signal.aborted) setError('The request could not be loaded.'); });
+		return () => controller.abort();
+	}, [task.id]);
+	return (
+		<div className="hx-ticket hx-ticket-summary">
+			<dl>
+				<dt>Sent by</dt><dd>{task.source.reporter?.name || 'Unknown'}</dd>
+				{task.createdAt && <><dt>Sent</dt><dd><time dateTime={task.createdAt}>{new Date(task.createdAt).toLocaleString()}</time></dd></>}
+			</dl>
+			{error ? <p className="error" role="alert">{error}</p> : text === undefined ? <p className="hx-muted">Loading…</p> : <pre className="hx-request-text" aria-label={`Text of ${task.source.key}`}>{text}</pre>}
 		</div>
 	);
 }

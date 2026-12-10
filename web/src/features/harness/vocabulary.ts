@@ -105,7 +105,7 @@ export const gateTitles: Record<HarnessApprovalGate, string> = {
 	clarify: 'ask the reporter about'
 };
 
-export const sourceLabels: Record<HarnessSourceKind, string> = { jira: 'Jira', github: 'GitHub', bitbucket: 'Bitbucket', local: 'Local folder' };
+export const sourceLabels: Record<HarnessSourceKind, string> = { jira: 'Jira', github: 'GitHub', bitbucket: 'Bitbucket', local: 'Local folder', request: 'Request' };
 
 export const channelLabels: Record<HarnessChannel, string> = { dashboard: 'here', webex: 'via Webex', api: 'via the API', source: 'on the ticket' };
 

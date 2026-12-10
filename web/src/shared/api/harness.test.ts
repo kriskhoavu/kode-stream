@@ -40,6 +40,15 @@ describe('harness api', () => {
 		expect(task.source.labels).toEqual([]);
 	});
 
+	it('reads one task with its text, and a task without text as empty', async () => {
+		const fetchMock = vi.fn().mockResolvedValue(json({ id: 't 1', source: { kind: 'request', key: 'REQ-1' }, title: 'One', state: 'ranked', body: 'Add a goodbye.' }));
+		vi.stubGlobal('fetch', fetchMock);
+		await expect(api.harnessTask('t 1')).resolves.toMatchObject({ body: 'Add a goodbye.', dependsOn: [], source: { kind: 'request', labels: [] } });
+		expect(fetchMock.mock.calls[0][0]).toBe('/api/harness/tasks/t%201');
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ id: 't2', source: { kind: 'jira', key: 'PM-1' }, title: 'Two', state: 'ranked' })));
+		await expect(api.harnessTask('t2')).resolves.toMatchObject({ body: '' });
+	});
+
 	it('builds the cost and event addresses', async () => {
 		const fetchMock = vi.fn().mockResolvedValue(json({ groupBy: 'role', totalUsd: 1, agentRuns: 1 }));
 		vi.stubGlobal('fetch', fetchMock);

@@ -3,7 +3,7 @@ import type { ItemSummary } from '../../lib/types';
 import { initialHarnessState } from '../harness/harnessState';
 import type { HarnessState } from '../harness/harnessState';
 import { approval, run, stage, status, task } from '../harness/testData';
-import { boardCards, isFinishedTask, movableByHand, runProgress, taskColumn, tasksForWorkspace, workedBy } from './harnessJoin';
+import { boardCards, isFinishedTask, movableByHand, runProgress, taskCardLabels, taskColumn, tasksForWorkspace, ticketLabels, workedBy } from './harnessJoin';
 import type { BoardCard } from './harnessJoin';
 
 const byId = (cards: BoardCard[]) => new Map(cards.map((card) => [card.item.id, card]));
@@ -35,6 +35,14 @@ describe('boardCards', () => {
 		const cards = byId(boardCards([item('p1', 'PM-1')], state, 'ws'));
 		expect(cards.get('harness:task-PM-9')?.item).toMatchObject({ identifier: 'PM-9', title: 'Found by the Finder', status: 'unsorted', metadataSource: 'harness' });
 		expect(cards.get('harness:task-PM-9')?.work?.synthetic).toBe(true);
+	});
+
+	it('makes a card for a request like any task, labelled Request', () => {
+		const request = task('REQ-3', { title: 'Add a goodbye', source: { kind: 'request', key: 'REQ-3', labels: [], reporter: { name: 'Anna' } } });
+		const cards = byId(boardCards([], loaded({ tasks: { [request.id]: request } }), 'ws'));
+		expect(cards.get('harness:task-REQ-3')?.item).toMatchObject({ identifier: 'REQ-3', title: 'Add a goodbye', status: 'unsorted' });
+		expect(taskCardLabels[request.source.kind]).toBe('Request');
+		expect(ticketLabels[request.source.kind]).toBe('Request');
 	});
 
 	it('skips tasks of another workspace, dismissed and stale tasks, and shows plans alone while Headless is not loaded', () => {

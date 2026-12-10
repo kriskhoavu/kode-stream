@@ -18,7 +18,7 @@ R1 source kind and creation ──▶ R2 bot route ──▶ R4 docs and wiki
 |-------|--------------------------|----------|---------|-------------------------------------|
 | R1    | Source kind and creation | Backend  | Done    | `make verify`, `make test-postgres` |
 | R2    | Bot route                | Backend  | Done    | `make verify`                       |
-| R3    | Board and item page      | Frontend | Pending | `make verify`                       |
+| R3    | Board and item page      | Frontend | Done    | `make verify`                       |
 | R4    | Docs and wiki            | Docs     | Pending | `make verify`, a Cloud stack run    |
 
 ## Terminology Lock
@@ -67,14 +67,15 @@ R1 source kind and creation ──▶ R2 bot route ──▶ R4 docs and wiki
 
 ### Deliverables
 
-- [ ] `HarnessSourceKind` gains `request`. `taskCardLabels` reads "Request". Every `Record<HarnessSourceKind, …>`
+- [x] `HarnessSourceKind` gains `request`. `taskCardLabels` reads "Request". Every `Record<HarnessSourceKind, …>`
       compiles without a fallback cast.
-- [ ] The card of a request opens with "Request · key" and behaves like a task card in every column.
-- [ ] The item page's first tab shows the request's text and its sender, read only, where a tracker ticket shows the
-      Jira panel.
-- [ ] The Headless settings do not list `request` among the sources a person can add.
-- [ ] No control creates a request.
-- [ ] Tests: the card label; the item page with a request and no plan; the source picker's kinds.
+- [x] The card of a request opens with "Request · key" and behaves like a task card in every column.
+- [x] The item page's ticket panel shows the request's text and its sender, read only, where a tracker ticket shows
+      the Jira panel. The text is read from `GET /api/harness/tasks/{id}` and shown as plain text. A request records its
+      sender as the task's reporter.
+- [x] The Headless settings do not list `request` among the sources a person can add.
+- [x] No control creates a request.
+- [x] Tests: the card and its label; the ticket panel of a request; the task read; the source picker's kinds.
 
 ## Phase R4 — Docs and wiki
 

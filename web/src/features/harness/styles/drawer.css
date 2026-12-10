@@ -142,6 +142,13 @@
 	font-size: 13px;
 }
 
+.hx-request-text {
+	margin: 0;
+	font: inherit;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 .hx-ticket-summary dl {
 	margin: 0;
 	display: grid;
