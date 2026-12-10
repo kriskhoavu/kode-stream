@@ -16,7 +16,7 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 | Phase | Name                | Track    | Status  | Verification                        |
 |-------|---------------------|----------|---------|-------------------------------------|
 | D1    | The brief           | Backend  | Done    | `make verify`                       |
-| D2    | Readiness and gates | Backend  | Pending | `make verify`, `make test-postgres` |
+| D2    | Readiness and gates | Backend  | Done    | `make verify`, `make test-postgres` |
 | D3    | Board               | Frontend | Pending | `make verify`                       |
 | D4    | Docs and wiki       | Docs     | Pending | `make verify`, a Cloud stack run    |
 
@@ -49,14 +49,15 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 
 ### Deliverables
 
-- [ ] `readinessOpen` returns false when `settings.QuestionGate(task)` is false. The start rule in `work.go` that
+- [x] `readinessOpen` returns false when `settings.QuestionGate(task)` is false. The start rule in `work.go` that
       reads `ReadyCheck` is untouched.
-- [ ] `domain.ApprovalContext` gains `Choices`. `step.request` fills `Questions` for the plan gate with questions on,
+- [x] `domain.ApprovalContext` gains `Choices`. `step.request` fills `Questions` for the plan gate with questions on,
       and `Choices` with questions off.
-- [ ] The Review gate carries `Choices` from the last builder or fixer report, with questions off.
-- [ ] `DashboardApprovalContext` and the webhook's `ApprovalRef` carry `choices`.
-- [ ] Stored approvals without `choices` read as before.
-- [ ] Tests: a ready Jira ticket with questions off gets no `needs_info` wording and opens no clarify gate, and still
+- [x] The Review gate carries `Choices` with questions off: the last builder's `open`, then the last fixer's, without
+      repeats and at most `MaxQuestions`.
+- [x] `DashboardApprovalContext` and the webhook's `ApprovalRef` carry `choices`.
+- [x] Stored approvals without `choices` read as before.
+- [x] Tests: a ready Jira ticket with questions off gets no `needs_info` wording and opens no clarify gate, and still
       starts on its own; a `needs_info` report with questions off blocks with its summary; the plan and Review gates in
       both settings; the webhook body.
 

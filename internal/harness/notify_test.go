@@ -37,7 +37,7 @@ func TestNotifiableEventsAreDeliveredAtLeastOnceWithBackoff(t *testing.T) {
 	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Notifier: notifier, Now: func() time.Time { return clock }, Config: Config{LocalMode: true, DashboardURL: "http://ks"}})
 	task := domain.Task{ID: "tsk-1", WorkspaceID: "ws", Source: domain.Source{Kind: domain.SourceJira, Key: "PM-1", URL: "https://jira/PM-1"}, Title: "One", State: domain.TaskRunning, DiscoveredAt: testNow, UpdatedAt: testNow}
 	run := domain.Run{ID: "run-1", TaskID: task.ID, WorkspaceID: "ws", State: domain.RunRunning, StartedAt: testNow, Totals: domain.Totals{CostUSD: 1.42, Turns: 37}}
-	approval := domain.Approval{ID: "apr-1", RunID: run.ID, TaskID: task.ID, Gate: domain.GatePlan, State: domain.ApprovalRequested, Summary: "Three phases.", RequestedAt: testNow}
+	approval := domain.Approval{ID: "apr-1", RunID: run.ID, TaskID: task.ID, Gate: domain.GatePlan, State: domain.ApprovalRequested, Summary: "Three phases.", Context: domain.ApprovalContext{Choices: []string{"CSV only: the issue names no other format."}}, RequestedAt: testNow}
 	for _, err := range []error{repository.InsertTask(ctx, task), repository.InsertRun(ctx, run), repository.InsertApproval(ctx, approval)} {
 		if err != nil {
 			t.Fatal(err)
@@ -63,7 +63,7 @@ func TestNotifiableEventsAreDeliveredAtLeastOnceWithBackoff(t *testing.T) {
 		t.Fatalf("last delivery = %#v", last)
 	}
 	var body notify.Payload
-	if err := json.Unmarshal(last.Body, &body); err != nil || body.Kind != domain.EventApprovalRequested || body.Task.SourceKey != "PM-1" || body.Run.CostUSD != 1.42 || body.Approval.Gate != "plan" || body.Summary != "Three phases." || body.Links["dashboard"] != "http://ks/harness/runs/run-1" {
+	if err := json.Unmarshal(last.Body, &body); err != nil || body.Kind != domain.EventApprovalRequested || body.Task.SourceKey != "PM-1" || body.Run.CostUSD != 1.42 || body.Approval.Gate != "plan" || len(body.Approval.Choices) != 1 || len(body.Approval.Questions) != 0 || body.Summary != "Three phases." || body.Links["dashboard"] != "http://ks/harness/runs/run-1" {
 		t.Fatalf("body = %s err=%v", last.Body, err)
 	}
 	events, _ := repository.EventsAfter(ctx, requested.Seq, 10)

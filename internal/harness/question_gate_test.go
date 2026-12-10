@@ -72,8 +72,11 @@ func TestWithTheQuestionGateOffQuestionsReachThePlanGateAndBlockedBlocks(t *test
 	}, func(settings *domain.Settings) { settings.AskQuestions = &no })
 	fixture.settle(t)
 	gate := fixture.waiting(t)
-	if gate.Gate != domain.GatePlan || len(gate.Context.Questions) != 1 {
+	if gate.Gate != domain.GatePlan || len(gate.Context.Questions) != 0 || len(gate.Context.Choices) != 1 || gate.Context.Choices[0] != "Archived offers too?" {
 		t.Fatalf("approval = %#v", gate)
+	}
+	if view := fixture.service.dashboardApproval(ctx, gate); len(view.Context.Choices) != 1 || len(view.Context.Questions) != 0 {
+		t.Fatalf("board approval = %#v", view.Context)
 	}
 	if planner := fixture.engine.briefs[domain.RolePlanner]; len(planner) == 0 || !strings.Contains(planner[0], "Nobody answers a question during this run") || strings.Contains(planner[0], "stops the work until someone answers it") {
 		t.Fatalf("the planner was not told to decide alone:\n%v", planner)
@@ -109,5 +112,45 @@ func TestWithTheQuestionGateOffQuestionsReachThePlanGateAndBlockedBlocks(t *test
 	task.AskQuestions = &yes
 	if !settings.QuestionGate(task) {
 		t.Fatal("the task's yes did not win over the workspace's no")
+	}
+}
+
+func TestTheReviewGateListsTheBuildersChoicesOnlyWhenNobodyAnswers(t *testing.T) {
+	no := false
+	script := func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
+		report := planReport(role)
+		switch role {
+		case domain.RolePlanner:
+			report["open"] = []string{"CSV only: the issue names no other format."}
+		case domain.RoleCoder:
+			report["open"] = []string{"Kept the old endpoint: two callers still use it.", "CSV only: the issue names no other format."}
+		}
+		return report, ports.Result{Turns: 1, CostUSD: 0.1}
+	}
+	review := func(settings *domain.Settings) { settings.RequireReview = true }
+	alone := newPipeline(t, script, review, func(settings *domain.Settings) { settings.AskQuestions = &no })
+	alone.settle(t)
+	approvePlan(t, alone)
+	alone.settle(t)
+	gate := alone.waiting(t)
+	if gate.Gate != domain.GateReview || len(gate.Context.Questions) != 0 || len(gate.Context.Choices) != 2 || gate.Context.Choices[0] != "Kept the old endpoint: two callers still use it." {
+		t.Fatalf("review gate = %#v", gate)
+	}
+	if coder := alone.engine.briefs[domain.RoleCoder]; len(coder) == 0 || !strings.Contains(coder[0], "Nobody answers a question during this run") {
+		t.Fatalf("the builder was not told to decide alone:\n%v", coder)
+	}
+
+	// With questions on and nothing open, neither gate carries a choice.
+	asking := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
+		return planReport(role), ports.Result{Turns: 1, CostUSD: 0.1}
+	}, review)
+	asking.settle(t)
+	if plan := asking.waiting(t); plan.Gate != domain.GatePlan || len(plan.Context.Choices) != 0 {
+		t.Fatalf("plan gate = %#v", plan)
+	}
+	approvePlan(t, asking)
+	asking.settle(t)
+	if gate := asking.waiting(t); gate.Gate != domain.GateReview || len(gate.Context.Choices) != 0 || len(gate.Context.Questions) != 0 {
+		t.Fatalf("review gate with questions on = %#v", gate)
 	}
 }

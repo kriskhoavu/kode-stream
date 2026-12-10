@@ -36,9 +36,11 @@ type ApprovalContext struct {
 	CostSoFarUSD float64  `json:"costSoFarUsd"`
 	Round        int      `json:"round,omitempty"`
 	Questions    []string `json:"questions,omitempty"`
-	Role         Role     `json:"role,omitempty"`
-	Reporter     string   `json:"reporter,omitempty"`
-	Draft        string   `json:"draft,omitempty"`
+	// Choices are what an agent decided alone where the task left a choice open. Nobody is asked to answer them.
+	Choices  []string `json:"choices,omitempty"`
+	Role     Role     `json:"role,omitempty"`
+	Reporter string   `json:"reporter,omitempty"`
+	Draft    string   `json:"draft,omitempty"`
 }
 
 const MaxQuestions = 10

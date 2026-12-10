@@ -10,7 +10,8 @@ import (
 )
 
 func readinessOpen(settings domain.Settings, task domain.Task, stage domain.Stage) bool {
-	if stage.Kind != domain.StagePlan || !settings.ReadyCheck(task) {
+	// With questions off nobody is asked, the reporter included. The planner decides alone.
+	if stage.Kind != domain.StagePlan || !settings.ReadyCheck(task) || !settings.QuestionGate(task) {
 		return false
 	}
 	replies := 0

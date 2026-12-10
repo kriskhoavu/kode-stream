@@ -65,10 +65,10 @@ check.
 
 `ApprovalContext` gains `choices`, beside `questions`.
 
-| The run's setting | The plan gate carries             | The Review gate carries              |
-|-------------------|-----------------------------------|--------------------------------------|
-| Questions on      | `questions`: the planner's `open` | Nothing, as today                    |
-| Questions off     | `choices`: the planner's `open`   | `choices`: the last builder's `open` |
+| The run's setting | The plan gate carries             | The Review gate carries                                     |
+|-------------------|-----------------------------------|-------------------------------------------------------------|
+| Questions on      | `questions`: the planner's `open` | Nothing, as today                                           |
+| Questions off     | `choices`: the planner's `open`   | `choices`: the last builder's `open`, then the last fixer's |
 
 `questions` always means "someone is asked". `choices` always means "already decided, here to read". The board and the
 webhook carry the same two lists.

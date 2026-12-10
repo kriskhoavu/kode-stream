@@ -139,6 +139,7 @@ type DashboardApprovalContext struct {
 	DurationMs int64          `json:"durationMs,omitempty"`
 	Verdict    domain.Verdict `json:"verdict,omitempty"`
 	Questions  []string       `json:"questions,omitempty"`
+	Choices    []string       `json:"choices,omitempty"`
 	Role       domain.Role    `json:"role,omitempty"`
 	Reporter   string         `json:"reporter,omitempty"`
 	Draft      string         `json:"draft,omitempty"`
@@ -160,7 +161,7 @@ func plainDifficulty(difficulty string) string {
 }
 
 func (s *Service) dashboardApproval(ctx context.Context, approval domain.Approval) DashboardApproval {
-	view := DashboardApproval{Approval: approval, Context: DashboardApprovalContext{Difficulty: plainDifficulty(approval.Context.Difficulty), Subtasks: approval.Context.Subtasks, Rounds: approval.Context.Round, CostUSD: approval.Context.CostSoFarUSD, Questions: approval.Context.Questions, Role: approval.Context.Role, Reporter: approval.Context.Reporter, Draft: approval.Context.Draft}}
+	view := DashboardApproval{Approval: approval, Context: DashboardApprovalContext{Difficulty: plainDifficulty(approval.Context.Difficulty), Subtasks: approval.Context.Subtasks, Rounds: approval.Context.Round, CostUSD: approval.Context.CostSoFarUSD, Questions: approval.Context.Questions, Choices: approval.Context.Choices, Role: approval.Context.Role, Reporter: approval.Context.Reporter, Draft: approval.Context.Draft}}
 	if approval.RunID != "" {
 		if run, err := s.repository.GetRun(ctx, approval.RunID); err == nil {
 			view.Context.DurationMs, view.Context.Blocking, view.Context.Advisory = run.Totals.DurationMs, run.Totals.Blocking, run.Totals.Advisory

@@ -146,11 +146,18 @@ func (st *step) block(reason string) {
 func (st *step) request(gate domain.GateKind, stage domain.Stage, summary string) {
 	approval := domain.Approval{ID: domain.NewID("apr"), RunID: st.run.ID, TaskID: st.task.ID, StageID: stage.ID, SourceKey: st.task.Source.Key, Title: st.task.Title, Gate: gate, State: domain.ApprovalRequested,
 		Summary: boundedText(summary, domain.MaxSummaryChars), Context: domain.ApprovalContext{Difficulty: st.run.Difficulty, CostSoFarUSD: roundCents(st.run.Totals.CostUSD), Round: stage.Round}, RequestedAt: st.now}
+	asks := st.settings.QuestionGate(st.task)
 	if report := st.lastReport(domain.RolePlanner); report != nil {
 		approval.Context.Subtasks = len(report.Subtasks)
-		if gate == domain.GatePlan {
+		switch {
+		case gate == domain.GatePlan && asks:
 			approval.Context.Questions = questions(report)
+		case gate == domain.GatePlan:
+			approval.Context.Choices = questions(report)
 		}
+	}
+	if gate == domain.GateReview && !asks {
+		approval.Context.Choices = st.buildChoices()
 	}
 	st.approvals = append(st.approvals, approval)
 	st.task.NeedsYou = true
@@ -231,6 +238,22 @@ func (st *step) lastReport(role domain.Role) *domain.Report {
 		}
 	}
 	return latest
+}
+
+// buildChoices lists what the last builder decided alone, then the last fixer.
+func (st *step) buildChoices() []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, role := range []domain.Role{domain.RoleCoder, domain.RoleQAFixer} {
+		for _, choice := range questions(st.lastReport(role)) {
+			if seen[choice] || len(out) == domain.MaxQuestions {
+				continue
+			}
+			seen[choice] = true
+			out = append(out, choice)
+		}
+	}
+	return out
 }
 
 func (st *step) pass() {

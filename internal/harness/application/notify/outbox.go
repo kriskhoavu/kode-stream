@@ -60,7 +60,9 @@ type ApprovalRef struct {
 	Revision  int64      `json:"revision"`
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	Questions []string   `json:"questions,omitempty"`
-	Role      string     `json:"role,omitempty"`
+	// Choices are already decided. A bot shows them and asks for no answer.
+	Choices []string `json:"choices,omitempty"`
+	Role    string   `json:"role,omitempty"`
 }
 
 type Payload struct {

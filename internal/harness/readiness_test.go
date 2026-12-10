@@ -217,3 +217,55 @@ func TestClarifyDraftNamesTheReporterWithoutAMention(t *testing.T) {
 		t.Fatalf("draft without a reporter = %q", draft)
 	}
 }
+
+func TestAReadyTicketWithQuestionsOffStartsOnItsOwnAndAsksNobody(t *testing.T) {
+	ctx := context.Background()
+	no := false
+	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
+		if role == domain.RolePlanner {
+			if strings.Contains(invocation.Brief, "Before you plan") || strings.Contains(invocation.Brief, "needs_info") {
+				t.Errorf("the planner was told to ask the reporter:\n%s", invocation.Brief)
+			}
+			if !strings.Contains(invocation.Brief, "Nobody answers a question during this run") {
+				t.Errorf("the planner was not told to decide alone:\n%s", invocation.Brief)
+			}
+		}
+		report := planReport(role)
+		if role == domain.RolePlanner {
+			report["open"] = []string{"CSV only: the issue names no other format."}
+		}
+		return report, ports.Result{Turns: 1, CostUSD: 0.1}
+	}, readyJira, func(settings *domain.Settings) { settings.AskQuestions = &no })
+	// makeReady clears the start request, so only the ready status starts the task.
+	makeReady(t, fixture, "Ready")
+	fixture.settle(t)
+	gate := fixture.waiting(t)
+	if gate.Gate != domain.GatePlan || len(gate.Context.Choices) != 1 || gate.Context.Reporter != "" {
+		t.Fatalf("approval = %#v", gate)
+	}
+	if task, _ := fixture.repository.GetTask(ctx, fixture.task.ID); task.WaitingFor != "" || !task.NeedsYou {
+		t.Fatalf("task = %#v", task)
+	}
+}
+
+func TestANeedsInfoReportWithQuestionsOffBlocksWithItsSummary(t *testing.T) {
+	no := false
+	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
+		report := planReport(role)
+		if role == domain.RolePlanner {
+			report["status"] = domain.ReportNeedsInfo
+			report["summary"] = "The export has no format and no audience."
+			report["open"] = []string{"Which format?"}
+		}
+		return report, ports.Result{Turns: 1, CostUSD: 0.1}
+	}, readyJira, func(settings *domain.Settings) { settings.AskQuestions = &no })
+	makeReady(t, fixture, "Ready")
+	fixture.settle(t)
+	view := fixture.run(t)
+	if view.State != domain.RunBlocked || !strings.Contains(view.FailureReason, "no format and no audience") {
+		t.Fatalf("run = %s %q", view.State, view.FailureReason)
+	}
+	if gate := fixture.waiting(t); gate.Gate != domain.GateResume {
+		t.Fatalf("a blocked run waits at %s", gate.Gate)
+	}
+}
