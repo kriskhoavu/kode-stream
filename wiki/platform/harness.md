@@ -12,6 +12,7 @@ sourceRef: |
   KS-003 | Cloud is headless
   KS-004 | One board, one item page
   KS-005 | Overview
+  KS-006 | Overview
 lastVerified: 2026-12-11
 ---
 
@@ -29,7 +30,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 <!-- chunkId: platform-harness-repository-procedure -->
 <!-- keywords: role skills, track, skill file, brief -->
 
-[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder`, `code_reviewer` or `qa_fixer`. Set it under Role skills on the workspace's AI and headless tab. Evidence: `internal/harness/build.go:223`, `internal/harness/application/brief/brief.go:104`.
+[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder`, `code_reviewer` or `qa_fixer`. Set it under Role skills on the workspace's AI and headless tab. Evidence: `internal/harness/build.go:223`, `internal/harness/application/brief/brief.go:116`.
 
 - The brief tells the role to follow that skill and track, or to read `.claude/skills/<skill>/SKILL.md` where the CLI cannot load skills.
 - The brief's scope, constraints, report and verification still win over the skill.
@@ -43,7 +44,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 
 [live] The harness switches under Settings are defaults. A workspace may override them, and it owns its models. Role pauses, slots, intervals and tool permissions are set once, under Settings. [[workspace-settings]] has the full split. Evidence: `internal/harness/domain/settings.go:141`, `internal/harness/dashboard_settings.go:60`.
 
-[live] With the readiness check on, a Jira ticket in a ready status starts on its own. The Planner first checks that the ticket says enough to plan from. If not, the task waits for the ticket's reporter: the card reads "Waiting for <reporter>", and the panel holds the problem, the questions and a comment to copy onto the ticket. Kode Stream posts nothing to Jira. A reply on the ticket sends the Planner on. **Continue anyway** or **Dismiss** decide without the reporter. Evidence: `internal/harness/clarify.go:12`, `web/src/features/harness/GateCard.tsx:213`.
+[live] With the readiness check on, a Jira ticket in a ready status starts on its own. The Planner first checks that the ticket says enough to plan from. If not, the task waits for the ticket's reporter: the card reads "Waiting for <reporter>", and the panel holds the problem, the questions and a comment to copy onto the ticket. Kode Stream posts nothing to Jira. A reply on the ticket sends the Planner on. **Continue anyway** or **Dismiss** decide without the reporter. Evidence: `internal/harness/clarify.go:12`, `web/src/features/harness/GateCard.tsx:222`.
 
 ## Who Decides
 <!-- chunkId: platform-harness-who-decides -->
@@ -51,12 +52,19 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 
 [live] Work starts only on **Start**, unless `autoStart` is on. A plan reaches the builder only after a person approves it. A blocked run resumes only on a person's approval. Evidence: `internal/harness/work.go:113`, `internal/harness/approvals.go:40`.
 
-[live] A run whose tests pass waits at Review while `requireReview` is on, the default. The person opens a session in the run's worktree from the Review step in Agent Space, tries the change and edits it. Evidence: `internal/harness/pipeline.go:276`.
+[live] A run whose tests pass waits at Review while `requireReview` is on, the default. The person opens a session in the run's worktree from the Review step in Agent Space, tries the change and edits it. Evidence: `internal/harness/pipeline.go:299`.
 
 [live] Opening that session needs the `terminal` capability. A Cloud server grants it to no one, so its Review step reads "Sessions are off on this server" and keeps the three decisions below. To edit by hand, a person checks the `harness/*` branch out on their own machine. Evidence: `internal/server/api/gin_routes.go:69`, `web/src/features/sessions/HarnessReviewPanel.tsx:111`.
 
 - **Hand off** commits the person's changes and opens the draft pull request. It reruns the tests first if anything changed since they passed.
 - **Back to Build** and **Back to Plan** send the person's words to the Builder or Planner as a must-fix finding. The run returns to Review once its tests pass.
+
+[live] An agent that cannot decide alone stops its round and asks, while `askQuestions` is on, the default. With `askQuestions` off, nobody is asked. Evidence: `internal/harness/application/brief/compose.go:143`, `internal/harness/pipeline.go:146`.
+
+- The Planner, Builder and Fixer take the option that fits the task, the plan and the code best, and record each choice with its reason.
+- The plan approval lists the Planner's choices, and Review lists the Builder's and the Fixer's, under "Choices the agent made". They need no answer. To change one, ask for changes and say which.
+- A ready Jira ticket still starts on its own, and its reporter is not asked.
+- An agent reports a blocker only when no choice would help: a missing toolchain, a baseline that does not build, or a needed file outside the scope. The run then blocks and waits for a person.
 
 A gate can be decided on the Workstream board or from Webex through the bot. The decision records its channel and actor. See [[platform-harness-bot-contract]].
 

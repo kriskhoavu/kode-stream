@@ -8,6 +8,7 @@ sourceRef: |
   PM-044 | Solution 01 backend
   PM-044 | Implementation plan
   KS-005 | Implementation plan
+  KS-006 | Implementation plan
 lastVerified: 2026-12-11
 ---
 
@@ -65,24 +66,32 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 <!-- chunkId: platform-harness-reference-stages -->
 <!-- keywords: review rounds, question gate, clarify gate, draft pr -->
 
-[live] Question gate: a producer report that is `blocked` or lists `open` questions stops its round at a `question` gate. The card and **Needs you** show the questions. The answer sends the same role out again with questions and answer in its brief. A rejection cancels the run. With the gate off, a blocked report blocks the run and open questions go to the plan gate. The gate is on unless settings, workspace or task turn it off, and the task wins. Evidence: `internal/harness/pipeline.go:190`, `internal/harness/domain/settings.go:268`.
+[live] Question gate: a producer report that is `blocked` or lists `open` questions stops its round at a `question` gate. The card and **Needs you** show the questions. The answer sends the same role out again with questions and answer in its brief. A rejection cancels the run. The gate is on unless settings, workspace or task turn it off, and the task wins. Evidence: `internal/harness/pipeline.go:197`, `internal/harness/domain/settings.go:315`.
+
+[live] With the question gate off, `askQuestions: false`, no gate asks anyone. Evidence: `internal/harness/application/brief/brief.go:83`, `internal/harness/pipeline.go:146`, `internal/harness/clarify.go:12`.
+
+- A producing role's brief says that nobody answers, to take the best-fitting option, and to list each choice with its reason in `open`. A reviewer's brief is the same with the gate on or off.
+- `open` then holds choices, and they stop nothing. The plan approval's context carries the planner's as `choices`. The Review approval carries the last builder's, then the last fixer's, without repeats. `questions` stays empty.
+- A `blocked` report blocks the run with its summary. So does `needs_info`.
+- The readiness check asks nobody: no brief gains it and no `clarify` gate opens. A ticket in a ready status still starts on its own.
 
 [live] Clarify gate: a Jira source's `checkReady` (absent means off) and `readyStatuses` (empty means `READY`, any case) appear under Integrations as "Start ready tickets on their own" and "Ready statuses". Evidence: `internal/harness/clarify.go:12`, `internal/harness/domain/settings.go:51`, `web/src/features/harness/settingsSources.tsx:47`.
 
 - A ticket in a ready status starts on its own, whatever Auto-start says.
+- The rest of this list needs the question gate on.
 - The planner's brief adds the reporter and latest comments. If the ticket is not plannable, the planner reports `needs_info` with the problem and questions, and writes no plan.
 - The run waits at a `clarify` gate. The task sets `waitingFor` to the reporter and `needsYou` false. The gate holds a draft comment that mentions the reporter: `[~accountid:…]` on Jira Cloud, `[~name]` on Jira Server.
 - After each poll, a new comment by anyone but the assignee decides the gate on channel `source` and reruns the planner. **Continue anyway** with a note does the same and ends the check. **Dismiss** with a reason cancels the run.
 - After three replies the check closes, and further questions use the `question` gate.
 - A clarify gate is not listed under **Needs you**.
 
-[live] Plan and build each run up to three producer and reviewer rounds. Requested changes carry into the next brief. The last round blocks the run with a resume approval. A failed agent run retries within three attempts. A missing report gets one reminder. Evidence: `internal/harness/pipeline.go:378`, `internal/harness/pipeline.go:133`.
+[live] Plan and build each run up to three producer and reviewer rounds. Requested changes carry into the next brief. The last round blocks the run with a resume approval. A failed agent run retries within three attempts. A missing report gets one reminder. Evidence: `internal/harness/pipeline.go:402`, `internal/harness/pipeline.go:133`.
 
 [live] After each builder and tester run, the harness reverts paths outside scope and runs the verification commands. A failure sends the builder back with the end of the log. Evidence: `internal/harness/build.go:50`.
 
 [live] QA runs the verification and the runtime smoke check twice. Both must pass, with at most two tester rounds. The draft PR stage pushes `harness/<key>-<run>` as `feature/<key>-<run>`, which matches hooks such as `feature/[A-Z0-9]+-\d+-.+`, and opens a draft pull request on GitHub or Bitbucket, retrying a minute apart. Evidence: `internal/harness/stages.go:73`, `internal/harness/adapters/worktree/gitworktree/gitworktree.go:21`.
 
-[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:304`, `internal/harness/pipeline.go:238`, `internal/harness/approvals.go:52`.
+[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:304`, `internal/harness/pipeline.go:261`, `internal/harness/approvals.go:52`.
 
 - Every decision first commits uncommitted worktree changes as `Apply the review of …`.
 - A hand-off goes straight to the draft PR when the commit is the one QA last verified (`lastGate.head`). Otherwise a QA stage marked `reviewed` runs first.

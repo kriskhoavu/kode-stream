@@ -15,11 +15,21 @@ key="${heading##* for }"
 session="fake-$$"
 mkdir -p .harness
 
+# With questions off the brief says that nobody answers. The fake engine then records one choice per producing role.
+plan_open=''
+build_open=''
+case "$brief" in
+*"Nobody answers a question during this run"*)
+	plan_open=',"open":["Goodbye takes one name, as Hello does: the task names no signature."]'
+	build_open=',"open":["A blank name becomes friend: the task does not say what a blank name returns."]'
+	;;
+esac
+
 case "$role" in
 Plan)
 	mkdir -p "plans/$key"
 	printf '# %s\n\nAdd greet.Goodbye with a table test.\n' "$key" >"plans/$key/README.md"
-	report='{"status":"done","summary":"One phase: add Goodbye.","difficulty":"low","planPath":"plans/'"$key"'","subtasks":["Add Goodbye and its test"]}'
+	report='{"status":"done","summary":"One phase: add Goodbye.","difficulty":"low","planPath":"plans/'"$key"'","subtasks":["Add Goodbye and its test"]'"$plan_open"'}'
 	;;
 "Plan review" | "Code review")
 	report='{"status":"done","summary":"The change does what the task asks.","verdict":"approve"}'
@@ -38,7 +48,7 @@ func Goodbye(name string) string {
 	return "Goodbye, " + name + "!"
 }
 EOF
-	report='{"status":"done","summary":"Added Goodbye.","filesChanged":["greet/goodbye.go"]}'
+	report='{"status":"done","summary":"Added Goodbye.","filesChanged":["greet/goodbye.go"]'"$build_open"'}'
 	;;
 *)
 	report='{"status":"failed","summary":"The fake engine does not know this brief."}'

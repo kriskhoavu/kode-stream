@@ -52,12 +52,18 @@ workspaces:
     remoteUrl: https://github.com/team/shop.git
     defaultBranch: main
     harness:
+      autoStart: true
+      askQuestions: false
       tests: [make verify]
       sources:
         - {kind: jira, enabled: true, query: project = SHOP AND status = Ready}
       models:
         planner: {engine: claudecode, model: opus}
 ```
+
+`autoStart: true` starts each task the sources find. `askQuestions: false` lets a run go on with nobody to answer: an
+agent takes the best option itself, and its choices show at plan approval and at Review. A person still approves the
+plan.
 
 ## Engine Credentials
 

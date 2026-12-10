@@ -22,7 +22,7 @@ The stack holds these parts:
 - `sandbox/workspaces.yaml` is the workspaces file. It declares the sandbox, cloned from `/sandbox/remote.git`, with its
   tasks folder as the source. Its harness settings are read-only on the board.
 - `sandbox/fake-claude` stands in for Claude Code. It writes a plan, adds `greet/goodbye.go`, approves every review and
-  spends nothing.
+  spends nothing. With `askQuestions: false` on the sandbox, its Planner and Builder each record one choice.
 - The `kode-stream-postgres` volume holds metadata. The `kode-stream-cloud-data` volume holds diagnostics.
 
 `run.sh` refuses `KODE_STREAM_STORAGE_OPTION=datadir`.

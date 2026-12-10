@@ -8,6 +8,7 @@ sourceRef: |
   PM-044 | Solution 03 bot contract
   KS-001 | Bot creates tasks
   KS-005 | The route
+  KS-006 | Choices at the gates
 lastVerified: 2026-12-11
 ---
 
@@ -27,6 +28,7 @@ lastVerified: 2026-12-11
 - Another key on a decided approval returns 409 `already_decided`.
 - A stale revision returns 409 `conflict`.
 - A `question` gate is an agent's own stop. The webhook's `approval` carries its `questions` and the asking `role`. Approving with a reason sends the reason to the agent as the answer. Rejecting cancels the run.
+- A `plan` or `review` gate of a task with `askQuestions` off carries `choices` on the webhook's `approval`: what the agent decided alone, each with its reason. A bot shows them and asks for no answer. `questions` always means someone is asked.
 - The decision is recorded with channel `webex` and actor `webex:<personId>`. The board shows that actor.
 
 ## Creating A Task

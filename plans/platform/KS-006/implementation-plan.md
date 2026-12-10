@@ -13,12 +13,12 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 
 ## Phases Summary
 
-| Phase | Name                | Track    | Status  | Verification                        |
-|-------|---------------------|----------|---------|-------------------------------------|
-| D1    | The brief           | Backend  | Done    | `make verify`                       |
-| D2    | Readiness and gates | Backend  | Done    | `make verify`, `make test-postgres` |
-| D3    | Board               | Frontend | Done    | `make verify`                       |
-| D4    | Docs and wiki       | Docs     | Pending | `make verify`, a Cloud stack run    |
+| Phase | Name                | Track    | Status | Verification                        |
+|-------|---------------------|----------|--------|-------------------------------------|
+| D1    | The brief           | Backend  | Done   | `make verify`                       |
+| D2    | Readiness and gates | Backend  | Done   | `make verify`, `make test-postgres` |
+| D3    | Board               | Frontend | Done   | `make verify`                       |
+| D4    | Docs and wiki       | Docs     | Done   | `make verify`, a Cloud stack run    |
 
 ## Terminology Lock
 
@@ -75,10 +75,10 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 
 ### Deliverables
 
-- [ ] `wiki/platform/harness.md`, "Who Decides": what an agent does with questions off, and where its choices show.
-- [ ] `wiki/platform/harness-reference.md`: the `askQuestions` levels and the readiness rule.
-- [ ] `wiki/platform/harness-bot-contract.md`: `choices` on the webhook's `approval`, and that a bot shows them without
+- [x] `wiki/platform/harness.md`, "Who Decides": what an agent does with questions off, and where its choices show.
+- [x] `wiki/platform/harness-reference.md`: the `askQuestions` levels and the readiness rule.
+- [x] `wiki/platform/harness-bot-contract.md`: `choices` on the webhook's `approval`, and that a bot shows them without
       asking for an answer.
-- [ ] `deploy/headless-harness.md`: `askQuestions: false` in the workspaces file example, with one sentence on it.
-- [ ] A local Cloud stack run with `askQuestions: false` on the sandbox: the run reaches plan approval with no question
+- [x] `deploy/headless-harness.md`: `askQuestions: false` in the workspaces file example, with one sentence on it.
+- [x] A local Cloud stack run with `askQuestions: false` on the sandbox: the run reaches plan approval with no question
       gate, and the approval lists the fake engine's choices.
