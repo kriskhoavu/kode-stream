@@ -14,12 +14,12 @@ R1 source kind and creation ──▶ R2 bot route ──▶ R4 docs and wiki
 
 ## Phases Summary
 
-| Phase | Name                     | Track    | Status  | Verification                        |
-|-------|--------------------------|----------|---------|-------------------------------------|
-| R1    | Source kind and creation | Backend  | Done    | `make verify`, `make test-postgres` |
-| R2    | Bot route                | Backend  | Done    | `make verify`                       |
-| R3    | Board and item page      | Frontend | Done    | `make verify`                       |
-| R4    | Docs and wiki            | Docs     | Pending | `make verify`, a Cloud stack run    |
+| Phase | Name                     | Track    | Status | Verification                        |
+|-------|--------------------------|----------|--------|-------------------------------------|
+| R1    | Source kind and creation | Backend  | Done   | `make verify`, `make test-postgres` |
+| R2    | Bot route                | Backend  | Done   | `make verify`                       |
+| R3    | Board and item page      | Frontend | Done   | `make verify`                       |
+| R4    | Docs and wiki            | Docs     | Done   | `make verify`, a Cloud stack run    |
 
 ## Terminology Lock
 
@@ -86,4 +86,4 @@ R1 source kind and creation ──▶ R2 bot route ──▶ R4 docs and wiki
       that **Remove** deletes it for good because no source lists it again.
 - [x] `deploy/docker/local/cloud-mode/README.md`: one `curl` that sends a request to the local Cloud stack.
 - [x] `AGENTS.md`: unchanged. Its harness summary names no task source.
-- [ ] A local Cloud stack run: send a request, approve its plan through the bot route, and reach Review.
+- [x] A local Cloud stack run: send a request, approve its plan through the bot route, and reach Review.
