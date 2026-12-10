@@ -83,6 +83,7 @@
 
 /* The questions an agent asks sit between the sentence and the facts, numbered, in the gate's own type. */
 .hx-gate-questions ol,
+.hx-gate-questions ul,
 .hx-dialog-questions {
 	margin: 6px 0 0;
 	padding-left: 22px;

@@ -82,8 +82,32 @@ describe('GateCard', () => {
 
 	it('shows the open questions a Planner went on without, on the plan approval', () => {
 		render(<GateCard approval={approval('a2', 'task-S', { gate: 'plan', context: { verdict: 'approve', questions: ['Archived offers too?'] } })} task={task('S')} onApprove={vi.fn()} onReject={vi.fn()} />);
-		expect(screen.getByText(/went on with its own best guess/)).toBeInTheDocument();
+		expect(screen.getByText(/went on without an answer/)).toBeInTheDocument();
+		expect(screen.queryByRole('list', { name: 'Choices the agent made' })).toBeNull();
 		expect(screen.getByRole('list', { name: 'Open questions from the Planner' })).toHaveTextContent('Archived offers too?');
+	});
+
+	it('lists the choices a Planner made alone on the plan approval, with nothing to answer', () => {
+		const onApprove = vi.fn();
+		render(<GateCard approval={approval('a2', 'task-S', { gate: 'plan', context: { verdict: 'approve', choices: ['CSV only: the issue names no other format.'] } })} task={task('S')} onApprove={onApprove} onReject={vi.fn()} />);
+		expect(screen.getByRole('list', { name: 'Choices the agent made' })).toHaveTextContent('CSV only: the issue names no other format.');
+		expect(screen.getByText(/Choices the Planner made alone\. They need no answer\./)).toBeInTheDocument();
+		expect(screen.queryByRole('list', { name: 'Open questions from the Planner' })).toBeNull();
+		expect(screen.queryByRole('textbox')).toBeNull();
+		fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+		expect(onApprove).toHaveBeenCalledWith();
+	});
+
+	it('lists the choices a Builder made alone on the Review gate', () => {
+		render(<GateCard approval={approval('a3', 'task-A', { gate: 'review', context: { choices: ['Kept the old endpoint: two callers still use it.', 'No migration: the column exists.'] } })} task={task('A')} onApprove={vi.fn()} onReject={vi.fn()} />);
+		const list = screen.getByRole('list', { name: 'Choices the agent made' });
+		expect(list.querySelectorAll('li')).toHaveLength(2);
+		expect(screen.getByText(/Choices the Builder made alone/)).toBeInTheDocument();
+	});
+
+	it('shows no list on a gate with neither questions nor choices', () => {
+		render(<GateCard approval={approval('a4', 'task-A', { gate: 'review' })} task={task('A')} onApprove={vi.fn()} onReject={vi.fn()} />);
+		expect(screen.queryByRole('list')).toBeNull();
 	});
 
 	it('retries a stuck task in one click, and takes a note only when asked for', () => {

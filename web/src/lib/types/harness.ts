@@ -166,7 +166,7 @@ export interface HarnessApproval {
   revision: number;
   summary?: string;
   estimate?: { minMinutes?: number; maxMinutes?: number; costUsd?: number };
-  context?: { difficulty?: 'easy' | 'hard'; subtasks?: number; rounds?: number; blocking?: number; advisory?: number; costUsd?: number; durationMs?: number; verdict?: 'approve' | 'changes_requested'; questions?: string[]; role?: HarnessAgentRole; reporter?: string; draft?: string };
+  context?: { difficulty?: 'easy' | 'hard'; subtasks?: number; rounds?: number; blocking?: number; advisory?: number; costUsd?: number; durationMs?: number; verdict?: 'approve' | 'changes_requested'; questions?: string[]; /** What an agent decided alone. Nobody is asked to answer them. */ choices?: string[]; role?: HarnessAgentRole; reporter?: string; draft?: string };
 }
 
 export interface HarnessTranscript { agentRunId: string; sessionId?: string; available: boolean; turns: ClaudeTurn[] }

@@ -17,7 +17,7 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 |-------|---------------------|----------|---------|-------------------------------------|
 | D1    | The brief           | Backend  | Done    | `make verify`                       |
 | D2    | Readiness and gates | Backend  | Done    | `make verify`, `make test-postgres` |
-| D3    | Board               | Frontend | Pending | `make verify`                       |
+| D3    | Board               | Frontend | Done    | `make verify`                       |
 | D4    | Docs and wiki       | Docs     | Pending | `make verify`, a Cloud stack run    |
 
 ## Terminology Lock
@@ -65,11 +65,11 @@ D1 the brief ──▶ D2 readiness and gates ──▶ D3 board ──▶ D4 do
 
 ### Deliverables
 
-- [ ] `GateCard` and the run page show `choices` under "Choices the agent made", read only, with no answer field.
+- [x] `GateCard` and the run page show `choices` under "Choices the agent made", read only, with no answer field.
       `questions` keep their present place and wording.
-- [ ] The two hints of "Let an agent stop and ask you" in `HarnessSettings.tsx` say that the agent's choices show at
+- [x] The two hints of "Let an agent stop and ask you" in `HarnessSettings.tsx` say that the agent's choices show at
       plan approval and at Review.
-- [ ] Tests: a plan gate with choices; a Review gate with choices; a gate with neither renders as today.
+- [x] Tests: a plan gate with choices; a Review gate with choices; a gate with neither renders as today.
 
 ## Phase D4 — Docs and wiki
 

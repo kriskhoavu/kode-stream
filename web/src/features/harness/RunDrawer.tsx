@@ -143,7 +143,7 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 								<select aria-label="May an agent stop and ask on this task" value={task.askQuestions === undefined || task.askQuestions === null ? 'default' : task.askQuestions ? 'yes' : 'no'} onChange={(event) => onSetQuestions(task, event.target.value === 'default' ? null : event.target.value === 'yes')}>
 									<option value="default">Same as the workspace ({askDefault ? 'yes' : 'no'})</option>
 									<option value="yes">Yes, stop and ask</option>
-									<option value="no">No, go on with a best guess</option>
+									<option value="no">No, decide alone</option>
 								</select>
 							</label>
 							<p className="hx-muted">{(task.askQuestions ?? askDefault) ? 'An agent that cannot decide alone stops and waits for your answer.' : 'An agent decides alone and its open questions show on the plan approval.'}</p>

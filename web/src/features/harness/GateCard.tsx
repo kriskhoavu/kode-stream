@@ -94,6 +94,7 @@ export function GateCard({ approval, task, sent, attention = false, autoFocus = 
 	const clarifying = approval.gate === 'clarify';
 	const asking = approval.gate === 'question' || clarifying;
 	const questions = context?.questions ?? [];
+	const choices = context?.choices ?? [];
 	const facts = [
 		context?.blocking !== undefined ? `${context.blocking} must fix` : '',
 		context?.advisory !== undefined ? plural(context.advisory, 'suggestion') : '',
@@ -110,10 +111,18 @@ export function GateCard({ approval, task, sent, attention = false, autoFocus = 
 				<p>{consequence(approval)}</p>
 				{questions.length > 0 && (
 					<div className="hx-gate-questions">
-						{!asking && <p className="hx-muted">The {askerLabel(approval)} left these open and went on with its own best guess:</p>}
+						{!asking && <p className="hx-muted">The {askerLabel(approval)} left these open and went on without an answer:</p>}
 						<ol aria-label={clarifying ? `Questions for ${reporterLabel(approval)}` : asking ? `What the ${askerLabel(approval)} asks` : `Open questions from the ${askerLabel(approval)}`}>
 							{questions.map((question, index) => <li key={index}>{question}</li>)}
 						</ol>
+					</div>
+				)}
+				{choices.length > 0 && (
+					<div className="hx-gate-questions">
+						<p className="hx-muted">Choices the {approval.gate === 'review' ? 'Builder' : askerLabel(approval)} made alone. They need no answer. To change one, {approval.gate === 'review' ? 'send the change back' : 'ask for changes'} and say which.</p>
+						<ul aria-label="Choices the agent made">
+							{choices.map((choice, index) => <li key={index}>{choice}</li>)}
+						</ul>
 					</div>
 				)}
 				{clarifying && context?.draft && <ClarifyDraft draft={context.draft} url={task?.source.url} />}
