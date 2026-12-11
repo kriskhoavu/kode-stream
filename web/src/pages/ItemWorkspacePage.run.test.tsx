@@ -92,6 +92,19 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(await screen.findByRole('dialog', { name: 'Run PM-012 headless' })).toBeInTheDocument();
 	});
 
+	it('opens the run dialog before it starts a key\'s queued task', async () => {
+		const queued = task('PM-012', { workspaceId: 'ws-1', state: 'ranked' });
+		stub({ tasks: [queued], runs: [] });
+		render(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
+		const modes = within(await screen.findByRole('group', { name: 'New agent' }));
+		await waitFor(() => expect(modes.getByRole('button', { name: 'Headless' })).toBeEnabled());
+		fireEvent.click(modes.getByRole('button', { name: 'Headless' }));
+		const dialog = await screen.findByRole('dialog', { name: 'Run PM-012 headless' });
+		expect(within(dialog).queryByRole('radio', { name: /Queue it/ })).not.toBeInTheDocument();
+		const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([url]) => String(url));
+		expect(calls.filter((url) => url.includes('/start'))).toEqual([]);
+	});
+
 	it('reads a plan on another person\'s branch, read only, and starts no agent on it', async () => {
 		stub({ tasks: [], runs: [], item: { ...planItem, branch: 'origin/feature/PM-012', sourceMode: 'snapshot', editable: false, commit: 'abc123' } });
 		const { rerender } = render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);

@@ -26,7 +26,7 @@ import { JiraItemPanel } from '../features/jira/JiraItemPanel';
 import { WorkstreamExplorer } from './WorkstreamExplorer';
 import { useBoardHarness } from '../features/workstream/useBoardHarness';
 import { hasActiveRun, syntheticItemPrefix, workForItem } from '../features/workstream/harnessJoin';
-import { ItemAgentsView, headlessStart } from '../features/item-workspace/ItemAgentsView';
+import { ItemAgentsView, headlessStart, startableTask } from '../features/item-workspace/ItemAgentsView';
 import { KeyHeader, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';
 import { GitRefreshButton, ItemFacts, PlanWorkspace, WorkItemContent } from '../features/item-workspace/PlanWorkspace';
@@ -549,7 +549,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
     ? <><span className="sr-only">Checkout: {checkoutBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={checkoutBranch ?? ''} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></>
     : <span className="workspace-item-path-segment">Checkout: {checkoutBranch || '...'}</span>;
   const keyPath = <KeyPath branch={branchPicker} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
-  const runDialog = runDialogOpen && <RunWithHarnessDialog item={plan} workspace={workspaceConfig ?? undefined} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
+  const runDialog = runDialogOpen && <RunWithHarnessDialog item={plan} task={startableTask(work)} workspace={workspaceConfig ?? undefined} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
 
   // The plan page's panels, shared by the Plan tab and the Agents tab, which keeps the explorer and puts its agents in them.
   const planWorkspace = (workspace: WorkspaceConfig, agents?: AgentsFrame) => (

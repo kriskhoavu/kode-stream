@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Bot, SquareTerminal } from 'lucide-react';
 import { api } from '../../shared/api';
-import type { EmbeddedAISessionResult, GlobalSessionRow, HarnessRunDetail, ItemStatus, VerificationJob } from '../../lib/types';
+import type { EmbeddedAISessionResult, GlobalSessionRow, HarnessRunDetail, HarnessTask, ItemStatus, VerificationJob } from '../../lib/types';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
 import { AgentModeTile, agentModeHints as modeHints } from '../ai-session/AgentModeTile';
 import type { HarnessController } from '../harness/useHarness';
@@ -142,18 +142,27 @@ function useItemHarnessRows(harness: HarnessController, work?: CardWork): Harnes
 	}, [runs, state.details, state.tasks, task]);
 }
 
-// headlessStart says what Headless does for this key: start its queued task, hand the plan to Headless, or why
-// neither can happen now.
+// headlessStart says what Headless does for this key: open the run dialog, which starts its queued task or hands its
+// plan to Headless, or why neither can happen now. `startableTask` is the task that dialog starts.
 export function headlessStart(harness: HarnessController, work: CardWork | undefined, options: { offCheckout?: boolean; onRunWithHarness?: () => void } = {}): HeadlessStart {
 	if (!harness.state.status?.enabled) return { disabledReason: 'Headless is off for this workspace. Turn it on in Settings, Headless.' };
 	const task = work?.task;
 	if (task) {
 		if (hasActiveRun(task, work?.run)) return { disabledReason: 'Headless is already working on this.' };
-		if (canStartTask(task)) return startPending(task) ? { disabledReason: 'The headless run is starting.' } : { onStart: () => void harness.start(task) };
+		if (canStartTask(task)) {
+			if (startPending(task)) return { disabledReason: 'The headless run is starting.' };
+			return options.onRunWithHarness ? { onStart: options.onRunWithHarness } : { disabledReason: 'Headless cannot run this item.' };
+		}
 		return { disabledReason: task.state === 'done' ? 'Headless has finished this task.' : 'Headless is not taking this task now.' };
 	}
 	if (options.offCheckout) return { disabledReason: 'This plan is on another branch. Switch the checkout to it to start an agent.' };
 	return options.onRunWithHarness ? { onStart: options.onRunWithHarness } : { disabledReason: 'Headless cannot run this item.' };
+}
+
+// The key's task while Headless can start it: queued, and not asked to start yet.
+export function startableTask(work: CardWork | undefined): HarnessTask | undefined {
+	const task = work?.task;
+	return task && !hasActiveRun(task, work?.run) && canStartTask(task) && !startPending(task) ? task : undefined;
 }
 
 const flowOpenKey = 'plan-flow-open';

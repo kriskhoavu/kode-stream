@@ -26,8 +26,9 @@ export function harnessBranchFor(key: string): string {
 	return `harness/${slug || 'task'}-…`;
 }
 
-export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStarted }: {
-	item: ItemSummary;
+// RunWithHarnessDialog says how a headless run goes before one starts. It hands a card over as a new task, or with
+// `task` starts one that is already in the Task Queue.
+export function RunWithHarnessDialog({ item, task: queued, workspace, harness, onClose, onStarted }: ({ item: ItemSummary; task?: HarnessTask } | { item?: undefined; task: HarnessTask }) & {
 	workspace?: WorkspaceConfig;
 	harness: HarnessController;
 	onClose: () => void;
@@ -46,17 +47,25 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 			.catch(() => undefined);
 		return () => controller.abort();
 	}, [harness.client]);
-	const key = item.identifier.trim();
-	const asks = askQuestions ?? settings?.askQuestions ?? true;
+	const key = (queued ? queued.source.key : item?.identifier ?? '').trim();
+	const title = queued?.title ?? item?.title ?? '';
+	const asks = askQuestions ?? queued?.askQuestions ?? settings?.askQuestions ?? true;
 	const submit = async () => {
 		setBusy(true);
 		setError('');
 		try {
+			if (queued) {
+				if (settings && asks !== (queued.askQuestions ?? settings.askQuestions)) await harness.setQuestions(queued, asks);
+				await harness.start(queued);
+				onStarted(queued);
+				return;
+			}
+			if (!item) return;
 			const task = await harness.createTask({ workspaceId: item.workspaceId, key, title: item.title, body: item.description ?? '', startNow });
 			if (settings && asks !== settings.askQuestions) await harness.setQuestions(task, asks);
 			onStarted(task);
 		} catch (caught) {
-			setError(plainError(caught, 'Headless could not take this card.'));
+			setError(plainError(caught, queued ? 'Headless could not start this task.' : 'Headless could not take this card.'));
 			setBusy(false);
 		}
 	};
@@ -73,7 +82,7 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 					<div className="rwh-heading">
 						<span className="rwh-eyebrow"><Bot size={14} aria-hidden="true" /> Headless agent</span>
 						<h2 id={dialog.titleId}>Run {key} headless</h2>
-						<p className="rwh-subtitle" title={item.title}>{item.title}</p>
+						<p className="rwh-subtitle" title={title}>{title}</p>
 					</div>
 					<button className="icon-button" type="button" aria-label="Close dialog" onClick={onClose}>×</button>
 				</header>
@@ -110,7 +119,7 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 								<span className="rwh-switch-text"><strong>Questions</strong><small>The agents may stop and ask me when they cannot decide alone</small></span>
 								<input type="checkbox" role="switch" checked={asks} onChange={(event) => setAskQuestions(event.target.checked)} />
 							</label>
-							<fieldset className="rwh-when">
+							{!queued && <fieldset className="rwh-when">
 								<legend className="rwh-label">When</legend>
 								<label className={startNow ? 'rwh-choice on' : 'rwh-choice'}>
 									<input type="radio" name="run-when" checked={startNow} onChange={() => setStartNow(true)} />
@@ -122,7 +131,7 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 									<Clock3 size={15} aria-hidden="true" />
 									<span><strong>Queue it</strong><small>The Sorter gives it a place in the Task Queue</small></span>
 								</label>
-							</fieldset>
+							</fieldset>}
 						</div>
 					</div>
 					{error && <p className="hx-field-error" role="alert">{error}</p>}
@@ -130,7 +139,7 @@ export function RunWithHarnessDialog({ item, workspace, harness, onClose, onStar
 						<small className="hx-muted">Models and approvals are set for every task in Settings, Headless.</small>
 						<span className="rwh-actions">
 							<button className="ghost" type="button" onClick={onClose}>Cancel</button>
-							<button className="primary" type="submit" disabled={busy || !key}><Bot size={15} aria-hidden="true" /> {busy ? 'Handing over…' : startNow ? 'Run headless' : 'Add to the Task Queue'}</button>
+							<button className="primary" type="submit" disabled={busy || !key}><Bot size={15} aria-hidden="true" /> {busy ? (queued ? 'Starting…' : 'Handing over…') : queued || startNow ? 'Run headless' : 'Add to the Task Queue'}</button>
 						</span>
 					</footer>
 				</form>

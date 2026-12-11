@@ -60,6 +60,23 @@ describe('RunWithHarnessDialog', () => {
 		expect(harness.setQuestions).toHaveBeenCalledWith(expect.objectContaining({ source: expect.objectContaining({ key: 'PM-2' }) }), false);
 	});
 
+	it('starts a task that is already queued, and offers no queueing', async () => {
+		const harness = controller();
+		const onStarted = vi.fn();
+		const queued = task('PM-7', { title: 'Queued ticket' });
+		render(<RunWithHarnessDialog task={queued} harness={harness} onClose={vi.fn()} onStarted={onStarted} />);
+		expect(screen.getByRole('dialog', { name: 'Run PM-7 headless' })).toHaveTextContent('Queued ticket');
+		expect(screen.queryByRole('radio', { name: /Queue it/ })).not.toBeInTheDocument();
+		expect(harness.start).not.toHaveBeenCalled();
+		await screen.findByText((_, element) => element?.tagName === 'LI' && (element.textContent?.startsWith('Writes the planPlanner · ') ?? false));
+		fireEvent.click(screen.getByRole('switch', { name: /may stop and ask me/ }));
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		await waitFor(() => expect(onStarted).toHaveBeenCalledWith(queued));
+		expect(harness.setQuestions).toHaveBeenCalledWith(queued, false);
+		expect(harness.start).toHaveBeenCalledWith(queued);
+		expect(harness.createTask).not.toHaveBeenCalled();
+	});
+
 	it('shows why Headless refused', async () => {
 		const harness = controller();
 		(harness.createTask as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('PM-2 already ran through Headless and does not reopen'));
