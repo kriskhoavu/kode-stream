@@ -43,6 +43,29 @@ Expose OAuth2Proxy and keep the app port private. Point OAuth2Proxy at Keycloak 
 Kode Stream never validates access tokens. It trusts identity headers only from the trusted proxy CIDRs. Direct access
 to the app port bypasses login. Use it only for local smoke tests.
 
+## On Kubernetes
+
+The FEN platform's `kode-stream` Helm chart installs Cloud mode as one pod and a database:
+
+| Part                | Shape                                                                                      |
+|---------------------|--------------------------------------------------------------------------------------------|
+| Pod `kode-stream`   | The server on port 4317 and OAuth2Proxy on port 4180. One replica, replaced, never rolled  |
+| Service and Ingress | Port 4180 only. Nothing outside the pod reaches port 4317 but the kubelet's probes         |
+| Trusted range       | `KODE_STREAM_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, because the proxy shares the pod's network |
+| Postgres            | A StatefulSet of the chart. The chart writes `KODE_STREAM_DATABASE_URL`                    |
+| Data                | One claim: the data directory, and the home directory with the CLIs' state                 |
+| Workspaces file     | A Secret, rendered from the environment's workspace preset and mounted read only           |
+
+The server clones every workspace before it listens, so the chart's startup probe waits 20 minutes on
+`GET /api/health`. A changed preset restarts the pod, and a restart stops the runs in progress.
+
+Check a workspaces file before a deployment mounts it. The command applies the server's own rules and prints what each
+workspace declares:
+
+```bash
+kode-stream workspaces check /etc/kode-stream/workspaces.yaml
+```
+
 ## Upgrade And Rollback
 
 1. Back up Postgres (managed snapshot or `pg_dump`) and `KODE_STREAM_DATA_DIR`.
@@ -61,14 +84,14 @@ To roll back, restore the previous image, the database backup and the data dir b
 
 ## Troubleshooting
 
-| Symptom                              | Check                                                                                       |
-|--------------------------------------|---------------------------------------------------------------------------------------------|
-| Browser shows Local mode             | Requests go through OAuth2Proxy, and the app has `KODE_STREAM_MODE=cloud`                   |
-| API exits at startup                 | The startup error names the missing or invalid variable. Then check Postgres access         |
-| `/api/health` shows database failure | Postgres readiness, credentials and migration version                                       |
-| No login page                        | The browser uses the OAuth2Proxy URL, not the app port                                      |
-| OIDC login fails                     | Keycloak issuer, OAuth2Proxy client ID and secret, redirect URL, `X-Forwarded-Proto`        |
-| Unauthorized after login             | OAuth2Proxy forwards the user or email header, from a trusted CIDR                          |
-| Role denied                          | `KODE_STREAM_ADMIN_USERS` and the user's email or subject. Viewers cannot run the harness   |
-| Private deployment unreachable       | Use an operator VPN for browser access                                                      |
-| Bot routes answer 401                | `KODE_STREAM_HARNESS_BOT_TOKEN`, and OAuth2Proxy leaves the `Authorization` header alone    |
+| Symptom                              | Check                                                                                     |
+|--------------------------------------|-------------------------------------------------------------------------------------------|
+| Browser shows Local mode             | Requests go through OAuth2Proxy, and the app has `KODE_STREAM_MODE=cloud`                 |
+| API exits at startup                 | The startup error names the missing or invalid variable. Then check Postgres access       |
+| `/api/health` shows database failure | Postgres readiness, credentials and migration version                                     |
+| No login page                        | The browser uses the OAuth2Proxy URL, not the app port                                    |
+| OIDC login fails                     | Keycloak issuer, OAuth2Proxy client ID and secret, redirect URL, `X-Forwarded-Proto`      |
+| Unauthorized after login             | OAuth2Proxy forwards the user or email header, from a trusted CIDR                        |
+| Role denied                          | `KODE_STREAM_ADMIN_USERS` and the user's email or subject. Viewers cannot run the harness |
+| Private deployment unreachable       | Use an operator VPN for browser access                                                    |
+| Bot routes answer 401                | `KODE_STREAM_HARNESS_BOT_TOKEN`, and OAuth2Proxy leaves the `Authorization` header alone  |

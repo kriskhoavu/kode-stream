@@ -10,7 +10,8 @@ sourceRef: |
   KS-001 | Headless profile
   KS-003 | Cloud is headless
   KS-004 | Plans on every branch
-lastVerified: 2026-12-11
+  KS-007 | Preset check
+lastVerified: 2026-12-12
 ---
 
 ## Cloud Model
@@ -59,6 +60,8 @@ Every other capability is off for every role: terminal, AI session, Git, write, 
 [live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:110`, `internal/workstream/workstream_service.go:98`.
 
 [live] The workspaces file also declares a workspace's `jira` connection and its `knowledge` setting. The server writes both to the registry at each start, so the file is their only source. The connection names the token's environment variable, and a `jira` harness source polls nothing without it. Evidence: `internal/workspace/hosted/file.go:39`, `internal/workspace/hosted/sync.go:94`, `internal/harness/adapters/scout/jira/jira.go:40`.
+
+[live] `kode-stream workspaces check <file>` applies the server's rules to a workspaces file without starting the server. It also refuses a file with no workspace and a `jira` source without a `jira` connection, and prints what each workspace declares. Evidence: `cmd/kode-stream/main.go:48`, `internal/workspace/hosted/check.go:12`.
 
 [live] Every person sees every hosted workspace. Nobody registers a workspace from the browser. Evidence: `internal/server/api/workspace_controller.go:79`.
 

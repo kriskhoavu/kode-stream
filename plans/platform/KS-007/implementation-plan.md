@@ -18,7 +18,7 @@ P1 the preset check ──▶ P2 the chart ──▶ P3 the tenant's release ─
 | Phase | Name                 | Repository              | Status  | Verification                                 |
 |-------|----------------------|-------------------------|---------|----------------------------------------------|
 | P1    | The preset check     | Kode Stream             | Done    | `make verify`                                |
-| P2    | The chart            | deployment              | Pending | `make verify`                                |
+| P2    | The chart            | deployment              | Done    | `make verify`                                |
 | P3    | The tenant's release | tenant                  | Pending | The tenant's verify script                   |
 | P4    | Docs                 | Kode Stream, deployment | Pending | `make verify` in each                        |
 | P5    | The first install    | None                    | Pending | The board, the engines and one source's poll |
@@ -51,25 +51,25 @@ P1 the preset check ──▶ P2 the chart ──▶ P3 the tenant's release ─
 
 ### Deliverables
 
-- [ ] `helm/kode-stream/`: `Chart.yaml`, `values.yaml`, `README.md`, a copy of `_fen.tpl`, and one folder per app with
+- [x] `helm/kode-stream/`: `Chart.yaml`, `values.yaml`, `README.md`, a copy of `_fen.tpl`, and one folder per app with
       one file per kind, as the other charts have.
-- [ ] `server/`: the Deployment with both containers, one replica, `Recreate`, uid 10001 with `fsGroup` 10001, and the
+- [x] `server/`: the Deployment with both containers, one replica, `Recreate`, uid 10001 with `fsGroup` 10001, and the
       file's checksum as an annotation. The Service, on the proxy's port only. The Ingress. The data claim, mounted at
       `/var/lib/kode-stream` and, with sub-path `home`, at `/home/kode-stream`. The NetworkPolicy.
-- [ ] Probes on `GET /api/health`, port 4317: a startup probe that allows 20 minutes, then readiness and liveness.
-- [ ] `postgres/`: the StatefulSet, its Service, claim and NetworkPolicy, after the context-cellar chart's.
-- [ ] `shared/`: the ServiceAccount, and the four Secrets. `kode-stream-runtime` is the container's environment. The
+- [x] Probes on `GET /api/health`, port 4317: a startup probe that allows 20 minutes, then readiness and liveness.
+- [x] `postgres/`: the StatefulSet, its Service, claim and NetworkPolicy, after the context-cellar chart's.
+- [x] `shared/`: the ServiceAccount, and the four Secrets. `kode-stream-runtime` is the container's environment. The
       chart refuses a key it sets itself and fails on an empty or missing required key, as the etl-plane chart does.
-- [ ] `shared/workspaces.yaml`: the workspaces file rendered from `workspaces` and `site`, with the five render
+- [x] `shared/workspaces.yaml`: the workspaces file rendered from `workspaces` and `site`, with the five render
       failures of the README.
-- [ ] The proxy's settings: the Keycloak OIDC provider with `site.oidcIssuer`, the redirect URL from `publicUrl`, the
+- [x] The proxy's settings: the Keycloak OIDC provider with `site.oidcIssuer`, the redirect URL from `publicUrl`, the
       skipped routes, and no `--pass-authorization-header`.
-- [ ] The proxy image as `{name, group: "", digest}`. Resolve the digest of an image the pull registry serves and
+- [x] The proxy image as `{name, group: "", digest}`. Resolve the digest of an image the pull registry serves and
       record its version beside it.
-- [ ] `scripts/ci/images.sh`: `kode-stream` joins `FEN_CHARTS`.
-- [ ] `test/values/kode-stream.yaml`, `test/fixtures/kode-stream/`, `scripts/verify/render/kode-stream.sh`: the render
+- [x] `scripts/ci/images.sh`: `kode-stream` joins `FEN_CHARTS`.
+- [x] `test/values/kode-stream.yaml`, `test/fixtures/kode-stream/`, `scripts/verify/render/kode-stream.sh`: the render
       with fixtures, each render failure, the Service without port 4317, and the app's trusted range.
-- [ ] `scripts/verify/quota-covers-claims.py` and `render/release.sh` count the new chart, workloads and claims.
+- [x] `scripts/verify/quota-covers-claims.py` and `render/release.sh` count the new chart, workloads and claims.
 
 ## Phase P3 — The tenant's release
 
@@ -93,9 +93,9 @@ P1 the preset check ──▶ P2 the chart ──▶ P3 the tenant's release ─
 
 ### Deliverables
 
-- [ ] Kode Stream `deploy/cloud-deployment.md`: a section on the chart, with the pod's shape and the trusted range.
-- [ ] Kode Stream `wiki/platform/cloud-runtime-reference.md`: the preset check, with evidence.
-- [ ] Deployment `README.md`: the chart in **Layout** and **Charts**, and the workspace preset beside **Tenant packs**.
+- [x] Kode Stream `deploy/cloud-deployment.md`: a section on the chart, with the pod's shape and the trusted range.
+- [x] Kode Stream `wiki/platform/cloud-runtime-reference.md`: the preset check, with evidence.
+- [x] Deployment `README.md`: the chart in **Layout** and **Charts**, and the workspace preset beside **Tenant packs**.
 - [ ] The workspace's `CLAUDE.md`: Kode Stream in the release, as one line under **Traps**.
 - [ ] Mark the plan done after P5.
 
