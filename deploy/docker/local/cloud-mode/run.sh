@@ -13,6 +13,8 @@ SANDBOX="${KODE_STREAM_CLOUD_SANDBOX:-$ROOT_DIR/.run/cloud-sandbox}"
 # fake runs the stand-in engine. claude runs the image's Claude Code with the token in CLAUDE_ENV.
 ENGINE="${KODE_STREAM_CLOUD_ENGINE:-${ENGINE:-fake}}"
 CLAUDE_ENV="${KODE_STREAM_CLOUD_CLAUDE_ENV:-$ROOT_DIR/.run/cloud-claude.env}"
+# A gitignored Compose file adds your own workspaces: their mounts, a workspaces file and the variables they name.
+OVERRIDE="${KODE_STREAM_CLOUD_OVERRIDE:-$ROOT_DIR/.run/cloud.override.yaml}"
 
 log() { printf '[kode-stream-cloud] %s\n' "$*"; }
 die() {
@@ -53,6 +55,9 @@ claude)
   ;;
 *) die 2 "ENGINE must be fake or claude; got $ENGINE." ;;
 esac
+if [[ -f "$OVERRIDE" ]]; then
+  compose+=(-f "$OVERRIDE")
+fi
 [[ "$STORAGE_OPTION" == "database" ]] ||
   die 2 "Cloud mode requires KODE_STREAM_STORAGE_OPTION=database; got $STORAGE_OPTION."
 
@@ -67,6 +72,7 @@ export KODE_STREAM_CLOUD_SANDBOX="$SANDBOX"
 # The server hosts the harness sandbox. Its bare remote stands in for the Git host.
 [[ -d "$SANDBOX/remote.git" ]] || "$ROOT_DIR/scripts/harness-sandbox.sh" init "$SANDBOX" >/dev/null
 
+if [[ -f "$OVERRIDE" ]]; then log "Adding $OVERRIDE"; fi
 log "Starting the Cloud stack (engine: $ENGINE, sandbox: $SANDBOX)"
 "${compose[@]}" up -d --build
 wait_for_health "$CLOUD_URL"

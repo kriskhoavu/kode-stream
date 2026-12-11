@@ -62,6 +62,31 @@ plan, inside the harness's daily budget.
 `compose.claude.yaml` drops the fake engine's mount and reads the token file. `make up STACK=cloud` without `ENGINE`
 runs the fake engine again.
 
+## Add Your Own Workspaces
+
+`run.sh` adds `.run/cloud.override.yaml` to the Compose files when it exists. `KODE_STREAM_CLOUD_OVERRIDE` names
+another file. Use it to host a repository of yours beside the sandbox, with no change to a tracked file:
+
+1. Copy `sandbox/workspaces.yaml` to `.run/cloud-workspaces.yaml` and declare each workspace after the sandbox. A
+   `remoteUrl` may be a path inside the container.
+2. Write `.run/cloud.override.yaml`. Use absolute host paths, because Compose resolves a relative path from this
+   folder.
+
+```yaml
+services:
+  kode-stream:
+    environment:
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+    volumes:
+      - /absolute/path/.run/cloud-workspaces.yaml:/etc/kode-stream/workspaces.yaml:ro
+      - /absolute/path/to/shop:/repos/shop:ro
+```
+
+3. Run `make up STACK=cloud`.
+
+A read-only mount lets the server clone and fetch the repository. Hand off cannot push to it. Compose reads a
+variable such as `JIRA_API_TOKEN` from the shell that runs `make up`, so no token is in a file.
+
 ## Open It
 
 | URL                                 | What                                       |
