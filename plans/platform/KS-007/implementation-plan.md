@@ -17,7 +17,7 @@ P1 the preset check ──▶ P2 the chart ──▶ P3 the tenant's release ─
 
 | Phase | Name                 | Repository              | Status  | Verification                                 |
 |-------|----------------------|-------------------------|---------|----------------------------------------------|
-| P1    | The preset check     | Kode Stream             | Pending | `make verify`                                |
+| P1    | The preset check     | Kode Stream             | Done    | `make verify`                                |
 | P2    | The chart            | deployment              | Pending | `make verify`                                |
 | P3    | The tenant's release | tenant                  | Pending | The tenant's verify script                   |
 | P4    | Docs                 | Kode Stream, deployment | Pending | `make verify` in each                        |
@@ -39,13 +39,13 @@ P1 the preset check ──▶ P2 the chart ──▶ P3 the tenant's release ─
 
 ### Deliverables
 
-- [ ] `kode-stream workspaces check <file>` loads the file with `hosted.Load`. It prints one line per workspace: the
+- [x] `kode-stream workspaces check <file>` loads the file with `hosted.Load`. It prints one line per workspace: the
       id, the default branch, the folders, whether a Jira connection and Knowledge are declared, and the declared
       parts. It contacts no remote and needs no database.
-- [ ] It exits 0 on a file the server would accept, and non-zero with the loader's message otherwise.
-- [ ] It also fails when a `jira` source has no `jira` connection, which the server accepts and then never polls.
-- [ ] Tests: a valid file, an unknown key, a URL that holds a token, a `jira` source without a connection.
-- [ ] `deploy/headless-harness.md` names the command where it describes the workspaces file.
+- [x] It exits 0 on a file the server would accept, and non-zero with the loader's message otherwise.
+- [x] It also fails when a `jira` source has no `jira` connection, which the server accepts and then never polls.
+- [x] Tests: a valid file, an unknown key, a URL that holds a token, a `jira` source without a connection.
+- [x] `deploy/headless-harness.md` names the command where it describes the workspaces file.
 
 ## Phase P2 — The chart
 

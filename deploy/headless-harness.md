@@ -45,6 +45,10 @@ The workspaces file declares each workspace: its id, name, remote URL, default b
 Knowledge setting and harness settings. The harness settings take the shape of `.kode-stream/settings.yaml`. An unknown
 key fails start. A remote URL never holds a token.
 
+`kode-stream workspaces check <file>` loads a workspaces file with the server's loader and prints what each workspace
+declares. It contacts no remote. It exits non-zero on a file the server would stop on, and on a `jira` source in a
+workspace with no `jira` connection. Run it in the image a deployment installs, before the install.
+
 A `jira` source needs the workspace's `jira` connection. The connection names the variable that holds the token, and
 the deployment passes that variable to the server. `knowledge.enabled` turns the Knowledge view on for the folders
 shown in it.

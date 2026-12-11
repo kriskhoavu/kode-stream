@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"kode-stream/internal/server"
 	"kode-stream/internal/storage"
 	"kode-stream/internal/system"
+	"kode-stream/internal/workspace/hosted"
 )
 
 func main() {
@@ -43,10 +45,29 @@ func main() {
 		if err := runStorage(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
+	case "workspaces":
+		if err := runWorkspaces(os.Args[2:], os.Stdout); err != nil {
+			log.Fatal(err)
+		}
 	default:
 		usage()
 		os.Exit(2)
 	}
+}
+
+// runWorkspaces checks a workspaces file before a deployment mounts it. It contacts no remote and opens no database.
+func runWorkspaces(args []string, out io.Writer) error {
+	if len(args) != 2 || args[0] != "check" || strings.TrimSpace(args[1]) == "" {
+		return errors.New("workspaces command is required: check <file>")
+	}
+	file, err := hosted.Check(args[1])
+	if err != nil {
+		return err
+	}
+	for _, workspace := range file.Workspaces {
+		fmt.Fprintln(out, workspace.Summary())
+	}
+	return nil
 }
 
 func runStorage(args []string) error {
@@ -142,4 +163,5 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  kode-stream serve [-port 4317]")
 	fmt.Fprintln(os.Stderr, "  kode-stream doctor [--provider github|bitbucket] [--repo <path-or-url>] [--format text|json] [--strict] [--port <n>]")
 	fmt.Fprintln(os.Stderr, "  kode-stream storage repair-legacy-items --confirm [--source <item-index.yaml>]")
+	fmt.Fprintln(os.Stderr, "  kode-stream workspaces check <workspaces.yaml>")
 }
