@@ -153,7 +153,6 @@ func (s *Service) ConfigureLaunch(reg registry.Repository, index itemindex.Repos
 func (s *Service) Presets() []PlanPreset {
 	return []PlanPreset{
 		{ID: "implementation-plan", Name: "Create implementation plan", ContextMode: "card_context", Prompt: "Create or update the implementation plan from the selected item context. Read the Jira context and local plan files first, then produce concrete backend, frontend, verification, and rollout steps."},
-		{ID: "technical-design", Name: "Create technical design", ContextMode: "card_context", Prompt: "Draft the technical design for the selected item. Cover affected modules, API contracts, data flow, edge cases, and compatibility decisions."},
 		{ID: "test-scenarios", Name: "Create test scenarios", ContextMode: "card_context", Prompt: "Create test scenarios for the selected item. Include happy paths, validation failures, remote integration failures, regression checks, and acceptance criteria."},
 	}
 }

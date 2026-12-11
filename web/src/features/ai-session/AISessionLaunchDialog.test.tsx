@@ -19,7 +19,7 @@ function mockOptions(cardContextAvailable = true) {
   ]);
   vi.mocked(api.aiPresets).mockResolvedValue([
     { id: 'implementation-plan', name: 'Create implementation plan', prompt: 'Create a plan', contextMode: 'card_context' },
-    { id: 'technical-design', name: 'Create technical design', prompt: 'Create a design', contextMode: 'card_context' }
+    { id: 'test-scenarios', name: 'Create test scenarios', prompt: 'Create scenarios', contextMode: 'card_context' }
   ]);
   vi.mocked(api.aiProviderCapabilities).mockResolvedValue({
     provider: 'codex',
@@ -82,6 +82,14 @@ describe('AISessionLaunchDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open session' }));
     await waitFor(() => expect(api.launchAISession).toHaveBeenCalledWith('snapshot', { provider: 'codex', terminal: 'terminal', contextMode: 'workspace_only', surface: 'external', presetId: 'implementation-plan', promptDraft: 'Create a plan', selectedSkills: undefined, selectedAgents: undefined }));
   });
+
+	it('opens on the first preset when the saved one is no longer offered', async () => {
+		mockOptions();
+		render(<AISessionLaunchDialog itemId="item-1" preference={{ provider: 'codex', terminal: 'terminal', contextMode: 'card_context', presetId: 'technical-design' }} onClose={vi.fn()} onLaunched={vi.fn()} />);
+		await screen.findByText(/selected card path/i);
+		expect(screen.getByLabelText('AI prompt')).toHaveValue('implementation-plan');
+		expect(screen.getByLabelText('Prompt')).toHaveValue('Create a plan');
+	});
 
   it('passes a free prompt when selected', async () => {
     mockOptions();

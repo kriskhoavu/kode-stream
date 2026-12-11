@@ -61,7 +61,9 @@ export function AISessionLaunchDialog({ itemId, workspaceTarget, e2eRunbook, pre
 		Promise.all([api.aiSettings(controller.signal), api.aiCapabilities(controller.signal), api.aiPresets(controller.signal), itemId ? api.aiSessionEligibility(itemId, controller.signal) : Promise.resolve({ editable: true, cardContextAvailable: true, missing: [] })]).then(([nextSettings, nextCapabilities, nextPresets, nextEligibility]) => {
 			if (!active) return;
 			const nextProvider = preference?.provider ?? providerFor(nextSettings, workspaceTarget?.workspaceId ?? embeddedLaunchGuards?.expectedWorkspaceId);
-			const nextPresetId = preference?.presetId ?? nextPresets[0]?.id ?? '';
+			// A saved preset the server no longer offers gives way to the first one.
+			const savedPresetId = preference?.presetId;
+			const nextPresetId = savedPresetId !== undefined && (savedPresetId === '' || nextPresets.some((preset) => preset.id === savedPresetId)) ? savedPresetId : nextPresets[0]?.id ?? '';
 			const presetPrompt = nextPresets.find((preset) => preset.id === nextPresetId)?.prompt ?? '';
 			const nextPromptDraft = e2eMode ? `Execute the E2E runbook at ${workspaceTarget!.contextPath}. Use the e2e-testing skill, request missing runtime inputs, and record the result at ${e2eRunbook!.resultPath}.` : preference?.promptDraft ?? preference?.customPrompt ?? presetPrompt;
 			setSettings(nextSettings);
