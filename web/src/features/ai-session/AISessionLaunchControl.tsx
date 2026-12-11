@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Bot, Settings2 } from 'lucide-react';
+import { Bot, Settings2, SquareTerminal } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { AISessionLaunchInput, AISessionLaunchResult, EmbeddedAISessionResult } from '../../lib/types';
 import { AISessionLaunchDialog } from './AISessionLaunchDialog';
+import { AgentModeTile } from './AgentModeTile';
 import { appendJiraDescriptionPrompt } from './jiraPrompt';
 import { readAISessionPreference, saveAISessionPreference } from './preferences';
 import { openEmbeddedSession } from './terminalSessions';
 import { toolLabel as label } from './providerDisplay';
 import { useCapability } from '../../app/runtimeCapabilities';
 
-export function AISessionLaunchControl({ itemId, disabled, onLaunched, onError, onEmbeddedLaunched, buttonLabel = 'Open AI session' }: { itemId: string; disabled?: boolean; onLaunched: (message: string) => void; onError: (error: unknown) => void; onEmbeddedLaunched?: (result: EmbeddedAISessionResult) => void; buttonLabel?: string }) {
+// AISessionLaunchControl starts an interactive session with the saved choice, or opens the dialog that makes one. It is
+// a split button, or with `modeHint` a mode tile that sits level with the other ways to start an agent.
+export function AISessionLaunchControl({ itemId, disabled, onLaunched, onError, onEmbeddedLaunched, buttonLabel = 'Open AI session', modeHint }: { itemId: string; disabled?: boolean; onLaunched: (message: string) => void; onError: (error: unknown) => void; onEmbeddedLaunched?: (result: EmbeddedAISessionResult) => void; buttonLabel?: string; modeHint?: string }) {
   const aiAllowed = useCapability('ai');
   const showEmbedded = onEmbeddedLaunched ?? openEmbeddedSession;
   const [preference, setPreference] = useState<AISessionLaunchInput | null>(readAISessionPreference);
@@ -49,11 +52,18 @@ export function AISessionLaunchControl({ itemId, disabled, onLaunched, onError, 
   };
 
   if (!aiAllowed) return null;
+  const busy = disabled || launching;
+  const mainName = preference ? `Open AI session using saved choice: ${savedChoice}` : 'Open AI session';
+  const mainTitle = preference ? `Saved choice: ${savedChoice}` : 'Configure your first AI session';
+  const mainLabel = launching ? 'Opening...' : buttonLabel;
   return <>
-    <div className="ai-launch-split">
-      <button className={`primary ai-launch-main${preference ? ' ai-launch-main-saved' : ''}`} type="button" disabled={disabled || launching} aria-label={preference ? `Open AI session using saved choice: ${savedChoice}` : 'Open AI session'} title={preference ? `Saved choice: ${savedChoice}` : 'Configure your first AI session'} onClick={() => void quickLaunch()}><Bot size={16} /> {launching ? 'Opening...' : buttonLabel} {preference && <span className="ai-launch-saved-indicator" aria-hidden="true" />}</button>
-      <button className="primary ai-launch-settings" type="button" disabled={disabled || launching} aria-label="Configure AI session" title="Configure AI session" onClick={() => setDialogOpen(true)}><Settings2 size={16} /></button>
-    </div>
+    {modeHint
+      ? <AgentModeTile icon={SquareTerminal} label={mainLabel} hint={modeHint} name={mainName} title={mainTitle} disabled={busy} onClick={() => void quickLaunch()}
+          options={<button className="agent-mode-options" type="button" disabled={busy} aria-label="Configure AI session" title="Configure AI session" onClick={() => setDialogOpen(true)}><Settings2 size={15} />{preference && <span className="agent-mode-saved" aria-hidden="true" />}</button>} />
+      : <div className="ai-launch-split">
+          <button className={`primary ai-launch-main${preference ? ' ai-launch-main-saved' : ''}`} type="button" disabled={busy} aria-label={mainName} title={mainTitle} onClick={() => void quickLaunch()}><Bot size={16} /> {mainLabel} {preference && <span className="ai-launch-saved-indicator" aria-hidden="true" />}</button>
+          <button className="primary ai-launch-settings" type="button" disabled={busy} aria-label="Configure AI session" title="Configure AI session" onClick={() => setDialogOpen(true)}><Settings2 size={16} /></button>
+        </div>}
     {dialogOpen && <AISessionLaunchDialog itemId={itemId} preference={preference} onClose={() => setDialogOpen(false)} onLaunched={rememberLaunch} />}
   </>;
 }

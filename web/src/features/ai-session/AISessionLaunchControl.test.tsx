@@ -50,6 +50,16 @@ describe('AISessionLaunchControl', () => {
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Provider unavailable' }));
   });
 
+	it('draws a mode tile with the same launch and configure buttons', () => {
+		render(<AISessionLaunchControl itemId="item-1" buttonLabel="Interactive" modeHint="You steer it" onLaunched={vi.fn()} onError={vi.fn()} />);
+		const launch = screen.getByRole('button', { name: 'Open AI session' });
+		expect(launch).toHaveTextContent('InteractiveYou steer it');
+		expect(launch).not.toHaveClass('primary');
+		fireEvent.click(screen.getByRole('button', { name: 'Configure AI session' }));
+		expect(screen.getByRole('button', { name: 'Save test choice' })).toBeInTheDocument();
+		expect(api.launchAISession).not.toHaveBeenCalled();
+	});
+
 	it('continues to open configuration when preference storage throws', () => {
 		vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } });
 		render(<AISessionLaunchControl itemId="item-1" onLaunched={vi.fn()} onError={vi.fn()} />);

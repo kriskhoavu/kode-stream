@@ -85,7 +85,10 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(onViewChange).toHaveBeenCalledWith('agents');
 		rerender(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		expect(await screen.findByText('No agent has worked on this yet. Start one with New agent.')).toBeInTheDocument();
-		fireEvent.click(await screen.findByRole('button', { name: 'Headless' }));
+		const modes = within(screen.getByRole('group', { name: 'New agent' }));
+		expect(modes.getByRole('button', { name: 'Open AI session' })).toHaveTextContent('InteractiveYou steer it');
+		expect(await modes.findByRole('button', { name: 'Headless' })).toHaveTextContent('HeadlessIt works alone');
+		fireEvent.click(modes.getByRole('button', { name: 'Headless' }));
 		expect(await screen.findByRole('dialog', { name: 'Run PM-012 headless' })).toBeInTheDocument();
 	});
 
