@@ -141,6 +141,13 @@ export function AISessionLaunchDialog({ itemId, workspaceTarget, e2eRunbook, pre
 	const handlePresetChange = (nextPresetId: string) => {
 		const nextPreset = presets.find((preset) => preset.id === nextPresetId);
 		setPresetId(nextPresetId);
+		// A free prompt starts empty: nothing a preset or Jira wrote stays in it.
+		if (!nextPresetId) {
+			setPromptDraft('');
+			setPromptDirty(false);
+			setIncludeJiraDescription(false);
+			return;
+		}
 		if (!promptDirty || promptDraft.trim() === '' || !presetId) {
 			setPromptDraft(nextPreset?.prompt ?? '');
 			setPromptDirty(false);

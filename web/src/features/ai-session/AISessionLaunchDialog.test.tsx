@@ -131,6 +131,23 @@ describe('AISessionLaunchDialog', () => {
 		expect(screen.getByLabelText('Prompt')).toHaveValue('Create a plan');
 	});
 
+	it('empties the prompt and stops fetching Jira when Free prompt is chosen', async () => {
+		mockOptions();
+		vi.mocked(api.jiraIssue).mockResolvedValue({ state: 'available', issue: { key: 'DI-170', summary: 'Search', status: 'Open', description: 'Remote Jira description', issueType: 'Story', labels: [], browserUrl: 'https://jira/browse/DI-170', attachments: [] } });
+		render(<AISessionLaunchDialog itemId="item-1" onClose={vi.fn()} onLaunched={vi.fn()} />);
+		await screen.findByText(/selected card path/i);
+		const jiraOption = screen.getByLabelText(/fetch jira ticket description/i);
+		fireEvent.click(jiraOption);
+		await waitFor(() => expect((screen.getByLabelText('Prompt') as HTMLTextAreaElement).value).toContain('Remote Jira description'));
+		fireEvent.change(screen.getByLabelText('Prompt'), { target: { value: 'My own words' } });
+		fireEvent.change(screen.getByLabelText('AI prompt'), { target: { value: '' } });
+		expect(screen.getByLabelText('Prompt')).toHaveValue('');
+		expect(jiraOption).not.toBeChecked();
+		fireEvent.change(screen.getByLabelText('AI prompt'), { target: { value: 'test-scenarios' } });
+		expect(screen.getByLabelText('Prompt')).toHaveValue('Create scenarios');
+		expect(jiraOption).not.toBeChecked();
+	});
+
 	it('starts an embedded session without requiring an external terminal', async () => {
 		mockOptions();
 		vi.mocked(api.startEmbeddedAISession).mockResolvedValue({ session: { id: 'session-1', itemId: 'item-1', workspaceId: 'workspace-1', provider: 'codex', intent: 'card_context', state: 'running', startedAt: '2026-07-03T00:00:00Z' }, grant: { sessionId: 'session-1', token: 'secret', expiresAt: '2026-07-03T00:01:00Z' } });
