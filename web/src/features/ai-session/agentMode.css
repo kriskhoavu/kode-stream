@@ -1,3 +1,6 @@
+/* The modes share a row in equal columns, and stack where two would be too narrow for their lines. */
+.agent-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+
 /* A way to start an agent. Tiles of one row share one outline, so no mode reads as the main one. */
 .agent-mode { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; transition: border-color 120ms ease, background-color 120ms ease; }
 .agent-mode:not(.disabled):hover { border-color: color-mix(in srgb, var(--accent-text) 46%, var(--line)); }

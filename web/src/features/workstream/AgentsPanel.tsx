@@ -8,6 +8,7 @@ import type { HarnessClient } from '../harness/harnessClient';
 import { LiveTab } from '../harness/LiveTab';
 import { RunPlanPanel } from '../harness/RunPlanPanel';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
+import { AgentModeTile, agentModeHints } from '../ai-session/AgentModeTile';
 import { AgentChip, providerLabel } from '../ai-session/providerDisplay';
 import { SessionTerminal } from '../ai-session/SessionTerminal';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
@@ -79,9 +80,9 @@ export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError,
 		{current === 'run' && harnessRun}
 		{current === 'sessions' && <>
 		<div className="agents-tab-launch">
-			<div className="agents-tab-launch-row">
+			<div className="agent-modes">
 				<AISessionLaunchControl itemId={itemId} buttonLabel="New session" onLaunched={setMessage} onError={(caught) => onError(caught instanceof Error ? caught.message : 'The session could not be started.')} onEmbeddedLaunched={onLaunched} />
-				{onRunHeadless && !harnessRun && <button type="button" className="secondary" onClick={onRunHeadless}><Bot size={14} aria-hidden="true" /> Run headless</button>}
+				{onRunHeadless && !harnessRun && <AgentModeTile icon={Bot} label="Run headless" hint={agentModeHints.headless} title="Headless plans, builds, tests and drafts a pull request in its own worktree" onClick={onRunHeadless} />}
 			</div>
 			{message && <p className="agents-tab-message" role="status">{message}</p>}
 		</div>

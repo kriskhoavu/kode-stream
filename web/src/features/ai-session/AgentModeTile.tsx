@@ -2,6 +2,9 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import './agentMode.css';
 
+// One line under each mode: who steers the agent.
+export const agentModeHints = { interactive: 'You steer it', headless: 'It works alone' };
+
 // AgentModeTile is one way to start an agent, drawn as a peer of the others beside it: its own icon, its name and one
 // line on how the agent works. `name` is the button's accessible name and `title` its description, so the line stays
 // a visual hint. `options` sits at the tile's trailing edge, inside the same outline.

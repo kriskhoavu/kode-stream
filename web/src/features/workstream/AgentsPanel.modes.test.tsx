@@ -28,7 +28,10 @@ describe('AgentsTab modes', () => {
 	it('offers Run headless beside New session until the card has a run', () => {
 		const onRunHeadless = vi.fn();
 		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onLaunched={vi.fn()} onError={vi.fn()} onRunHeadless={onRunHeadless} />);
-		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		const headless = screen.getByRole('button', { name: 'Run headless' });
+		expect(headless).toHaveTextContent('Run headlessIt works alone');
+		expect(headless).not.toHaveClass('secondary');
+		fireEvent.click(headless);
 		expect(onRunHeadless).toHaveBeenCalledOnce();
 	});
 });

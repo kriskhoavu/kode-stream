@@ -4,7 +4,7 @@ import { Bot, SquareTerminal } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { EmbeddedAISessionResult, GlobalSessionRow, HarnessRunDetail, ItemStatus, VerificationJob } from '../../lib/types';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
-import { AgentModeTile } from '../ai-session/AgentModeTile';
+import { AgentModeTile, agentModeHints as modeHints } from '../ai-session/AgentModeTile';
 import type { HarnessController } from '../harness/useHarness';
 import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
 import { HarnessSessionDetail } from '../sessions/HarnessSessionDetail';
@@ -82,10 +82,10 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 
 	const toolbar = <div className="item-agents-new" role="group" aria-label="New agent">
 		<span className="item-agents-new-label">New agent</span>
-		<div className="item-agents-new-actions">
+		<div className="agent-modes">
 			{interactiveDisabledReason
 				? <AgentModeTile icon={SquareTerminal} label="Interactive" hint={modeHints.interactive} title={interactiveDisabledReason} disabled />
-				: <AISessionLaunchControl itemId={itemId} buttonLabel="Interactive" modeHint={modeHints.interactive} onLaunched={setMessage} onError={(caught) => setError(caught instanceof Error ? caught.message : 'The session could not be started.')} onEmbeddedLaunched={(result) => void launched(result)} />}
+				: <AISessionLaunchControl itemId={itemId} buttonLabel="Interactive" onLaunched={setMessage} onError={(caught) => setError(caught instanceof Error ? caught.message : 'The session could not be started.')} onEmbeddedLaunched={(result) => void launched(result)} />}
 			{'onStart' in headless
 				? <AgentModeTile icon={Bot} label={headless.label ?? 'Headless'} hint={modeHints.headless} title="Headless plans, builds, tests and drafts a pull request in its own worktree" onClick={headless.onStart} />
 				: <AgentModeTile icon={Bot} label="Headless" hint={modeHints.headless} title={headless.disabledReason} disabled />}
@@ -121,9 +121,6 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 		</section>
 	);
 }
-
-// One line under each mode of the New agent row: who steers the agent.
-const modeHints = { interactive: 'You steer it', headless: 'It works alone' };
 
 // Headless row of this key: its runs, newest first, each read again when its revision moves.
 function useItemHarnessRows(harness: HarnessController, work?: CardWork): HarnessSessionRow[] {

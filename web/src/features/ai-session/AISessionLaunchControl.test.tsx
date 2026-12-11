@@ -50,8 +50,8 @@ describe('AISessionLaunchControl', () => {
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Provider unavailable' }));
   });
 
-	it('draws a mode tile with the same launch and configure buttons', () => {
-		render(<AISessionLaunchControl itemId="item-1" buttonLabel="Interactive" modeHint="You steer it" onLaunched={vi.fn()} onError={vi.fn()} />);
+	it('is a mode tile with its options inside', () => {
+		render(<AISessionLaunchControl itemId="item-1" buttonLabel="Interactive" onLaunched={vi.fn()} onError={vi.fn()} />);
 		const launch = screen.getByRole('button', { name: 'Open AI session' });
 		expect(launch).toHaveTextContent('InteractiveYou steer it');
 		expect(launch).not.toHaveClass('primary');

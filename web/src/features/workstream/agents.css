@@ -120,18 +120,7 @@
 
 .agents-tab-launch {
 	display: grid;
-	justify-items: center;
 	gap: 6px;
-	text-align: center;
-}
-
-/* New session and, before a headless run exists, Run headless, side by side. */
-.agents-tab-launch-row {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	align-items: center;
-	gap: 8px;
 }
 
 .agents-tab-message {

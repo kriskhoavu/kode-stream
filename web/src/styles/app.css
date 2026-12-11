@@ -1060,46 +1060,6 @@ button:disabled {
   flex-wrap: nowrap;
 }
 
-.ai-launch-split {
-  display: inline-flex;
-}
-
-.ai-launch-split .primary {
-  border-radius: 0;
-}
-
-.ai-launch-main {
-  border-radius: 8px 0 0 8px !important;
-  white-space: nowrap;
-}
-
-.ai-launch-main-saved {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--button-accent) 70%, white), 0 10px 22px color-mix(in srgb, var(--button-accent) 24%, transparent);
-}
-
-.ai-launch-saved-indicator {
-  width: 7px;
-  height: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 50%;
-  background: #22d3ee;
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
-}
-
-.ai-launch-settings {
-  border-left: 1px solid rgba(255, 255, 255, 0.28) !important;
-  border-radius: 0 8px 8px 0 !important;
-  padding: 0 10px;
-}
-
-.workspace-header-actions .ai-launch-main {
-  padding-inline: 14px;
-}
-
-.workspace-header-actions .ai-launch-settings {
-  padding-inline: 9px;
-}
-
 .workspace-git-status-button {
   flex: 0 0 auto;
 }
