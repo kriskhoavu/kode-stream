@@ -91,6 +91,8 @@ func (s Syncer) syncOne(ctx context.Context, workspace Workspace) (models.Worksp
 		Sources:          workspace.Folders,
 		RegistrationMode: models.WorkspaceRegistrationModeRemoteClone,
 		RemoteURL:        workspace.RemoteURL,
+		Jira:             workspace.Jira,
+		Knowledge:        workspace.Knowledge,
 	})
 	if err != nil {
 		return models.WorkspaceConfig{}, err

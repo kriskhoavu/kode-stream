@@ -15,6 +15,7 @@ import (
 
 	"kode-stream/internal/common/models"
 	"kode-stream/internal/system"
+	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/settingsfile"
 )
 
@@ -34,7 +35,10 @@ type Workspace struct {
 	RemoteURL     string                   `yaml:"remoteUrl"`
 	DefaultBranch string                   `yaml:"defaultBranch"`
 	Folders       []models.WorkspaceSource `yaml:"folders,omitempty"`
-	Harness       *settingsfile.Harness    `yaml:"harness,omitempty"`
+	// Jira names the token's environment variable, never the token. A Jira source needs this connection.
+	Jira      *models.JiraConnection    `yaml:"jira,omitempty"`
+	Knowledge *models.KnowledgeSettings `yaml:"knowledge,omitempty"`
+	Harness   *settingsfile.Harness     `yaml:"harness,omitempty"`
 }
 
 var (
@@ -116,6 +120,11 @@ func (w *Workspace) normalize() error {
 		}
 		w.Folders[i] = normalized
 	}
+	jira, err := registry.ValidateJiraConnection(w.Jira)
+	if err != nil {
+		return fmt.Errorf("workspace %s: %w", w.ID, err)
+	}
+	w.Jira = jira
 	if w.Harness != nil {
 		if err := settingsfile.Validate(settingsfile.File{Version: 1, Harness: w.Harness}); err != nil {
 			return fmt.Errorf("workspace %s: %s", w.ID, strings.TrimPrefix(err.Error(), settingsfile.Path+": "))

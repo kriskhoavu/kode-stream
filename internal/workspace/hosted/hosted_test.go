@@ -19,6 +19,8 @@ workspaces:
     name: Sandbox
     remoteUrl: https://git.example.com/team/sandbox.git
     defaultBranch: main
+    jira: {deploymentType: cloud, baseUrl: "https://jira.example.com/", projectKey: shop, accountEmail: bot@example.com, tokenEnvVar: JIRA_TOKEN}
+    knowledge: {enabled: true}
     harness:
       tests: [make verify]
       sources:
@@ -43,6 +45,12 @@ func TestParseReadsWorkspacesAndTheirDeclaredParts(t *testing.T) {
 	if sandbox.Name != "Sandbox" || sandbox.DefaultBranch != "main" || strings.Join(sandbox.Parts(), ",") != "tests,models,procedure,sources" {
 		t.Fatalf("sandbox = %#v parts = %v", sandbox, sandbox.Parts())
 	}
+	if sandbox.Jira == nil || sandbox.Jira.BaseURL != "https://jira.example.com" || sandbox.Jira.ProjectKey != "SHOP" || sandbox.Jira.TokenEnvVar != "JIRA_TOKEN" {
+		t.Fatalf("jira = %#v", sandbox.Jira)
+	}
+	if sandbox.Knowledge == nil || sandbox.Knowledge.Enabled == nil || !*sandbox.Knowledge.Enabled || second.Jira != nil || second.Knowledge != nil {
+		t.Fatalf("knowledge = %#v second = %#v", sandbox.Knowledge, second)
+	}
 	if second.Name != "second" || second.DefaultBranch != "main" || len(second.Parts()) != 0 || second.Folders[0].Path != "plans" {
 		t.Fatalf("second = %#v", second)
 	}
@@ -57,6 +65,8 @@ func TestParseRefusesWhatTheFileMayNotHold(t *testing.T) {
 		"bad id":              "version: 1\nworkspaces:\n  - id: A b\n    remoteUrl: /r.git\n",
 		"no remote":           "version: 1\nworkspaces:\n  - id: a\n",
 		"wrong version":       "version: 2\nworkspaces: []\n",
+		"jira over http":      "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {deploymentType: server, baseUrl: \"http://jira.example.com\", projectKey: A, tokenEnvVar: JIRA_TOKEN}\n",
+		"jira token in file":  "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {deploymentType: server, baseUrl: \"https://jira.example.com\", projectKey: A, token: secret}\n",
 		"unknown engine":      "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    harness:\n      models: {planner: {engine: shell}}\n",
 	}
 	for name, data := range cases {
@@ -72,7 +82,9 @@ func TestSyncClonesThenFetchesAndRegistersUnderTheDeclaredID(t *testing.T) {
 	root := t.TempDir()
 	reg := registry.New(filepath.Join(t.TempDir(), "workspaces.yaml"), appgit.New())
 	syncer := Syncer{Root: root, Registry: reg}
-	file := File{Version: 1, Workspaces: []Workspace{{ID: "sandbox", Name: "Sandbox", RemoteURL: remote, DefaultBranch: "main"}, {ID: "missing", Name: "Missing", RemoteURL: filepath.Join(t.TempDir(), "none.git"), DefaultBranch: "main"}}}
+	enabled := true
+	jira := &models.JiraConnection{DeploymentType: "server", BaseURL: "https://jira.example.com", ProjectKey: "SHOP", TokenEnvVar: "JIRA_TOKEN"}
+	file := File{Version: 1, Workspaces: []Workspace{{ID: "sandbox", Name: "Sandbox", RemoteURL: remote, DefaultBranch: "main", Jira: jira, Knowledge: &models.KnowledgeSettings{Enabled: &enabled}}, {ID: "missing", Name: "Missing", RemoteURL: filepath.Join(t.TempDir(), "none.git"), DefaultBranch: "main"}}}
 	for i := range file.Workspaces {
 		if err := file.Workspaces[i].normalize(); err != nil {
 			t.Fatal(err)
@@ -103,6 +115,10 @@ func TestSyncClonesThenFetchesAndRegistersUnderTheDeclaredID(t *testing.T) {
 	stored, found, err := reg.Get("sandbox")
 	if err != nil || !found || stored.Path == "" || stored.AccessMode != models.WorkspaceAccessModeHosted || stored.RemoteURL != remote {
 		t.Fatalf("registered = %#v found=%v err=%v", stored, found, err)
+	}
+	// A restart declares the workspace again, so the connection comes from the file each time.
+	if stored.Jira == nil || stored.Jira.ProjectKey != "SHOP" || stored.Knowledge == nil || stored.Knowledge.Enabled == nil || !*stored.Knowledge.Enabled {
+		t.Fatalf("registered jira = %#v knowledge = %#v", stored.Jira, stored.Knowledge)
 	}
 	all, _ := reg.List()
 	if len(all) != 1 {

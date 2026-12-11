@@ -38,11 +38,16 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 | `KODE_STREAM_HARNESS_BOT_WEBHOOK_SECRET`  | The key of each post's HMAC signature                                    |
 | `KODE_STREAM_HARNESS_DAILY_BUDGET_USD`    | Optional. No agent run starts once the day's billed cost reaches it      |
 | `GITHUB_TOKEN` or `BITBUCKET_TOKEN`       | The token Git and the pull-request adapter use for the provider          |
+| The variable a `jira` connection names    | The Jira token of that workspace                                         |
 | One engine credential per engine          | See the table below                                                      |
 
-The workspaces file declares each workspace: its id, name, remote URL, default branch and harness settings. The
-harness settings take the shape of `.kode-stream/settings.yaml`. An unknown key fails start. A remote URL never holds
-a token.
+The workspaces file declares each workspace: its id, name, remote URL, default branch, folders, Jira connection,
+Knowledge setting and harness settings. The harness settings take the shape of `.kode-stream/settings.yaml`. An unknown
+key fails start. A remote URL never holds a token.
+
+A `jira` source needs the workspace's `jira` connection. The connection names the variable that holds the token, and
+the deployment passes that variable to the server. `knowledge.enabled` turns the Knowledge view on for the folders
+shown in it.
 
 ```yaml
 version: 1
@@ -51,6 +56,16 @@ workspaces:
     name: Shop
     remoteUrl: https://github.com/team/shop.git
     defaultBranch: main
+    folders:
+      - {path: plans, shownIn: [workstream]}
+      - {path: wiki, shownIn: [knowledge]}
+    jira:
+      deploymentType: cloud
+      baseUrl: https://team.atlassian.net
+      projectKey: SHOP
+      accountEmail: bot@team.example
+      tokenEnvVar: JIRA_API_TOKEN
+    knowledge: {enabled: true}
     harness:
       autoStart: true
       askQuestions: false

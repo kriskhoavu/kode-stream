@@ -89,7 +89,7 @@ Audit records keep workspace, item, path, operation, duration, status, message, 
 <!-- chunkId: workspace-lifecycle-reference-not-supported -->
 <!-- keywords: credential URL, overwrite, unguarded mutation -->
 
-[live] A hosted workspace whose remote URL holds a password or token is refused, so no credential is persisted. Import never overwrites an existing registration. Evidence: `internal/workspace/hosted/file.go:127`, `internal/workspace/workspace_import_service.go:82`.
+[live] A hosted workspace whose remote URL holds a password or token is refused, so no credential is persisted. Import never overwrites an existing registration. Evidence: `internal/workspace/hosted/file.go:136`, `internal/workspace/workspace_import_service.go:82`.
 
 ## Known conflicts
 <!-- chunkId: workspace-lifecycle-reference-known-conflicts -->
