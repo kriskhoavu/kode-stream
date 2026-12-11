@@ -7,8 +7,8 @@ export const agentModeHints = { interactive: 'You steer it', headless: 'It works
 
 // AgentModeTile is one way to start an agent, drawn as a peer of the others beside it: its own icon, its name and one
 // line on how the agent works. `name` is the button's accessible name and `title` its description, so the line stays
-// a visual hint. `options` sits at the tile's trailing edge, inside the same outline.
-export function AgentModeTile({ icon: Icon, label, hint, name, title, disabled, onClick, options }: {
+// a visual hint. `shortcut` is a second, quicker action at the tile's trailing edge, inside the same outline.
+export function AgentModeTile({ icon: Icon, label, hint, name, title, disabled, onClick, shortcut }: {
 	icon: LucideIcon;
 	label: string;
 	hint: string;
@@ -16,13 +16,13 @@ export function AgentModeTile({ icon: Icon, label, hint, name, title, disabled, 
 	title?: string;
 	disabled?: boolean;
 	onClick?: () => void;
-	options?: ReactNode;
+	shortcut?: ReactNode;
 }) {
 	return <div className={disabled ? 'agent-mode disabled' : 'agent-mode'}>
 		<button type="button" className="agent-mode-main" aria-label={name ?? label} title={title} disabled={disabled} onClick={onClick}>
 			<span className="agent-mode-icon" aria-hidden="true"><Icon size={15} /></span>
 			<span className="agent-mode-text"><strong>{label}</strong><small>{hint}</small></span>
 		</button>
-		{options}
+		{shortcut}
 	</div>;
 }
