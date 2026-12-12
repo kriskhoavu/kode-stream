@@ -58,7 +58,7 @@ func TestAHeadlessEngineNeedsOneConfiguredProfile(t *testing.T) {
 			if data, _ := json.Marshal(status); strings.Contains(string(data), "made-up") {
 				t.Fatalf("the status shows a value: %s", data)
 			}
-			if blocked := fixture.service.blockedEngines(); (len(blocked) == 0) != (tc.problem == "") {
+			if blocked, _ := fixture.service.blocked(); (len(blocked) == 0) != (tc.problem == "") {
 				t.Fatalf("blocked = %v", blocked)
 			}
 		})
@@ -226,4 +226,93 @@ func waitAgentRun(t *testing.T, fixture *pipelineFixture, state domain.AgentRunS
 	}
 	t.Fatalf("no agent run reached %s", state)
 	return domain.AgentRun{}
+}
+
+func TestARoleRunsOnTheProfileItNames(t *testing.T) {
+	fixture := newPipeline(t, happyScript)
+	fixture.service.config = Config{Headless: true}
+	withProfiles(t, fixture.service, "claude-api: {apiKey: made-up-api}\nclaude-subscription: {token: made-up-token}\n")
+	ctx := context.Background()
+	settings, err := fixture.service.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unknown := settings
+	unknown.Workspaces = append([]domain.WorkspaceSettings{}, settings.Workspaces...)
+	unknown.Workspaces[0].Models = map[domain.Role]domain.RoleModel{domain.RolePlanner: {Profile: "claude-apx"}}
+	if _, err := fixture.service.SaveSettings(ctx, unknown, settings.Revision, domain.Actor{}); err == nil || !strings.Contains(err.Error(), `profile "claude-apx" is not in the catalog`) {
+		t.Fatalf("an unknown profile: %v", err)
+	}
+	wrong := settings
+	wrong.Workspaces = append([]domain.WorkspaceSettings{}, settings.Workspaces...)
+	wrong.Workspaces[0].Models = map[domain.Role]domain.RoleModel{domain.RolePlanner: {Engine: "codex", Profile: "claude-api"}}
+	if _, err := fixture.service.SaveSettings(ctx, wrong, settings.Revision, domain.Actor{}); err == nil || !strings.Contains(err.Error(), "belongs to engine claudecode, not codex") {
+		t.Fatalf("a profile of another engine: %v", err)
+	}
+	// Two configured profiles of one engine: a role that names only the engine waits, and says which to choose.
+	status, _ := fixture.service.Status(ctx)
+	if !strings.Contains(status.Engines[0].Problem, "2 configured profiles: claude-api, claude-subscription") {
+		t.Fatalf("problem = %q", status.Engines[0].Problem)
+	}
+	named := settings
+	named.Workspaces = append([]domain.WorkspaceSettings{}, settings.Workspaces...)
+	named.Workspaces[0].Models = map[domain.Role]domain.RoleModel{domain.RolePlanner: {Profile: "claude-api", Model: "opus"}}
+	saved, err := fixture.service.SaveSettings(ctx, named, settings.Revision, domain.Actor{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if policy := saved.For("ws").ModelPolicy.Roles[domain.RolePlanner]; policy.Engine != "claudecode" || policy.Profile != "claude-api" {
+		t.Fatalf("planner = %#v", policy)
+	}
+	if err := fixture.service.dispatchCycle(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.service.roleCycle(ctx, domain.RoleKeyPlanner); err != nil {
+		t.Fatal(err)
+	}
+	done := waitAgentRun(t, fixture, domain.AgentSucceeded)
+	if done.Profile != "claude-api" || done.CostBasis != domain.CostBilled {
+		t.Fatalf("agent run profile = %q basis = %q", done.Profile, done.CostBasis)
+	}
+	status, _ = fixture.service.Status(ctx)
+	for _, profile := range status.Profiles {
+		if profile.ID == "claude-api" && !profile.Used {
+			t.Fatal("claude-api is not marked used")
+		}
+	}
+}
+
+func TestAStoppedProfileLeavesTheOtherProfilesOfItsEngineRunning(t *testing.T) {
+	ctx := context.Background()
+	fixture := newPipeline(t, happyScript)
+	fixture.service.config = Config{Headless: true}
+	set := withProfiles(t, fixture.service, "claude-api: {apiKey: made-up-api}\nclaude-subscription: {token: made-up-token}\n")
+	set.Stop("claude-subscription")
+	now := time.Now().UTC()
+	queue := func(id, profile string) {
+		run := domain.AgentRun{ID: id, RunID: "run-x", StageID: "stg-x", Role: domain.RolePlanner, Engine: "claudecode", Profile: profile, State: domain.AgentQueued, QueuedAt: now}
+		if err := fixture.repository.InsertAgentRun(ctx, run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	queue("agt-a-stopped", "claude-subscription")
+	queue("agt-b-engine-only", "")
+	queue("agt-c-api", "claude-api")
+	engines, profileIDs := fixture.service.blocked()
+	if strings.Join(engines, ",") != "claudecode" || !strings.Contains(strings.Join(profileIDs, ","), "claude-subscription") || strings.Contains(strings.Join(profileIDs, ","), "claude-api") {
+		t.Fatalf("blocked engines = %v profiles = %v", engines, profileIDs)
+	}
+	claimed, found, err := fixture.repository.ClaimAgentRun(ctx, []domain.Role{domain.RolePlanner}, domain.Claim{Owner: "planner", LeaseUntil: now.Add(time.Minute), Now: now, SkipEngines: engines, SkipProfiles: profileIDs})
+	if err != nil || !found || claimed.ID != "agt-c-api" {
+		t.Fatalf("claimed = %s found = %v err = %v", claimed.ID, found, err)
+	}
+	if _, found, _ := fixture.repository.ClaimAgentRun(ctx, []domain.Role{domain.RolePlanner}, domain.Claim{Owner: "planner", LeaseUntil: now.Add(time.Minute), Now: now, SkipEngines: engines, SkipProfiles: profileIDs}); found {
+		t.Fatal("a run on the stopped profile, or on its engine alone, was claimed")
+	}
+	status, _ := fixture.service.Status(ctx)
+	for _, profile := range status.Profiles {
+		if profile.ID == "claude-subscription" && (profile.State != profiles.StateStopped || !strings.Contains(profile.Problem, "failed authentication with token")) {
+			t.Fatalf("claude-subscription = %#v", profile)
+		}
+	}
 }

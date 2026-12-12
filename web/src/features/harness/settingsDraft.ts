@@ -20,6 +20,7 @@ export function effectiveRoleModel(draft: Settings, own: HarnessWorkspaceSetting
 	const mine = own.models[role];
 	return {
 		engine: mine?.engine || fallback.engine,
+		profile: mine && (mine.engine || mine.profile) ? mine.profile ?? '' : fallback.profile ?? '',
 		model: mine?.model || fallback.model,
 		highDifficultyModel: mine ? mine.highDifficultyModel ?? '' : fallback.hardModel ?? '',
 		maxTurns: mine?.maxTurns || fallback.maxTurns

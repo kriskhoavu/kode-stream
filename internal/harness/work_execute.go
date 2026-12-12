@@ -97,7 +97,12 @@ func (e *agentExecution) start() (ports.Handle, ports.Engine, ports.Invocation, 
 	if err := brief.ClearReport(e.run.WorktreePath); err != nil {
 		return nil, nil, ports.Invocation{}, "cannot prepare the worktree: " + err.Error()
 	}
-	profile, problem := e.s.profileOf(e.agentRun.Engine)
+	profile, problem := e.agentRun.Profile, ""
+	if profile == "" {
+		profile, problem = e.s.profileOf(e.agentRun.Engine)
+	} else {
+		problem = e.s.profiles.Problem(profile)
+	}
 	if problem != "" {
 		return nil, nil, ports.Invocation{}, problem
 	}
@@ -128,7 +133,7 @@ func (e *agentExecution) announce(engine ports.Engine, invocation ports.Invocati
 		transcriptRef = locator.TranscriptRef(e.run.WorktreePath, invocation.SessionID)
 	}
 	e.s.recordSession(e.ctx, e.agentRun.ID, invocation.SessionID, transcriptRef)
-	e.s.emit(e.ctx, domain.Event{Kind: domain.EventAgentStarted, TaskID: e.run.TaskID, RunID: e.run.ID, StageID: e.stage.ID, AgentRunID: e.agentRun.ID, Payload: payload(map[string]any{"role": e.agentRun.Role, "engine": e.agentRun.Engine, "model": e.agentRun.Model, "round": e.agentRun.Round, "attempt": e.agentRun.Attempt})})
+	e.s.emit(e.ctx, domain.Event{Kind: domain.EventAgentStarted, TaskID: e.run.TaskID, RunID: e.run.ID, StageID: e.stage.ID, AgentRunID: e.agentRun.ID, Payload: payload(map[string]any{"role": e.agentRun.Role, "engine": e.agentRun.Engine, "profile": e.profile, "model": e.agentRun.Model, "round": e.agentRun.Round, "attempt": e.agentRun.Attempt})})
 }
 
 func (e *agentExecution) watch(handle ports.Handle) {
@@ -188,6 +193,7 @@ func (e *agentExecution) finish(outcome agentOutcome) {
 		}
 		current.Usage, current.CostUSD, current.Turns, current.DurationMs = result.Usage, result.CostUSD, result.Turns, result.DurationMs
 		current.Usage.CostUSD = result.CostUSD
+		current.Profile = e.profile
 		current.CostBasis = e.s.costBasis(e.profile)
 		exitCode := result.ExitCode
 		current.ExitCode, current.StopReason, current.DiffStat = &exitCode, result.StopReason, outcome.diffStat

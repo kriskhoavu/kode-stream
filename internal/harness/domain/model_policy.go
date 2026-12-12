@@ -5,7 +5,10 @@ import (
 )
 
 type RolePolicy struct {
-	Engine              string   `json:"engine"`
+	Engine string `json:"engine"`
+	// Profile is the provider profile the role runs on. Empty takes the one configured profile of Engine. A named
+	// profile sets Engine to its own.
+	Profile             string   `json:"profile,omitempty"`
 	Model               string   `json:"model"`
 	HighDifficultyModel string   `json:"highDifficultyModel,omitempty"`
 	MaxTurns            int      `json:"maxTurns"`
@@ -90,7 +93,7 @@ func (p ModelPolicy) Normalize() (ModelPolicy, error) {
 			continue
 		}
 		fallback := defaults.Roles[role]
-		if strings.TrimSpace(policy.Engine) == "" {
+		if strings.TrimSpace(policy.Engine) == "" && strings.TrimSpace(policy.Profile) == "" {
 			policy.Engine = fallback.Engine
 		}
 		if strings.TrimSpace(policy.Model) == "" {

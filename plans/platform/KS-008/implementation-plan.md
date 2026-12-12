@@ -22,7 +22,7 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 |-------|----------------------------|---------------------------------|---------|--------------------------------------|
 | P1    | The catalog                | Kode Stream                     | Done    | `make verify`                        |
 | P2    | The providers file         | Kode Stream                     | Done    | `make verify`, `make image-check`    |
-| P3    | Roles, check and Settings  | Kode Stream                     | Pending | `make verify`, the local Cloud stack |
+| P3    | Roles, check and Settings  | Kode Stream                     | Done    | `make verify`, the local Cloud stack |
 | P4    | The engines' other setups  | Kode Stream                     | Pending | One proof per profile, listed below  |
 | P5    | The terminal               | Kode Stream                     | Pending | `make verify`, one terminal in Local |
 | P6    | The chart, tenant and docs | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify   |
@@ -67,15 +67,15 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 
 ### Deliverables
 
-- [ ] `harness.models.<role>.profile` in the settings file and the workspaces file. `engine` resolves to the one
+- [x] `harness.models.<role>.profile` in the settings file and the workspaces file. `engine` resolves to the one
       available profile of that engine, and fails with the profiles to choose from when there are several.
-- [ ] `kode-stream workspaces check <file> --providers <file>` refuses a role on an unknown or not configured
+- [x] `kode-stream workspaces check <file> --providers <file>` refuses a role on an unknown or not configured
       profile.
-- [ ] A refused credential stops its profile. `engine.unavailable` names the profile, and the other profiles of the
+- [x] A refused credential stops its profile. `engine.unavailable` names the profile, and the other profiles of the
       engine keep running.
-- [ ] The daily budget counts a run when its profile is `billed`.
-- [ ] Settings list the catalog with each profile's state, and a role's editor offers the available profiles.
-- [ ] Tests for each rule, and the board's **Needs you** text for a stopped and a not configured profile.
+- [x] The daily budget counts a run when its profile is `billed`.
+- [x] Settings list the catalog with each profile's state, and a role's editor offers the available profiles.
+- [x] Tests for each rule, and the board's **Needs you** text for a stopped and a not configured profile.
 
 ## Phase P4 — The engines' other setups
 

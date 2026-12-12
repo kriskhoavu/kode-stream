@@ -278,6 +278,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 17,
 		Name:    "harness_sequences",
 		SQL:     harnessSequencesSQL,
+	}, {
+		Version: 18,
+		Name:    "harness_agent_run_profile",
+		SQL:     `ALTER TABLE harness_agent_runs ADD COLUMN profile TEXT NOT NULL DEFAULT '';`,
 	}}
 }
 
@@ -298,7 +302,8 @@ func postgresMigrations() []Migration {
 		{Version: 14, Name: "harness_cost_basis", SQL: `ALTER TABLE harness_agent_runs ADD COLUMN IF NOT EXISTS cost_basis TEXT NOT NULL DEFAULT '';`},
 		{Version: 15, Name: "drop_cloud_access_state", SQL: dropCloudAccessStateSQL},
 		{Version: 16, Name: "harness_tasks_per_workspace", SQL: harnessTasksPerWorkspaceSQL},
-		{Version: 17, Name: "harness_sequences", SQL: harnessSequencesSQL}}
+		{Version: 17, Name: "harness_sequences", SQL: harnessSequencesSQL},
+		{Version: 18, Name: "harness_agent_run_profile", SQL: `ALTER TABLE harness_agent_runs ADD COLUMN IF NOT EXISTS profile TEXT NOT NULL DEFAULT '';`}}
 
 }
 

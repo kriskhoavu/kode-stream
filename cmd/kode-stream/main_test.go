@@ -75,3 +75,52 @@ func TestWorkspacesCheckRefusesWhatTheServerWouldStopOnOrNeverUse(t *testing.T) 
 		t.Error("accepted a missing file")
 	}
 }
+
+func TestWorkspacesCheckResolvesEachRoleAgainstTheProvidersFile(t *testing.T) {
+	workspaces := workspacesFile(t, `version: 1
+workspaces:
+  - id: shop
+    remoteUrl: /srv/git/shop.git
+    harness:
+      models:
+        coder: {profile: codex-api, model: gpt-5}
+`)
+	providers := filepath.Join(t.TempDir(), "providers.yaml")
+	write := func(content string) {
+		if err := os.WriteFile(providers, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("claude-api: {apiKey: made-up-claude}\ncodex-api: {apiKey: made-up-codex}\n")
+	var out bytes.Buffer
+	if err := runWorkspaces([]string{"check", workspaces, "--providers", providers}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "shop profiles code_reviewer=claude-api coder=codex-api plan_reviewer=claude-api planner=claude-api qa_fixer=claude-api") || strings.Contains(out.String(), "made-up") {
+		t.Fatalf("output = %q", out.String())
+	}
+	cases := map[string]string{
+		"a role whose profile has no entry": "claude-api: {apiKey: made-up-claude}\n",
+		"a profile without its field":       "claude-api: {apiKey: made-up-claude}\ncodex-api: {}\n",
+		"an engine with two profiles":       "claude-api: {apiKey: made-up-claude}\nclaude-subscription: {token: made-up-token}\ncodex-api: {apiKey: made-up-codex}\n",
+		"an engine with none":               "codex-api: {apiKey: made-up-codex}\n",
+		"an unknown profile":                "claude-apx: {apiKey: made-up-claude}\n",
+	}
+	for name, content := range cases {
+		write(content)
+		err := runWorkspaces([]string{"check", workspaces, "--providers", providers}, &bytes.Buffer{})
+		if err == nil {
+			t.Errorf("%s: accepted", name)
+		} else if strings.Contains(err.Error(), "made-up") {
+			t.Errorf("%s: the error shows a value: %v", name, err)
+		}
+	}
+	write("claude-api: {apiKey: made-up-claude}\n")
+	err := runWorkspaces([]string{"check", workspaces, "--providers", providers}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "workspace shop role coder: Profile codex-api is not configured: the providers file has no apiKey.") {
+		t.Fatalf("err = %v", err)
+	}
+	if err := runWorkspaces([]string{"check", workspaces, "--providers"}, &bytes.Buffer{}); err == nil {
+		t.Error("ran with --providers and no file")
+	}
+}

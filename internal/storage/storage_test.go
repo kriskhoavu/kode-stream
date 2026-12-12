@@ -114,8 +114,8 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 	if !health.OK {
 		t.Fatalf("health = %#v", health)
 	}
-	if health.Driver != StorageDriverSQLite || health.MigrationVersion != 17 {
-		t.Fatalf("health = %#v, want sqlite version 17", health)
+	if health.Driver != StorageDriverSQLite || health.MigrationVersion != 18 {
+		t.Fatalf("health = %#v, want sqlite version 18", health)
 	}
 	for _, table := range []string{"workspaces", "branch_scans", "indexed_items", "import_status", "canvas_layouts", "canvas_placements", "ai_session_records", "harness_tasks", "harness_events", "harness_settings"} {
 		var name string
@@ -166,7 +166,7 @@ func TestSQLiteOwnershipMigrationsUpgradeExistingSchemaWithoutReset(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	if version, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil || version != 17 {
+	if version, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil || version != 18 {
 		t.Fatalf("upgrade version=%d err=%v", version, err)
 	}
 	var owner string
@@ -1351,7 +1351,7 @@ func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
 	}
 	defer fresh.Close()
 	for name, db := range map[string]*sql.DB{"holding": holding, "fresh": fresh} {
-		if version, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil || version != 17 {
+		if version, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil || version != 18 {
 			t.Fatalf("%s: version=%d err=%v", name, version, err)
 		}
 		for _, table := range cloudAccessStateTables {
@@ -1408,7 +1408,7 @@ func TestPostgresDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) 
 				}
 			}
 		}
-		if version, err := ensureMigrations(context.Background(), db, StorageDriverPostgres, "auto", migrations); err != nil || version != 17 {
+		if version, err := ensureMigrations(context.Background(), db, StorageDriverPostgres, "auto", migrations); err != nil || version != 18 {
 			t.Fatalf("holds rows %t: version=%d err=%v", holdsRows, version, err)
 		}
 		for _, table := range cloudAccessStateTables {

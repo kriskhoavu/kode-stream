@@ -53,21 +53,74 @@ func (s *Service) profileOf(engineID string) (string, string) {
 	return id, s.profiles.Problem(id)
 }
 
+// roleProfile finds the profile a role runs on: the one it names, or the one configured profile of its engine.
+func (s *Service) roleProfile(policy domain.RolePolicy) (string, string) {
+	if policy.Profile == "" {
+		return s.profileOf(policy.Engine)
+	}
+	id, err := s.profiles.Resolve(policy.Profile, policy.Engine)
+	if err != nil {
+		return "", "Profile " + policy.Profile + ": " + err.Error() + "."
+	}
+	return id, s.profiles.Problem(id)
+}
+
+// settleProfiles gives each role that names a profile the profile's engine, and refuses a profile the catalog does
+// not declare.
+func (s *Service) settleProfiles(settings *domain.Settings) error {
+	settle := func(where string, engine, profile *string) error {
+		if *profile == "" {
+			return nil
+		}
+		declared, ok := s.profiles.Profile(*profile)
+		if !ok {
+			return domain.Invalid("%s.profile %q is not in the catalog; choose one of the profiles in status", where, *profile)
+		}
+		if *engine != "" && *engine != declared.Engine {
+			return domain.Invalid("%s.profile %s belongs to engine %s, not %s", where, *profile, declared.Engine, *engine)
+		}
+		*engine = declared.Engine
+		return nil
+	}
+	for role, policy := range settings.ModelPolicy.Roles {
+		if err := settle("modelPolicy.roles."+string(role), &policy.Engine, &policy.Profile); err != nil {
+			return err
+		}
+		settings.ModelPolicy.Roles[role] = policy
+	}
+	for i := range settings.Workspaces {
+		workspace := &settings.Workspaces[i]
+		for role, model := range workspace.Models {
+			if err := settle("workspace "+workspace.WorkspaceID+" models."+string(role), &model.Engine, &model.Profile); err != nil {
+				return err
+			}
+			workspace.Models[role] = model
+		}
+	}
+	return nil
+}
+
 // engineProblem says why an engine may not start.
 func (s *Service) engineProblem(engineID string) string {
 	_, problem := s.profileOf(engineID)
 	return problem
 }
 
-// blockedEngines lists the engines whose agent runs stay queued.
-func (s *Service) blockedEngines() []string {
-	blocked := []string{}
+// blocked lists what may not start now. An agent run with no profile waits while its engine is blocked, and one
+// with a profile waits while that profile is not available.
+func (s *Service) blocked() (engines, profileIDs []string) {
+	engines, profileIDs = []string{}, []string{}
 	for _, engine := range s.engineList {
 		if s.engineProblem(engine.ID()) != "" {
-			blocked = append(blocked, engine.ID())
+			engines = append(engines, engine.ID())
 		}
 	}
-	return blocked
+	for _, profile := range s.profiles.Catalog().All() {
+		if s.profiles.State(profile.ID) != profiles.StateAvailable {
+			profileIDs = append(profileIDs, profile.ID)
+		}
+	}
+	return engines, profileIDs
 }
 
 // costBasis is billed when the run's profile bills an account. A subscription profile, or the CLI's own sign-in, is
@@ -110,19 +163,22 @@ func (s *Service) budget(ctx context.Context) (*BudgetStatus, error) {
 	return &BudgetStatus{DailyUSD: s.config.DailyBudgetUSD, BilledTodayUSD: cost.TotalUSD, Reached: cost.TotalUSD >= s.config.DailyBudgetUSD}, nil
 }
 
-// usedEngines lists the engines any workspace's model policy names.
-func usedEngines(settings domain.Settings) map[string]bool {
-	used := map[string]bool{}
+// usedConnections lists the engines a role names without a profile, and the profiles a role names.
+func usedConnections(settings domain.Settings) (engines, profileIDs map[string]bool) {
+	engines, profileIDs = map[string]bool{}, map[string]bool{}
 	policies := []domain.ModelPolicy{settings.ModelPolicy}
 	for _, workspace := range settings.Workspaces {
 		policies = append(policies, settings.For(workspace.WorkspaceID).ModelPolicy)
 	}
 	for _, policy := range policies {
 		for _, role := range policy.Roles {
-			if role.Engine != "" {
-				used[role.Engine] = true
+			switch {
+			case role.Profile != "":
+				profileIDs[role.Profile] = true
+			case role.Engine != "":
+				engines[role.Engine] = true
 			}
 		}
 	}
-	return used
+	return engines, profileIDs
 }

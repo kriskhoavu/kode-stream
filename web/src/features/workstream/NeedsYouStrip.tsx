@@ -28,13 +28,17 @@ export function NeedsYouStrip({ state, onApprove, onReject, onOpenTask }: {
 
 const usd = (value: number) => `$${value.toFixed(2)}`;
 
-/** What stops the server from starting agent runs: a spent daily budget or an engine without a usable credential. */
+/** What stops the server from starting agent runs: a spent daily budget, an engine without one configured profile, or a
+ * profile a role names that is not configured or was stopped. */
 export function serverNotices(state: HarnessState): string[] {
 	const notices: string[] = [];
 	const budget = state.status?.budget;
 	if (budget?.reached) notices.push(`The daily budget is spent: ${usd(budget.billedTodayUsd)} of ${usd(budget.dailyUsd)} billed today. No agent run starts until tomorrow.`);
 	for (const engine of state.status?.engines ?? []) {
 		if (engine.problem) notices.push(engine.problem);
+	}
+	for (const profile of state.status?.profiles ?? []) {
+		if (profile.used && profile.problem) notices.push(profile.problem);
 	}
 	return notices;
 }

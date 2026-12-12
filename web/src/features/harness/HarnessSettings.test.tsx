@@ -29,6 +29,26 @@ describe('HarnessSettings', () => {
 		expect(screen.queryByText(/worktree|SSE/i)).not.toBeInTheDocument();
 	});
 
+	it('lists every profile with its state and offers a role the available profiles of its tool', async () => {
+		const { client } = await setup('airship');
+		const choice = screen.getByRole('combobox', { name: 'Planner profile for “Writes the plan”' });
+		expect(choice).toHaveDisplayValue('Its one profile');
+		expect(within(choice).getByRole('option', { name: 'claude-api' })).toBeEnabled();
+		expect(within(choice).getByRole('option', { name: 'claude-subscription (not configured)' })).toBeDisabled();
+		expect(within(choice).queryByRole('option', { name: /codex-api/ })).toBeNull();
+		fireEvent.change(choice, { target: { value: 'claude-api' } });
+		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+		expect((await client.settings()).workspaces.find((workspace) => workspace.workspaceId === 'airship')?.models.planner?.profile).toBe('claude-api');
+		cleanup();
+		await setup();
+		expect(screen.getByRole('heading', { name: 'How each tool reaches its model' })).toBeInTheDocument();
+		expect(screen.getByText('claude-subscription')).toBeInTheDocument();
+		expect(screen.getAllByText('not configured').length).toBe(2);
+		expect(screen.getByText('token (missing)')).toBeInTheDocument();
+		expect(screen.getByText('Subscription estimate')).toBeInTheDocument();
+	});
+
 	it('keeps the source query folded under Advanced', async () => {
 		await setup('airship', 'sources');
 		const advanced = screen.getAllByText('Advanced')[0].closest('details') as HTMLDetailsElement;
@@ -44,7 +64,7 @@ describe('HarnessSettings', () => {
 		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
 		expect(onSaved).toHaveBeenCalled();
 		const saved = await client.settings();
-		expect(saved.workspaces.find((workspace) => workspace.workspaceId === 'airship')?.models.coder).toEqual({ engine: 'claudecode', model: 'claude-sonnet-5-5', highDifficultyModel: 'opus', maxTurns: saved.modelPolicy.coder.maxTurns });
+		expect(saved.workspaces.find((workspace) => workspace.workspaceId === 'airship')?.models.coder).toEqual({ engine: 'claudecode', profile: '', model: 'claude-sonnet-5-5', highDifficultyModel: 'opus', maxTurns: saved.modelPolicy.coder.maxTurns });
 		expect(saved.modelPolicy.coder.hardModel).toBe('claude-opus-5-5');
 	});
 

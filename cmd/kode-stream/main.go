@@ -12,10 +12,13 @@ import (
 	"strings"
 
 	appgit "kode-stream/internal/git"
+	"kode-stream/internal/harness/domain"
+	"kode-stream/internal/harness/profiles"
 	"kode-stream/internal/server"
 	"kode-stream/internal/storage"
 	"kode-stream/internal/system"
 	"kode-stream/internal/workspace/hosted"
+	"kode-stream/internal/workspace/settingsfile"
 )
 
 func main() {
@@ -56,17 +59,44 @@ func main() {
 	}
 }
 
-// runWorkspaces checks a workspaces file before a deployment mounts it. It contacts no remote and opens no database.
+// runWorkspaces checks a workspaces file before a deployment mounts it. With --providers it also checks the profile of
+// each role against the providers file. It contacts no remote and opens no database.
 func runWorkspaces(args []string, out io.Writer) error {
-	if len(args) != 2 || args[0] != "check" || strings.TrimSpace(args[1]) == "" {
-		return errors.New("workspaces command is required: check <file>")
+	usage := errors.New("workspaces command is required: check <file> [--providers <file>]")
+	if len(args) < 2 || args[0] != "check" || strings.TrimSpace(args[1]) == "" || strings.HasPrefix(args[1], "-") {
+		return usage
+	}
+	providersPath := ""
+	switch rest := args[2:]; {
+	case len(rest) == 0:
+	case len(rest) == 2 && rest[0] == "--providers" && strings.TrimSpace(rest[1]) != "":
+		providersPath = rest[1]
+	default:
+		return usage
 	}
 	file, err := hosted.Check(args[1])
 	if err != nil {
 		return err
 	}
+	var roles map[string]map[domain.Role]string
+	if providersPath != "" {
+		catalog, err := profiles.Load(settingsfile.Engines)
+		if err != nil {
+			return err
+		}
+		providers, err := profiles.LoadProviders(providersPath, catalog)
+		if err != nil {
+			return err
+		}
+		if roles, err = hosted.RoleProfiles(file, profiles.NewSet(catalog, providers, "")); err != nil {
+			return err
+		}
+	}
 	for _, workspace := range file.Workspaces {
 		fmt.Fprintln(out, workspace.Summary())
+		if workspaceRoles, ok := roles[workspace.ID]; ok {
+			fmt.Fprintln(out, hosted.ProfilesLine(workspace.ID, workspaceRoles))
+		}
 	}
 	return nil
 }
@@ -164,5 +194,5 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  kode-stream serve [-port 4317]")
 	fmt.Fprintln(os.Stderr, "  kode-stream doctor [--provider github|bitbucket] [--repo <path-or-url>] [--format text|json] [--strict] [--port <n>]")
 	fmt.Fprintln(os.Stderr, "  kode-stream storage repair-legacy-items --confirm [--source <item-index.yaml>]")
-	fmt.Fprintln(os.Stderr, "  kode-stream workspaces check <workspaces.yaml>")
+	fmt.Fprintln(os.Stderr, "  kode-stream workspaces check <workspaces.yaml> [--providers <providers.yaml>]")
 }

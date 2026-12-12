@@ -37,6 +37,7 @@ type DashboardWorkspace struct {
 
 type DashboardRolePolicy struct {
 	Engine    string `json:"engine"`
+	Profile   string `json:"profile,omitempty"`
 	Model     string `json:"model"`
 	HardModel string `json:"hardModel,omitempty"`
 	MaxTurns  int    `json:"maxTurns"`
@@ -101,7 +102,7 @@ func (s *Service) DashboardSettings(ctx context.Context) (DashboardSettings, err
 	}
 	for _, role := range domain.Roles {
 		policy := settings.ModelPolicy.Roles[role]
-		view.ModelPolicy[role] = DashboardRolePolicy{Engine: policy.Engine, Model: policy.Model, HardModel: policy.HighDifficultyModel, MaxTurns: policy.MaxTurns}
+		view.ModelPolicy[role] = DashboardRolePolicy{Engine: policy.Engine, Profile: policy.Profile, Model: policy.Model, HardModel: policy.HighDifficultyModel, MaxTurns: policy.MaxTurns}
 	}
 	return view, nil
 }
@@ -152,7 +153,7 @@ func (s *Service) SaveDashboardSettings(ctx context.Context, view DashboardSetti
 			if !ok {
 				return DashboardSettings{}, domain.Invalid("unknown role %q in modelPolicy", role)
 			}
-			current.Engine, current.Model, current.MaxTurns = policy.Engine, policy.Model, policy.MaxTurns
+			current.Engine, current.Profile, current.Model, current.MaxTurns = policy.Engine, policy.Profile, policy.Model, policy.MaxTurns
 			if role == domain.RoleCoder {
 				current.HighDifficultyModel = policy.HardModel
 			}

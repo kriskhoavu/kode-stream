@@ -23,7 +23,11 @@ func (s *Service) WorkspaceFile(ctx context.Context, workspaceID string) (settin
 		Tests: nonNil(workspace.VerificationCommands), Scope: nonNil(workspace.Scope), Models: map[domain.Role]settingsfile.Model{}, Procedure: orEmpty(workspace.Procedure), Sources: []settingsfile.Source{}}
 	for _, role := range domain.Roles {
 		policy := own.ModelPolicy.Roles[role]
-		out.Models[role] = settingsfile.Model{Engine: policy.Engine, Model: policy.Model, HardModel: policy.HighDifficultyModel, MaxTurns: policy.MaxTurns}
+		model := settingsfile.Model{Engine: policy.Engine, Profile: policy.Profile, Model: policy.Model, HardModel: policy.HighDifficultyModel, MaxTurns: policy.MaxTurns}
+		if model.Profile != "" {
+			model.Engine = ""
+		}
+		out.Models[role] = model
 	}
 	if jira := workspace.Jira; jira != nil {
 		out.Sources = append(out.Sources, settingsfile.Source{Kind: string(domain.SourceJira), Enabled: jira.Enabled, Query: jira.JQL})
@@ -73,7 +77,7 @@ func applyFileParts(settings *domain.Settings, workspaceID string, file settings
 		case settingsfile.PartModels:
 			workspace.Models = map[domain.Role]domain.RoleModel{}
 			for role, model := range file.Models {
-				workspace.Models[role] = domain.RoleModel{Engine: model.Engine, Model: model.Model, HighDifficultyModel: model.HardModel, MaxTurns: model.MaxTurns}
+				workspace.Models[role] = domain.RoleModel{Engine: model.Engine, Profile: model.Profile, Model: model.Model, HighDifficultyModel: model.HardModel, MaxTurns: model.MaxTurns}
 			}
 		case settingsfile.PartProcedure:
 			workspace.Procedure = file.Procedure

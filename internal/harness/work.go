@@ -226,7 +226,8 @@ func (s *Service) noteTask(ctx context.Context, task domain.Task, note string) {
 func (s *Service) newAgentRun(run domain.Run, stage domain.Stage, role domain.Role, settings domain.Settings, reminder bool) domain.AgentRun {
 	settings = settings.For(run.WorkspaceID)
 	policy := settings.ModelPolicy.Roles[role]
-	return domain.AgentRun{ID: domain.NewID("agr"), RunID: run.ID, StageID: stage.ID, Role: role, Engine: policy.Engine, Model: settings.ModelPolicy.ModelFor(role, run.Difficulty), State: domain.AgentQueued, Round: stage.Round, Attempt: 1, Reminder: reminder, WorktreePath: run.WorktreePath, QueuedAt: s.now()}
+	profile, _ := s.roleProfile(policy)
+	return domain.AgentRun{ID: domain.NewID("agr"), RunID: run.ID, StageID: stage.ID, Role: role, Engine: policy.Engine, Profile: profile, Model: settings.ModelPolicy.ModelFor(role, run.Difficulty), State: domain.AgentQueued, Round: stage.Round, Attempt: 1, Reminder: reminder, WorktreePath: run.WorktreePath, QueuedAt: s.now()}
 }
 
 func (s *Service) roleCycle(ctx context.Context, pool domain.RoleKey) error {
@@ -238,7 +239,7 @@ func (s *Service) roleCycle(ctx context.Context, pool domain.RoleKey) error {
 	if budget, err := s.budget(ctx); err != nil || (budget != nil && budget.Reached) {
 		return err
 	}
-	skip := s.blockedEngines()
+	skipEngines, skipProfiles := s.blocked()
 	for {
 		s.mu.Lock()
 		busy := s.busy[pool]
@@ -247,7 +248,7 @@ func (s *Service) roleCycle(ctx context.Context, pool domain.RoleKey) error {
 			return nil
 		}
 		now := s.now()
-		agentRun, found, err := s.repository.ClaimAgentRun(ctx, domain.RolesOf(pool), domain.Claim{Owner: string(pool), LeaseUntil: now.Add(lease), Now: now, SkipEngines: skip})
+		agentRun, found, err := s.repository.ClaimAgentRun(ctx, domain.RolesOf(pool), domain.Claim{Owner: string(pool), LeaseUntil: now.Add(lease), Now: now, SkipEngines: skipEngines, SkipProfiles: skipProfiles})
 		if err != nil || !found {
 			return err
 		}

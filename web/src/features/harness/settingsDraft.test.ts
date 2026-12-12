@@ -19,8 +19,8 @@ describe('harness settings draft', () => {
 	});
 
 	it('fills a role model from the defaults where the workspace chose nothing', () => {
-		expect(effectiveRoleModel(draft, ownSettings(draft, 'a'), 'coder' as never)).toEqual({ engine: 'codex', model: 'gpt', highDifficultyModel: '', maxTurns: 40 });
-		expect(effectiveRoleModel(draft, ownSettings(draft, 'b'), 'coder' as never)).toEqual({ engine: 'claude', model: 'sonnet', highDifficultyModel: 'opus', maxTurns: 40 });
+		expect(effectiveRoleModel(draft, ownSettings(draft, 'a'), 'coder' as never)).toEqual({ engine: 'codex', profile: '', model: 'gpt', highDifficultyModel: '', maxTurns: 40 });
+		expect(effectiveRoleModel(draft, ownSettings(draft, 'b'), 'coder' as never)).toEqual({ engine: 'claude', profile: '', model: 'sonnet', highDifficultyModel: 'opus', maxTurns: 40 });
 	});
 
 	it('sets a role skill and track, and drops a role left with neither', () => {

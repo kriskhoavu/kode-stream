@@ -157,6 +157,7 @@ type WorkspaceSettings struct {
 
 type RoleModel struct {
 	Engine              string `json:"engine,omitempty"`
+	Profile             string `json:"profile,omitempty"`
 	Model               string `json:"model,omitempty"`
 	HighDifficultyModel string `json:"highDifficultyModel,omitempty"`
 	MaxTurns            int    `json:"maxTurns,omitempty"`
@@ -204,8 +205,9 @@ func (s Settings) For(workspaceID string) Settings {
 		roles := make(map[Role]RolePolicy, len(s.ModelPolicy.Roles))
 		for role, policy := range s.ModelPolicy.Roles {
 			if model, ok := workspace.Models[role]; ok {
-				if model.Engine != "" {
-					policy.Engine = model.Engine
+				// A role names a profile or an engine. Either one replaces both.
+				if model.Engine != "" || model.Profile != "" {
+					policy.Engine, policy.Profile = model.Engine, model.Profile
 				}
 				if model.Model != "" {
 					policy.Model = model.Model
@@ -251,8 +253,8 @@ func (s *Settings) OwnModels(workspaceIDs []string) bool {
 			from := source[role]
 			model, had := workspace.Models[role]
 			before := model
-			if model.Engine == "" {
-				model.Engine = from.Engine
+			if model.Engine == "" && model.Profile == "" {
+				model.Engine, model.Profile = from.Engine, from.Profile
 			}
 			if model.Model == "" {
 				model.Model = from.Model
@@ -273,7 +275,7 @@ func (s *Settings) OwnModels(workspaceIDs []string) bool {
 		defaults := DefaultModelPolicy().Roles
 		for role, policy := range s.ModelPolicy.Roles {
 			fallback := defaults[role]
-			policy.Engine, policy.Model, policy.HighDifficultyModel, policy.MaxTurns = fallback.Engine, fallback.Model, fallback.HighDifficultyModel, fallback.MaxTurns
+			policy.Engine, policy.Profile, policy.Model, policy.HighDifficultyModel, policy.MaxTurns = fallback.Engine, fallback.Profile, fallback.Model, fallback.HighDifficultyModel, fallback.MaxTurns
 			s.ModelPolicy.Roles[role] = policy
 		}
 		s.WorkspaceModels = true

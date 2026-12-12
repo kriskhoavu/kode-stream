@@ -198,8 +198,25 @@ export interface HarnessEngineStatus {
   available: boolean;
   version?: string;
   limits?: string[];
-  /** Why a headless server starts no agent run on this engine. */
+  /** The provider profile a role that names only this engine runs on. */
+  profile?: string;
+  /** Why a role that names only this engine starts no agent run. */
   problem?: string;
+}
+
+export type HarnessProfileState = 'available' | 'not_configured' | 'stopped';
+
+/** One provider profile of the catalog: one way for an engine to reach a model. It names fields, never a value. */
+export interface HarnessProfileStatus {
+  id: string;
+  engine: HarnessEngineId;
+  title: string;
+  billing: 'billed' | 'subscription';
+  state: HarnessProfileState;
+  fields: { name: string; required: boolean; secret: boolean; found: boolean }[];
+  problem?: string;
+  /** A role names this profile. */
+  used: boolean;
 }
 
 /** The daily stop on billed cost. */
@@ -220,6 +237,7 @@ export interface HarnessStatus {
   lastEventSeq: number;
   roles: HarnessRoleHealth[];
   engines: HarnessEngineStatus[];
+  profiles?: HarnessProfileStatus[];
   budget?: HarnessBudget;
 }
 
@@ -244,6 +262,8 @@ export interface HarnessCostSummary {
 
 export interface HarnessRolePolicy {
   engine: HarnessEngineId;
+  /** The provider profile the role runs on. Empty: the one configured profile of the engine. */
+  profile?: string;
   model: string;
   hardModel?: string;
   maxTurns: number;
@@ -284,6 +304,7 @@ export interface HarnessSettings {
 
 export interface HarnessRoleModel {
   engine?: HarnessEngineId;
+  profile?: string;
   model?: string;
   highDifficultyModel?: string;
   maxTurns?: number;
@@ -318,7 +339,7 @@ export interface SettingsFileContent {
     askQuestions?: boolean;
     tests?: string[];
     scope?: string[];
-    models?: Partial<Record<HarnessAgentRole, { engine?: string; model?: string; hardModel?: string; maxTurns?: number }>>;
+    models?: Partial<Record<HarnessAgentRole, { engine?: string; profile?: string; model?: string; hardModel?: string; maxTurns?: number }>>;
     procedure?: Partial<Record<HarnessAgentRole, HarnessProcedureStep>>;
     sources?: { kind: HarnessSourceKind; enabled: boolean; query: string; labels?: string[]; tokenEnvVar?: string }[];
   };

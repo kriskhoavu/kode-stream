@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { CircleHelp } from 'lucide-react';
-import type { HarnessEngineId, HarnessStatus } from '../../lib/types';
+import type { HarnessEngineId, HarnessProfileStatus, HarnessStatus } from '../../lib/types';
 import { engineLabel, modelLabel } from './vocabulary';
 
 export const modelSuggestions = ['opus', 'sonnet', 'haiku'];
@@ -40,6 +40,22 @@ export function EngineSelect({ value, engines, label, onChange }: { value: Harne
 				const engine = engines.find((candidate) => candidate.id === id);
 				const unavailable = engine && !engine.available;
 				return <option key={id} value={id} disabled={unavailable && id !== value}>{engineLabel(id)}{unavailable ? ' (not installed)' : ''}</option>;
+			})}
+		</select>
+	);
+}
+
+export const profileStateLabels: Record<HarnessProfileStatus['state'], string> = { available: 'available', not_configured: 'not configured', stopped: 'stopped' };
+
+/** A role names a provider profile of its engine, or none: then it runs on the engine's one configured profile. */
+export function ProfileSelect({ value, engine, profiles, label, onChange }: { value: string; engine: HarnessEngineId; profiles: HarnessProfileStatus[]; label: string; onChange: (profile: string) => void }) {
+	const mine = profiles.filter((profile) => profile.engine === engine);
+	return (
+		<select className="hx-select" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+			<option value="">Its one profile</option>
+			{mine.map((profile) => {
+				const usable = profile.state === 'available';
+				return <option key={profile.id} value={profile.id} disabled={!usable && profile.id !== value}>{profile.id}{usable ? '' : ` (${profileStateLabels[profile.state]})`}</option>;
 			})}
 		</select>
 	);

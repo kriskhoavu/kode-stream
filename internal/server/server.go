@@ -154,7 +154,7 @@ func NewServer(port int) (*Server, error) {
 		Harness:             harnessService,
 	})
 
-	if err := declareHostedWorkspaces(context.Background(), runtimeConfig, paths, state, harnessService); err != nil {
+	if err := declareHostedWorkspaces(context.Background(), runtimeConfig, paths, state, harnessService, profileSet); err != nil {
 		return nil, err
 	}
 
@@ -227,13 +227,17 @@ func newHarnessService(w harnessWiring) (*harness.Service, error) {
 	}), nil
 }
 
-// A Cloud server clones the workspaces its file declares. One that fails is reported unready, and the rest start.
-func declareHostedWorkspaces(ctx context.Context, runtimeConfig system.RuntimeConfig, paths system.Paths, state *storage.AppOwnedState, harnessService *harness.Service) error {
+// A Cloud server clones the workspaces its file declares. One that fails is reported unready, and the rest start. A
+// role without an available profile stops start, as `kode-stream workspaces check --providers` does before an install.
+func declareHostedWorkspaces(ctx context.Context, runtimeConfig system.RuntimeConfig, paths system.Paths, state *storage.AppOwnedState, harnessService *harness.Service, profileSet *profiles.Set) error {
 	if runtimeConfig.Mode != models.RuntimeModeCloud {
 		return nil
 	}
 	file, err := hosted.Load(runtimeConfig.WorkspacesFile)
 	if err != nil {
+		return err
+	}
+	if _, err := hosted.RoleProfiles(file, profileSet); err != nil {
 		return err
 	}
 	registry, ok := state.Workspaces.(hosted.Registry)

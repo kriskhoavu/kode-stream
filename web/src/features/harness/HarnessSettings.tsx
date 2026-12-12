@@ -5,7 +5,7 @@ import type { HarnessClient, HarnessWorkspaceOption } from './harnessClient';
 import { plainError } from './useHarness';
 import { useNow } from './useNow';
 import { engineLabel, plural, roleLabels, roleOrder, sourceLabels } from './vocabulary';
-import { Override, Toggle, EngineSelect, ModelInput } from './settingsFields';
+import { Override, Toggle, EngineSelect, ModelInput, ProfileSelect, profileStateLabels } from './settingsFields';
 import { SourceRow, defaultSourceQuery, nextFolderName } from './settingsSources';
 import { effectiveRoleModel, ownSettings, withOwnSettings, withRoleSkill } from './settingsDraft';
 
@@ -91,6 +91,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 		}
 	};
 	const engines = status?.engines ?? [];
+	const profiles = status?.profiles ?? [];
 	const roles = new Map((status?.roles ?? []).map((role) => [role.role, role]));
 	const workspaceNames = new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
 	const addTarget = workspaces.find((workspace) => workspace.id === (workspaceId ?? addWorkspace));
@@ -153,6 +154,28 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 				<p className="hx-muted">Every workspace starts from these. A workspace's own choices, models, tests and role skills are on its page under Workspaces, in AI and headless. Its sources are in Integrations.</p>
 			</section>
 
+			{profiles.length > 0 && (
+			<section className="settings-section">
+				<header><div><span className="settings-group-label">Provider profiles</span><h2>How each tool reaches its model</h2><p>The providers file gives each profile its values. Settings show which fields it gives, never a value. A role names a profile, or runs on the one configured profile of its tool.</p></div></header>
+				<div className="hx-table-card">
+					<table className="hx-table hx-profiles">
+						<thead><tr><th scope="col">Profile</th><th scope="col">Tool</th><th scope="col">Billing</th><th scope="col">State</th><th scope="col">Fields</th></tr></thead>
+						<tbody>
+							{profiles.map((profile) => (
+								<tr key={profile.id} data-profile-state={profile.state}>
+									<th scope="row"><b>{profile.id}</b><br /><small className="hx-muted">{profile.title}</small></th>
+									<td>{engineLabel(profile.engine)}</td>
+									<td>{profile.billing === 'billed' ? 'Billed' : 'Subscription estimate'}</td>
+									<td title={profile.problem}>{profileStateLabels[profile.state]}</td>
+									<td>{profile.fields.map((field) => `${field.name}${field.found ? '' : field.required ? ' (missing)' : ' (optional)'}`).join(', ')}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			</section>
+			)}
+
 			</>}
 
 			{workspaceId && part === 'workspace' && view !== 'models' && (
@@ -180,14 +203,15 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 				<header><div><span className="settings-group-label">Models</span><h2>Who does what here</h2><p>Each role runs a coding tool already on this machine. These are this workspace's own: a new workspace starts from Kode Stream's defaults, and changing them here changes no other workspace. The Tester runs the project's own tests and uses no model.</p></div></header>
 				<div className="hx-table-card">
 					<table className="hx-table">
-						<thead><tr><th scope="col">Role</th><th scope="col">Tool</th><th scope="col">Model</th><th scope="col">Most turns</th></tr></thead>
+						<thead><tr><th scope="col">Role</th><th scope="col">Tool</th><th scope="col">Profile</th><th scope="col">Model</th><th scope="col">Most turns</th></tr></thead>
 						<tbody>
 							{policyRows.map((row) => {
 								const model = roleModel(row.role);
 								return (
 									<tr key={row.role}>
 										<th scope="row"><b>{row.name}</b><br /><small className="hx-muted">{row.does}</small></th>
-										<td><EngineSelect value={model.engine} engines={engines} label={`${row.name} tool for “${row.does}”`} onChange={(engine) => updateModel(row.role, { engine })} /></td>
+										<td><EngineSelect value={model.engine} engines={engines} label={`${row.name} tool for “${row.does}”`} onChange={(engine) => updateModel(row.role, { engine, profile: '' })} /></td>
+										<td><ProfileSelect value={model.profile} engine={model.engine} profiles={profiles} label={`${row.name} profile for “${row.does}”`} onChange={(profile) => updateModel(row.role, { profile })} /></td>
 										<td>
 											{row.role === 'coder' ? (
 												<div className="hx-model-pair">
@@ -200,7 +224,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 									</tr>
 								);
 							})}
-							<tr><th scope="row"><b>Tester</b><br /><small className="hx-muted">Runs the tests twice</small></th><td colSpan={3} className="hx-muted">No model.</td></tr>
+							<tr><th scope="row"><b>Tester</b><br /><small className="hx-muted">Runs the tests twice</small></th><td colSpan={4} className="hx-muted">No model.</td></tr>
 						</tbody>
 					</table>
 				</div>

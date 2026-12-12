@@ -152,6 +152,11 @@ export function createFixtureStore(now = Date.now()): Store {
 				{ id: 'claudecode', available: true, version: '2.1.303' },
 				{ id: 'codex', available: false, limits: ['Not installed on this machine.'] },
 				{ id: 'opencode', available: true, version: '0.9.2', limits: ['Cannot limit which tools an agent may use.'] }
+			],
+			profiles: [
+				{ id: 'claude-api', engine: 'claudecode', title: 'Claude Code on an Anthropic API key', billing: 'billed', state: 'available', fields: [{ name: 'apiKey', required: true, secret: true, found: true }], used: false },
+				{ id: 'claude-subscription', engine: 'claudecode', title: 'Claude Code on a Claude subscription', billing: 'subscription', state: 'not_configured', fields: [{ name: 'token', required: true, secret: true, found: false }], used: false, problem: 'Profile claude-subscription is not configured: the providers file has no token.' },
+				{ id: 'codex-api', engine: 'codex', title: 'Codex on an OpenAI API key', billing: 'billed', state: 'not_configured', fields: [{ name: 'apiKey', required: true, secret: true, found: false }], used: false, problem: 'Profile codex-api is not configured: the providers file has no apiKey.' }
 			]
 		},
 		tasks,

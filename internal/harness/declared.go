@@ -63,6 +63,9 @@ func (s *Service) Declare(ctx context.Context, workspaces []DeclaredWorkspace) e
 	if err != nil {
 		return err
 	}
+	if err := s.settleProfiles(&normalized); err != nil {
+		return err
+	}
 	saved, err := s.repository.SaveSettings(ctx, normalized, settings.Revision)
 	if err != nil {
 		return err

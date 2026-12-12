@@ -23,7 +23,7 @@ export function partSummary(part: SettingsFilePart, content?: SettingsFileConten
 		case 'pipeline': return harness ? `run ${onOff(harness.enabled)} · start on its own ${onOff(harness.autoStart)} · review ${onOff(harness.review)} · stop and ask ${onOff(harness.askQuestions)}` : '—';
 		case 'tests': return harness?.tests?.length ? harness.tests.join(' && ') : 'none';
 		case 'scope': return harness?.scope?.length ? harness.scope.join(', ') : 'any path';
-		case 'models': return Object.entries(harness?.models ?? {}).map(([role, model]) => `${role} ${[model?.engine, model?.model, model?.hardModel && `hard ${model.hardModel}`, model?.maxTurns && `${model.maxTurns} turns`].filter(Boolean).join(' ')}`).join(' · ') || 'none';
+		case 'models': return Object.entries(harness?.models ?? {}).map(([role, model]) => `${role} ${[model?.profile ?? model?.engine, model?.model, model?.hardModel && `hard ${model.hardModel}`, model?.maxTurns && `${model.maxTurns} turns`].filter(Boolean).join(' ')}`).join(' · ') || 'none';
 		case 'procedure': return Object.entries(harness?.procedure ?? {}).map(([role, step]) => `${role} ${step?.skill}${step?.track ? ` (${step.track})` : ''}`).join(' · ') || 'built-in instructions';
 		case 'sources': return harness?.sources?.map((source) => `${source.kind}${source.enabled ? '' : ' (off)'}: ${source.query}`).join(' · ') || 'none';
 	}

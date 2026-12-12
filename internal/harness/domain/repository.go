@@ -75,8 +75,10 @@ type Claim struct {
 	Owner      string
 	LeaseUntil time.Time
 	Now        time.Time
-	// SkipEngines names engines that may not start. Their agent runs stay queued.
+	// SkipEngines names engines that may not start. Their agent runs without a profile stay queued.
 	SkipEngines []string
+	// SkipProfiles names profiles that may not start. Their agent runs stay queued.
+	SkipProfiles []string
 }
 
 // Every Save is one conditional UPDATE on id, state and revision. Atomic's fn must use only the repository it is given.

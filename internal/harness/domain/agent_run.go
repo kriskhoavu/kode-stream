@@ -44,11 +44,13 @@ const (
 )
 
 type AgentRun struct {
-	ID              string        `json:"id"`
-	RunID           string        `json:"runId"`
-	StageID         string        `json:"stageId"`
-	Role            Role          `json:"role"`
-	Engine          string        `json:"engine"`
+	ID      string `json:"id"`
+	RunID   string `json:"runId"`
+	StageID string `json:"stageId"`
+	Role    Role   `json:"role"`
+	Engine  string `json:"engine"`
+	// Profile is the provider profile the run uses. Empty is the CLI's own sign-in, or a run queued before it had one.
+	Profile         string        `json:"profile,omitempty"`
 	Model           string        `json:"model"`
 	State           AgentRunState `json:"state"`
 	Round           int           `json:"round"`

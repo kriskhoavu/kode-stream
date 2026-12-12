@@ -48,7 +48,9 @@ key fails start. A remote URL never holds a token.
 
 `kode-stream workspaces check <file>` loads a workspaces file with the server's loader and prints what each workspace
 declares. It contacts no remote. It exits non-zero on a file the server would stop on, and on a `jira` source in a
-workspace with no `jira` connection. Run it in the image a deployment installs, before the install.
+workspace with no `jira` connection. With `--providers <file>` it also prints the profile each role runs on, and exits
+non-zero on a role whose profile is unknown or not configured, as the server does at start. Run it in the image a
+deployment installs, before the install.
 
 A `jira` source needs the workspace's `jira` connection. The connection names the variable that holds the token, and
 the deployment passes that variable to the server. `knowledge.enabled` turns the Knowledge view on for the folders
@@ -79,6 +81,7 @@ workspaces:
         - {kind: jira, enabled: true, query: project = SHOP AND status = Ready}
       models:
         planner: {engine: claudecode, model: opus}
+        coder: {profile: codex-api, model: gpt-5}
 ```
 
 `autoStart: true` starts each task the sources find. `askQuestions: false` lets a run go on with nobody to answer: an
@@ -119,8 +122,14 @@ A profile is in one of three states:
 | not configured | The providers file has no entry for the profile, or lacks a field    |
 | stopped        | The provider refused the credential. The profile waits for a restart |
 
-A role runs on the one configured profile of its engine. An engine with no configured profile, or with more than one,
-stops that engine, and the board's **Needs you** names the engine and the profiles to choose from.
+A role names a profile, as in `harness.models.<role>.profile`, and runs on it. A role that names an engine instead runs
+on that engine's one configured profile. An engine with no configured profile, or with more than one, stops the roles
+that name only that engine, and the board's **Needs you** names the profiles to choose from. A role names a profile or an
+engine, never both. A Cloud server whose workspaces file gives a role no available profile stops at start.
+
+A refused credential stops its profile, not its engine: a role on another profile of the same engine keeps running.
+Settings lists every profile of the catalog with its engine, its billing, its state and the fields the providers file
+gives, never a value. A role's editor offers the available profiles of its engine.
 
 The server reads the providers file once, at start. A Cloud server takes every engine credential from it: a variable
 that a profile hands an engine, such as `ANTHROPIC_API_KEY`, in the server's own environment stops start and is named.

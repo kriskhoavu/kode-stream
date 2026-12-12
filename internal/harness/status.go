@@ -21,6 +21,20 @@ type EngineStatus struct {
 	Problem string `json:"problem,omitempty"`
 }
 
+// ProfileStatus is a profile of the catalog, its state, and whether a role names it.
+type ProfileStatus struct {
+	profiles.Status
+	Used bool `json:"used"`
+}
+
+func (s *Service) profileStatus(used map[string]bool) []ProfileStatus {
+	out := []ProfileStatus{}
+	for _, status := range s.profiles.Statuses() {
+		out = append(out, ProfileStatus{Status: status, Used: used[status.ID]})
+	}
+	return out
+}
+
 type RoleHealth struct {
 	Role           domain.RoleKey `json:"role"`
 	Paused         bool           `json:"paused"`
@@ -56,9 +70,9 @@ type Status struct {
 	AskQuestions     bool           `json:"askQuestions"`
 	Engines          []EngineStatus `json:"engines"`
 	// Profiles lists every provider profile of the catalog with its state. It names fields, never a value.
-	Profiles []profiles.Status `json:"profiles"`
-	Roles    []RoleHealth      `json:"roles"`
-	Sources  []SourceHealth    `json:"sources"`
+	Profiles []ProfileStatus `json:"profiles"`
+	Roles    []RoleHealth    `json:"roles"`
+	Sources  []SourceHealth  `json:"sources"`
 	// Workspaces lists the hosted workspaces a workspaces file declares, and whether each is ready.
 	Workspaces   []WorkspaceHealth `json:"workspaces,omitempty"`
 	Counts       StatusCounts      `json:"counts"`
@@ -73,7 +87,7 @@ const StorageHint = "Switch Storage to SQLite in Settings and restart Kode Strea
 const CloudHint = "Headless runs coding CLIs on this machine, so it is available in Local mode only."
 
 func (s *Service) Status(ctx context.Context) (Status, error) {
-	status := Status{Mode: "local", Engines: []EngineStatus{}, Profiles: s.profiles.Statuses(), Roles: []RoleHealth{}, Sources: []SourceHealth{}}
+	status := Status{Mode: "local", Engines: []EngineStatus{}, Profiles: s.profileStatus(nil), Roles: []RoleHealth{}, Sources: []SourceHealth{}}
 	if !s.config.LocalMode {
 		status.Mode = "cloud"
 		if !s.config.Headless {
@@ -112,7 +126,9 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 		status.Roles = append(status.Roles, s.decorateRole(health))
 	}
 	status.Sources = s.sourceHealth()
-	status.Engines = s.engineReadiness(s.engineStatus(ctx), usedEngines(settings))
+	usedEngines, usedProfiles := usedConnections(settings)
+	status.Engines = s.engineReadiness(s.engineStatus(ctx), usedEngines)
+	status.Profiles = s.profileStatus(usedProfiles)
 	waiting, err := s.repository.ListApprovals(ctx, domain.ApprovalFilter{States: []domain.ApprovalState{domain.ApprovalRequested}, Limit: 1000})
 	if err != nil {
 		return status, err

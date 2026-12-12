@@ -9,21 +9,30 @@ import (
 
 func TestParseRefusesWhatAFileMayNotHold(t *testing.T) {
 	for name, text := range map[string]string{
-		"a tool permission":   "version: 1\nharness:\n  models:\n    coder: { model: sonnet, allowedTools: [Bash] }\n",
-		"an unknown key":      "version: 1\nharness:\n  permissionMode: default\n",
-		"a token value":       "version: 1\nharness:\n  sources:\n    - { kind: github, enabled: true, query: a/b, tokenEnvVar: ghp_secret123 }\n",
-		"an unknown engine":   "version: 1\nharness:\n  models:\n    coder: { engine: shell }\n",
-		"a scope outside":     "version: 1\nharness:\n  scope: [../etc]\n",
-		"another version":     "version: 2\n",
-		"a bad skill":         "version: 1\nharness:\n  procedure:\n    planner: { skill: Bad Skill }\n",
-		"a source twice":      "version: 1\nharness:\n  sources:\n    - { kind: jira, query: a }\n    - { kind: jira, query: b }\n",
-		"a folder name twice": "version: 1\nharness:\n  sources:\n    - { kind: local, query: a }\n    - { kind: local, query: b }\n",
-		"a request source":    "version: 1\nharness:\n  sources:\n    - { kind: request, enabled: true }\n",
-		"a named jira":        "version: 1\nharness:\n  sources:\n    - { kind: jira, name: x, query: a }\n",
+		"a tool permission":       "version: 1\nharness:\n  models:\n    coder: { model: sonnet, allowedTools: [Bash] }\n",
+		"an unknown key":          "version: 1\nharness:\n  permissionMode: default\n",
+		"a token value":           "version: 1\nharness:\n  sources:\n    - { kind: github, enabled: true, query: a/b, tokenEnvVar: ghp_secret123 }\n",
+		"an unknown engine":       "version: 1\nharness:\n  models:\n    coder: { engine: shell }\n",
+		"a scope outside":         "version: 1\nharness:\n  scope: [../etc]\n",
+		"another version":         "version: 2\n",
+		"a bad skill":             "version: 1\nharness:\n  procedure:\n    planner: { skill: Bad Skill }\n",
+		"a source twice":          "version: 1\nharness:\n  sources:\n    - { kind: jira, query: a }\n    - { kind: jira, query: b }\n",
+		"a folder name twice":     "version: 1\nharness:\n  sources:\n    - { kind: local, query: a }\n    - { kind: local, query: b }\n",
+		"a request source":        "version: 1\nharness:\n  sources:\n    - { kind: request, enabled: true }\n",
+		"a named jira":            "version: 1\nharness:\n  sources:\n    - { kind: jira, name: x, query: a }\n",
+		"a profile and an engine": "version: 1\nharness:\n  models:\n    coder: { engine: codex, profile: codex-api }\n",
+		"a bad profile name":      "version: 1\nharness:\n  models:\n    coder: { profile: Codex API }\n",
 	} {
 		if _, err := Parse([]byte(text)); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
+	}
+}
+
+func TestParseAcceptsARoleOnAProfile(t *testing.T) {
+	file, err := Parse([]byte("version: 1\nharness:\n  models:\n    coder: { profile: codex-api, model: gpt-5 }\n"))
+	if err != nil || file.Harness.Models["coder"].Profile != "codex-api" {
+		t.Fatalf("file = %#v err = %v", file.Harness, err)
 	}
 }
 

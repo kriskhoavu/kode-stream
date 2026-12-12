@@ -230,6 +230,9 @@ func (s *Service) SaveSettings(ctx context.Context, settings domain.Settings, ex
 	if err != nil {
 		return domain.Settings{}, err
 	}
+	if err := s.settleProfiles(&normalized); err != nil {
+		return domain.Settings{}, err
+	}
 	if err := s.checkEngines(normalized.ModelPolicy); err != nil {
 		return domain.Settings{}, err
 	}

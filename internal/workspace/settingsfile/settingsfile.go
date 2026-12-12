@@ -57,8 +57,10 @@ type Harness struct {
 	Sources      []Source                             `yaml:"sources,omitempty" json:"sources,omitempty"`
 }
 
+// Model names a provider profile or an engine, never both: a profile has one engine.
 type Model struct {
 	Engine    string `yaml:"engine,omitempty" json:"engine,omitempty"`
+	Profile   string `yaml:"profile,omitempty" json:"profile,omitempty"`
 	Model     string `yaml:"model,omitempty" json:"model,omitempty"`
 	HardModel string `yaml:"hardModel,omitempty" json:"hardModel,omitempty"`
 	MaxTurns  int    `yaml:"maxTurns,omitempty" json:"maxTurns,omitempty"`
@@ -76,6 +78,7 @@ type Source struct {
 
 var (
 	providerName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+	profileName  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 	modelName    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]{0,127}$`)
 	envName      = regexp.MustCompile(`^[A-Z_][A-Z0-9_]{0,127}$`)
 	sourceKinds  = []string{string(domain.SourceJira), string(domain.SourceGitHub), string(domain.SourceBitbucket), string(domain.SourceLocal)}
@@ -148,6 +151,12 @@ func Validate(file File) error {
 		}
 		if model.Engine != "" && !slices.Contains(Engines, model.Engine) {
 			return fmt.Errorf("%s: harness.models.%s.engine must be one of %s", Path, role, strings.Join(Engines, ", "))
+		}
+		if model.Profile != "" && !profileName.MatchString(model.Profile) {
+			return fmt.Errorf("%s: harness.models.%s.profile %q must be lower-case letters, digits and -", Path, role, model.Profile)
+		}
+		if model.Profile != "" && model.Engine != "" {
+			return fmt.Errorf("%s: harness.models.%s names a profile and an engine; a profile has its own engine, so name one", Path, role)
 		}
 		for _, name := range []string{model.Model, model.HardModel} {
 			if name != "" && !modelName.MatchString(name) {

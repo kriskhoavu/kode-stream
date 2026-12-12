@@ -17,7 +17,7 @@ lastVerified: 2026-11-20
 
 - A workspace's switches follow the defaults until it sets them. Each field names the default, as in `Default (on)`.
 - A workspace with no provider starts with Claude while Claude is enabled, else with the default provider.
-- Models belong to each workspace outright. On first start each workspace copies every role's engine, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:181`, `internal/harness/teamfile.go:147`.
+- Models belong to each workspace outright. On first start each workspace copies every role's engine or provider profile, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:181`, `internal/harness/teamfile.go:147`.
 - The harness resolves a run's settings as the defaults with the workspace's choices on top. Evidence: `internal/harness/domain/settings.go:141`.
 
 ## What A Workspace Sets
@@ -28,7 +28,7 @@ lastVerified: 2026-11-20
 |----------------|------------------------------------------------------------------------|------------------------------------------------------------------|
 | Local AI tools | The provider a new session starts with                                 | Executables, terminals and their arguments, the default provider |
 | Harness        | Run here, start on its own, Review before hand-off, stop and ask       | The same switches as defaults, role pauses, slots, intervals, retention |
-| Models         | Each role's engine, model, hard model and most turns                   | Tool permissions and allowed tools                               |
+| Models         | Each role's engine or profile, model, hard model and most turns        | Tool permissions and allowed tools                               |
 | Work           | Test command, paths the Builder may change, role skills, sources       | —                                                                |
 
 [live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings_repository.go:50`.
