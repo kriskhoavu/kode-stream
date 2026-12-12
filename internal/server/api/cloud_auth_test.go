@@ -37,12 +37,60 @@ func TestCloudDirectIdentityHeadersAreRejectedOutsideTrustedProxy(t *testing.T) 
 	handler := withTestRuntime(apiHandler, config).Routes()
 	request := httptest.NewRequest(http.MethodGet, "/api/state", nil)
 	request.RemoteAddr = "192.0.2.1:1234"
-	request.Header.Set("X-Kode-Stream-Subject", "forged-admin")
-	request.Header.Set("X-Kode-Stream-Role", "admin")
+	request.Header.Set("X-Forwarded-User", "forged-admin")
+	signAsProxy(request)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusUnauthorized {
 		t.Fatalf("forged headers authenticated: %d %s", response.Code, response.Body.String())
+	}
+}
+
+// An agent runs beside the server and shares its address. Without the proxy's key it is nobody.
+func TestCloudIdentityHeadersNeedTheProxySignature(t *testing.T) {
+	apiHandler, _, _, _ := reliabilityTestAPI(t)
+	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	for _, forge := range []func(*http.Request){
+		func(r *http.Request) {},
+		func(r *http.Request) {
+			r.Header.Set(proxySignatureHeader, "sha256 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+		},
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/api/state", nil)
+		request.RemoteAddr = "192.0.2.10:1234"
+		request.Header.Set("X-Forwarded-User", "admin")
+		request.Header.Set("X-Forwarded-Email", "admin@example.com")
+		forge(request)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d body = %s", response.Code, response.Body.String())
+		}
+	}
+}
+
+// The proxy passes these headers on from a browser untouched, so they must decide nothing.
+func TestCloudIgnoresTheIdentityABrowserCanSend(t *testing.T) {
+	apiHandler, _, _, _ := reliabilityTestAPI(t)
+	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	request := httptest.NewRequest(http.MethodGet, "/api/state", nil)
+	request.Header.Set("X-Forwarded-User", "viewer")
+	request.Header.Set("X-Kode-Stream-Role", "admin")
+	request.Header.Set("X-Kode-Stream-Subject", "admin")
+	request.Header.Set("X-Kode-Stream-Email", "admin@example.com")
+	request.Header.Set("X-Auth-Request-User", "admin")
+	request.Header.Set("X-Auth-Request-Email", "admin@example.com")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, signAsProxy(request))
+	var payload struct {
+		User models.CloudUser `json:"user"`
+		Role models.CloudRole `json:"role"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if response.Code != http.StatusOK || payload.Role != models.CloudRoleViewer || payload.User.Subject != "viewer" {
+		t.Fatalf("status = %d payload = %#v", response.Code, payload)
 	}
 }
 
@@ -57,8 +105,8 @@ func TestCloudAuditReadsAreTenantScoped(t *testing.T) {
 	apiHandler = withTestRuntime(apiHandler, testCloudRuntimeConfig())
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/audit-events?limit=10", nil)
-	request.Header.Set("X-Kode-Stream-Subject", "editor")
-	request.Header.Set("X-Kode-Stream-Role", "editor")
+	request.Header.Set("X-Forwarded-User", "editor")
+	signAsProxy(request)
 	apiHandler.Routes().ServeHTTP(response, request)
 	if response.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
@@ -78,9 +126,9 @@ func TestCloudCallbackBootstrapsAdminFromAllowlist(t *testing.T) {
 
 	callback := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/auth/callback", nil)
-	request.Header.Set("X-Kode-Stream-Email", "admin@example.com")
-	request.Header.Set("X-Kode-Stream-Subject", "admin-subject")
-	handler.ServeHTTP(callback, request)
+	request.Header.Set("X-Forwarded-Email", "admin@example.com")
+	request.Header.Set("X-Forwarded-User", "admin-subject")
+	handler.ServeHTTP(callback, signAsProxy(request))
 	if callback.Code != http.StatusOK {
 		t.Fatalf("callback status = %d body = %s", callback.Code, callback.Body.String())
 	}
@@ -113,8 +161,8 @@ func TestCloudViewerCannotMutateRoutes(t *testing.T) {
 	handler := withTestRuntime(apiHandler, testAppOIDCRuntimeConfig()).Routes()
 
 	request := httptest.NewRequest(http.MethodPost, "/api/workspaces", strings.NewReader(`{}`))
-	request.Header.Set("X-Kode-Stream-Subject", "viewer")
-	request.Header.Set("X-Kode-Stream-Role", "viewer")
+	request.Header.Set("X-Forwarded-User", "viewer")
+	signAsProxy(request)
 	request.Header.Set(csrfHeader, stableCloudUserID("viewer:csrf"))
 	response := httptest.NewRecorder()
 
@@ -164,8 +212,8 @@ func TestDomain02SystemStorageRouteHTTPRoleMatrix(t *testing.T) {
 		for _, role := range []models.CloudRole{models.CloudRoleViewer, models.CloudRoleEditor} {
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(route.method, path, strings.NewReader(`{}`))
-			request.Header.Set("X-Kode-Stream-Subject", string(role))
-			request.Header.Set("X-Kode-Stream-Role", string(role))
+			request.Header.Set("X-Forwarded-User", string(role))
+			signAsProxy(request)
 			if isMutatingMethod(route.method) {
 				request.Header.Set(csrfHeader, stableCloudUserID(string(role)+":csrf"))
 			}
@@ -176,8 +224,8 @@ func TestDomain02SystemStorageRouteHTTPRoleMatrix(t *testing.T) {
 		}
 		admin := httptest.NewRecorder()
 		adminRequest := httptest.NewRequest(route.method, path, strings.NewReader(`{}`))
-		adminRequest.Header.Set("X-Kode-Stream-Subject", "admin")
-		adminRequest.Header.Set("X-Kode-Stream-Role", "admin")
+		adminRequest.Header.Set("X-Forwarded-User", "admin")
+		signAsProxy(adminRequest)
 		if isMutatingMethod(route.method) {
 			adminRequest.Header.Set(csrfHeader, stableCloudUserID("admin:csrf"))
 		}
@@ -200,8 +248,8 @@ func TestCloudEditorMutationsUseTrustedProxyCSRF(t *testing.T) {
 	// The handler answers 503 because this API has no harness: the request got past authorization.
 
 	request := httptest.NewRequest(http.MethodPost, "/api/harness/tasks", strings.NewReader(`{}`))
-	request.Header.Set("X-Kode-Stream-Subject", "editor")
-	request.Header.Set("X-Kode-Stream-Role", "editor")
+	request.Header.Set("X-Forwarded-User", "editor")
+	signAsProxy(request)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusServiceUnavailable {
@@ -210,8 +258,8 @@ func TestCloudEditorMutationsUseTrustedProxyCSRF(t *testing.T) {
 
 	withCSRF := httptest.NewRecorder()
 	request = httptest.NewRequest(http.MethodPost, "/api/harness/tasks", strings.NewReader(`{}`))
-	request.Header.Set("X-Kode-Stream-Subject", "editor")
-	request.Header.Set("X-Kode-Stream-Role", "editor")
+	request.Header.Set("X-Forwarded-User", "editor")
+	signAsProxy(request)
 	request.Header.Set(csrfHeader, stableCloudUserID("editor:csrf"))
 	handler.ServeHTTP(withCSRF, request)
 	if withCSRF.Code != http.StatusServiceUnavailable {
@@ -236,10 +284,10 @@ func TestCloudOauth2ProxyHeadersAuthenticateWithoutAppSession(t *testing.T) {
 
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/state", nil)
-	request.Header.Set("X-Auth-Request-User", "keycloak-subject")
-	request.Header.Set("X-Auth-Request-Email", "admin@example.com")
-	request.Header.Set("X-Auth-Request-Preferred-Username", "Admin")
-	handler.ServeHTTP(response, request)
+	request.Header.Set("X-Forwarded-User", "keycloak-subject")
+	request.Header.Set("X-Forwarded-Email", "admin@example.com")
+	request.Header.Set("X-Forwarded-Preferred-Username", "Admin")
+	handler.ServeHTTP(response, signAsProxy(request))
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("status = %d body = %s", response.Code, response.Body.String())
@@ -263,9 +311,9 @@ func TestCloudOauth2ProxyMutationsRelyOnProxyCsrf(t *testing.T) {
 
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/api/harness/tasks", strings.NewReader(`{}`))
-	request.Header.Set("X-Auth-Request-User", "admin")
-	request.Header.Set("X-Auth-Request-Email", "admin@example.com")
-	handler.ServeHTTP(response, request)
+	request.Header.Set("X-Forwarded-User", "admin")
+	request.Header.Set("X-Forwarded-Email", "admin@example.com")
+	handler.ServeHTTP(response, signAsProxy(request))
 
 	// 503: this API has no harness, so the request got past authorization without a CSRF header.
 	if response.Code != http.StatusServiceUnavailable {
@@ -285,14 +333,18 @@ func TestLocalModeBypassesCloudAuthPolicy(t *testing.T) {
 	}
 }
 
+const testProxySignatureKey = "sha256:fixture-proxy-signature-key-0123456789"
+
 func testCloudRuntimeConfig() system.RuntimeConfig {
 	config := system.RuntimeConfig{
 		Mode:              models.RuntimeModeCloud,
 		AuthMode:          "oauth2_proxy",
 		BindAddress:       "0.0.0.0",
 		CookieSecret:      "test-secret",
-		AdminUsers:        []string{"admin@example.com"},
+		AdminUsers:        []string{"admin@example.com", "admin"},
+		EditorUsers:       []string{"editor"},
 		TrustedProxyCIDRs: []string{"192.0.2.0/24"},
+		ProxySignatureKey: testProxySignatureKey,
 		Capabilities:      map[models.Capability]bool{models.CapabilityRead: true},
 	}
 	return config

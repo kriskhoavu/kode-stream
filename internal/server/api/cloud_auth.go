@@ -95,38 +95,34 @@ func (a *cloudController) cloudLogout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+// The identity comes from the two headers the proxy sets itself and signs. A header a browser or an agent can send,
+// such as a role, decides nothing.
 func (a *cloudController) sessionFromTrustedHeaders(r *http.Request) (cloudSession, bool) {
-	if a.runtimeConfig.AuthMode != "oauth2_proxy" || !a.requestFromTrustedProxy(r) {
+	if a.runtimeConfig.AuthMode != "oauth2_proxy" || !a.requestFromTrustedProxy(r) || !proxySigned(r, a.runtimeConfig.ProxySignatureKey) {
 		return cloudSession{}, false
 	}
-	subject := firstHeader(r,
-		"X-Kode-Stream-Subject",
-		"X-Auth-Request-User",
-		"X-Forwarded-User",
-		"X-Forwarded-Preferred-Username",
-	)
-	email := firstHeader(r,
-		"X-Kode-Stream-Email",
-		"X-Auth-Request-Email",
-		"X-Forwarded-Email",
-	)
+	subject := firstHeader(r, "X-Forwarded-User")
+	email := firstHeader(r, "X-Forwarded-Email")
 	if subject == "" {
 		subject = email
 	}
 	if subject == "" {
 		return cloudSession{}, false
 	}
-	role := models.CloudRole(strings.TrimSpace(r.Header.Get("X-Kode-Stream-Role")))
-	if role != models.CloudRoleAdmin && role != models.CloudRoleEditor && role != models.CloudRoleViewer {
-		role = models.CloudRoleViewer
+	listed := func(users []string) bool {
+		return (email != "" && slices.Contains(users, email)) || slices.Contains(users, subject)
 	}
-	if slices.Contains(a.runtimeConfig.AdminUsers, email) || slices.Contains(a.runtimeConfig.AdminUsers, subject) {
+	role := models.CloudRoleViewer
+	switch {
+	case listed(a.runtimeConfig.AdminUsers):
 		role = models.CloudRoleAdmin
+	case listed(a.runtimeConfig.EditorUsers):
+		role = models.CloudRoleEditor
 	}
 	user := models.CloudUser{
 		ID:      stableCloudUserID(subject),
 		Email:   email,
-		Name:    firstHeader(r, "X-Kode-Stream-Name", "X-Auth-Request-Preferred-Username", "X-Forwarded-Preferred-Username"),
+		Name:    firstHeader(r, "X-Forwarded-Preferred-Username"),
 		Role:    role,
 		Subject: subject,
 	}

@@ -14,6 +14,8 @@ services:
       KODE_STREAM_AUTH_MODE: oauth2_proxy
       # Docker's default address pools. The app trusts identity headers only from these.
       KODE_STREAM_TRUSTED_PROXY_CIDRS: ${KODE_STREAM_TRUSTED_PROXY_CIDRS:-172.16.0.0/12,192.168.0.0/16}
+      # The proxy signs what it forwards with this key. An agent shares the app's address and does not hold it.
+      KODE_STREAM_PROXY_SIGNATURE_KEY: ${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}
       KODE_STREAM_PORT: "4317"
       KODE_STREAM_BIND_ADDR: 0.0.0.0
       KODE_STREAM_DATA_DIR: /var/lib/kode-stream
@@ -24,6 +26,7 @@ services:
       KODE_STREAM_PUBLIC_URL: ${KODE_STREAM_PUBLIC_URL:-http://kode-stream.localhost:4318}
       KODE_STREAM_COOKIE_SECRET: ${KODE_STREAM_COOKIE_SECRET:-local-kode-stream-cookie-secret}
       KODE_STREAM_ADMIN_USERS: ${KODE_STREAM_ADMIN_USERS:-admin@example.com}
+      KODE_STREAM_EDITOR_USERS: ${KODE_STREAM_EDITOR_USERS:-}
       KODE_STREAM_WORKSPACES_FILE: /etc/kode-stream/workspaces.yaml
       KODE_STREAM_HARNESS_BOT_TOKEN: ${KODE_STREAM_HARNESS_BOT_TOKEN:-local-cloud-bot-token}
       KODE_STREAM_HARNESS_DAILY_BUDGET_USD: ${KODE_STREAM_HARNESS_DAILY_BUDGET_USD:-5}
@@ -111,6 +114,7 @@ services:
       OAUTH2_PROXY_REVERSE_PROXY: "true"
       OAUTH2_PROXY_SKIP_AUTH_ROUTES: GET=^/api/health$,GET=^/api/harness/bot/,POST=^/api/harness/bot/
       OAUTH2_PROXY_PASS_USER_HEADERS: "true"
+      OAUTH2_PROXY_SIGNATURE_KEY: ${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}
       OAUTH2_PROXY_SET_XAUTHREQUEST: "true"
       OAUTH2_PROXY_PASS_ACCESS_TOKEN: "true"
       OAUTH2_PROXY_REDEEM_REFRESH: "true"

@@ -35,11 +35,18 @@ func TestResolveRuntimeConfigCloudDefaultsToPublicBind(t *testing.T) {
 			return "10.0.0.0/8"
 		case EnvWorkspacesFile:
 			return "/etc/kode-stream/workspaces.yaml"
+		case EnvProxySignatureKey:
+			return "sha256:fixture-proxy-signature-key-0123456789"
+		case EnvEditorUsers:
+			return "editor@example.com"
 		}
 		return ""
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(config.EditorUsers) != 1 || config.ProxySignatureKey == "" {
+		t.Fatalf("config = %#v", config)
 	}
 	if config.Mode != models.RuntimeModeCloud || config.BindAddress != "0.0.0.0" {
 		t.Fatalf("config = %#v", config)
@@ -89,12 +96,13 @@ func TestResolveRuntimeConfigCloudRejectsUnimplementedAppOIDC(t *testing.T) {
 }
 
 func TestValidateCloudRuntimeConfigRejectsIncompleteOrUnsafeSettings(t *testing.T) {
-	valid := RuntimeConfig{Mode: models.RuntimeModeCloud, AuthMode: "oauth2_proxy", PublicURL: "https://cloud.example.com", CookieSecret: "secret", AdminUsers: []string{"admin@example.com"}, TrustedProxyCIDRs: []string{"10.0.0.0/8"}, WorkspacesFile: "/etc/kode-stream/workspaces.yaml"}
+	valid := RuntimeConfig{Mode: models.RuntimeModeCloud, AuthMode: "oauth2_proxy", PublicURL: "https://cloud.example.com", CookieSecret: "secret", AdminUsers: []string{"admin@example.com"}, TrustedProxyCIDRs: []string{"10.0.0.0/8"}, ProxySignatureKey: "sha256:fixture-proxy-signature-key-0123456789", WorkspacesFile: "/etc/kode-stream/workspaces.yaml"}
 	if err := ValidateCloudRuntimeConfig(valid); err != nil {
 		t.Fatalf("valid config refused: %v", err)
 	}
 	without := func(edit func(*RuntimeConfig)) RuntimeConfig { config := valid; edit(&config); return config }
 	withAuth := func(mode string) RuntimeConfig { config := valid; config.AuthMode = mode; return config }
+	withKey := func(key string) RuntimeConfig { config := valid; config.ProxySignatureKey = key; return config }
 	withProxies := func(cidr string) RuntimeConfig {
 		config := valid
 		config.TrustedProxyCIDRs = []string{cidr}
@@ -105,6 +113,8 @@ func TestValidateCloudRuntimeConfigRejectsIncompleteOrUnsafeSettings(t *testing.
 		"unknown auth mode":           withAuth("basic"),
 		"catch-all IPv4 proxy":        withProxies("0.0.0.0/0"),
 		"catch-all IPv6 proxy":        withProxies("::/0"),
+		"a short signature key":       withKey("sha256:short"),
+		"another signature algorithm": withKey("sha1:fixture-proxy-signature-key-0123456789"),
 	} {
 		if err := ValidateCloudRuntimeConfig(config); err == nil {
 			t.Fatalf("%s was accepted", name)
@@ -113,6 +123,7 @@ func TestValidateCloudRuntimeConfigRejectsIncompleteOrUnsafeSettings(t *testing.
 	for want, config := range map[string]RuntimeConfig{
 		EnvWorkspacesFile:    without(func(c *RuntimeConfig) { c.WorkspacesFile = "" }),
 		EnvTrustedProxyCIDRs: without(func(c *RuntimeConfig) { c.TrustedProxyCIDRs = nil }),
+		EnvProxySignatureKey: withKey(""),
 		EnvAuthMode:          withAuth("app_oidc"),
 	} {
 		if err := ValidateCloudRuntimeConfig(config); err == nil || !strings.Contains(err.Error(), want) {

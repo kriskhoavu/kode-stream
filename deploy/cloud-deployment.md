@@ -14,6 +14,7 @@ settings are in [Headless harness](headless-harness.md). To try it on one machin
 | `KODE_STREAM_MODE=cloud`                    | The headless server: hosted workspaces, the harness and the board            |
 | `KODE_STREAM_AUTH_MODE=oauth2_proxy`        | The only Cloud auth mode. `app_oidc` fails startup                           |
 | `KODE_STREAM_TRUSTED_PROXY_CIDRS`           | Required. CIDRs of the header-injecting proxy. Catch-all ranges fail startup |
+| `KODE_STREAM_PROXY_SIGNATURE_KEY`           | Required. `sha256:<key>`, the value of OAuth2Proxy's `signature_key`         |
 | `KODE_STREAM_BIND_ADDR=0.0.0.0`             | Bind inside the VM or container                                              |
 | `KODE_STREAM_DATA_DIR=/var/lib/kode-stream` | Diagnostics and rollback volume                                              |
 | `KODE_STREAM_STORAGE_OPTION=database`       | The only Cloud storage option. `datadir` fails startup                       |
@@ -22,7 +23,8 @@ settings are in [Headless harness](headless-harness.md). To try it on one machin
 | `KODE_STREAM_MIGRATIONS=auto`               | Run embedded migrations at startup. Use `manual` for operator-run ones       |
 | `KODE_STREAM_PUBLIC_URL`                    | Required. Public HTTPS URL for browser links                                 |
 | `KODE_STREAM_COOKIE_SECRET`                 | Required. Signs fallback session cookies                                     |
-| `KODE_STREAM_ADMIN_USERS`                   | Required. Comma-separated bootstrap admins, by email or subject              |
+| `KODE_STREAM_ADMIN_USERS`                   | Required. Comma-separated admins, by email or subject                        |
+| `KODE_STREAM_EDITOR_USERS`                  | Optional. Comma-separated editors, by email or subject. Everyone else reads  |
 | `KODE_STREAM_WORKSPACES_FILE`               | Required. The workspaces file. See [Headless harness](headless-harness.md)   |
 
 Give Postgres encrypted storage and backups. Only the Kode Stream API and operator tooling may reach it.
@@ -32,16 +34,23 @@ Give Postgres encrypted storage and backups. Only the Kode Stream API and operat
 Expose OAuth2Proxy and keep the app port private. Point OAuth2Proxy at Keycloak as the OIDC provider and proxy to
 `http://kode-stream:4317/` or the private VM address. OAuth2Proxy must:
 
-1. Set `X-Auth-Request-User` and `X-Auth-Request-Email`, or `X-Forwarded-User` and `X-Forwarded-Email`. The
-   `X-Auth-Request-Preferred-Username` or `X-Forwarded-Preferred-Username` header is optional.
+1. Set `X-Forwarded-User` and `X-Forwarded-Email` (`pass_user_headers`). `X-Forwarded-Preferred-Username` is
+   optional and only names the person on screen.
 2. Preserve `Host` and `X-Forwarded-Proto`.
 3. Skip login for `GET /api/health` and for `GET` and `POST` under `/api/harness/bot/`. The chat bot authenticates
    those with `KODE_STREAM_HARNESS_BOT_TOKEN`.
 4. Leave the `Authorization` header alone. `--pass-authorization-header` replaces the bot's token, and the app then
    answers 401.
+5. Sign what it forwards: `signature_key` holds the value of `KODE_STREAM_PROXY_SIGNATURE_KEY`.
 
-Kode Stream never validates access tokens. It trusts identity headers only from the trusted proxy CIDRs. Direct access
-to the app port bypasses login. Use it only for local smoke tests.
+Kode Stream never validates access tokens. It reads a person's identity from `X-Forwarded-User` and
+`X-Forwarded-Email` alone, and only on a request that comes from a trusted proxy CIDR and carries the proxy's
+signature. The proxy sets those two headers itself, and its signature covers them, the path and the body. An agent
+runs beside the server and shares its network address, so the address alone proves no proxy. A request without a valid
+signature is nobody, whatever headers it sends.
+
+A person listed in `KODE_STREAM_ADMIN_USERS` is an admin, one listed in `KODE_STREAM_EDITOR_USERS` is an editor, and
+everyone else who signs in is a viewer. No header names a role.
 
 ## On Kubernetes
 
@@ -52,6 +61,7 @@ The FEN platform's `kode-stream` Helm chart installs Cloud mode as one pod and a
 | Pod `kode-stream`   | The server on port 4317 and OAuth2Proxy on port 4180. One replica, replaced, never rolled  |
 | Service and Ingress | Port 4180 only. Nothing outside the pod reaches port 4317 but the kubelet's probes         |
 | Trusted range       | `KODE_STREAM_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, because the proxy shares the pod's network |
+| Proxy signature     | The chart generates the key once, keeps it and gives it to both containers                 |
 | Postgres            | A StatefulSet of the chart. The chart writes `KODE_STREAM_DATABASE_URL`                    |
 | Data                | One claim: the data directory, and the home directory with the CLIs' state                 |
 | Workspaces file     | A Secret, rendered from the environment's workspace preset and mounted read only           |

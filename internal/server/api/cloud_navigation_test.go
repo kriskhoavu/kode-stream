@@ -78,11 +78,11 @@ func TestCloudViewerKeepsOwnNavigation(t *testing.T) {
 	}
 	handler := apiHandler.Routes()
 
-	saved := cloudNavigationRequestAs(handler, http.MethodPost, "/api/saved-filters", `{"name":"Drafts","route":"/workstream"}`, "viewer", "viewer")
+	saved := cloudNavigationRequest(handler, http.MethodPost, "/api/saved-filters", `{"name":"Drafts","route":"/workstream"}`, "viewer")
 	if saved.Code != http.StatusCreated && saved.Code != http.StatusOK {
 		t.Fatalf("viewer save status=%d body=%s", saved.Code, saved.Body.String())
 	}
-	recorded := cloudNavigationRequestAs(handler, http.MethodPost, "/api/recent-items", `{"itemId":"item"}`, "viewer", "viewer")
+	recorded := cloudNavigationRequest(handler, http.MethodPost, "/api/recent-items", `{"itemId":"item"}`, "viewer")
 	if recorded.Code >= 300 {
 		t.Fatalf("viewer recent status=%d body=%s", recorded.Code, recorded.Body.String())
 	}
@@ -90,21 +90,17 @@ func TestCloudViewerKeepsOwnNavigation(t *testing.T) {
 	if err != nil || len(filters) != 1 {
 		t.Fatalf("viewer filters=%#v err=%v", filters, err)
 	}
-	deleted := cloudNavigationRequestAs(handler, http.MethodDelete, "/api/saved-filters/"+filters[0].ID, "", "viewer", "viewer")
+	deleted := cloudNavigationRequest(handler, http.MethodDelete, "/api/saved-filters/"+filters[0].ID, "", "viewer")
 	if deleted.Code >= 300 {
 		t.Fatalf("viewer delete status=%d body=%s", deleted.Code, deleted.Body.String())
 	}
 }
 
 func cloudNavigationRequest(handler http.Handler, method, path, body, subject string) *httptest.ResponseRecorder {
-	return cloudNavigationRequestAs(handler, method, path, body, subject, "editor")
-}
-
-func cloudNavigationRequestAs(handler http.Handler, method, path, body, subject, role string) *httptest.ResponseRecorder {
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
-	request.Header.Set("X-Kode-Stream-Subject", subject)
-	request.Header.Set("X-Kode-Stream-Role", role)
+	request.Header.Set("X-Forwarded-User", subject)
+	signAsProxy(request)
 	if isMutatingMethod(method) {
 		request.Header.Set(csrfHeader, stableCloudUserID(subject+":csrf"))
 	}

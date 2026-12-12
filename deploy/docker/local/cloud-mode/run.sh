@@ -67,6 +67,8 @@ export KODE_STREAM_STORAGE_DRIVER="${KODE_STREAM_STORAGE_DRIVER:-postgres}"
 export KODE_STREAM_PUBLIC_URL="$CLOUD_URL"
 export KODE_STREAM_COOKIE_SECRET="$COOKIE_SECRET"
 export KODE_STREAM_ADMIN_USERS="$ADMIN_USERS"
+# The proxy and the server share this key. A real deployment generates its own.
+export KODE_STREAM_PROXY_SIGNATURE_KEY="${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}"
 export KODE_STREAM_CLOUD_SANDBOX="$SANDBOX"
 
 # The server hosts the harness sandbox. Its bare remote stands in for the Git host.
@@ -77,13 +79,33 @@ log "Starting the Cloud stack (engine: $ENGINE, sandbox: $SANDBOX)"
 "${compose[@]}" up -d --build
 wait_for_health "$CLOUD_URL"
 
-# Inside the network, the server trusts the identity headers OAuth2Proxy would send.
-api=("${compose[@]}" run --rm --no-deps -T --entrypoint curl kode-stream -fsS
-  -H "X-Auth-Request-User: $ADMIN_SUBJECT" -H "X-Auth-Request-Email: $ADMIN_EMAIL" -H "Content-Type: application/json")
-settings="$("${api[@]}" http://kode-stream:4317/api/harness/settings)"
+# The server takes an identity only with OAuth2Proxy's signature. This script holds the stack's key, so it signs a
+# request the way the proxy does: the method, eleven headers, the path and the body.
+api() {
+  local method="$1" path="$2" body="${3-}" signature
+  signature="$(python3 - "$KODE_STREAM_PROXY_SIGNATURE_KEY" "$method" "$path" "$body" "$ADMIN_SUBJECT" "$ADMIN_EMAIL" <<'PY'
+import base64, hashlib, hmac, sys
+
+key, method, path, body, user, email = sys.argv[1:7]
+sent = {"X-Forwarded-User": user, "X-Forwarded-Email": email}
+if body:
+    sent.update({"Content-Length": str(len(body.encode())), "Content-Type": "application/json"})
+signed = ["Content-Length", "Content-Md5", "Content-Type", "Date", "Authorization", "X-Forwarded-User",
+          "X-Forwarded-Email", "X-Forwarded-Preferred-User", "X-Forwarded-Access-Token", "Cookie", "Gap-Auth"]
+text = method + "\n" + "".join(sent.get(name, "") + "\n" for name in signed) + path + "\n" + body
+mac = hmac.new(key.split(":", 1)[1].encode(), text.encode(), hashlib.sha256)
+print("sha256 " + base64.b64encode(mac.digest()).decode())
+PY
+)"
+  local request=(-fsS -X "$method" -H "X-Forwarded-User: $ADMIN_SUBJECT" -H "X-Forwarded-Email: $ADMIN_EMAIL"
+    -H "Gap-Signature: $signature")
+  if [[ -n "$body" ]]; then request+=(-H "Content-Type: application/json" --data "$body"); fi
+  "${compose[@]}" run --rm --no-deps -T --entrypoint curl kode-stream "${request[@]}" "http://kode-stream:4317$path"
+}
+settings="$(api GET /api/harness/settings)"
 settings="$(printf '%s' "$settings" | python3 -c 'import json, sys; s = json.load(sys.stdin); s["enabled"] = True; print(json.dumps(s))')"
-"${api[@]}" -X PUT --data "$settings" http://kode-stream:4317/api/harness/settings >/dev/null
+api PUT /api/harness/settings "$settings" >/dev/null
 # The first look at the sources happens at once, not at the scout's next interval.
-"${api[@]}" -X POST --data '{}' http://kode-stream:4317/api/harness/scout/poll >/dev/null
+api POST /api/harness/scout/poll '{}' >/dev/null
 log "Ready at $CLOUD_URL. The harness is on and finds the sandbox's tasks."
 log "Next sandbox task: scripts/harness-sandbox.sh next $SANDBOX"

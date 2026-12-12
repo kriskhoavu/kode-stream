@@ -19,7 +19,10 @@ const (
 	EnvOIDCClientSecret  = "KODE_STREAM_OIDC_CLIENT_SECRET"
 	EnvPublicURL         = "KODE_STREAM_PUBLIC_URL"
 	EnvAdminUsers        = "KODE_STREAM_ADMIN_USERS"
+	EnvEditorUsers       = "KODE_STREAM_EDITOR_USERS"
 	EnvTrustedProxyCIDRs = "KODE_STREAM_TRUSTED_PROXY_CIDRS"
+	// EnvProxySignatureKey is OAuth2 Proxy's signature_key, in the proxy's own form: sha256:<key>.
+	EnvProxySignatureKey = "KODE_STREAM_PROXY_SIGNATURE_KEY"
 	EnvWorkspacesFile    = "KODE_STREAM_WORKSPACES_FILE"
 )
 
@@ -36,7 +39,9 @@ type RuntimeConfig struct {
 	OIDCClientSecret  string                     `json:"-"`
 	PublicURL         string                     `json:"-"`
 	AdminUsers        []string                   `json:"-"`
+	EditorUsers       []string                   `json:"-"`
 	TrustedProxyCIDRs []string                   `json:"-"`
+	ProxySignatureKey string                     `json:"-"`
 	WorkspacesFile    string                     `json:"-"`
 	User              *models.CloudUser          `json:"user,omitempty"`
 	Role              models.CloudRole           `json:"role"`
@@ -79,7 +84,9 @@ func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, err
 		OIDCClientSecret:  strings.TrimSpace(getenv(EnvOIDCClientSecret)),
 		PublicURL:         strings.TrimRight(strings.TrimSpace(getenv(EnvPublicURL)), "/"),
 		AdminUsers:        splitList(getenv(EnvAdminUsers)),
+		EditorUsers:       splitList(getenv(EnvEditorUsers)),
 		TrustedProxyCIDRs: splitList(getenv(EnvTrustedProxyCIDRs)),
+		ProxySignatureKey: strings.TrimSpace(getenv(EnvProxySignatureKey)),
 		WorkspacesFile:    strings.TrimSpace(getenv(EnvWorkspacesFile)),
 		Role:              models.CloudRoleAdmin,
 		Capabilities:      defaultCapabilities(mode),
@@ -122,6 +129,12 @@ func ValidateCloudRuntimeConfig(config RuntimeConfig) error {
 			if prefix.Bits() == 0 {
 				return fmt.Errorf("%s must not contain catch-all CIDR %q", EnvTrustedProxyCIDRs, cidr)
 			}
+		}
+		// An agent runs beside the server and shares its address, so the address alone proves no proxy.
+		if config.ProxySignatureKey == "" {
+			missing = append(missing, EnvProxySignatureKey)
+		} else if key, ok := strings.CutPrefix(config.ProxySignatureKey, "sha256:"); !ok || len(key) < 32 {
+			return fmt.Errorf("%s must be sha256:<key> with a key of 32 characters or more, the same value as the proxy's signature_key", EnvProxySignatureKey)
 		}
 	default:
 		return fmt.Errorf("cloud mode %s must be oauth2_proxy; app_oidc is not implemented", EnvAuthMode)

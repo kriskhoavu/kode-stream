@@ -27,8 +27,8 @@ var cloudDeniedCapabilities = []models.Capability{
 func cloudRequest(method, path string, role models.CloudRole) *http.Request {
 	request := httptest.NewRequest(method, path, strings.NewReader(`{}`))
 	request.RemoteAddr = "192.0.2.10:1234"
-	request.Header.Set("X-Kode-Stream-Subject", string(role))
-	request.Header.Set("X-Kode-Stream-Role", string(role))
+	request.Header.Set("X-Forwarded-User", string(role))
+	signAsProxy(request)
 	if isMutatingMethod(method) {
 		request.Header.Set(csrfHeader, stableCloudUserID(string(role)+":csrf"))
 	}
@@ -146,7 +146,7 @@ func cloudRequestWithBody(method, path string, role models.CloudRole, body strin
 	request.Body = io.NopCloser(strings.NewReader(body))
 	request.ContentLength = int64(len(body))
 	request.Header.Set("Content-Type", "application/json")
-	return request
+	return signAsProxy(request)
 }
 
 func TestCloudListsTheHostedWorkspacesToEveryone(t *testing.T) {

@@ -17,8 +17,8 @@ func TestCloudRefusesWorkspaceRegistration(t *testing.T) {
 	} {
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodPost, "/api/workspaces", strings.NewReader(body))
-		request.Header.Set("X-Kode-Stream-Subject", "admin")
-		request.Header.Set("X-Kode-Stream-Role", "admin")
+		request.Header.Set("X-Forwarded-User", "admin")
+		signAsProxy(request)
 		request.Header.Set(csrfHeader, stableCloudUserID("admin:csrf"))
 		handler.ServeHTTP(response, request)
 		if response.Code != http.StatusForbidden {
