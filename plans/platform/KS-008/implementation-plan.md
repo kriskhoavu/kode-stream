@@ -111,12 +111,12 @@ Each profile ships only with its proof. A profile without one stays out of the c
 - [x] deployment: `secrets.providers` renders the Secret `kode-stream-providers`, mounted read only, and
       `KODE_STREAM_PROVIDERS_FILE` names it. The chart refuses a credential variable in `secrets.runtime` and an
       empty `secrets.providers`. The render checks cover both.
-- [ ] tenant: the environment's encrypted file gains `kode-stream.secrets.providers`, and the `.sops.yaml` rule
-      names `providers`. The deploy script passes the rendered providers file to `kode-stream workspaces check`.
-      Only the owner enters a value.
+- [x] tenant: the `.sops.yaml` rule names `providers`, and the deploy script passes the rendered providers file to
+      `kode-stream workspaces check`.
+- [ ] tenant: the environment's encrypted file gains `kode-stream.secrets.providers`. Only the owner enters a value.
 - [x] Kode Stream: `deploy/headless-harness.md`, `deploy/cloud-deployment.md` and the wiki's harness and Cloud pages
       state the profiles, the providers file and the states.
-- [ ] The workspace's `CLAUDE.md`: one line under **Traps**.
+- [x] The workspace's `CLAUDE.md`: one line under **Traps**.
 - [ ] Mark the plan done.
 
 ## Stop Points
