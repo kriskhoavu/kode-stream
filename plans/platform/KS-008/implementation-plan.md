@@ -25,7 +25,7 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 | P3    | Roles, check and Settings  | Kode Stream                     | Done    | `make verify`, the local Cloud stack |
 | P4    | The engines' other setups  | Kode Stream                     | Partial | One proof per profile, listed below  |
 | P5    | The terminal               | Kode Stream                     | Done    | `make verify`, one terminal in Local |
-| P6    | The chart, tenant and docs | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify   |
+| P6    | The chart, tenant and docs | deployment, tenant, Kode Stream | Partial | `make verify`, the tenant's verify   |
 
 ## Terminology Lock
 
@@ -108,13 +108,13 @@ Each profile ships only with its proof. A profile without one stays out of the c
 
 ### Deliverables
 
-- [ ] deployment: `secrets.providers` renders the Secret `kode-stream-providers`, mounted read only, and
+- [x] deployment: `secrets.providers` renders the Secret `kode-stream-providers`, mounted read only, and
       `KODE_STREAM_PROVIDERS_FILE` names it. The chart refuses a credential variable in `secrets.runtime` and an
       empty `secrets.providers`. The render checks cover both.
 - [ ] tenant: the environment's encrypted file gains `kode-stream.secrets.providers`, and the `.sops.yaml` rule
       names `providers`. The deploy script passes the rendered providers file to `kode-stream workspaces check`.
       Only the owner enters a value.
-- [ ] Kode Stream: `deploy/headless-harness.md`, `deploy/cloud-deployment.md` and the wiki's harness and Cloud pages
+- [x] Kode Stream: `deploy/headless-harness.md`, `deploy/cloud-deployment.md` and the wiki's harness and Cloud pages
       state the profiles, the providers file and the states.
 - [ ] The workspace's `CLAUDE.md`: one line under **Traps**.
 - [ ] Mark the plan done.

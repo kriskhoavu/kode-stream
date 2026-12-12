@@ -72,15 +72,15 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 <!-- chunkId: platform-harness-where-it-runs -->
 <!-- keywords: local mode, cloud mode, hosted workspace, service identity, provider profile, providers file -->
 
-[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs in Local mode and in Cloud mode, the headless server. Evidence: `internal/harness/harness.go:168`, `internal/server/server.go:210`.
+[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs in Local mode and in Cloud mode, the headless server. Evidence: `internal/harness/harness.go:177`, `internal/server/server.go:209`.
 
-[live] A Cloud server runs the harness as one service identity. Its workspaces are hosted: `KODE_STREAM_WORKSPACES_FILE` declares them, and the server clones each one into its data directory at start, or fetches it. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:41`, `internal/server/server.go:210`.
+[live] A Cloud server runs the harness as one service identity. Its workspaces are hosted: `KODE_STREAM_WORKSPACES_FILE` declares them, and the server clones each one into its data directory at start, or fetches it. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:41`, `internal/server/server.go:235`.
 
 - The file's harness settings apply at every start. The board shows them, and saving a change to one returns 409 `declared`.
 - Each run fetches the workspace's default branch before it cuts its worktree.
 - A decision on the board records the Cloud user who made it, with channel `dashboard`.
 
-[live] An engine reaches a model through a provider profile: one file of the catalog in `internal/harness/profiles/`, with its engine, its billing and its fields. The providers file, `KODE_STREAM_PROVIDERS_FILE`, gives each profile's values, keyed by profile id. A role runs on the one configured profile of its engine. None or several stops that engine, and **Needs you** names the engine and the profiles to choose from, never a value. Evidence: `internal/harness/profiles/set.go:118`.
+[live] An engine reaches a model through a provider profile: one file of the catalog in `internal/harness/profiles/`, with its engine, its billing and its fields. The providers file, `KODE_STREAM_PROVIDERS_FILE`, gives each profile's values, keyed by profile id. A role runs on the one configured profile of its engine. None or several stops that engine, and **Needs you** names the engine and the profiles to choose from, never a value. Evidence: `internal/harness/profiles/set.go:127`.
 
 [live] A role names a profile (`harness.models.<role>.profile`), or an engine, and never both. A profile that a role names stopped or not configured stops that role, and **Needs you** names it. `kode-stream workspaces check <file> --providers <file>` resolves every role's profile as a Cloud server does at start, and refuses a role on an unknown or not configured profile. Evidence: `internal/harness/credentials.go:57`, `internal/workspace/hosted/providers.go:17`.
 
@@ -88,7 +88,7 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 
 [live] An engine's process receives the variables of its run's profile and of no other profile. Evidence: `internal/harness/work_execute.go:100`.
 
-[live] An agent run whose output shows a refused credential stops its profile, not its engine: a run on another profile of the same engine still starts. The harness starts no run on that profile until a restart and sends `engine.unavailable` with the engine, the profile and the fields found to the chat bot. Evidence: `internal/harness/credentials.go:94`.
+[live] An agent run whose output shows a refused credential stops its profile, not its engine: a run on another profile of the same engine still starts. The harness starts no run on that profile until a restart and sends `engine.unavailable` with the engine, the profile and the fields found to the chat bot. Evidence: `internal/harness/credentials.go:147`.
 
 ## What It Will Not Do
 <!-- chunkId: platform-harness-boundaries -->

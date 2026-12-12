@@ -73,7 +73,7 @@ Every other capability is off for every role: terminal, AI session, Git, write, 
 <!-- chunkId: platform-cloud-runtime-reference-hosted-workspaces -->
 <!-- keywords: kode_stream_workspaces_file, hosted, clone, registry -->
 
-[live] The server reads `KODE_STREAM_WORKSPACES_FILE` at start and clones each declared workspace into its data directory. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:210`, `internal/workspace/hosted/sync.go:101`.
+[live] The server reads `KODE_STREAM_WORKSPACES_FILE` at start and clones each declared workspace into its data directory. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:235`, `internal/workspace/hosted/sync.go:101`.
 
 [live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:110`, `internal/workstream/workstream_service.go:98`.
 
