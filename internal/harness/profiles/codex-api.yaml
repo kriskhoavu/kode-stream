@@ -1,0 +1,7 @@
+# Codex on an OpenAI API key.
+id: codex-api
+engine: codex
+title: Codex on an OpenAI API key
+billing: billed
+fields:
+  apiKey: {env: OPENAI_API_KEY, secret: true}

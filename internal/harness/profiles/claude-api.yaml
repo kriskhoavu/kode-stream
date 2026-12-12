@@ -1,0 +1,7 @@
+# Claude Code on an Anthropic API key.
+id: claude-api
+engine: claudecode
+title: Claude Code on an Anthropic API key
+billing: billed
+fields:
+  apiKey: {env: ANTHROPIC_API_KEY, secret: true}

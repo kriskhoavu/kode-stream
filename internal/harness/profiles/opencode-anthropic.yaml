@@ -1,0 +1,7 @@
+# OpenCode on an Anthropic API key. A role names its model as anthropic/<model>.
+id: opencode-anthropic
+engine: opencode
+title: OpenCode on an Anthropic API key
+billing: billed
+fields:
+  apiKey: {env: ANTHROPIC_API_KEY, secret: true}

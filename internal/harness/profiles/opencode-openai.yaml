@@ -1,0 +1,7 @@
+# OpenCode on an OpenAI API key. A role names its model as openai/<model>.
+id: opencode-openai
+engine: opencode
+title: OpenCode on an OpenAI API key
+billing: billed
+fields:
+  apiKey: {env: OPENAI_API_KEY, secret: true}

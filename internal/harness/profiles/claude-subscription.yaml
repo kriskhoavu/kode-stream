@@ -1,0 +1,8 @@
+# Claude Code on one person's Claude subscription. The token comes from `claude setup-token`. A subscription belongs
+# to one person: a server several people use needs an API key profile, such as claude-api.
+id: claude-subscription
+engine: claudecode
+title: Claude Code on a Claude subscription
+billing: subscription
+fields:
+  token: {env: CLAUDE_CODE_OAUTH_TOKEN, secret: true}

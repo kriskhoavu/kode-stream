@@ -20,7 +20,7 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 
 | Phase | Name                       | Repository                      | Status  | Verification                         |
 |-------|----------------------------|---------------------------------|---------|--------------------------------------|
-| P1    | The catalog                | Kode Stream                     | Pending | `make verify`                        |
+| P1    | The catalog                | Kode Stream                     | Done    | `make verify`                        |
 | P2    | The providers file         | Kode Stream                     | Pending | `make verify`, `make image-check`    |
 | P3    | Roles, check and Settings  | Kode Stream                     | Pending | `make verify`, the local Cloud stack |
 | P4    | The engines' other setups  | Kode Stream                     | Pending | One proof per profile, listed below  |
@@ -43,7 +43,7 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 
 - [ ] `internal/harness/profiles/`: the embedded files of the README's table, and a loader that returns each
       profile's engine, billing, fields, fixed variables and files.
-- [ ] The loader refuses an unknown key, an engine the server does not register, a field without a variable or a
+- [x] The loader refuses an unknown key, an engine the server does not register, a field without a variable or a
       file, and two profiles that share an id.
 - [ ] Tests: every embedded file loads, every engine has a profile, and a field marked `secret` never appears in a
       log line or an API response.
