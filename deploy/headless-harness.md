@@ -29,17 +29,18 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 
 ## Environment
 
-| Variable                                  | Value                                                                    |
-|-------------------------------------------|--------------------------------------------------------------------------|
-| `KODE_STREAM_MODE`                        | `cloud`                                                                  |
-| `KODE_STREAM_WORKSPACES_FILE`             | Required. The path of the workspaces file                                |
-| `KODE_STREAM_HARNESS_BOT_TOKEN`           | The bearer token of the chat bot's routes                                |
-| `KODE_STREAM_HARNESS_BOT_WEBHOOK_URL`     | Where the harness posts its events                                       |
-| `KODE_STREAM_HARNESS_BOT_WEBHOOK_SECRET`  | The key of each post's HMAC signature                                    |
-| `KODE_STREAM_HARNESS_DAILY_BUDGET_USD`    | Optional. No agent run starts once the day's billed cost reaches it      |
-| `GITHUB_TOKEN` or `BITBUCKET_TOKEN`       | The token Git and the pull-request adapter use for the provider          |
-| The variable a `jira` connection names    | The Jira token of that workspace                                         |
-| One engine credential per engine          | See the table below                                                      |
+| Variable                                 | Value                                                                |
+|------------------------------------------|----------------------------------------------------------------------|
+| `KODE_STREAM_MODE`                       | `cloud`                                                              |
+| `KODE_STREAM_WORKSPACES_FILE`            | Required. The path of the workspaces file                            |
+| `KODE_STREAM_HARNESS_BOT_TOKEN`          | The bearer token of the chat bot's routes                            |
+| `KODE_STREAM_HARNESS_BOT_WEBHOOK_URL`    | Where the harness posts its events                                   |
+| `KODE_STREAM_HARNESS_BOT_WEBHOOK_SECRET` | The key of each post's HMAC signature                                |
+| `KODE_STREAM_HARNESS_DAILY_BUDGET_USD`   | Optional. No agent run starts once the day's billed cost reaches it  |
+| `GITHUB_TOKEN` or `BITBUCKET_TOKEN`      | The token Git and the pull-request adapter use for the provider      |
+| The variable a `jira` connection names   | The Jira token of that workspace                                     |
+| One engine credential per engine         | See the table below                                                  |
+| `KODE_STREAM_CHILD_ENV`                  | Optional. More variable names a child process keeps, comma-separated |
 
 The workspaces file declares each workspace: its id, name, remote URL, default branch, folders, Jira connection,
 Knowledge setting and harness settings. The harness settings take the shape of `.kode-stream/settings.yaml`. An unknown
@@ -89,13 +90,43 @@ plan.
 Each engine a workspace uses needs exactly one credential. None, or more than one, stops that engine, and the board's
 **Needs you** names the engine and the variables found.
 
-| Engine      | One of                                                                                                                      | Cost      |
-|-------------|-----------------------------------------------------------------------------------------------------------------------------|-----------|
+| Engine      | One of                                                                                                                      | Cost                                                 |
+|-------------|-----------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------|
 | Claude Code | `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` | Estimated for `CLAUDE_CODE_OAUTH_TOKEN`, else billed |
-| Codex       | `OPENAI_API_KEY`                                                                                                            | Billed    |
-| OpenCode    | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`                                                                                       | Billed    |
+| Codex       | `OPENAI_API_KEY`                                                                                                            | Billed                                               |
+| OpenCode    | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`                                                                                       | Billed                                               |
 
 The daily budget counts billed cost only.
+
+## What A Child Process Can Reach
+
+The server starts three kinds of child process: an engine CLI, a workspace's verification commands, and Git. The first
+two run the repository's code, so the server treats every child as untrusted.
+
+| Protection            | Rule                                                                        |
+|-----------------------|-----------------------------------------------------------------------------|
+| Sealed environment    | At start the server empties its environment of all but a build's needs      |
+| What a child inherits | A short list of names, given below. Never a `KODE_STREAM_*` setting         |
+| Hidden memory         | No process of the same user reads the server through `/proc`                |
+| Engine credential     | Only the engine's own process receives it, by name                          |
+| Git token             | Only `git fetch` and `git push` receive it, and its helper answers one host |
+| Git hooks             | The server's Git runs no hook and no monitor a checkout names               |
+| Signed identity       | The API takes an identity only with OAuth2Proxy's signature                 |
+| Protected paths       | `.git/`, `.claude/`, `.github/workflows/` and the like never reach a commit |
+| Scope                 | What a verification command writes outside the scope is reverted            |
+
+A child inherits `PATH`, `HOME`, the locale, the proxy and certificate variables, the Git identity, Git's `GIT_CONFIG_*`
+variables and the toolchain homes such as `JAVA_HOME` and `GOPATH`. `KODE_STREAM_CHILD_ENV` adds names. The protected paths are `.git/`,
+`.harness/`, `.claude/`, `.kode-stream/` and `.github/workflows/`.
+
+These limits remain, because every child runs as the server's user in the server's container:
+
+- An engine holds its own model credential, and so does the code its tools run. Give the credential a spending limit.
+- A child reads and writes every file under the data directory and the home directory, so one workspace's agent can
+  read another workspace's checkout.
+- A child that rewrites a checkout's Git configuration can still make a later `git push` send the token elsewhere.
+  Give the token rights on the workspaces' repositories only, and protect their default branches.
+- A child has the server's network. Limit the pod's egress where the cluster allows a NetworkPolicy.
 
 ## Rotate An Engine Credential
 

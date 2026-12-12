@@ -2,7 +2,7 @@
 slug: platform-cloud-runtime-reference
 title: Cloud Runtime Reference
 pageType: REFERENCE
-topics: cloud, authentication, headless, hosted workspace, authorization
+topics: cloud, authentication, headless, hosted workspace, authorization, security
 summary: Reference for Cloud mode, the headless server - its start requirements, authentication, role capabilities and hosted workspaces.
 sourceRef: |
   PM-032 (plan retired) | Cloud runtime
@@ -25,15 +25,31 @@ Cloud mode is the headless server. It clones the workspaces its workspaces file 
 | Local | One, no sign-in           | SQLite   | Paths on the machine             | Everything                                   |
 | Cloud | Many, through OAuth2Proxy | Postgres | Hosted, from the workspaces file | Read, run the harness, administer (`system`) |
 
-[live] Cloud start needs `oauth2_proxy`, Postgres and `KODE_STREAM_WORKSPACES_FILE`, and fails naming the missing one. A set `KODE_STREAM_CLOUD_PROFILE` fails start, naming it. `KODE_STREAM_WORKSPACES_FILE` without Cloud mode fails start. Evidence: `internal/system/runtime_config.go:68`, `internal/system/runtime_config.go:89`, `internal/system/runtime_config.go:133`, `internal/storage/storage.go:189`.
+[live] Cloud start needs `oauth2_proxy`, Postgres and `KODE_STREAM_WORKSPACES_FILE`, and fails naming the missing one. A set `KODE_STREAM_CLOUD_PROFILE` fails start, naming it. `KODE_STREAM_WORKSPACES_FILE` without Cloud mode fails start. Evidence: `internal/system/runtime_config.go:73`, `internal/system/runtime_config.go:96`, `internal/system/runtime_config.go:146`, `internal/storage/storage.go:189`.
 
 ## Authentication Boundary
 <!-- chunkId: platform-cloud-runtime-reference-authentication-boundary -->
-<!-- keywords: oauth2 proxy, trusted cidr, identity headers, role -->
+<!-- keywords: oauth2 proxy, trusted cidr, identity headers, role, signature, admin users, editor users -->
 
-[live] Cloud mode accepts only `KODE_STREAM_AUTH_MODE=oauth2_proxy`, requires trusted proxy CIDRs that are not catch-all, and rejects `app_oidc` at startup. Evidence: `internal/system/runtime_config.go:127`, `internal/server/api/cloud_auth.go:136`.
+[live] Cloud mode accepts only `KODE_STREAM_AUTH_MODE=oauth2_proxy`, requires trusted proxy CIDRs that are not catch-all, and rejects `app_oidc` at startup. Evidence: `internal/system/runtime_config.go:140`, `internal/server/api/cloud_auth.go:132`.
 
-Identity headers count only from a remote address inside a trusted proxy network. The user's role then maps to route capabilities. The chat bot's routes under `/api/harness/bot/` take the bearer token `KODE_STREAM_HARNESS_BOT_TOKEN` instead.
+[live] Cloud start needs `KODE_STREAM_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:135`, `internal/server/api/cloud_auth.go:100`, `internal/server/api/proxy_signature.go:28`.
+
+[live] The identity is `X-Forwarded-User` and `X-Forwarded-Email`, the two headers the proxy sets and signs. No header names a role: `KODE_STREAM_ADMIN_USERS` lists the admins, `KODE_STREAM_EDITOR_USERS` lists the editors, and every other signed-in person is a viewer. Evidence: `internal/server/api/cloud_auth.go:100`.
+
+The role maps to route capabilities. The chat bot's routes under `/api/harness/bot/` take the bearer token `KODE_STREAM_HARNESS_BOT_TOKEN` instead.
+
+## Child Processes
+<!-- chunkId: platform-cloud-runtime-reference-child-processes -->
+<!-- keywords: sealed environment, secret, verification command, engine, git token, proc environ, child process -->
+
+[live] A Cloud server hides its memory from other processes of its user, then moves every variable a build does not need out of its environment. A child process inherits no `KODE_STREAM_*` setting and no credential. `KODE_STREAM_CHILD_ENV` names more variables to leave. Evidence: `internal/server/server.go:95`, `internal/common/environ/environ.go:58`, `internal/system/process_linux.go:9`.
+
+[live] Only `git fetch` and `git push` receive the Git token, the credential helper answers the remote's host alone, and the server's Git runs no hook from a checkout's configuration. Evidence: `internal/git/git_worktree.go:36`, `internal/git/git_worktree.go:28`, `internal/workspace/hosted/sync.go:185`.
+
+[live] A commit never takes a protected path, and what a verification command writes outside the workspace's scope is reverted first. Evidence: `internal/harness/build.go:189`, `internal/harness/build.go:80`.
+
+Every child still runs as the server's user in the server's container. It reads every workspace's files, an engine holds its own model credential, and a rewritten Git configuration can misdirect a later push. `deploy/headless-harness.md` lists what remains.
 
 ## Capabilities
 <!-- chunkId: platform-cloud-runtime-reference-capabilities -->
