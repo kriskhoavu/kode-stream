@@ -144,6 +144,32 @@ func TestHTTPSRemotesUseTheProviderTokenThroughAHelper(t *testing.T) {
 	}
 }
 
+// Git itself decides which host a helper answers, so this asks Git.
+func TestTheHelperAnswersOnlyItsOwnHost(t *testing.T) {
+	credential := Syncer{}.credential(Workspace{RemoteURL: "https://github.com/team/repo.git"})
+	dir := t.TempDir()
+	if out, err := exec.Command("git", "init", "--quiet", dir).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	if err := credential.configure(context.Background(), Syncer{}, dir); err != nil {
+		t.Fatal(err)
+	}
+	fill := func(host string) string {
+		cmd := exec.Command("git", "credential", "fill")
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GITHUB_TOKEN=fixture-token", "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1", "GIT_ASKPASS=")
+		cmd.Stdin = strings.NewReader("protocol=https\nhost=" + host + "\n\n")
+		out, _ := cmd.Output()
+		return string(out)
+	}
+	if own := fill("github.com"); !strings.Contains(own, "password=fixture-token") || !strings.Contains(own, "username=x-access-token") {
+		t.Fatalf("the remote's host must get the token: %q", own)
+	}
+	if other := fill("example.org"); strings.Contains(other, "fixture-token") {
+		t.Fatalf("another host must get no token: %q", other)
+	}
+}
+
 func bareRemote(t *testing.T) (string, string) {
 	t.Helper()
 	dir := t.TempDir()

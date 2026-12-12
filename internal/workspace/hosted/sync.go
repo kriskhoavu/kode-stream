@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"kode-stream/internal/common/environ"
 	"net/url"
 	"os"
 	"os/exec"
@@ -59,6 +60,7 @@ func (s Syncer) syncOne(ctx context.Context, workspace Workspace) (models.Worksp
 	}
 	dir := filepath.Join(s.Root, workspace.ID)
 	credential := s.credential(workspace)
+	environ.ExposeToGit(credential.env)
 	if _, err := os.Stat(filepath.Join(dir, ".git")); errors.Is(err, os.ErrNotExist) {
 		if err := os.MkdirAll(s.Root, 0o755); err != nil {
 			return models.WorkspaceConfig{}, err
@@ -109,9 +111,9 @@ func (s Syncer) git(ctx context.Context, dir string, flags []string, args ...str
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", append(append([]string{}, flags...), args...)...)
+	cmd := exec.CommandContext(ctx, "git", append(append(append([]string{}, unattended...), flags...), args...)...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = append(environ.ForGit(), "GIT_TERMINAL_PROMPT=0")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
@@ -127,10 +129,15 @@ func (s Syncer) git(ctx context.Context, dir string, flags []string, args ...str
 	return nil
 }
 
+// The server owns a hosted checkout, and agents write beside it. Nothing its configuration names may run.
+var unattended = []string{"-c", "core.hooksPath=" + os.DevNull, "-c", "core.fsmonitor=false"}
+
 // credential names the user and the environment variable an HTTPS remote authenticates with. It never holds the token.
 type credential struct {
 	user string
 	env  string
+	// origin is the scheme and host the helper answers for, so a rewritten remote receives no token.
+	origin string
 }
 
 func (s Syncer) credential(workspace Workspace) credential {
@@ -139,6 +146,7 @@ func (s Syncer) credential(workspace Workspace) credential {
 		return credential{}
 	}
 	host := strings.ToLower(parsed.Hostname())
+	origin := parsed.Scheme + "://" + strings.ToLower(parsed.Host)
 	github, bitbucket := "", ""
 	hasBitbucket := false
 	if workspace.Harness != nil {
@@ -154,9 +162,9 @@ func (s Syncer) credential(workspace Workspace) credential {
 	// The pull-request adapters read these same variables.
 	switch {
 	case strings.Contains(host, "github"):
-		return credential{user: "x-access-token", env: orDefault(github, "GITHUB_TOKEN")}
+		return credential{user: "x-access-token", env: orDefault(github, "GITHUB_TOKEN"), origin: origin}
 	case hasBitbucket || strings.Contains(host, "bitbucket"):
-		return credential{user: "x-token-auth", env: orDefault(bitbucket, "BITBUCKET_TOKEN")}
+		return credential{user: "x-token-auth", env: orDefault(bitbucket, "BITBUCKET_TOKEN"), origin: origin}
 	}
 	return credential{}
 }
@@ -173,20 +181,25 @@ func (c credential) helper() string {
 	return fmt.Sprintf(`!f() { test "$1" = get || exit 0; echo username=%s; printf 'password=%%s\n' "$%s"; }; f`, c.user, c.env)
 }
 
+// key is the helper's setting for this remote's host alone.
+func (c credential) key() string { return "credential." + c.origin + ".helper" }
+
 func (c credential) flags() []string {
 	if c.env == "" {
 		return nil
 	}
-	return []string{"-c", "credential.helper=", "-c", "credential.helper=" + c.helper()}
+	return []string{"-c", "credential.helper=", "-c", c.key() + "=" + c.helper()}
 }
 
+// The empty helper drops every helper a wider configuration names. The remote's host then gets this one.
 func (c credential) configure(ctx context.Context, s Syncer, dir string) error {
-	_ = s.git(ctx, dir, nil, "config", "--unset-all", "credential.helper")
+	_ = s.git(ctx, dir, nil, "config", "--remove-section", "credential")
 	if c.env == "" {
 		return nil
 	}
+	_ = s.git(ctx, dir, nil, "config", "--unset-all", c.key())
 	if err := s.git(ctx, dir, nil, "config", "--add", "credential.helper", ""); err != nil {
 		return err
 	}
-	return s.git(ctx, dir, nil, "config", "--add", "credential.helper", c.helper())
+	return s.git(ctx, dir, nil, "config", "--add", c.key(), c.helper())
 }

@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
+	"kode-stream/internal/common/environ"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -29,7 +29,7 @@ type Engine struct {
 }
 
 func New(transcriptPath func(string, string) (string, error)) *Engine {
-	return &Engine{Binary: "claude", Getenv: os.Getenv, EnvAllowList: DefaultEnv, TranscriptPath: transcriptPath}
+	return &Engine{Binary: "claude", Getenv: environ.Get, EnvAllowList: DefaultEnv, TranscriptPath: transcriptPath}
 }
 
 func (e *Engine) ID() string { return ID }

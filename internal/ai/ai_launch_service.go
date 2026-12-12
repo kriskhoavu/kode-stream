@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"kode-stream/internal/common/environ"
 	"os"
 	"os/exec"
 	"strconv"
@@ -261,7 +262,7 @@ func (s *Service) startTerminal(id string, terminal LaunchTemplate, terminalArgs
 }
 
 func serverPort() string {
-	value := strings.TrimSpace(os.Getenv("KODE_STREAM_PORT"))
+	value := strings.TrimSpace(environ.Get("KODE_STREAM_PORT"))
 	if value == "" {
 		return "4317"
 	}

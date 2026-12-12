@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"kode-stream/internal/common/environ"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -75,7 +76,7 @@ type claudeTranscriptScan struct {
 }
 
 func claudeConfigDir() (string, error) {
-	if dir := strings.TrimSpace(os.Getenv("CLAUDE_CONFIG_DIR")); dir != "" {
+	if dir := strings.TrimSpace(environ.Get("CLAUDE_CONFIG_DIR")); dir != "" {
 		return dir, nil
 	}
 	home, err := os.UserHomeDir()

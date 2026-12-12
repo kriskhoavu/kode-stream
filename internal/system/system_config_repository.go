@@ -3,6 +3,7 @@ package system
 import (
 	"errors"
 	"fmt"
+	"kode-stream/internal/common/environ"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -69,7 +70,7 @@ func DefaultDataDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return defaultDataDirForOS(runtime.GOOS, os.Getenv, home)
+	return defaultDataDirForOS(runtime.GOOS, environ.Get, home)
 }
 
 func defaultDataDirForOS(goos string, getenv func(string) string, home string) (string, error) {
@@ -132,7 +133,7 @@ type bootstrapSettings struct {
 }
 
 func resolveDataDirOverride(defaultDir string) (string, error) {
-	if env := strings.TrimSpace(os.Getenv("KODE_STREAM_DATA_DIR")); env != "" {
+	if env := strings.TrimSpace(environ.Get("KODE_STREAM_DATA_DIR")); env != "" {
 		resolved, err := filepath.Abs(expandHome(env))
 		if err != nil {
 			return "", err
@@ -155,7 +156,7 @@ func resolveDataDirOverride(defaultDir string) (string, error) {
 }
 
 func ResolveStorageOptionOverride(defaultDir string) (string, error) {
-	if env := strings.TrimSpace(os.Getenv("KODE_STREAM_STORAGE_OPTION")); env != "" {
+	if env := strings.TrimSpace(environ.Get("KODE_STREAM_STORAGE_OPTION")); env != "" {
 		return env, nil
 	}
 	settings, err := readBootstrapSettings(filepath.Join(defaultDir, "bootstrap.yaml"))
@@ -166,7 +167,7 @@ func ResolveStorageOptionOverride(defaultDir string) (string, error) {
 }
 
 func SetStorageOption(option string) error {
-	if strings.TrimSpace(os.Getenv("KODE_STREAM_STORAGE_OPTION")) != "" || strings.TrimSpace(os.Getenv("KODE_STREAM_STORAGE_DRIVER")) != "" {
+	if strings.TrimSpace(environ.Get("KODE_STREAM_STORAGE_OPTION")) != "" || strings.TrimSpace(environ.Get("KODE_STREAM_STORAGE_DRIVER")) != "" {
 		return errors.New("storage option is controlled by environment variables")
 	}
 	defaultDir, err := DefaultDataDir()
@@ -181,7 +182,7 @@ func SetStorageOption(option string) error {
 }
 
 func DataDirEnvironmentLocked() bool {
-	return strings.TrimSpace(os.Getenv("KODE_STREAM_DATA_DIR")) != ""
+	return strings.TrimSpace(environ.Get("KODE_STREAM_DATA_DIR")) != ""
 }
 
 func updateBootstrapSetting(path, key, value string) error {

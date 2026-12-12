@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
+	"kode-stream/internal/common/environ"
 	"os/exec"
 	"strings"
 	"time"
@@ -28,7 +28,7 @@ type Engine struct {
 	EnvAllowList []string
 }
 
-func New() *Engine { return &Engine{Binary: "codex", Getenv: os.Getenv, EnvAllowList: DefaultEnv} }
+func New() *Engine { return &Engine{Binary: "codex", Getenv: environ.Get, EnvAllowList: DefaultEnv} }
 
 func (e *Engine) ID() string { return ID }
 

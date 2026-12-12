@@ -3,7 +3,7 @@ package harness
 import (
 	"context"
 	"fmt"
-	"os"
+	"kode-stream/internal/common/environ"
 	"strconv"
 	"strings"
 	"time"
@@ -52,7 +52,7 @@ func (s *Service) getenv(name string) string {
 	if s.config.Getenv != nil {
 		return s.config.Getenv(name)
 	}
-	return os.Getenv(name)
+	return environ.Get(name)
 }
 
 // credentialsFound returns the names, never the values, of the credentials set for an engine.

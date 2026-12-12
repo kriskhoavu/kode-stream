@@ -2,8 +2,8 @@ package system
 
 import (
 	"fmt"
+	"kode-stream/internal/common/environ"
 	"net/netip"
-	"os"
 	"strings"
 
 	"kode-stream/internal/common/models"
@@ -44,7 +44,7 @@ type RuntimeConfig struct {
 }
 
 func ResolveRuntimeConfig() (RuntimeConfig, error) {
-	return ResolveRuntimeConfigFromEnv(os.Getenv)
+	return ResolveRuntimeConfigFromEnv(environ.Get)
 }
 
 func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, error) {

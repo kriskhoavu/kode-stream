@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"kode-stream/internal/common/environ"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,15 +24,31 @@ type DiffFile struct {
 	Deletions int    `json:"deletions"`
 }
 
+// On a sealed server agents write beside the checkout, so nothing its configuration names may run.
+func guarded(args []string) []string {
+	if !environ.Sealed() {
+		return args
+	}
+	return append([]string{"-c", "core.hooksPath=" + os.DevNull, "-c", "core.fsmonitor=false"}, args...)
+}
+
+// Only a command that contacts the remote receives the token its credential helper reads.
+func commandEnvironment(args []string) []string {
+	if len(args) > 0 && (args[0] == "fetch" || args[0] == "push") {
+		return environ.ForGit()
+	}
+	return os.Environ()
+}
+
 func (g *GitAdapter) runLong(ctx context.Context, dir string, timeout time.Duration, args ...string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd := exec.CommandContext(ctx, "git", guarded(args)...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = append(commandEnvironment(args), "GIT_TERMINAL_PROMPT=0")
 	stdout := &limitedBuffer{limit: 8 << 20}
 	stderr := &limitedBuffer{limit: 1 << 20}
 	cmd.Stdout, cmd.Stderr = stdout, stderr

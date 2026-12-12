@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"kode-stream/internal/common/environ"
 	"log"
 	"os"
 	"strings"
@@ -91,7 +92,7 @@ func runStorage(args []string) error {
 	if err != nil {
 		return err
 	}
-	state, err := storage.OpenAppOwnedState(paths, runtimeConfig, appgit.New(), os.Getenv)
+	state, err := storage.OpenAppOwnedState(paths, runtimeConfig, appgit.New(), environ.Get)
 	if err != nil {
 		return err
 	}

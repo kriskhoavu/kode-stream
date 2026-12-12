@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"kode-stream/internal/common/environ"
 	"net/http"
 	"net/url"
 	"os"
@@ -343,7 +344,7 @@ func (c *Client) customDescription(ctx context.Context, connection models.JiraCo
 func New() *Client {
 	return &Client{
 		httpClient:      &http.Client{Timeout: 12 * time.Second, CheckRedirect: sameOriginRedirect},
-		getenv:          os.Getenv,
+		getenv:          environ.Get,
 		readFile:        os.ReadFile,
 		homeDir:         os.UserHomeDir,
 		credentialFiles: []string{"~/.creds.zsh", "~/.creds.sh"},

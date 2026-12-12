@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"kode-stream/internal/common/environ"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,7 +34,7 @@ type Engine struct {
 	EnvAllowList []string
 }
 
-func New() *Engine { return &Engine{Binary: "opencode", Getenv: os.Getenv, EnvAllowList: DefaultEnv} }
+func New() *Engine { return &Engine{Binary: "opencode", Getenv: environ.Get, EnvAllowList: DefaultEnv} }
 
 func (e *Engine) ID() string { return ID }
 

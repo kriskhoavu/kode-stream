@@ -3,6 +3,7 @@ package credential
 
 import (
 	"errors"
+	"kode-stream/internal/common/environ"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,7 +17,7 @@ type Resolver struct {
 }
 
 func Default() Resolver {
-	return Resolver{Getenv: os.Getenv, ReadFile: os.ReadFile, HomeDir: os.UserHomeDir, Files: []string{".creds.zsh", ".creds.sh"}}
+	return Resolver{Getenv: environ.Get, ReadFile: os.ReadFile, HomeDir: os.UserHomeDir, Files: []string{".creds.zsh", ".creds.sh"}}
 }
 
 func (r Resolver) Resolve(name string) (string, error) {

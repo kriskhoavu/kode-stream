@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"kode-stream/internal/common/environ"
 	"log"
 	"net"
 	"net/http"
@@ -82,9 +83,16 @@ func NewServer(port int) (*Server, error) {
 		port = envPort()
 	}
 	git := appgit.New()
-	state, err := storage.OpenAppOwnedState(paths, runtimeConfig, git, os.Getenv)
+	state, err := storage.OpenAppOwnedState(paths, runtimeConfig, git, environ.Get)
 	if err != nil {
 		return nil, err
+	}
+	// A Cloud server runs agents and a repository's own commands. They inherit no setting and read none from here.
+	if runtimeConfig.Mode == models.RuntimeModeCloud {
+		if err := system.HideProcessMemory(); err != nil {
+			return nil, fmt.Errorf("cannot hide the server's memory from its child processes: %w", err)
+		}
+		environ.Seal()
 	}
 	reg := state.Workspaces
 	idx := state.Items
@@ -177,9 +185,9 @@ func (l planLocator) PlanOnBranch(ctx context.Context, workspaceID, key string) 
 }
 
 func newHarnessService(w harnessWiring) (*harness.Service, error) {
-	harnessConfig := harness.ResolveConfig(os.Getenv, w.paths.Dir, w.runtime.Mode == models.RuntimeModeLocal)
+	harnessConfig := harness.ResolveConfig(environ.Get, w.paths.Dir, w.runtime.Mode == models.RuntimeModeLocal)
 	harnessConfig.Headless = w.runtime.Mode == models.RuntimeModeCloud
-	budget, err := harness.DailyBudget(os.Getenv)
+	budget, err := harness.DailyBudget(environ.Get)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +232,7 @@ func declareHostedWorkspaces(ctx context.Context, runtimeConfig system.RuntimeCo
 	if !ok {
 		return fmt.Errorf("%s needs a workspace registry that accepts declared workspaces", hosted.EnvWorkspacesFile)
 	}
-	results := hosted.Syncer{Root: filepath.Join(paths.Dir, "hosted"), Registry: registry, Getenv: os.Getenv}.Sync(ctx, file)
+	results := hosted.Syncer{Root: filepath.Join(paths.Dir, "hosted"), Registry: registry, Getenv: environ.Get}.Sync(ctx, file)
 	declared := make([]harness.DeclaredWorkspace, 0, len(results))
 	for _, result := range results {
 		if !result.Ready {
@@ -310,7 +318,7 @@ func (s *Server) Serve() error {
 }
 
 func envPort() int {
-	raw := strings.TrimSpace(os.Getenv("KODE_STREAM_PORT"))
+	raw := strings.TrimSpace(environ.Get("KODE_STREAM_PORT"))
 	if raw == "" {
 		return 4317
 	}
