@@ -75,19 +75,19 @@ P1 the preset check ──▶ P2 the chart ──▶ P3 the tenant's release ─
 
 ### Deliverables
 
-- [ ] The umbrella chart gains the dependency `kode-stream`, version `0.0.0`, with `condition: kode-stream.enabled`.
-- [ ] The environment's values gain the section `kode-stream`: `enabled`, `publicUrl`, `ingress`, the sizes, and the
+- [x] The umbrella chart gains the dependency `kode-stream`, version `0.0.0`, with `condition: kode-stream.enabled`.
+- [x] The environment's values gain the section `kode-stream`: `enabled`, `publicUrl`, `ingress`, the sizes, and the
       workspace preset for the tenant's repositories. The preset mirrors the settings the owner runs in Local mode.
-- [ ] The namespace quota in the same values grows by the chart's limits and claims.
+- [x] The namespace quota in the same values grows by the chart's limits and claims.
 - [ ] The environment's encrypted file gains `kode-stream.site` and `kode-stream.secrets`. The owner enters each value
       with `sops`. No value is typed into a command line, printed or decrypted by an agent.
-- [ ] The tenant's Keycloak chart creates the confidential client `kode-stream` in the platform's realm, with its
+- [x] The tenant's Keycloak chart creates the confidential client `kode-stream` in the platform's realm, with its
       redirect URL and its secret.
-- [ ] The deploy script renders the workspaces file and runs `kode-stream workspaces check` on it, in the
+- [x] The deploy script renders the workspaces file and runs `kode-stream workspaces check` on it, in the
       `fen-kode-stream` image of the tag, before `helm upgrade`. `RENDER_ONLY=1` keeps working without Docker when
       `FEN_CHARTS` is set.
-- [ ] The verify script and its fake secrets cover the new section, and its memory check counts the new workloads.
-- [ ] The tenant's `README.md` and `credentials.md` describe the section and each credential.
+- [x] The verify script and its fake secrets cover the new section, and its memory check counts the new workloads.
+- [x] The tenant's `README.md` and `credentials.md` describe the section and each credential.
 
 ## Phase P4 — Docs
 
@@ -96,7 +96,7 @@ P1 the preset check ──▶ P2 the chart ──▶ P3 the tenant's release ─
 - [x] Kode Stream `deploy/cloud-deployment.md`: a section on the chart, with the pod's shape and the trusted range.
 - [x] Kode Stream `wiki/platform/cloud-runtime-reference.md`: the preset check, with evidence.
 - [x] Deployment `README.md`: the chart in **Layout** and **Charts**, and the workspace preset beside **Tenant packs**.
-- [ ] The workspace's `CLAUDE.md`: Kode Stream in the release, as one line under **Traps**.
+- [x] The workspace's `CLAUDE.md`: Kode Stream in the release, as one line under **Traps**.
 - [ ] Mark the plan done after P5.
 
 ## Phase P5 — The first install
