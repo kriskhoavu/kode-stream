@@ -19,7 +19,9 @@ import (
 
 const ID = "claudecode"
 
-var DefaultEnv = []string{"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "AWS_PROFILE", "AWS_REGION", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
+// DefaultEnv names what the CLI may read from the server besides its profile. No credential: the run's provider
+// profile hands the CLI its own, through the invocation.
+var DefaultEnv = []string{"CLAUDE_CONFIG_DIR", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
 
 type Engine struct {
 	Binary         string

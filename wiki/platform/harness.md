@@ -70,25 +70,23 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 
 ## Where It Runs
 <!-- chunkId: platform-harness-where-it-runs -->
-<!-- keywords: local mode, cloud mode, hosted workspace, service identity, engine credential -->
+<!-- keywords: local mode, cloud mode, hosted workspace, service identity, provider profile, providers file -->
 
-[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs in Local mode and in Cloud mode, the headless server. Evidence: `internal/harness/harness.go:168`, `internal/server/server.go:203`.
+[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs in Local mode and in Cloud mode, the headless server. Evidence: `internal/harness/harness.go:168`, `internal/server/server.go:210`.
 
-[live] A Cloud server runs the harness as one service identity. Its workspaces are hosted: `KODE_STREAM_WORKSPACES_FILE` declares them, and the server clones each one into its data directory at start, or fetches it. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:41`, `internal/server/server.go:203`.
+[live] A Cloud server runs the harness as one service identity. Its workspaces are hosted: `KODE_STREAM_WORKSPACES_FILE` declares them, and the server clones each one into its data directory at start, or fetches it. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:41`, `internal/server/server.go:210`.
 
 - The file's harness settings apply at every start. The board shows them, and saving a change to one returns 409 `declared`.
 - Each run fetches the workspace's default branch before it cuts its worktree.
 - A decision on the board records the Cloud user who made it, with channel `dashboard`.
 
-[live] On a Cloud server, each engine a workspace uses must find exactly one credential. None or several stops that engine, and **Needs you** names the engine and the variables found, never a value. Evidence: `internal/harness/credentials.go:19`.
+[live] An engine reaches a model through a provider profile: one file of the catalog in `internal/harness/profiles/`, with its engine, its billing and its fields. The providers file, `KODE_STREAM_PROVIDERS_FILE`, gives each profile's values, keyed by profile id. A role runs on the one configured profile of its engine. None or several stops that engine, and **Needs you** names the engine and the profiles to choose from, never a value. Evidence: `internal/harness/profiles/set.go:118`.
 
-| Engine      | One of                                                                                                                      |
-|-------------|-----------------------------------------------------------------------------------------------------------------------------|
-| Claude Code | `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` |
-| Codex       | `OPENAI_API_KEY`                                                                                                            |
-| OpenCode    | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`                                                                                       |
+[live] A Cloud server reads the providers file once, before it seals its environment, and refuses to start while a profile's variable, such as `ANTHROPIC_API_KEY`, is in its own environment. In Local mode with no providers file, each engine runs on the CLI's own sign-in. Evidence: `internal/server/profiles.go:16`.
 
-[live] An agent run whose output shows a refused credential marks its engine unavailable. The harness starts no run on that engine until a restart and sends `engine.unavailable` to the chat bot. Evidence: `internal/harness/credentials.go:128`.
+[live] An engine's process receives the variables of its run's profile and of no other profile. Evidence: `internal/harness/work_execute.go:100`.
+
+[live] An agent run whose output shows a refused credential stops its profile. The harness starts no run on that profile until a restart and sends `engine.unavailable` with the engine, the profile and the fields found to the chat bot. Evidence: `internal/harness/credentials.go:94`.
 
 ## What It Will Not Do
 <!-- chunkId: platform-harness-boundaries -->
@@ -102,7 +100,7 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 
 [live] The harness needs SQLite or Postgres. Under `datadir` it reports itself unsupported. Evidence: `internal/harness/harness.go:153`.
 
-[live] Cost is recorded per agent run and summed per day, run, role and model. Each agent run records whether its cost is billed to an API account or estimated from a subscription token. `KODE_STREAM_HARNESS_DAILY_BUDGET_USD` stops new agent runs once the day's billed cost reaches it. Running agents finish, and **Needs you** says why nothing starts. Each CLI's own spending limit stays the limit per agent run. Evidence: `internal/harness/credentials.go:144`, `internal/harness/work.go:224`.
+[live] Cost is recorded per agent run and summed per day, run, role and model. Each agent run records whether its cost is billed, when its profile is `billed`, or estimated, on a subscription profile or the CLI's own sign-in. `KODE_STREAM_HARNESS_DAILY_BUDGET_USD` stops new agent runs once the day's billed cost reaches it. Running agents finish, and **Needs you** says why nothing starts. Each CLI's own spending limit stays the limit per agent run. Evidence: `internal/harness/credentials.go:75`, `internal/harness/work.go:224`.
 
 ## Where It Shows
 <!-- chunkId: platform-harness-where-it-shows -->

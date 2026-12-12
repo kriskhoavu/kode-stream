@@ -1,12 +1,9 @@
 # Runs the Cloud stack with the image's real Claude Code instead of the fake engine. `run.sh` adds this file when
-# ENGINE=claude. The token comes from a gitignored env file that holds one line, CLAUDE_CODE_OAUTH_TOKEN=<token>.
+# ENGINE=claude. The providers file is gitignored and gives one profile, such as claude-subscription with its token.
 services:
   kode-stream:
-    environment:
-      CLAUDE_CODE_OAUTH_TOKEN: !reset null
-    env_file:
-      - ${KODE_STREAM_CLOUD_CLAUDE_ENV:-../../../../.run/cloud-claude.env}
     volumes: !override
       - kode-stream-cloud-data:/var/lib/kode-stream
       - ./sandbox/workspaces.yaml:/etc/kode-stream/workspaces.yaml:ro
+      - ${KODE_STREAM_CLOUD_PROVIDERS:-../../../../.run/cloud-providers.yaml}:/etc/kode-stream/providers.yaml:ro
       - ${KODE_STREAM_CLOUD_SANDBOX:-../../../../.run/cloud-sandbox}:/sandbox

@@ -21,7 +21,7 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 | Phase | Name                       | Repository                      | Status  | Verification                         |
 |-------|----------------------------|---------------------------------|---------|--------------------------------------|
 | P1    | The catalog                | Kode Stream                     | Done    | `make verify`                        |
-| P2    | The providers file         | Kode Stream                     | Pending | `make verify`, `make image-check`    |
+| P2    | The providers file         | Kode Stream                     | Done    | `make verify`, `make image-check`    |
 | P3    | Roles, check and Settings  | Kode Stream                     | Pending | `make verify`, the local Cloud stack |
 | P4    | The engines' other setups  | Kode Stream                     | Pending | One proof per profile, listed below  |
 | P5    | The terminal               | Kode Stream                     | Pending | `make verify`, one terminal in Local |
@@ -45,23 +45,23 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
       profile's engine, billing, fields, fixed variables and files.
 - [x] The loader refuses an unknown key, an engine the server does not register, a field without a variable or a
       file, and two profiles that share an id.
-- [ ] Tests: every embedded file loads, every engine has a profile, and a field marked `secret` never appears in a
+- [x] Tests: every embedded file loads, every engine has a profile, and a field marked `secret` never appears in a
       log line or an API response.
 
 ## Phase P2 — The providers file
 
 ### Deliverables
 
-- [ ] `KODE_STREAM_PROVIDERS_FILE`: a loader with the workspaces file's strictness. It reads the file once, before
+- [x] `KODE_STREAM_PROVIDERS_FILE`: a loader with the workspaces file's strictness. It reads the file once, before
       the server seals its environment, and keeps the values in memory.
-- [ ] `EngineCredentials`, `subscriptionCredentials` and the engines' `DefaultEnv` credential names go. An engine's
+- [x] `EngineCredentials`, `subscriptionCredentials` and the engines' `DefaultEnv` credential names go. An engine's
       process receives its profile's variables from the server, under the engine's own names.
-- [ ] A field declared as a file is written under the engine's state directory with mode 0600, only when absent.
-- [ ] A Cloud server fails start when its environment holds a credential variable of any profile, naming it.
-- [ ] Local mode without a providers file runs each engine on the CLI's own sign-in.
-- [ ] Tests: a child receives one profile's variables and no other's, an unknown profile fails start, a missing entry
+- [x] A field declared as a file is written under the engine's state directory with mode 0600, only when absent.
+- [x] A Cloud server fails start when its environment holds a credential variable of any profile, naming it.
+- [x] Local mode without a providers file runs each engine on the CLI's own sign-in.
+- [x] Tests: a child receives one profile's variables and no other's, an unknown profile fails start, a missing entry
       leaves the profile not configured.
-- [ ] The local Cloud stack mounts a providers file for its fake engine in place of the placeholder variable.
+- [x] The local Cloud stack mounts a providers file for its fake engine in place of the placeholder variable.
 
 ## Phase P3 — Roles, check and Settings
 

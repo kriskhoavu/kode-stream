@@ -28,10 +28,11 @@ type fakeEngine struct {
 	calls  map[domain.Role]int
 	briefs map[domain.Role][]string
 	models map[domain.Role][]string
+	envs   map[domain.Role][]map[string]string
 }
 
 func newFakeEngine(s script) *fakeEngine {
-	return &fakeEngine{script: s, calls: map[domain.Role]int{}, briefs: map[domain.Role][]string{}, models: map[domain.Role][]string{}}
+	return &fakeEngine{script: s, calls: map[domain.Role]int{}, briefs: map[domain.Role][]string{}, models: map[domain.Role][]string{}, envs: map[domain.Role][]map[string]string{}}
 }
 
 func (f *fakeEngine) ID() string { return "claudecode" }
@@ -45,6 +46,7 @@ func (f *fakeEngine) Start(_ context.Context, invocation ports.Invocation) (port
 	call := f.calls[invocation.Role]
 	f.briefs[invocation.Role] = append(f.briefs[invocation.Role], invocation.Brief)
 	f.models[invocation.Role] = append(f.models[invocation.Role], invocation.Model)
+	f.envs[invocation.Role] = append(f.envs[invocation.Role], invocation.Env)
 	f.mu.Unlock()
 	report, result := f.script(invocation.Role, call, invocation)
 	if report != nil {

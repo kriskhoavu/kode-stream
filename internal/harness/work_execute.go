@@ -20,6 +20,8 @@ type agentExecution struct {
 	run      domain.Run
 	stage    domain.Stage
 	task     domain.Task
+	// profile is the provider profile the engine runs on. "" is the CLI's own sign-in.
+	profile string
 }
 
 type agentOutcome struct {
@@ -95,11 +97,23 @@ func (e *agentExecution) start() (ports.Handle, ports.Engine, ports.Invocation, 
 	if err := brief.ClearReport(e.run.WorktreePath); err != nil {
 		return nil, nil, ports.Invocation{}, "cannot prepare the worktree: " + err.Error()
 	}
+	profile, problem := e.s.profileOf(e.agentRun.Engine)
+	if problem != "" {
+		return nil, nil, ports.Invocation{}, problem
+	}
+	var env map[string]string
+	if profile != "" {
+		var err error
+		if env, err = e.s.profiles.Environment(profile); err != nil {
+			return nil, nil, ports.Invocation{}, boundedText(err.Error(), 400)
+		}
+	}
+	e.profile = profile
 	policy := e.settings.For(e.run.WorkspaceID).ModelPolicy.Roles[e.agentRun.Role]
 	invocation := ports.Invocation{
 		Role: e.agentRun.Role, Brief: brief.Compose(e.s.briefInput(e.ctx, e.run, e.stage, e.task, e.agentRun, e.settings)), WorktreePath: e.run.WorktreePath,
 		Model: e.agentRun.Model, MaxTurns: policy.MaxTurns, AllowedTools: policy.AllowedTools, DisallowedTools: e.settings.ModelPolicy.DisallowedTools,
-		PermissionMode: policy.PermissionMode, MaxBudgetUSD: e.settings.ModelPolicy.BudgetFor(), SessionID: uuid.NewString(), Timeout: e.lease,
+		PermissionMode: policy.PermissionMode, MaxBudgetUSD: e.settings.ModelPolicy.BudgetFor(), SessionID: uuid.NewString(), Timeout: e.lease, Env: env,
 	}
 	handle, err := engine.Start(e.ctx, invocation)
 	if err != nil {
@@ -149,7 +163,7 @@ func (e *agentExecution) conclude(result ports.Result) agentOutcome {
 	outcome.report, outcome.reportErr = brief.ReadReport(e.run.WorktreePath, result.FinalText, e.agentRun.Role)
 	succeeded := !result.IsError && outcome.reportErr == nil
 	if !succeeded && authFailure(result) {
-		e.s.markEngineUnavailable(e.ctx, e.agentRun.Engine)
+		e.s.stopProfile(e.ctx, e.agentRun.Engine, e.profile)
 	}
 	if succeeded && producer(e.agentRun.Role) {
 		outcome.outOfScope, outcome.gate, outcome.checkErr = e.s.afterProducer(e.ctx, e.run, e.agentRun, e.settings, e.lease)
@@ -174,7 +188,7 @@ func (e *agentExecution) finish(outcome agentOutcome) {
 		}
 		current.Usage, current.CostUSD, current.Turns, current.DurationMs = result.Usage, result.CostUSD, result.Turns, result.DurationMs
 		current.Usage.CostUSD = result.CostUSD
-		current.CostBasis = e.s.costBasis(current.Engine)
+		current.CostBasis = e.s.costBasis(e.profile)
 		exitCode := result.ExitCode
 		current.ExitCode, current.StopReason, current.DiffStat = &exitCode, result.StopReason, outcome.diffStat
 		current.OutOfScope, current.HarnessGate, current.Commit = outcome.outOfScope, outcome.gate, outcome.commit

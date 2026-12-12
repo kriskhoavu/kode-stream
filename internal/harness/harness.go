@@ -17,6 +17,7 @@ import (
 	"kode-stream/internal/harness/application/scout"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
+	"kode-stream/internal/harness/profiles"
 )
 
 const (
@@ -39,8 +40,6 @@ type Config struct {
 	DashboardURL  string
 	// DailyBudgetUSD stops new agent runs once the day's billed cost reaches it. Zero is no stop.
 	DailyBudgetUSD float64
-	// Getenv reads engine credentials by name. Nil reads the process environment.
-	Getenv func(string) string
 }
 
 func ResolveConfig(getenv func(string) string, dataDir string, localMode bool) Config {
@@ -50,7 +49,6 @@ func ResolveConfig(getenv func(string) string, dataDir string, localMode bool) C
 	}
 	dashboard := strings.TrimRight(strings.TrimSpace(getenv(EnvDashboardURL)), "/")
 	return Config{
-		Getenv:        getenv,
 		LocalMode:     localMode,
 		BotToken:      strings.TrimSpace(getenv(EnvBotToken)),
 		WebhookURL:    strings.TrimSpace(getenv(EnvWebhookURL)),
@@ -74,8 +72,11 @@ type Dependencies struct {
 	Reranker             queue.Reranker
 	Transcripts          ports.TranscriptReader
 	Sessions             ports.SessionCloser
-	Now                  func() time.Time
-	Config               Config
+	// Profiles are the ways each engine reaches a model, with the deployment's values. Nil is an empty catalog: every
+	// engine runs on the CLI's own sign-in, which only Local mode allows.
+	Profiles *profiles.Set
+	Now      func() time.Time
+	Config   Config
 }
 
 type Service struct {
@@ -98,6 +99,7 @@ type Service struct {
 	notifier   ports.Notifier
 	audit      ports.Audit
 	runtimeCmd func(*models.WorkspaceRuntimeConfig) string
+	profiles   *profiles.Set
 
 	pollWake  chan struct{}
 	sortWake  chan struct{}
@@ -117,7 +119,6 @@ type Service struct {
 	detections     []EngineStatus
 	declared       map[string]declaredState
 	hosted         []WorkspaceHealth
-	unavailable    map[string]string
 	detectedAt     time.Time
 	dispatchCursor int
 }
@@ -129,7 +130,10 @@ func New(deps Dependencies) *Service {
 	}
 	service := &Service{repository: deps.Repository, workspaces: deps.Workspaces, now: func() time.Time { return now().UTC() }, config: deps.Config, feed: feed.NewBroadcaster(), reranker: deps.Reranker, transcripts: deps.Transcripts, sessions: deps.Sessions, progress: map[string]string{},
 		pollWake: make(chan struct{}, 1), sortWake: make(chan struct{}, 1), workWakes: map[string]chan struct{}{},
-		engines: map[string]ports.Engine{}, engineList: deps.Engines, worktrees: deps.Worktrees, plans: deps.Plans, pulls: deps.PullRequests, notifier: deps.Notifier, audit: deps.Audit, runtimeCmd: deps.RuntimeVerifyCommand, handles: map[string]agentProcess{}, busy: map[domain.RoleKey]int{}, unavailable: map[string]string{}}
+		engines: map[string]ports.Engine{}, engineList: deps.Engines, worktrees: deps.Worktrees, plans: deps.Plans, pulls: deps.PullRequests, notifier: deps.Notifier, audit: deps.Audit, runtimeCmd: deps.RuntimeVerifyCommand, handles: map[string]agentProcess{}, busy: map[domain.RoleKey]int{}, profiles: deps.Profiles}
+	if service.profiles == nil {
+		service.profiles = profiles.NewSet(profiles.Catalog{}, profiles.Providers{}, "")
+	}
 	for _, name := range workLoopNames {
 		service.workWakes[name] = make(chan struct{}, 1)
 	}

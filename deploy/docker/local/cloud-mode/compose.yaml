@@ -28,10 +28,9 @@ services:
       KODE_STREAM_ADMIN_USERS: ${KODE_STREAM_ADMIN_USERS:-admin@example.com}
       KODE_STREAM_EDITOR_USERS: ${KODE_STREAM_EDITOR_USERS:-}
       KODE_STREAM_WORKSPACES_FILE: /etc/kode-stream/workspaces.yaml
+      KODE_STREAM_PROVIDERS_FILE: /etc/kode-stream/providers.yaml
       KODE_STREAM_HARNESS_BOT_TOKEN: ${KODE_STREAM_HARNESS_BOT_TOKEN:-local-cloud-bot-token}
       KODE_STREAM_HARNESS_DAILY_BUDGET_USD: ${KODE_STREAM_HARNESS_DAILY_BUDGET_USD:-5}
-      # The fake engine needs exactly one credential name. It never reads the value.
-      CLAUDE_CODE_OAUTH_TOKEN: fake-engine-placeholder
       GIT_AUTHOR_NAME: Kode Stream
       GIT_AUTHOR_EMAIL: harness@kode-stream.localhost
       GIT_COMMITTER_NAME: Kode Stream
@@ -46,6 +45,7 @@ services:
     volumes:
       - kode-stream-cloud-data:/var/lib/kode-stream
       - ./sandbox/workspaces.yaml:/etc/kode-stream/workspaces.yaml:ro
+      - ./sandbox/providers.yaml:/etc/kode-stream/providers.yaml:ro
       - ./sandbox/fake-claude:/usr/local/bin/claude:ro
       - ${KODE_STREAM_CLOUD_SANDBOX:-../../../../.run/cloud-sandbox}:/sandbox
     healthcheck:

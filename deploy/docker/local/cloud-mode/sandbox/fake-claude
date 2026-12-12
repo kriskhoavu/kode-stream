@@ -13,6 +13,8 @@ heading="$(printf '%s\n' "$brief" | sed -n 's/^# Brief: //p' | head -n 1)"
 role="${heading% for *}"
 key="${heading##* for }"
 session="fake-$$"
+# The names, never the values, of what this run received: the proof that a child holds one profile.
+printf '%s %s\n' "$role" "$(env | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' | sort | tr '\n' ' ')" >>"$HOME/fake-claude-env.log"
 mkdir -p .harness
 
 # With questions off the brief says that nobody answers. The fake engine then records one choice per producing role.

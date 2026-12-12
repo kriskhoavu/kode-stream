@@ -3,27 +3,16 @@ package harness
 import (
 	"context"
 	"fmt"
-	"kode-stream/internal/common/environ"
 	"strconv"
 	"strings"
 	"time"
 
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
+	"kode-stream/internal/harness/profiles"
 )
 
 const EnvDailyBudget = "KODE_STREAM_HARNESS_DAILY_BUDGET_USD"
-
-// EngineCredentials names the variables each engine authenticates with on a server.
-// A headless server needs exactly one of them per engine a workspace uses. An engine missing here needs none.
-var EngineCredentials = map[string][]string{
-	"claudecode": {"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"},
-	"codex":      {"OPENAI_API_KEY"},
-	"opencode":   {"ANTHROPIC_API_KEY", "OPENAI_API_KEY"},
-}
-
-// A subscription token pays a flat fee, so the cost an engine reports for it is an estimate.
-var subscriptionCredentials = map[string]bool{"CLAUDE_CODE_OAUTH_TOKEN": true}
 
 // The words a CLI prints when its credential is refused.
 var authFailureMarks = []string{"authentication_error", "authentication failed", "invalid x-api-key", "invalid api key", "incorrect api key", "invalid bearer token", "not logged in", "please run /login", "oauth token has expired", "401 unauthorized", "status code 401", "\"status\":401"}
@@ -48,48 +37,26 @@ func DailyBudget(getenv func(string) string) (float64, error) {
 	return budget, nil
 }
 
-func (s *Service) getenv(name string) string {
-	if s.config.Getenv != nil {
-		return s.config.Getenv(name)
+// profileOf finds the profile an engine runs on. "" is the CLI's own sign-in, which only Local mode allows. The
+// problem says why a run on the engine does not start, and names fields, never a value.
+func (s *Service) profileOf(engineID string) (string, string) {
+	id, err := s.profiles.Resolve("", engineID)
+	if err != nil {
+		return "", fmt.Sprintf("Engine %s: %s.", engineID, err.Error())
 	}
-	return environ.Get(name)
-}
-
-// credentialsFound returns the names, never the values, of the credentials set for an engine.
-func (s *Service) credentialsFound(engineID string) []string {
-	found := []string{}
-	for _, name := range EngineCredentials[engineID] {
-		if strings.TrimSpace(s.getenv(name)) != "" {
-			found = append(found, name)
+	if id == "" {
+		if s.config.Headless {
+			return "", s.profiles.NoProfile(engineID)
 		}
+		return "", ""
 	}
-	return found
+	return id, s.profiles.Problem(id)
 }
 
-// engineProblem says why an engine may not start. Only a headless server checks credentials and stops on a refused one.
+// engineProblem says why an engine may not start.
 func (s *Service) engineProblem(engineID string) string {
-	if !s.config.Headless {
-		return ""
-	}
-	s.mu.Lock()
-	reason := s.unavailable[engineID]
-	s.mu.Unlock()
-	if reason != "" {
-		return reason
-	}
-	names, ok := EngineCredentials[engineID]
-	if !ok {
-		return ""
-	}
-	found := s.credentialsFound(engineID)
-	switch len(found) {
-	case 1:
-		return ""
-	case 0:
-		return fmt.Sprintf("Engine %s has no credential. Set one of %s.", engineID, strings.Join(names, ", "))
-	default:
-		return fmt.Sprintf("Engine %s has %d credentials: %s. Keep one.", engineID, len(found), strings.Join(found, ", "))
-	}
+	_, problem := s.profileOf(engineID)
+	return problem
 }
 
 // blockedEngines lists the engines whose agent runs stay queued.
@@ -103,13 +70,11 @@ func (s *Service) blockedEngines() []string {
 	return blocked
 }
 
-// costBasis is billed when the engine authenticates with an API account. A CLI picks such a credential over a
-// subscription token. A subscription token, or the CLI's own sign-in, is estimated.
-func (s *Service) costBasis(engineID string) domain.CostBasis {
-	for _, name := range s.credentialsFound(engineID) {
-		if !subscriptionCredentials[name] {
-			return domain.CostBilled
-		}
+// costBasis is billed when the run's profile bills an account. A subscription profile, or the CLI's own sign-in, is
+// an estimate.
+func (s *Service) costBasis(profileID string) domain.CostBasis {
+	if profileID != "" && s.profiles.Billing(profileID) == profiles.Billed {
+		return domain.CostBilled
 	}
 	return domain.CostEstimated
 }
@@ -124,21 +89,13 @@ func authFailure(result ports.Result) bool {
 	return false
 }
 
-// markEngineUnavailable stops dispatch on an engine until restart, and tells the webhook once.
-func (s *Service) markEngineUnavailable(ctx context.Context, engineID string) {
-	if !s.config.Headless {
+// stopProfile stops dispatch on a profile whose credential the provider refused, until restart, and tells the
+// webhook once. The CLI's own sign-in has no profile to stop.
+func (s *Service) stopProfile(ctx context.Context, engineID, profileID string) {
+	if !s.config.Headless || profileID == "" || !s.profiles.Stop(profileID) {
 		return
 	}
-	reason := fmt.Sprintf("Engine %s failed authentication. Set a new credential and restart Kode Stream.", engineID)
-	s.mu.Lock()
-	if s.unavailable[engineID] != "" {
-		s.mu.Unlock()
-		return
-	}
-	s.unavailable[engineID] = reason
-	s.detections = nil
-	s.mu.Unlock()
-	s.emit(ctx, domain.Event{Kind: domain.EventEngineUnavailable, Payload: payload(map[string]any{"engine": engineID, "reason": reason})})
+	s.emit(ctx, domain.Event{Kind: domain.EventEngineUnavailable, Payload: payload(map[string]any{"engine": engineID, "profile": profileID, "fields": s.profiles.Found(profileID), "reason": s.profiles.Problem(profileID)})})
 }
 
 func (s *Service) budget(ctx context.Context) (*BudgetStatus, error) {

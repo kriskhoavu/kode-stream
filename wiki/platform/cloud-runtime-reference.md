@@ -43,13 +43,15 @@ The role maps to route capabilities. The chat bot's routes under `/api/harness/b
 <!-- chunkId: platform-cloud-runtime-reference-child-processes -->
 <!-- keywords: sealed environment, secret, verification command, engine, git token, proc environ, child process -->
 
-[live] A Cloud server hides its memory from other processes of its user, then moves every variable a build does not need out of its environment. A child process inherits no `KODE_STREAM_*` setting and no credential. `KODE_STREAM_CHILD_ENV` names more variables to leave. Evidence: `internal/server/server.go:95`, `internal/common/environ/environ.go:58`, `internal/system/process_linux.go:9`.
+[live] A Cloud server hides its memory from other processes of its user, then moves every variable a build does not need out of its environment. A child process inherits no `KODE_STREAM_*` setting and no credential. `KODE_STREAM_CHILD_ENV` names more variables to leave. Evidence: `internal/server/server.go:100`, `internal/common/environ/environ.go:58`, `internal/system/process_linux.go:9`.
+
+[live] A Cloud server takes every engine credential from its providers file, `KODE_STREAM_PROVIDERS_FILE`, and refuses to start while a provider profile's variable is in its own environment. An engine's process receives the variables of its run's profile and of no other. Evidence: `internal/server/profiles.go:16`, `internal/harness/work_execute.go:100`.
 
 [live] Only `git fetch` and `git push` receive the Git token, the credential helper answers the remote's host alone, and the server's Git runs no hook from a checkout's configuration. Evidence: `internal/git/git_worktree.go:36`, `internal/git/git_worktree.go:28`, `internal/workspace/hosted/sync.go:185`.
 
 [live] A commit never takes a protected path, and what a verification command writes outside the workspace's scope is reverted first. Evidence: `internal/harness/build.go:189`, `internal/harness/build.go:80`.
 
-Every child still runs as the server's user in the server's container. It reads every workspace's files, an engine holds its own model credential, and a rewritten Git configuration can misdirect a later push. `deploy/headless-harness.md` lists what remains.
+Every child still runs as the server's user in the server's container. It reads every workspace's files, an engine holds its profile's credential, and a rewritten Git configuration can misdirect a later push. `deploy/headless-harness.md` lists what remains.
 
 ## Capabilities
 <!-- chunkId: platform-cloud-runtime-reference-capabilities -->
@@ -71,7 +73,7 @@ Every other capability is off for every role: terminal, AI session, Git, write, 
 <!-- chunkId: platform-cloud-runtime-reference-hosted-workspaces -->
 <!-- keywords: kode_stream_workspaces_file, hosted, clone, registry -->
 
-[live] The server reads `KODE_STREAM_WORKSPACES_FILE` at start and clones each declared workspace into its data directory. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:203`, `internal/workspace/hosted/sync.go:101`.
+[live] The server reads `KODE_STREAM_WORKSPACES_FILE` at start and clones each declared workspace into its data directory. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:210`, `internal/workspace/hosted/sync.go:101`.
 
 [live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:110`, `internal/workstream/workstream_service.go:98`.
 

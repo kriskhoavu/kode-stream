@@ -18,7 +18,9 @@ import (
 
 const ID = "codex"
 
-var DefaultEnv = []string{"CODEX_HOME", "OPENAI_API_KEY", "OPENAI_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
+// DefaultEnv names what the CLI may read from the server besides its profile. No credential: the run's provider
+// profile hands the CLI its own, through the invocation.
+var DefaultEnv = []string{"CODEX_HOME", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
 
 var Unsupported = []string{"maxTurns", "maxBudgetUsd", "allowedTools", "disallowedTools", "sessionId"}
 

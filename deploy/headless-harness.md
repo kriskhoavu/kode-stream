@@ -24,7 +24,7 @@ docker build --file deploy/docker/image/kode-stream/Dockerfile \
 
 `make image-check` builds both bases and runs each tool as uid 10001. It probes the host's native platform only.
 
-The image holds no credential and no workspace. The deployment passes each credential as an environment variable.
+The image holds no credential and no workspace. The deployment gives each engine credential in the providers file.
 Codex's sandbox needs unprivileged user namespaces, which a container runtime may refuse.
 
 ## Environment
@@ -39,7 +39,7 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 | `KODE_STREAM_HARNESS_DAILY_BUDGET_USD`   | Optional. No agent run starts once the day's billed cost reaches it  |
 | `GITHUB_TOKEN` or `BITBUCKET_TOKEN`      | The token Git and the pull-request adapter use for the provider      |
 | The variable a `jira` connection names   | The Jira token of that workspace                                     |
-| One engine credential per engine         | See the table below                                                  |
+| `KODE_STREAM_PROVIDERS_FILE`             | The providers file: the credentials of the provider profiles in use  |
 | `KODE_STREAM_CHILD_ENV`                  | Optional. More variable names a child process keeps, comma-separated |
 
 The workspaces file declares each workspace: its id, name, remote URL, default branch, folders, Jira connection,
@@ -85,18 +85,49 @@ workspaces:
 agent takes the best option itself, and its choices show at plan approval and at Review. A person still approves the
 plan.
 
-## Engine Credentials
+## Provider Profiles
 
-Each engine a workspace uses needs exactly one credential. None, or more than one, stops that engine, and the board's
-**Needs you** names the engine and the variables found.
+A provider profile is one way for one engine to reach a model. The catalog is built into the server, one file per
+profile under `internal/harness/profiles/`. A profile names its engine, its billing, and the fields it needs.
 
-| Engine      | One of                                                                                                                      | Cost                                                 |
-|-------------|-----------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------|
-| Claude Code | `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` | Estimated for `CLAUDE_CODE_OAUTH_TOKEN`, else billed |
-| Codex       | `OPENAI_API_KEY`                                                                                                            | Billed                                               |
-| OpenCode    | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`                                                                                       | Billed                                               |
+| Profile               | Engine      | Fields   | Variables the engine receives | Billing      |
+|-----------------------|-------------|----------|-------------------------------|--------------|
+| `claude-subscription` | Claude Code | `token`  | `CLAUDE_CODE_OAUTH_TOKEN`     | subscription |
+| `claude-api`          | Claude Code | `apiKey` | `ANTHROPIC_API_KEY`           | billed       |
+| `codex-api`           | Codex       | `apiKey` | `OPENAI_API_KEY`              | billed       |
+| `opencode-anthropic`  | OpenCode    | `apiKey` | `ANTHROPIC_API_KEY`           | billed       |
+| `opencode-openai`     | OpenCode    | `apiKey` | `OPENAI_API_KEY`              | billed       |
 
-The daily budget counts billed cost only.
+`claude-subscription` takes the token `claude setup-token` prints. A subscription is for one person's own use: a server
+that several people use runs on an API key profile, such as `claude-api`.
+
+The providers file maps each profile id to its fields. An unknown profile or an unknown field stops start, and the
+message names it, never a value. A profile without an entry is not configured. Adding a provider is one entry:
+
+```yaml
+claude-api:
+  apiKey: <key>
+codex-api:
+  apiKey: <key>
+```
+
+A profile is in one of three states:
+
+| State          | Meaning                                                              |
+|----------------|----------------------------------------------------------------------|
+| available      | The providers file gives every required field                        |
+| not configured | The providers file has no entry for the profile, or lacks a field    |
+| stopped        | The provider refused the credential. The profile waits for a restart |
+
+A role runs on the one configured profile of its engine. An engine with no configured profile, or with more than one,
+stops that engine, and the board's **Needs you** names the engine and the profiles to choose from.
+
+The server reads the providers file once, at start. A Cloud server takes every engine credential from it: a variable
+that a profile hands an engine, such as `ANTHROPIC_API_KEY`, in the server's own environment stops start and is named.
+In Local mode with no providers file, each engine runs on the CLI's own sign-in.
+
+The daily budget counts the cost of runs on a `billed` profile. A run on a subscription, or on the CLI's own sign-in,
+records an estimate.
 
 ## What A Child Process Can Reach
 
@@ -108,7 +139,7 @@ two run the repository's code, so the server treats every child as untrusted.
 | Sealed environment    | At start the server empties its environment of all but a build's needs      |
 | What a child inherits | A short list of names, given below. Never a `KODE_STREAM_*` setting         |
 | Hidden memory         | No process of the same user reads the server through `/proc`                |
-| Engine credential     | Only the engine's own process receives it, by name                          |
+| Provider profile      | An engine receives the variables of its run's profile and of no other       |
 | Git token             | Only `git fetch` and `git push` receive it, and its helper answers one host |
 | Git hooks             | The server's Git runs no hook and no monitor a checkout names               |
 | Signed identity       | The API takes an identity only with OAuth2Proxy's signature                 |
@@ -121,20 +152,20 @@ variables and the toolchain homes such as `JAVA_HOME` and `GOPATH`. `KODE_STREAM
 
 These limits remain, because every child runs as the server's user in the server's container:
 
-- An engine holds its own model credential, and so does the code its tools run. Give the credential a spending limit.
+- An engine holds its profile's credential, and so does the code its tools run. Give the credential a spending limit.
 - A child reads and writes every file under the data directory and the home directory, so one workspace's agent can
   read another workspace's checkout.
 - A child that rewrites a checkout's Git configuration can still make a later `git push` send the token elsewhere.
   Give the token rights on the workspaces' repositories only, and protect their default branches.
 - A child has the server's network. Limit the pod's egress where the cluster allows a NetworkPolicy.
 
-## Rotate An Engine Credential
+## Rotate A Profile's Credential
 
-A credential the provider refuses stops its engine. The harness sends `engine.unavailable` to the chat bot and starts
-no run on that engine until a restart. Queued agent runs wait.
+A credential the provider refuses stops its profile. The harness sends `engine.unavailable` with the engine, the
+profile and the fields found, and starts no run on that profile until a restart. Queued agent runs wait.
 
 1. Create the new credential at the provider.
-2. Replace the variable's value in the deployment's secret store.
+2. Replace the field's value in the providers file in the deployment's secret store.
 3. Restart the server. It clears the stop and starts the queued runs.
 4. Revoke the old credential.
 

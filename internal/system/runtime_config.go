@@ -24,6 +24,8 @@ const (
 	// EnvProxySignatureKey is OAuth2 Proxy's signature_key, in the proxy's own form: sha256:<key>.
 	EnvProxySignatureKey = "KODE_STREAM_PROXY_SIGNATURE_KEY"
 	EnvWorkspacesFile    = "KODE_STREAM_WORKSPACES_FILE"
+	// EnvProvidersFile names the providers file: the values of the provider profiles the deployment uses.
+	EnvProvidersFile = "KODE_STREAM_PROVIDERS_FILE"
 )
 
 // A Cloud server is the headless server. Start refuses this variable so that a stale setting is not ignored.
@@ -43,6 +45,7 @@ type RuntimeConfig struct {
 	TrustedProxyCIDRs []string                   `json:"-"`
 	ProxySignatureKey string                     `json:"-"`
 	WorkspacesFile    string                     `json:"-"`
+	ProvidersFile     string                     `json:"-"`
 	User              *models.CloudUser          `json:"user,omitempty"`
 	Role              models.CloudRole           `json:"role"`
 	Capabilities      map[models.Capability]bool `json:"capabilities"`
@@ -88,6 +91,7 @@ func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, err
 		TrustedProxyCIDRs: splitList(getenv(EnvTrustedProxyCIDRs)),
 		ProxySignatureKey: strings.TrimSpace(getenv(EnvProxySignatureKey)),
 		WorkspacesFile:    strings.TrimSpace(getenv(EnvWorkspacesFile)),
+		ProvidersFile:     strings.TrimSpace(getenv(EnvProvidersFile)),
 		Role:              models.CloudRoleAdmin,
 		Capabilities:      defaultCapabilities(mode),
 	}

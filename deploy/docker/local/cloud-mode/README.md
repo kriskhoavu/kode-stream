@@ -21,8 +21,11 @@ The stack holds these parts:
 
 - `sandbox/workspaces.yaml` is the workspaces file. It declares the sandbox, cloned from `/sandbox/remote.git`, with its
   tasks folder as the source. Its harness settings are read-only on the board.
+- `sandbox/providers.yaml` is the providers file. It gives the profile `claude-api` a made-up key, so every role runs
+  on that profile.
 - `sandbox/fake-claude` stands in for Claude Code. It writes a plan, adds `greet/goodbye.go`, approves every review and
-  spends nothing. With `askQuestions: false` on the sandbox, its Planner and Builder each record one choice.
+  spends nothing. With `askQuestions: false` on the sandbox, its Planner and Builder each record one choice. It appends
+  the names of the variables it receives, never their values, to `/home/kode-stream/fake-claude-env.log`.
 - The `kode-stream-postgres` volume holds metadata. The `kode-stream-cloud-data` volume holds diagnostics.
 
 `run.sh` refuses `KODE_STREAM_STORAGE_OPTION=datadir`.
@@ -55,12 +58,14 @@ and the bot routes still work.
 plan, inside the harness's daily budget.
 
 1. Run `claude setup-token` and copy the token it prints.
-2. Write it to `.run/cloud-claude.env` as one line, `CLAUDE_CODE_OAUTH_TOKEN=<token>`. `.run/` is gitignored.
-   `KODE_STREAM_CLOUD_CLAUDE_ENV` names another file.
+2. Write the providers file `.run/cloud-providers.yaml` with one entry, `claude-subscription: {token: <token>}`.
+   `.run/` is gitignored. `KODE_STREAM_CLOUD_PROVIDERS` names another file.
 3. Run `make up STACK=cloud ENGINE=claude`.
 
-`compose.claude.yaml` drops the fake engine's mount and reads the token file. `make up STACK=cloud` without `ENGINE`
-runs the fake engine again.
+`compose.claude.yaml` drops the fake engine's mount and mounts your providers file in place of
+`sandbox/providers.yaml`. `make up STACK=cloud` without `ENGINE` runs the fake engine again.
+
+A subscription token is for one person's own use. The stack is yours alone, so it may run on `claude-subscription`.
 
 ## Add Your Own Workspaces
 

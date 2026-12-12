@@ -10,9 +10,9 @@ COOKIE_SECRET="${KODE_STREAM_COOKIE_SECRET:-local-kode-stream-cookie-secret}"
 ADMIN_USERS="${KODE_STREAM_ADMIN_USERS:-$ADMIN_EMAIL}"
 STORAGE_OPTION="${KODE_STREAM_STORAGE_OPTION:-database}"
 SANDBOX="${KODE_STREAM_CLOUD_SANDBOX:-$ROOT_DIR/.run/cloud-sandbox}"
-# fake runs the stand-in engine. claude runs the image's Claude Code with the token in CLAUDE_ENV.
+# fake runs the stand-in engine. claude runs the image's Claude Code on the profile PROVIDERS gives.
 ENGINE="${KODE_STREAM_CLOUD_ENGINE:-${ENGINE:-fake}}"
-CLAUDE_ENV="${KODE_STREAM_CLOUD_CLAUDE_ENV:-$ROOT_DIR/.run/cloud-claude.env}"
+PROVIDERS="${KODE_STREAM_CLOUD_PROVIDERS:-$ROOT_DIR/.run/cloud-providers.yaml}"
 # A gitignored Compose file adds your own workspaces: their mounts, a workspaces file and the variables they name.
 OVERRIDE="${KODE_STREAM_CLOUD_OVERRIDE:-$ROOT_DIR/.run/cloud.override.yaml}"
 
@@ -48,9 +48,9 @@ compose=(docker compose -f "$COMPOSE_FILE")
 case "$ENGINE" in
 fake) ;;
 claude)
-  [[ -s "$CLAUDE_ENV" ]] ||
-    die 2 "ENGINE=claude needs $CLAUDE_ENV with the line CLAUDE_CODE_OAUTH_TOKEN=<token> (from claude setup-token)."
-  export KODE_STREAM_CLOUD_CLAUDE_ENV="$CLAUDE_ENV"
+  [[ -s "$PROVIDERS" ]] ||
+    die 2 "ENGINE=claude needs the providers file $PROVIDERS, such as claude-subscription: {token: <token from claude setup-token>}."
+  export KODE_STREAM_CLOUD_PROVIDERS="$PROVIDERS"
   compose+=(-f "$(dirname "$COMPOSE_FILE")/compose.claude.yaml")
   ;;
 *) die 2 "ENGINE must be fake or claude; got $ENGINE." ;;

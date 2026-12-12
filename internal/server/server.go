@@ -40,6 +40,7 @@ import (
 	harnessworktree "kode-stream/internal/harness/adapters/worktree/gitworktree"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
+	"kode-stream/internal/harness/profiles"
 	"kode-stream/internal/item/writer"
 	appjira "kode-stream/internal/jira"
 	"kode-stream/internal/knowledge"
@@ -77,6 +78,10 @@ func NewServer(port int) (*Server, error) {
 		return nil, err
 	}
 	if err := system.ValidateCloudRuntimeConfig(runtimeConfig); err != nil {
+		return nil, err
+	}
+	profileSet, err := loadProfiles(runtimeConfig, paths, environ.Get)
+	if err != nil {
 		return nil, err
 	}
 	if port == 0 {
@@ -118,6 +123,7 @@ func NewServer(port int) (*Server, error) {
 		runtimes: runtimeService,
 		audit:    auditStore,
 		plans:    planLocator{appworkstream.New(reg, idx, scan, git)},
+		profiles: profileSet,
 	})
 	if err != nil {
 		return nil, err
@@ -174,6 +180,7 @@ type harnessWiring struct {
 	runtimes *appruntime.Service
 	audit    *audit.Recorder
 	plans    ports.Plans
+	profiles *profiles.Set
 }
 
 // planLocator lets the harness find a key's plan on a branch through the workstream, which does not import the harness.
@@ -203,6 +210,7 @@ func newHarnessService(w harnessWiring) (*harness.Service, error) {
 		Engines:     []ports.Engine{harnessclaude.New(ai.ClaudeTranscriptPath), harnesscodex.New(), harnessopencode.New()},
 		Reranker:    harnessranker.New(),
 		Transcripts: harnessTranscripts,
+		Profiles:    w.profiles,
 		Sessions: func(_ context.Context, workspaceID, branch string) error {
 			_, err := w.sessions.RemoveBranchSessions(workspaceID, branch)
 			return err

@@ -87,6 +87,6 @@ The bot's commands are `/harness status`, `/harness queue [n]`, `/harness run <i
 
 [live] Each post carries `X-Harness-Event-Id`, `X-Harness-Attempt` and `X-Harness-Signature: sha256=<HMAC of the body>`. A failure retries after 5 seconds, doubling up to 10 minutes. After five attempts the harness records `notification.failed`. The bot deduplicates on the event ID. Evidence: `internal/harness/adapters/notifier/webhook/webhook.go:28`.
 
-[live] `engine.unavailable` names the engine whose credential was refused. Its summary asks for a new credential and a restart. Evidence: `internal/harness/credentials.go:128`.
+[live] `engine.unavailable` names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:94`.
 
 The harness these routes serve is [[platform-harness]].

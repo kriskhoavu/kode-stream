@@ -24,7 +24,9 @@ const BriefFile = ".harness/brief.md"
 
 const message = "Follow the attached brief exactly. It names your goal, scope, constraints, deliverable and verification."
 
-var DefaultEnv = []string{"OPENCODE_CONFIG", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
+// DefaultEnv names what the CLI may read from the server besides its profile. No credential: the run's provider
+// profile hands the CLI its own, through the invocation.
+var DefaultEnv = []string{"OPENCODE_CONFIG", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
 
 var Unsupported = []string{"maxTurns", "maxBudgetUsd", "allowedTools", "disallowedTools", "permissionMode"}
 

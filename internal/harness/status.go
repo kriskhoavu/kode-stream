@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"kode-stream/internal/harness/domain"
+	"kode-stream/internal/harness/profiles"
 )
 
 type EngineStatus struct {
@@ -13,9 +14,9 @@ type EngineStatus struct {
 	Version     string   `json:"version,omitempty"`
 	Path        string   `json:"path,omitempty"`
 	Unsupported []string `json:"unsupported"`
-	// Credentials names the credentials found for the engine, never their values.
-	Credentials []string         `json:"credentials,omitempty"`
-	CostBasis   domain.CostBasis `json:"costBasis,omitempty"`
+	// Profile is the provider profile the engine runs on. Empty is the CLI's own sign-in.
+	Profile   string           `json:"profile,omitempty"`
+	CostBasis domain.CostBasis `json:"costBasis,omitempty"`
 	// Problem says why a headless server starts no agent run on the engine.
 	Problem string `json:"problem,omitempty"`
 }
@@ -54,8 +55,10 @@ type Status struct {
 	AutoStart        bool           `json:"autoStart"`
 	AskQuestions     bool           `json:"askQuestions"`
 	Engines          []EngineStatus `json:"engines"`
-	Roles            []RoleHealth   `json:"roles"`
-	Sources          []SourceHealth `json:"sources"`
+	// Profiles lists every provider profile of the catalog with its state. It names fields, never a value.
+	Profiles []profiles.Status `json:"profiles"`
+	Roles    []RoleHealth      `json:"roles"`
+	Sources  []SourceHealth    `json:"sources"`
 	// Workspaces lists the hosted workspaces a workspaces file declares, and whether each is ready.
 	Workspaces   []WorkspaceHealth `json:"workspaces,omitempty"`
 	Counts       StatusCounts      `json:"counts"`
@@ -70,7 +73,7 @@ const StorageHint = "Switch Storage to SQLite in Settings and restart Kode Strea
 const CloudHint = "Headless runs coding CLIs on this machine, so it is available in Local mode only."
 
 func (s *Service) Status(ctx context.Context) (Status, error) {
-	status := Status{Mode: "local", Engines: []EngineStatus{}, Roles: []RoleHealth{}, Sources: []SourceHealth{}}
+	status := Status{Mode: "local", Engines: []EngineStatus{}, Profiles: s.profiles.Statuses(), Roles: []RoleHealth{}, Sources: []SourceHealth{}}
 	if !s.config.LocalMode {
 		status.Mode = "cloud"
 		if !s.config.Headless {
@@ -215,10 +218,11 @@ func (s *Service) engineStatus(ctx context.Context) []EngineStatus {
 func (s *Service) engineReadiness(engines []EngineStatus, used map[string]bool) []EngineStatus {
 	for i := range engines {
 		id := engines[i].ID
-		engines[i].Credentials = s.credentialsFound(id)
-		engines[i].CostBasis = s.costBasis(id)
+		profile, problem := s.profileOf(id)
+		engines[i].Profile = profile
+		engines[i].CostBasis = s.costBasis(profile)
 		if used[id] {
-			engines[i].Problem = s.engineProblem(id)
+			engines[i].Problem = problem
 		}
 	}
 	return engines
