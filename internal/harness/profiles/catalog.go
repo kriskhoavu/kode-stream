@@ -172,6 +172,11 @@ func parseProfile(data []byte, engines []string) (Profile, error) {
 	if err != nil {
 		return Profile{}, err
 	}
+	for _, name := range sortedKeys(used) {
+		if profile.Fields[name].Secret {
+			return Profile{}, fmt.Errorf("field %s is secret and reaches the engine by its variable, never in a written file", name)
+		}
+	}
 	variables := map[string]string{}
 	claim := func(name, owner string) error {
 		if !envPattern.MatchString(name) {

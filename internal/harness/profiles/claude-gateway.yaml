@@ -1,0 +1,9 @@
+# Claude Code through an LLM gateway that speaks the Anthropic Messages API. The CLI sends the token as a bearer
+# token to the gateway's address.
+id: claude-gateway
+engine: claudecode
+title: Claude Code through an LLM gateway
+billing: billed
+fields:
+  token: {env: ANTHROPIC_AUTH_TOKEN, secret: true}
+  baseUrl: {env: ANTHROPIC_BASE_URL}

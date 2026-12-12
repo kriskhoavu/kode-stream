@@ -37,7 +37,7 @@ func TestAHeadlessEngineNeedsOneConfiguredProfile(t *testing.T) {
 		providers string
 		problem   string
 	}{
-		{"none", "", "Engine claudecode has no configured profile. Give one of claude-api, claude-subscription in the providers file."},
+		{"none", "", "Engine claudecode has no configured profile. Give one of claude-api, claude-gateway, claude-subscription in the providers file."},
 		{"one", "claude-subscription: {token: made-up-oauth}\n", ""},
 		{"two", "claude-subscription: {token: made-up-oauth}\nclaude-api: {apiKey: made-up-api}\n", "Engine claudecode: 2 configured profiles: claude-api, claude-subscription. Name one as the role's profile."},
 		{"one not configured", "claude-api: {}\n", "Engine claudecode has no configured profile."},

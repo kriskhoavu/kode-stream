@@ -93,16 +93,26 @@ plan.
 A provider profile is one way for one engine to reach a model. The catalog is built into the server, one file per
 profile under `internal/harness/profiles/`. A profile names its engine, its billing, and the fields it needs.
 
-| Profile               | Engine      | Fields   | Variables the engine receives | Billing      |
-|-----------------------|-------------|----------|-------------------------------|--------------|
-| `claude-subscription` | Claude Code | `token`  | `CLAUDE_CODE_OAUTH_TOKEN`     | subscription |
-| `claude-api`          | Claude Code | `apiKey` | `ANTHROPIC_API_KEY`           | billed       |
-| `codex-api`           | Codex       | `apiKey` | `OPENAI_API_KEY`              | billed       |
-| `opencode-anthropic`  | OpenCode    | `apiKey` | `ANTHROPIC_API_KEY`           | billed       |
-| `opencode-openai`     | OpenCode    | `apiKey` | `OPENAI_API_KEY`              | billed       |
+| Profile               | Engine      | Fields                       | What the engine receives                                         | Billing      |
+|-----------------------|-------------|------------------------------|------------------------------------------------------------------|--------------|
+| `claude-subscription` | Claude Code | `token`                      | `CLAUDE_CODE_OAUTH_TOKEN`                                        | subscription |
+| `claude-api`          | Claude Code | `apiKey`                     | `ANTHROPIC_API_KEY`                                              | billed       |
+| `claude-gateway`      | Claude Code | `token`, `baseUrl`           | `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`                     | billed       |
+| `codex-api`           | Codex       | `apiKey`                     | `OPENAI_API_KEY`                                                 | billed       |
+| `codex-gateway`       | Codex       | `apiKey`, `baseUrl`          | `OPENAI_API_KEY`, `OPENAI_BASE_URL`                              | billed       |
+| `opencode-anthropic`  | OpenCode    | `apiKey`                     | `ANTHROPIC_API_KEY`                                              | billed       |
+| `opencode-openai`     | OpenCode    | `apiKey`                     | `OPENAI_API_KEY`                                                 | billed       |
+| `opencode-compatible` | OpenCode    | `apiKey`, `baseUrl`, `model` | `OPENCODE_COMPATIBLE_API_KEY`, `OPENCODE_CONFIG` and its file    | billed       |
 
 `claude-subscription` takes the token `claude setup-token` prints. A subscription is for one person's own use: a server
 that several people use runs on an API key profile, such as `claude-api`.
+
+A gateway profile sends the engine to an address that speaks the provider's API, such as an LLM gateway. Its `baseUrl`
+is the address the CLI calls: without `/v1` for Claude Code, with it for Codex. `opencode-compatible` reaches any
+endpoint that speaks the OpenAI chat completions API, such as a self-hosted model. At each run it writes OpenCode's
+configuration, with the address and the model, to `profiles/opencode-compatible/opencode.json` under the data
+directory. The configuration names the key's variable, never its value. A role on it names its model as
+`compatible/<model>`.
 
 The providers file maps each profile id to its fields. An unknown profile or an unknown field stops start, and the
 message names it, never a value. A profile without an entry is not configured. Adding a provider is one entry:

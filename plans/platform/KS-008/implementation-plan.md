@@ -23,7 +23,7 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 | P1    | The catalog                | Kode Stream                     | Done    | `make verify`                        |
 | P2    | The providers file         | Kode Stream                     | Done    | `make verify`, `make image-check`    |
 | P3    | Roles, check and Settings  | Kode Stream                     | Done    | `make verify`, the local Cloud stack |
-| P4    | The engines' other setups  | Kode Stream                     | Pending | One proof per profile, listed below  |
+| P4    | The engines' other setups  | Kode Stream                     | Partial | One proof per profile, listed below  |
 | P5    | The terminal               | Kode Stream                     | Pending | `make verify`, one terminal in Local |
 | P6    | The chart, tenant and docs | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify   |
 
@@ -83,15 +83,16 @@ Each profile ships only with its proof. A profile without one stays out of the c
 
 ### Deliverables
 
-- [ ] `claude-gateway` and `codex-gateway`: a run against a local stand-in endpoint that records the address and the
+- [x] `claude-gateway` and `codex-gateway`: a run against a local stand-in endpoint that records the address and the
       credential header it received.
 - [ ] `codex-chatgpt`: a spike first. It answers whether a headless Codex refreshes a seeded sign-in file and how
-      long a file lasts. The profile ships if a run works a day after the seed.
-- [ ] `opencode-compatible`: the profile writes OpenCode's configuration file with the endpoint and the model. Proof:
-      a run against a local OpenAI-compatible model.
+      long a file lasts. The profile ships if a run works a day after the seed. Waits for the owner: the spike needs
+      a real sign-in, and the provider's terms need the owner's confirmation.
+- [x] `opencode-compatible`: the profile writes OpenCode's configuration file with the endpoint and the model. Proof:
+      a run against a local stand-in endpoint. A run against a local model waits for the owner's yes.
 - [ ] `claude-bedrock` and `claude-vertex`: the fields the CLI documents. Proof where an account exists, else the
-      profile waits.
-- [ ] `deploy/headless-harness.md`: one table of profiles, their fields and their billing.
+      profile waits. Waits: no account.
+- [x] `deploy/headless-harness.md`: one table of profiles, their fields and their billing.
 
 ## Phase P5 — The terminal
 

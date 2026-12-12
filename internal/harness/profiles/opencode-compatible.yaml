@@ -1,0 +1,25 @@
+# OpenCode on any endpoint that speaks the OpenAI chat completions API, such as a self-hosted model. The profile
+# writes OpenCode's configuration with the endpoint and the model. The key stays in its variable: the configuration
+# names the variable, never the value. A role names its model as compatible/<model>.
+id: opencode-compatible
+engine: opencode
+title: OpenCode on an OpenAI-compatible endpoint
+billing: billed
+fields:
+  apiKey: {env: OPENCODE_COMPATIBLE_API_KEY, secret: true}
+  baseUrl: {}
+  model: {}
+env:
+  OPENCODE_CONFIG: "{{state}}/opencode.json"
+files:
+  opencode.json:
+    $schema: https://opencode.ai/config.json
+    provider:
+      compatible:
+        npm: "@ai-sdk/openai-compatible"
+        name: OpenAI-compatible endpoint
+        options:
+          baseURL: "{{baseUrl}}"
+          apiKey: "{env:OPENCODE_COMPATIBLE_API_KEY}"
+        models:
+          "{{model}}": {}

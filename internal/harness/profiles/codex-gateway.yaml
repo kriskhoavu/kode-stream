@@ -1,0 +1,8 @@
+# Codex through a gateway that speaks the OpenAI API. The CLI sends the key as a bearer token to the gateway's address.
+id: codex-gateway
+engine: codex
+title: Codex through an OpenAI-compatible gateway
+billing: billed
+fields:
+  apiKey: {env: OPENAI_API_KEY, secret: true}
+  baseUrl: {env: OPENAI_BASE_URL}

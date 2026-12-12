@@ -67,6 +67,7 @@ func TestTheLoaderRefusesABadProfile(t *testing.T) {
 		"one variable twice":        {fstest.MapFS{"one.yaml": {Data: []byte(good + "env: {OPENAI_API_KEY: x}\n")}}, "both set OPENAI_API_KEY"},
 		"file outside the state":    {fstest.MapFS{"one.yaml": {Data: []byte(strings.Replace(good, "{env: OPENAI_API_KEY, secret: true}", "{file: ../auth.json, secret: true}", 1))}}, "relative path inside the state directory"},
 		"unknown placeholder":       {fstest.MapFS{"one.yaml": {Data: []byte(good + "files:\n  config.json: {url: \"{{baseUrl}}\"}\n")}}, "names {{baseUrl}}, which is not a field"},
+		"secret in a written file":  {fstest.MapFS{"one.yaml": {Data: []byte(good + "files:\n  config.json: {key: \"{{apiKey}}\"}\n")}}, "field apiKey is secret"},
 		"field in a fixed variable": {fstest.MapFS{"one.yaml": {Data: []byte(good + "env: {OTHER: \"{{apiKey}}\"}\n")}}, "may name only {{state}}"},
 		"written file not JSON":     {fstest.MapFS{"one.yaml": {Data: []byte(good + "files:\n  config.toml: {a: b}\n")}}, "ends in .json"},
 	}
