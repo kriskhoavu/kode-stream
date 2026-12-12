@@ -30,6 +30,10 @@ func (s *Service) Launch(itemID string, input LaunchInput) (result LaunchResult,
 	if err != nil {
 		return LaunchResult{}, err
 	}
+	env, clear, err := s.terminalProfile(providerID, provider)
+	if err != nil {
+		return LaunchResult{}, err
+	}
 	prompt, presetID, err := s.composePrompt(input.Provider, itemID, input.ContextMode, input.PresetID, input.PromptDraft, input.CustomPrompt, input.SelectedSkills, input.SelectedAgents)
 	if err != nil {
 		return LaunchResult{}, err
@@ -40,7 +44,7 @@ func (s *Service) Launch(itemID string, input LaunchInput) (result LaunchResult,
 	}
 	sessionID := "external-" + randomID()
 	checkpoint := verificationCheckpoint{WorkspaceID: workspace.ID, Provider: providerID, SessionID: sessionID, TerminalMode: "external", Profile: "smoke"}
-	if startErr := s.startTerminal(terminalID, terminal, expandAll(terminal.Args, values), workspace.Path, expand(provider.Executable, values), launchProviderArgs(contextMode, provider.Args, values), checkpoint); startErr != nil {
+	if startErr := s.startTerminal(terminalID, terminal, expandAll(terminal.Args, values), workspace.Path, expand(provider.Executable, values), launchProviderArgs(contextMode, provider.Args, values), env, clear, checkpoint); startErr != nil {
 		return LaunchResult{}, launchErrorWith("launch_failed", startErr)
 	}
 	return LaunchResult{Accepted: true, Provider: providerID, Terminal: terminalID, ContextMode: contextMode, Surface: "external", PresetID: presetID, SessionID: sessionID, StartedAt: s.launch.now().UTC()}, nil

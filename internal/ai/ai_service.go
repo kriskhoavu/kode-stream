@@ -32,6 +32,7 @@ type AIService struct {
 	records          SessionRecordRepository
 	branches         sessionBranchResolver
 	runtimeMode      models.RuntimeMode
+	profiles         ProfileSource
 	embeddedLaunchMu sync.Mutex
 	sessionRecordMu  sync.Mutex
 }
@@ -79,6 +80,9 @@ func (s *Service) Settings() (Settings, error) {
 
 func (s *Service) Save(settings Settings) (Settings, error) {
 	settings = mergeDefaults(settings, s.goos)
+	if err := s.checkProfiles(settings); err != nil {
+		return Settings{}, err
+	}
 	return s.store.Save(settings)
 }
 

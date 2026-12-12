@@ -47,6 +47,15 @@ func (s *Set) Catalog() Catalog { return s.catalog }
 // Profile returns one profile of the catalog.
 func (s *Set) Profile(id string) (Profile, bool) { return s.catalog.Get(id) }
 
+// EngineOf names the engine of one profile of the catalog.
+func (s *Set) EngineOf(id string) (string, bool) {
+	profile, ok := s.catalog.Get(id)
+	return profile.Engine, ok
+}
+
+// Variables lists every variable a profile of the catalog sets.
+func (s *Set) Variables() []string { return s.catalog.Variables() }
+
 // Found lists the fields the providers file gives a profile, by name only.
 func (s *Set) Found(id string) []string {
 	profile, ok := s.catalog.Get(id)

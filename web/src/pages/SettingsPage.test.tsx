@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../shared/api';
 import { defaultAppSettings } from '../features/settings/appSettings';
 import { SettingsPage } from './SettingsPage';
@@ -8,11 +8,40 @@ vi.mock('../features/workstream/HarnessSettingsSection', () => ({ HarnessSetting
 
 vi.mock('../shared/api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../shared/api')>();
-  return { ...original, api: { ...original.api, aiSettings: vi.fn(), aiCapabilities: vi.fn(), saveAISettings: vi.fn() } };
+  return { ...original, api: { ...original.api, aiSettings: vi.fn(), aiCapabilities: vi.fn(), saveAISettings: vi.fn(), harnessStatus: vi.fn() } };
 });
 
 describe('SettingsPage AI settings', () => {
+  beforeEach(() => vi.mocked(api.harnessStatus).mockResolvedValue({ profiles: [] } as never));
   afterEach(() => vi.clearAllMocks());
+
+  it('runs a provider on an available profile of its engine, or on the CLI\'s own sign-in', async () => {
+    const field = [{ name: 'apiKey', required: true, secret: true, found: true }];
+    vi.mocked(api.harnessStatus).mockResolvedValue({ profiles: [
+      { id: 'codex-api', engine: 'codex', title: 'Codex on an OpenAI API key', billing: 'billed', state: 'available', fields: field, used: false },
+      { id: 'codex-gateway', engine: 'codex', title: 'Codex through a gateway', billing: 'billed', state: 'not_configured', fields: field, used: false },
+      { id: 'claude-api', engine: 'claudecode', title: 'Claude Code on an Anthropic API key', billing: 'billed', state: 'available', fields: field, used: false }
+    ] } as never);
+    vi.mocked(api.aiSettings).mockResolvedValue({
+      defaultProvider: 'codex', defaultTerminal: 'terminal',
+      providers: { codex: { enabled: true, executable: 'codex', args: [] }, copilot: { enabled: true, executable: 'copilot', args: [] } },
+      terminals: { terminal: { enabled: true, executable: '/Terminal.app', args: [] } }
+    });
+    vi.mocked(api.aiCapabilities).mockResolvedValue([]);
+    vi.mocked(api.saveAISettings).mockImplementation(async (value) => value);
+    render(<SettingsPage settings={defaultAppSettings} onChange={vi.fn()} />);
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Settings areas' })).getByRole('button', { name: /AI tools/ }));
+    const select = await screen.findByLabelText('Codex provider profile');
+    expect(within(select).getByRole('option', { name: "The CLI's own sign-in" })).toBeInTheDocument();
+    expect(within(select).getByRole('option', { name: 'codex-gateway (not configured)' })).toBeDisabled();
+    expect(within(select).queryByRole('option', { name: /claude-api/ })).toBeNull();
+    expect(screen.queryByLabelText('Copilot provider profile')).toBeNull();
+    fireEvent.change(select, { target: { value: 'codex-api' } });
+    fireEvent.click(screen.getByRole('button', { name: /save ai settings/i }));
+    await waitFor(() => expect(api.saveAISettings).toHaveBeenCalledWith(expect.objectContaining({
+      providers: expect.objectContaining({ codex: expect.objectContaining({ profile: 'codex-api' }) })
+    })));
+  });
 
   it('shows detection and saves executable overrides', async () => {
     const settings = {

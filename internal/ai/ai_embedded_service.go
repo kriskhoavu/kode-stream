@@ -255,6 +255,15 @@ func (s *Service) embeddedProvider(providerID string) (LaunchTemplate, Capabilit
 }
 
 func (s *Service) startRecorded(record SessionRecord, request StartRequest) (EmbeddedResult, error) {
+	// The provider's profile is read again here, so every embedded launch holds it and none can skip it.
+	provider, _, err := s.embeddedProvider(request.Provider)
+	if err == nil {
+		request.Env, request.Clear, err = s.terminalProfile(request.Provider, provider)
+	}
+	if err != nil {
+		_ = s.markLaunchFailed(record)
+		return EmbeddedResult{}, err
+	}
 	session, grant, err := s.embedded.Start(request)
 	if err != nil {
 		if compensationErr := s.markLaunchFailed(record); compensationErr != nil {

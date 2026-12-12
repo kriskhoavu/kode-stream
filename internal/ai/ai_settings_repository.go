@@ -29,12 +29,16 @@ var (
 		"prompt": true,
 	}
 	placeholderPattern = regexp.MustCompile(`\{([^{}]+)\}`)
+	profileName        = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 )
 
 type LaunchTemplate struct {
 	Enabled    bool     `json:"enabled" yaml:"enabled"`
 	Executable string   `json:"executable" yaml:"executable"`
 	Args       []string `json:"args" yaml:"args"`
+	// Profile names a provider profile of the provider's engine. Its terminal holds that profile's variables and no
+	// other profile's. Empty keeps the CLI's own sign-in.
+	Profile string `json:"profile,omitempty" yaml:"profile,omitempty"`
 }
 
 type Settings struct {
@@ -152,6 +156,9 @@ func validateTemplates(kind string, templates map[string]LaunchTemplate) error {
 		}
 		if template.Enabled && strings.TrimSpace(template.Executable) == "" {
 			return fmt.Errorf("%s %q executable is required", kind, id)
+		}
+		if template.Profile != "" && (kind != KindProvider || !profileName.MatchString(template.Profile)) {
+			return fmt.Errorf("%s %q names an invalid provider profile", kind, id)
 		}
 		values := append([]string{template.Executable}, template.Args...)
 		for _, value := range values {

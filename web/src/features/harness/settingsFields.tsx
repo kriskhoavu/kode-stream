@@ -48,11 +48,11 @@ export function EngineSelect({ value, engines, label, onChange }: { value: Harne
 export const profileStateLabels: Record<HarnessProfileStatus['state'], string> = { available: 'available', not_configured: 'not configured', stopped: 'stopped' };
 
 /** A role names a provider profile of its engine, or none: then it runs on the engine's one configured profile. */
-export function ProfileSelect({ value, engine, profiles, label, onChange }: { value: string; engine: HarnessEngineId; profiles: HarnessProfileStatus[]; label: string; onChange: (profile: string) => void }) {
+export function ProfileSelect({ value, engine, profiles, label, emptyLabel = 'Its one profile', onChange }: { value: string; engine: string; profiles: HarnessProfileStatus[]; label: string; emptyLabel?: string; onChange: (profile: string) => void }) {
 	const mine = profiles.filter((profile) => profile.engine === engine);
 	return (
 		<select className="hx-select" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-			<option value="">Its one profile</option>
+			<option value="">{emptyLabel}</option>
 			{mine.map((profile) => {
 				const usable = profile.state === 'available';
 				return <option key={profile.id} value={profile.id} disabled={!usable && profile.id !== value}>{profile.id}{usable ? '' : ` (${profileStateLabels[profile.state]})`}</option>;

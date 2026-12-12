@@ -45,7 +45,8 @@ export function normalizeAILaunchTemplates(input: Record<string, AILaunchTemplat
   return Object.fromEntries(Object.entries(input ?? {}).map(([id, template]) => [id, {
     enabled: Boolean(template?.enabled),
     executable: template?.executable ?? '',
-    args: Array.isArray(template?.args) ? template.args : []
+    args: Array.isArray(template?.args) ? template.args : [],
+    ...(template?.profile ? { profile: template.profile } : {})
   }]));
 }
 

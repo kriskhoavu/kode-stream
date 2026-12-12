@@ -25,9 +25,17 @@ Kode Stream checks each capability against the provider's catalog. The prompt ca
 <!-- chunkId: workspace-ai-session-launch-surface -->
 <!-- keywords: external terminal, PTY, terminal adapter, safe record -->
 
-[live] A session runs in a configured external terminal or in a PTY that Kode Stream manages. Evidence: `internal/ai/ai_launch_service.go:238`, `internal/ai/ai_terminal_repository.go:105`.
+[live] A session runs in a configured external terminal or in a PTY that Kode Stream manages. Evidence: `internal/ai/ai_launch_service.go:242`, `internal/ai/ai_terminal_repository.go:108`.
 
 An external launch hands the process to the terminal adapter. An embedded launch keeps terminal I/O in Kode Stream and records safe metadata for Canvas and the Sessions view.
+
+## Run A Tool On A Provider Profile
+<!-- chunkId: workspace-ai-session-launch-profile -->
+<!-- keywords: provider profile, sign-in, API key, gateway, terminal environment -->
+
+[live] An AI provider of Claude, Codex or OpenCode may name a provider profile of its engine. Its terminal then holds that profile's variables and no other profile's. Evidence: `internal/ai/ai_launch_profile.go:60`, `internal/ai/ai_launch_command.go:17`.
+
+Settings, under **AI tools**, offers the available profiles of each provider's engine. Empty keeps the CLI's own sign-in, and the terminal inherits the server's environment. A profile that is not configured or stopped refuses the launch and names its fields, never a value. An external terminal's wrapper script exports the profile's variables and clears the catalog's others. The script deletes itself when it starts. An embedded terminal gets the same environment directly. Cloud mode serves no terminal. See [[platform-harness]] for the catalog and the providers file.
 
 ## Embedded Presentation
 <!-- chunkId: workspace-ai-session-launch-layout -->

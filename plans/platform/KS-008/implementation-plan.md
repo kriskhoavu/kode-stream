@@ -24,7 +24,7 @@ P1 the catalog ──▶ P2 the providers file ──▶ P3 roles, check and Set
 | P2    | The providers file         | Kode Stream                     | Done    | `make verify`, `make image-check`    |
 | P3    | Roles, check and Settings  | Kode Stream                     | Done    | `make verify`, the local Cloud stack |
 | P4    | The engines' other setups  | Kode Stream                     | Partial | One proof per profile, listed below  |
-| P5    | The terminal               | Kode Stream                     | Pending | `make verify`, one terminal in Local |
+| P5    | The terminal               | Kode Stream                     | Done    | `make verify`, one terminal in Local |
 | P6    | The chart, tenant and docs | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify   |
 
 ## Terminology Lock
@@ -98,11 +98,11 @@ Each profile ships only with its proof. A profile without one stays out of the c
 
 ### Deliverables
 
-- [ ] A provider entry of the AI settings gains `profile`. The launch wrapper exports that profile's variables for
+- [x] A provider entry of the AI settings gains `profile`. The launch wrapper exports that profile's variables for
       its terminal. Empty keeps the CLI's own sign-in.
-- [ ] The provider editor offers the available profiles of the entry's engine.
-- [ ] Cloud mode still serves no terminal route.
-- [ ] Tests: the wrapper holds the profile's variables and no other's, and no value reaches the terminal's log.
+- [x] The provider editor offers the available profiles of the entry's engine.
+- [x] Cloud mode still serves no terminal route.
+- [x] Tests: the wrapper holds the profile's variables and no other's, and no value reaches the terminal's log.
 
 ## Phase P6 — The chart, the tenant and the docs
 

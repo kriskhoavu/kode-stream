@@ -6,17 +6,27 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"kode-stream/internal/filesystem/atomicfile"
 )
 
-func writeWrapper(wrapperDir, workspace, executable string, args []string, checkpoint verificationCheckpoint) (string, error) {
+// writeWrapper writes the script a terminal runs. On a provider profile it clears the catalog's other variables and
+// exports the profile's, so the CLI holds that profile's credential and no other. The script deletes itself first.
+func writeWrapper(wrapperDir, workspace, executable string, args []string, env map[string]string, clear []string, checkpoint verificationCheckpoint) (string, error) {
 	if err := os.MkdirAll(wrapperDir, 0o700); err != nil {
 		return "", err
 	}
 	path := filepath.Join(wrapperDir, "launch-"+randomID()+".command")
-	command := "#!/bin/sh\ncd -- " + shellQuote(workspace) + " || exit 1\nself=$0\nrm -f -- \"$self\"\n" + shellQuote(executable)
+	command := "#!/bin/sh\ncd -- " + shellQuote(workspace) + " || exit 1\nself=$0\nrm -f -- \"$self\"\n"
+	if len(clear) > 0 {
+		command += "unset " + strings.Join(clear, " ") + "\n"
+	}
+	for _, name := range sortedNames(env) {
+		command += "export " + name + "=" + shellQuote(env[name]) + "\n"
+	}
+	command += shellQuote(executable)
 	for _, arg := range args {
 		command += " " + shellQuote(arg)
 	}
@@ -100,3 +110,12 @@ func containsPlaceholder(values []string, placeholder string) bool {
 }
 
 func shellQuote(value string) string { return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'" }
+
+func sortedNames(env map[string]string) []string {
+	names := make([]string, 0, len(env))
+	for name := range env {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}

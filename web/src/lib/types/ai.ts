@@ -33,7 +33,12 @@ export interface AILaunchTemplate {
   enabled: boolean;
   executable: string;
   args: string[];
+  /** A provider profile of the tool's engine. Empty keeps the CLI's own sign-in. */
+  profile?: string;
 }
+
+/** The engine of each AI provider that can run on a provider profile. */
+export const providerEngines: Record<string, string> = { claude: 'claudecode', codex: 'codex', opencode: 'opencode' };
 
 export interface AISettings {
   defaultProvider: string;

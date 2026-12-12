@@ -61,6 +61,9 @@ type StartRequest struct {
 	ID, ItemID, ItemIdentifier, ItemTitle, WorkspaceID, Provider, Intent, Executable, Dir string
 	Args                                                                                  []string
 	Columns, Rows                                                                         uint16
+	// Env holds a provider profile's variables, and Clear the catalog's others. Neither is recorded or logged.
+	Env   map[string]string
+	Clear []string
 }
 
 type managed struct {
@@ -143,6 +146,9 @@ func (m *Manager) Start(request StartRequest) (Session, Grant, error) {
 
 	command := exec.Command(request.Executable, request.Args...)
 	command.Dir = request.Dir
+	if len(request.Env) > 0 || len(request.Clear) > 0 {
+		command.Env = profileEnviron(os.Environ(), request.Env, request.Clear)
+	}
 	columns, rows := request.Columns, request.Rows
 	if columns == 0 {
 		columns = 80

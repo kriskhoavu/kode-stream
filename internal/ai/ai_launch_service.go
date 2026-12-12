@@ -67,6 +67,10 @@ func (s *Service) LaunchWorkspace(workspaceID string, input LaunchInput) (result
 	if !s.detect(terminal.Executable).Detected {
 		return LaunchResult{}, launchError("terminal_missing", "selected terminal executable was not found")
 	}
+	env, clear, profileErr := s.terminalProfile(providerID, provider)
+	if profileErr != nil {
+		return LaunchResult{}, profileErr
+	}
 	prompt, presetID, promptErr := s.composeWorkspacePrompt(providerID, workspaceID, "workspace_only", input.PresetID, input.PromptDraft, input.CustomPrompt, input.SelectedSkills, input.SelectedAgents)
 	if promptErr != nil {
 		return LaunchResult{}, promptErr
@@ -77,7 +81,7 @@ func (s *Service) LaunchWorkspace(workspaceID string, input LaunchInput) (result
 	}
 	values := map[string]string{"workspace": workspace.Path, "contextFile": contextLabel, "itemPath": contextLabel, "identifier": contextLabel, "contextMode": "workspace_only", "intent": "workspace_only", "prompt": prompt}
 	sessionID := "external-" + randomID()
-	if startErr := s.startTerminal(terminalID, terminal, expandAll(terminal.Args, values), workspace.Path, expand(provider.Executable, values), launchProviderArgs("workspace_only", provider.Args, values), verificationCheckpoint{WorkspaceID: workspace.ID, Provider: providerID, SessionID: sessionID, TerminalMode: "external", Profile: "smoke"}); startErr != nil {
+	if startErr := s.startTerminal(terminalID, terminal, expandAll(terminal.Args, values), workspace.Path, expand(provider.Executable, values), launchProviderArgs("workspace_only", provider.Args, values), env, clear, verificationCheckpoint{WorkspaceID: workspace.ID, Provider: providerID, SessionID: sessionID, TerminalMode: "external", Profile: "smoke"}); startErr != nil {
 		return LaunchResult{}, launchErrorWith("launch_failed", startErr)
 	}
 	return LaunchResult{Accepted: true, Provider: providerID, Terminal: terminalID, ContextMode: "workspace_only", Surface: "external", PresetID: presetID, SessionID: sessionID, StartedAt: s.launch.now().UTC()}, nil
@@ -235,10 +239,10 @@ func (s *Service) ItemWorkspace(itemID string) (string, error) {
 	return item.WorkspaceID, nil
 }
 
-func (s *Service) startTerminal(id string, terminal LaunchTemplate, terminalArgs []string, workspace, provider string, providerArgs []string, checkpoint verificationCheckpoint) error {
+func (s *Service) startTerminal(id string, terminal LaunchTemplate, terminalArgs []string, workspace, provider string, providerArgs []string, env map[string]string, clear []string, checkpoint verificationCheckpoint) error {
 	terminalExecutable := s.detect(terminal.Executable).Executable
 	providerExecutable := s.detect(provider).Executable
-	wrapper, err := writeWrapper(s.launch.wrapperDir, workspace, providerExecutable, providerArgs, checkpoint)
+	wrapper, err := writeWrapper(s.launch.wrapperDir, workspace, providerExecutable, providerArgs, env, clear, checkpoint)
 	if err != nil {
 		return err
 	}

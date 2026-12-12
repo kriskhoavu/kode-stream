@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bot, Database, Palette, RefreshCw, Save, Settings as SettingsIcon, TerminalSquare } from 'lucide-react';
-import { statusLabels, statusOrder } from '../shared/api';
+import { api, statusLabels, statusOrder } from '../shared/api';
 import type { ItemStatus } from '../lib/types';
 import type { AppSettings } from '../features/settings/appSettings';
 import { useAISettings } from '../features/ai-settings/useAISettings';
-import type { AICapabilityKind, AILaunchTemplate, AISettings } from '../lib/types';
+import { providerEngines } from '../lib/types';
+import type { AICapabilityKind, AILaunchTemplate, AISettings, HarnessProfileStatus } from '../lib/types';
+import { ProfileSelect } from '../features/harness/settingsFields';
 import { StorageSettings } from '../features/settings/StorageSettings';
 import { backdropVariants } from '../components/HeaderBackdrop';
 import { HarnessSettingsSection } from '../features/workstream/HarnessSettingsSection';
@@ -31,7 +33,8 @@ const areas: { id: SettingsArea; label: string; hint: string; icon: typeof Palet
 export function SettingsPage({ settings, onChange }: { settings: AppSettings; onChange: (settings: AppSettings) => void }) {
   const visible = new Set(settings.visibleWorkstreamStatuses);
   const ai = useAISettings();
-    const [area, setArea] = useState<SettingsArea>('appearance');
+  const [area, setArea] = useState<SettingsArea>('appearance');
+  const profiles = useProviderProfiles(area === 'ai');
   const current = areas.find((candidate) => candidate.id === area) ?? areas[0];
   const toggleStatus = (status: ItemStatus) => {
     const next = visible.has(status)
@@ -137,7 +140,7 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
             {ai.settings && (
               <>
                 <div className="ai-tool-groups">
-                  <ToolSettingsGroup kind="provider" templates={ai.settings.providers} settings={ai.settings} capabilities={ai.capabilities} onChange={ai.setSettings} />
+                  <ToolSettingsGroup kind="provider" templates={ai.settings.providers} settings={ai.settings} capabilities={ai.capabilities} profiles={profiles} onChange={ai.setSettings} />
                   <ToolSettingsGroup kind="terminal" templates={ai.settings.terminals} settings={ai.settings} capabilities={ai.capabilities} onChange={ai.setSettings} />
                 </div>
                 <div className="settings-actions">
@@ -159,11 +162,24 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
   );
 }
 
-function ToolSettingsGroup({ kind, templates, settings, capabilities, onChange }: {
+/** The server's provider profiles, from the headless harness's status. A server without profiles lists none. */
+function useProviderProfiles(enabled: boolean): HarnessProfileStatus[] {
+  const [profiles, setProfiles] = useState<HarnessProfileStatus[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    api.harnessStatus(controller.signal).then((status) => setProfiles(status.profiles ?? [])).catch(() => setProfiles([]));
+    return () => controller.abort();
+  }, [enabled]);
+  return profiles;
+}
+
+function ToolSettingsGroup({ kind, templates, settings, capabilities, profiles = [], onChange }: {
   kind: AICapabilityKind;
   templates: Record<string, AILaunchTemplate>;
   settings: AISettings;
   capabilities: ReturnType<typeof useAISettings>['capabilities'];
+  profiles?: HarnessProfileStatus[];
   onChange: (settings: AISettings) => void;
 }) {
   const defaultKey = kind === 'provider' ? 'defaultProvider' : 'defaultTerminal';
@@ -182,6 +198,8 @@ function ToolSettingsGroup({ kind, templates, settings, capabilities, onChange }
       {Object.entries(templates).sort(([left], [right]) => left.localeCompare(right)).map(([id, template]) => {
         const capability = capabilities.find((item) => item.kind === kind && item.id === id);
         const args = Array.isArray(template.args) ? template.args : [];
+        const engine = kind === 'provider' ? providerEngines[id] ?? '' : '';
+        const offered = Boolean(engine) && (profiles.some((profile) => profile.engine === engine) || Boolean(template.profile));
         return (
           <div className="ai-tool-row" key={id}>
             <div className="ai-tool-heading">
@@ -195,11 +213,20 @@ function ToolSettingsGroup({ kind, templates, settings, capabilities, onChange }
               <label>Executable<input value={template.executable} onChange={(event) => update(id, { ...template, executable: event.target.value })} /></label>
               <label>Arguments, one per line<textarea rows={2} value={args.join('\n')} onChange={(event) => update(id, { ...template, args: event.target.value.split('\n') })} /></label>
             </details>
+            {offered && (
+              <label className="ai-tool-profile">Provider profile
+                <ProfileSelect value={template.profile ?? ''} engine={engine} profiles={profiles} label={`${toolLabel(id)} provider profile`} emptyLabel="The CLI's own sign-in" onChange={(profile) => update(id, profile ? { ...template, profile } : withoutProfile(template))} />
+              </label>
+            )}
           </div>
         );
       })}
     </fieldset>
   );
+}
+
+function withoutProfile({ profile: _profile, ...template }: AILaunchTemplate): AILaunchTemplate {
+  return template;
 }
 
 function toolLabel(id: string) {
