@@ -26,6 +26,11 @@ settings are in [Headless harness](headless-harness.md). To try it on one machin
 | `KODE_STREAM_ADMIN_USERS`                   | Required. Comma-separated admins, by email or subject                        |
 | `KODE_STREAM_EDITOR_USERS`                  | Optional. Comma-separated editors, by email or subject. Everyone else reads  |
 | `KODE_STREAM_WORKSPACES_FILE`               | Required. The workspaces file. See [Headless harness](headless-harness.md)   |
+| `KODE_STREAM_PROVIDERS_FILE`                | The providers file: every engine credential, by provider profile             |
+
+A Cloud server takes every engine credential from the providers file. It refuses to start while a variable a provider
+profile hands an engine, such as `ANTHROPIC_API_KEY`, is in its own environment, and while a role of a hosted workspace
+has no available profile. [Headless harness](headless-harness.md#provider-profiles) lists the profiles and their fields.
 
 Give Postgres encrypted storage and backups. Only the Kode Stream API and operator tooling may reach it.
 
@@ -65,15 +70,17 @@ The FEN platform's `kode-stream` Helm chart installs Cloud mode as one pod and a
 | Postgres            | A StatefulSet of the chart. The chart writes `KODE_STREAM_DATABASE_URL`                    |
 | Data                | One claim: the data directory, and the home directory with the CLIs' state                 |
 | Workspaces file     | A Secret, rendered from the environment's workspace preset and mounted read only           |
+| Providers file      | The Secret `kode-stream-providers`, from the environment's encrypted secrets, read only    |
 
 The server clones every workspace before it listens, so the chart's startup probe waits 20 minutes on
 `GET /api/health`. A changed preset restarts the pod, and a restart stops the runs in progress.
 
 Check a workspaces file before a deployment mounts it. The command applies the server's own rules and prints what each
-workspace declares:
+workspace declares. With `--providers` it also resolves each role's provider profile, and refuses a role whose profile
+has no entry:
 
 ```bash
-kode-stream workspaces check /etc/kode-stream/workspaces.yaml
+kode-stream workspaces check /etc/kode-stream/workspaces.yaml --providers /etc/kode-stream-providers/providers.yaml
 ```
 
 ## Upgrade And Rollback
