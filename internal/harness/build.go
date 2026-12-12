@@ -13,6 +13,7 @@ import (
 	"kode-stream/internal/harness/adapters/engine/process"
 	"kode-stream/internal/harness/application/brief"
 	"kode-stream/internal/harness/domain"
+	"kode-stream/internal/harness/ports"
 )
 
 var protectedPaths = []string{".git/", ".harness/", ".claude/", ".kode-stream/", ".github/workflows/"}
@@ -59,23 +60,34 @@ func (s *Service) afterProducer(ctx context.Context, run domain.Run, agentRun do
 	if len(scope) > 0 && run.PlanPath != "" && agentRun.Role != domain.RolePlanner {
 		scope = append(append([]string{}, scope...), strings.TrimSuffix(run.PlanPath, "/")+"/")
 	}
+	outside, err := s.restoreOutOfScope(ctx, run, files, scope)
+	if err != nil || agentRun.Role == domain.RolePlanner {
+		return outside, nil, err
+	}
+	workspace, _ := settings.Workspace(run.WorkspaceID)
+	gate := runGate(ctx, run.WorktreePath, workspace.VerificationCommands, lease)
+	// A verification command is the repository's own code. What it wrote outside the scope is not committed either.
+	files, _, err = s.worktrees.Diff(ctx, run.WorktreePath, "HEAD")
+	if err != nil {
+		return outside, gate, err
+	}
+	if _, err := s.restoreOutOfScope(ctx, run, files, scope); err != nil {
+		return outside, gate, err
+	}
+	return outside, gate, nil
+}
+
+func (s *Service) restoreOutOfScope(ctx context.Context, run domain.Run, files []ports.DiffFile, scope []string) ([]string, error) {
 	var outside []string
 	for _, file := range files {
 		if !inScope(file.Path, scope) {
 			outside = append(outside, file.Path)
 		}
 	}
-	if len(outside) > 0 {
-		if err := s.worktrees.RestorePaths(ctx, run.WorktreePath, "HEAD", outside); err != nil {
-			return outside, nil, err
-		}
+	if len(outside) == 0 {
+		return nil, nil
 	}
-	if agentRun.Role == domain.RolePlanner {
-		return outside, nil, nil
-	}
-	workspace, _ := settings.Workspace(run.WorkspaceID)
-	gate := runGate(ctx, run.WorktreePath, workspace.VerificationCommands, lease)
-	return outside, gate, nil
+	return outside, s.worktrees.RestorePaths(ctx, run.WorktreePath, "HEAD", outside)
 }
 
 func runGate(ctx context.Context, dir string, commands []string, timeout time.Duration) *domain.GateRun {
@@ -98,7 +110,8 @@ func runGate(ctx context.Context, dir string, commands []string, timeout time.Du
 	return gate
 }
 
-// Verification commands need the developer's toolchains, but never the harness's secrets.
+// Verification commands need the developer's toolchains, but never the harness's secrets. A Cloud server has
+// sealed its environment by now, so its commands inherit no setting and no credential at all.
 func gateEnvironment() []string {
 	var env []string
 	for _, entry := range os.Environ() {
@@ -176,6 +189,15 @@ func commitMessage(run domain.Run, what string) string {
 func (s *Service) commitRun(ctx context.Context, run domain.Run, what string) (string, error) {
 	if s.worktrees == nil || run.WorktreePath == "" {
 		return "", nil
+	}
+	// A reviewer's tests and the QA commands run the repository's code after the scope check, and a commit takes
+	// every file. So no protected path reaches a commit, whoever wrote it.
+	files, _, err := s.worktrees.Diff(ctx, run.WorktreePath, "HEAD")
+	if err != nil {
+		return "", err
+	}
+	if _, err := s.restoreOutOfScope(ctx, run, files, nil); err != nil {
+		return "", err
 	}
 	return s.worktrees.Commit(ctx, run.WorktreePath, commitMessage(run, what))
 }

@@ -44,6 +44,43 @@ func approvePlan(t *testing.T, fixture *pipelineFixture) {
 	}
 }
 
+// A verification command is the repository's code. What it writes outside the scope must not reach the commit.
+func TestWhatAVerificationCommandWritesOutsideTheScopeIsNotCommitted(t *testing.T) {
+	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
+		switch role {
+		case domain.RolePlanner:
+			writeIn(t, invocation.WorktreePath, "plans/platform/PM-7/plan.yaml", "plan:\n  status: draft\n")
+		case domain.RoleCoder:
+			writeIn(t, invocation.WorktreePath, "internal/export/export.go", "package export\n")
+		case domain.RoleCodeReviewer:
+			// A reviewer's test run can write too, after the scope check.
+			writeIn(t, invocation.WorktreePath, ".claude/settings.json", "{}\n")
+		}
+		return planReport(role), ports.Result{Turns: 2, CostUSD: 0.1}
+	}, func(settings *domain.Settings) {
+		settings.Workspaces[0].Scope = []string{"internal/"}
+		settings.Workspaces[0].VerificationCommands = []string{"mkdir -p .github/workflows docs && echo 'on: push' > .github/workflows/planted.yml && echo planted > docs/planted.md"}
+	})
+	fixture.settle(t)
+	approvePlan(t, fixture)
+	fixture.settle(t)
+
+	view := fixture.run(t)
+	out, err := exec.Command("git", "-C", view.WorktreePath, "log", "--name-only", "--format=").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	committed := string(out)
+	if !strings.Contains(committed, "internal/export/export.go") {
+		t.Fatalf("the coder's file was not committed:\n%s", committed)
+	}
+	for _, planted := range []string{".github/workflows/planted.yml", "docs/planted.md", ".claude/settings.json"} {
+		if strings.Contains(committed, planted) {
+			t.Fatalf("%s reached a commit:\n%s", planted, committed)
+		}
+	}
+}
+
 func TestImplementStageRevertsOutOfScopeChangesGatesReviewsAndCommits(t *testing.T) {
 	ctx := context.Background()
 	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
