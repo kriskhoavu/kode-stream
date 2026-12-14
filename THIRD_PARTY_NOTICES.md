@@ -14,7 +14,7 @@ Adapted files, restyled with Kode Stream's colour tokens:
 - `web/src/components/NumberFlow.tsx`, `web/src/components/number-flow.css`
 - `web/src/components/SlidingMarker.tsx`, `web/src/components/sliding-marker.css` (from Liquid Tabs)
 - `web/src/components/AuroraBackdrop.tsx`, `web/src/components/aurora-backdrop.css` (from Aurora)
-- `web/src/components/LanternBackdrop.tsx`, `web/src/components/lantern-backdrop.css` (from Lantern Rise)
+- the sky lanterns in `web/src/components/RiverBackdrop.tsx` (from Lantern Rise)
 - `web/src/components/FileKindIcon.tsx`, `web/src/components/file-kind-icon.css` and the tree rows in `web/src/features/workstream-explorer/workstream-explorer.css` and `web/src/features/knowledge/knowledge.css` (from File Tree)
 
 The SenUI name and logo are not covered by this licence, and Kode Stream does not use them.

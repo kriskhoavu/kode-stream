@@ -93,7 +93,7 @@ describe('SettingsPage header backdrop', () => {
     const group = screen.getByRole('radiogroup', { name: 'Header backdrop' });
     const options = within(group).getAllByRole('radio');
 
-    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual(['Lattice', 'Neon', 'Aurora', 'Lanterns', 'None']);
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual(['Lattice', 'Neon', 'Aurora', 'Lantern river', 'None']);
     expect(within(group).getByRole('radio', { name: /neon/i })).toBeChecked();
     expect(within(group).getByRole('radio', { name: /lattice/i })).not.toBeChecked();
   });

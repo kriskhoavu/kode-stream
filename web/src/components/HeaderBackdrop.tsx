@@ -1,8 +1,8 @@
 import { useLayoutEffect } from 'react';
 import { AuroraBackdrop } from './AuroraBackdrop';
-import { LanternBackdrop } from './LanternBackdrop';
 import { LatticeBackdrop } from './LatticeBackdrop';
 import { NeonBackdrop } from './NeonBackdrop';
+import { RiverBackdrop } from './RiverBackdrop';
 import './header-backdrop.css';
 
 /**
@@ -16,15 +16,16 @@ import './header-backdrop.css';
  */
 
 /** Which treatment the band paints, or `none` to leave the band off entirely. */
-export type BackdropVariant = 'lattice' | 'neon' | 'aurora' | 'lanterns' | 'none';
+export type BackdropVariant = 'lattice' | 'neon' | 'aurora' | 'lantern-river' | 'none';
 
 /** Every valid variant, in the order Settings offers them. */
-export const backdropVariants = ['lattice', 'neon', 'aurora', 'lanterns', 'none'] as const satisfies readonly BackdropVariant[];
+export const backdropVariants = ['lattice', 'neon', 'aurora', 'lantern-river', 'none'] as const satisfies readonly BackdropVariant[];
 
 export const defaultBackdropVariant: BackdropVariant = 'lattice';
 
-/** Narrow an unvalidated stored value to a variant, falling back to the default. */
+/** Narrow an unvalidated stored value to a variant, falling back to the default. The lantern river took over the lanterns and the river. */
 export function toBackdropVariant(value: unknown): BackdropVariant {
+  if (value === 'lanterns' || value === 'river') return 'lantern-river';
   return (backdropVariants as readonly string[]).includes(value as string)
     ? (value as BackdropVariant)
     : defaultBackdropVariant;
@@ -121,7 +122,7 @@ export function HeaderBackdrop({ variant, endSelector = bandEndSelector }: { var
       {variant === 'lattice' && <LatticeBackdrop />}
       {variant === 'neon' && <NeonBackdrop />}
       {variant === 'aurora' && <AuroraBackdrop />}
-      {variant === 'lanterns' && <LanternBackdrop />}
+      {variant === 'lantern-river' && <RiverBackdrop />}
     </div>
   );
 }

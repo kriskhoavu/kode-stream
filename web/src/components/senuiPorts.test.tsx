@@ -7,7 +7,6 @@ import { ToolSteps, stepDuration } from './ToolSteps';
 import { ViewSwitcher } from './ViewSwitcher';
 import { SlidingGroup, dropPath } from './SlidingMarker';
 import { AuroraBackdrop } from './AuroraBackdrop';
-import { LanternBackdrop } from './LanternBackdrop';
 import { FileKindIcon, FolderKindIcon, fileKind } from './FileKindIcon';
 import { Columns3, ListOrdered } from 'lucide-react';
 
@@ -236,17 +235,6 @@ describe('header backdrops', () => {
 		expect(container.querySelector('.aurora-glow')).not.toHaveAttribute('data-hidden');
 		expect(container.querySelector('canvas')).toBeNull();
 	});
-
-	it('places the same lanterns on every render, each with its own path and timing', () => {
-		const lanterns = () => [...render(<LanternBackdrop />).container.querySelectorAll<HTMLElement>('.lantern')];
-		const first = lanterns();
-		cleanup();
-		const second = lanterns();
-		expect(first.length).toBeGreaterThanOrEqual(12);
-		expect(second.map((lantern) => lantern.style.left)).toEqual(first.map((lantern) => lantern.style.left));
-		expect(new Set(first.map((lantern) => lantern.style.animationDelay)).size).toBe(first.length);
-		for (const lantern of first) expect(lantern.style.getPropertyValue('--lantern-dx')).not.toBe('');
-	});
 });
 
 describe('FileKindIcon', () => {
@@ -263,10 +251,11 @@ describe('FileKindIcon', () => {
 
 describe('the ported styles', () => {
 	it('draw with Kode Stream tokens, never a colour of their own, and stand still for reduced motion', async () => {
-		// Read from disk: Vitest gives a test an empty string for a CSS import.
-		const fs: { readFileSync(path: URL, encoding: 'utf8'): string } = await import('node:fs' as string);
-		for (const file of ['thinking-indicator.css', 'tool-steps.css', 'toasts.css', 'number-flow.css', 'sliding-marker.css', 'aurora-backdrop.css', 'lantern-backdrop.css', 'file-kind-icon.css']) {
-			const css = fs.readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+		// Read from disk by the repository path: Vitest gives a test an empty string for a CSS import, and a URL from
+		// import.meta.url names the test file itself.
+		const fs: { readFileSync(path: string, encoding: 'utf8'): string } = await import('node:fs' as string);
+		for (const file of ['thinking-indicator.css', 'tool-steps.css', 'toasts.css', 'number-flow.css', 'sliding-marker.css', 'aurora-backdrop.css', 'file-kind-icon.css']) {
+			const css = fs.readFileSync(`web/src/components/${file}`, 'utf8');
 			// #000 is only a mask's opaque stop, never a colour a reader sees.
 			expect(css.replace(/#000\b/g, '').match(/#[0-9a-f]{3,8}\b|rgba?\(/gi), file).toBeNull();
 			expect(css, file).toContain('@media (prefers-reduced-motion: reduce)');

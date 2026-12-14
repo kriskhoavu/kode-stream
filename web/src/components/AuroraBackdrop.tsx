@@ -28,9 +28,14 @@ vec3 s=pow(clamp(L,0.,1.),vec3(.4545));
 s=clamp(s+(h(gl_FragCoord.xy+T*61.)-.5)/255.,0.,1.);
 o=vec4(s,max(s.r,max(s.g,s.b)));}`;
 
-/** Seconds in one cycle of the drift. */
+/** Seconds in one cycle of the drift, at speed 1. */
 const loop = 24;
-const bands = 3;
+/** One thin band, so the light stays a line behind the header, not a wall. */
+const bands = 1;
+/** The light's brightness: SenUI's intensity, 1 at full. */
+const intensity = 0.4;
+/** Multiplies the drift: below 1 is slower. */
+const speed = 0.7;
 const seed = 1;
 
 function reducedMotion(): boolean {
@@ -40,7 +45,7 @@ function reducedMotion(): boolean {
 /** The light's colours, from the stylesheet's custom properties, so a theme can change them. */
 function auroraColours(host: HTMLElement): string[] {
 	const style = getComputedStyle(host);
-	return [1, 2, 3, 4].map((index) => style.getPropertyValue(`--aurora-${index}`).trim()).filter(Boolean);
+	return [1, 2, 3, 4, 5, 6].map((index) => style.getPropertyValue(`--aurora-${index}`).trim()).filter(Boolean);
 }
 
 /** Runs the shader over a canvas in `host`. Returns null without WebGL2, so the CSS glow stays. */
@@ -96,7 +101,7 @@ function runAurora(host: HTMLElement, glow: HTMLElement) {
 		gl.uniform1f(uniform('T'), (((clock / loop) % 1) + 1) % 1 * 6.2831853);
 		gl.uniform2f(uniform('K'), ((seed * 0.618034) % 1) * 61, ((seed * 0.754878) % 1) * 47);
 		gl.uniform1f(uniform('B'), bands);
-		gl.uniform1f(uniform('I'), 1);
+		gl.uniform1f(uniform('I'), intensity);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		canvas.dataset.shown = '';
 		glow.dataset.hidden = '';
@@ -104,7 +109,7 @@ function runAurora(host: HTMLElement, glow: HTMLElement) {
 	const tick = (ms: number) => {
 		frame = 0;
 		if (lost) return;
-		if (last) clock += Math.min(0.1, (ms - last) / 1000);
+		if (last) clock += Math.min(0.1, (ms - last) / 1000) * speed;
 		last = ms;
 		draw();
 		if (seen && !still) frame = requestAnimationFrame(tick);
@@ -155,7 +160,7 @@ function runAurora(host: HTMLElement, glow: HTMLElement) {
 	};
 }
 
-/** Aurora variant: soft bands of coloured light drifting across the band. */
+/** Aurora variant: one thin band of dusk light drifting slowly across the band. */
 export function AuroraBackdrop() {
 	const host = useRef<HTMLDivElement>(null);
 	const glow = useRef<HTMLDivElement>(null);

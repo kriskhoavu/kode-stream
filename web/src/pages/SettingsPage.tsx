@@ -19,7 +19,7 @@ const backdropLabels: Record<BackdropVariant, { name: string; description: strin
   lattice: { name: 'Lattice', description: 'A blueprint grid with a node network drawn along it.' },
   neon: { name: 'Neon', description: 'A scattered field of glowing tool icons.' },
   aurora: { name: 'Aurora', description: 'Soft bands of coloured light drifting across the header.' },
-  lanterns: { name: 'Lanterns', description: 'Paper lanterns rising slowly through the header.' },
+  'lantern-river': { name: 'Lantern river', description: 'Sky lanterns rising over a river of drifting lotus lanterns. The pointer sends ripples that push them aside.' },
   none: { name: 'None', description: 'No backdrop. The topbar keeps its own background and border.' }
 };
 

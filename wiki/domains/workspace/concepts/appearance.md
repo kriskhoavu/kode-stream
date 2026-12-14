@@ -16,9 +16,9 @@ lastVerified: 2026-09-12
 
 ## Shared Header Band
 <!-- chunkId: workspace-appearance-shared-header-band -->
-<!-- keywords: header backdrop, workspace routes, lattice, neon, aurora, lanterns -->
+<!-- keywords: header backdrop, workspace routes, lattice, neon, aurora, lantern-river -->
 
-[live] Workstream, Canvas and Knowledge share one decorative header band: `lattice` (default), `neon`, `aurora`, `lanterns` or `none`. An invalid stored value falls back to `lattice`. The choice is browser-local and changes presentation only. Evidence: `web/src/components/HeaderBackdrop.tsx:25`.
+[live] Workstream, Canvas and Knowledge share one decorative header band: `lattice` (default), `neon`, `aurora`, `lantern-river` or `none`. A stored `lanterns` or `river` reads as `lantern-river`, and any other invalid value falls back to `lattice`. The choice is browser-local and changes presentation only. Evidence: `web/src/components/HeaderBackdrop.tsx:25`.
 
 ## Lattice Behavior
 <!-- chunkId: workspace-appearance-lattice-behavior -->

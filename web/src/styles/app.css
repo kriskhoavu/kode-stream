@@ -2080,7 +2080,7 @@ select {
 .app-shell.backdrop-lattice .main-content,
 .app-shell.backdrop-neon .main-content,
 .app-shell.backdrop-aurora .main-content,
-.app-shell.backdrop-lanterns .main-content {
+.app-shell.backdrop-lantern-river .main-content {
   background: var(--bg);
 }
 

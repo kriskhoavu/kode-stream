@@ -2,10 +2,10 @@
    MIT License, Copyright (c) 2026 Nguyễn Văn Rin. See THIRD_PARTY_NOTICES.md.
    Aurora variant: the shader's light. The band box itself is in header-backdrop.css. */
 .aurora-field {
-	--aurora-1: hsl(153 86% 59%);
-	--aurora-2: hsl(186 73% 45%);
-	--aurora-3: hsl(252 100% 65%);
-	--aurora-4: hsl(289 100% 65%);
+	/* SenUI's Dusk palette: amber, rose, violet. */
+	--aurora-1: hsl(29 100% 71%);
+	--aurora-2: hsl(342 100% 69%);
+	--aurora-3: hsl(257 100% 68%);
 	position: absolute;
 	inset: 0;
 	opacity: 0.55;

@@ -1,0 +1,55 @@
+/* River variant: lotus lanterns on a river at night. The band box itself is in header-backdrop.css.
+   The water is this gradient. RiverBackdrop.tsx paints the lanterns, their light and the ripples,
+   and reads every colour from the custom properties below. */
+.river-field {
+	--river-paper-1: color-mix(in srgb, var(--danger) 45%, var(--panel));
+	--river-paper-2: color-mix(in srgb, var(--warning) 55%, var(--panel));
+	--river-paper-3: color-mix(in srgb, var(--button-accent) 60%, var(--panel));
+	--river-paper-4: color-mix(in srgb, var(--purple) 30%, var(--panel));
+	--river-flame: var(--warning);
+	--river-glow: color-mix(in srgb, var(--warning) 70%, var(--button-accent));
+	--river-leaf: color-mix(in srgb, var(--green) 55%, var(--panel));
+	--river-ripple: color-mix(in srgb, var(--blue) 45%, var(--muted));
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(to bottom, transparent 22%, color-mix(in srgb, var(--blue) 7%, transparent) 40%, color-mix(in srgb, var(--blue) 12%, transparent) 100%);
+}
+
+:root[data-theme="dark"] .river-field {
+	--river-paper-1: color-mix(in srgb, var(--danger) 55%, var(--text));
+	--river-paper-2: color-mix(in srgb, var(--warning) 70%, var(--text));
+	--river-paper-3: color-mix(in srgb, var(--danger) 30%, var(--warning));
+	--river-paper-4: color-mix(in srgb, var(--danger) 20%, var(--text));
+	--river-flame: color-mix(in srgb, var(--warning) 70%, var(--text));
+	--river-glow: var(--warning);
+	--river-leaf: color-mix(in srgb, var(--green) 35%, var(--panel));
+	--river-ripple: color-mix(in srgb, var(--text) 55%, var(--purple));
+	background:
+		linear-gradient(to bottom, transparent 18%, color-mix(in srgb, var(--purple) 9%, var(--bg)) 42%, color-mix(in srgb, var(--purple) 14%, var(--bg)) 100%);
+}
+
+.river-light,
+.river-canvas {
+	position: absolute;
+	inset: 0;
+}
+
+.river-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	transition: opacity 0.8s;
+}
+
+.river-canvas[data-shown] {
+	opacity: 1;
+}
+
+/* Reduced motion: the script draws one still frame, and the canvas appears without a fade. */
+@media (prefers-reduced-motion: reduce) {
+	.river-canvas {
+		transition: none;
+	}
+}
