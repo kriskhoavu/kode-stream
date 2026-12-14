@@ -1,4 +1,5 @@
 import type { ViewerMode } from '../types';
+import { SlidingGroup } from '../../../components/SlidingMarker';
 
 const modeLabels: Record<ViewerMode, string> = {
   rendered: 'Rendered',
@@ -9,7 +10,7 @@ const modeLabels: Record<ViewerMode, string> = {
 export function ViewerToolbar({ modes, mode, onChange }: { modes: ViewerMode[]; mode: ViewerMode; onChange: (mode: ViewerMode) => void }) {
   if (modes.length < 2) return null;
   return (
-    <div className="viewer-toolbar viewer-mode-toolbar" role="tablist" aria-label="Viewer mode">
+    <SlidingGroup className="viewer-toolbar viewer-mode-toolbar" role="tablist" aria-label="Viewer mode">
       {modes.map((item) => (
         <button
           key={item}
@@ -22,6 +23,6 @@ export function ViewerToolbar({ modes, mode, onChange }: { modes: ViewerMode[]; 
           {modeLabels[item]}
         </button>
       ))}
-    </div>
+    </SlidingGroup>
   );
 }

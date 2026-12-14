@@ -23,6 +23,7 @@ import { type CardWork } from '../harnessJoin';
 import { clearTimeoutRef, operationErrorMessage, sameJSON } from '../workstreamUtils';
 import { type DrawerTab, type DrawerSideTab, type DrawerFileOption } from './drawerTypes';
 import { useCapability } from '../../../app/runtimeCapabilities';
+import { SlidingGroup } from '../../../components/SlidingMarker';
 
 export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, agentFocus, onAgentFocus, onAgentsChanged, work, harness, onRunWithHarness, onClose, onOpenFull, onOpenRun, onChanged }: { itemId: string; refreshKey: number; workspaceId?: string; agents?: ItemAgents; agentFocus?: AgentFocus; onAgentFocus: (focus: AgentFocus | undefined) => void; onAgentsChanged: () => Promise<unknown> | void; work?: CardWork; harness: HarnessController; onRunWithHarness?: () => void; onClose: () => void; onOpenFull: () => void; onOpenRun: () => void; onChanged: () => void | Promise<void> }) {
   const canWrite = useCapability('write');
@@ -283,11 +284,11 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
                 <FileMenu value={file?.id ?? ''} options={fileOptions} tree={files} onChange={selectDrawerFile} />
               </label>
               <div className="drawer-tabs">
-                <div className="segmented-control segmented-control-compact" role="tablist" aria-label="Document view">
+                <SlidingGroup className="segmented-control segmented-control-compact" role="tablist" aria-label="Document view">
                   <button className={tab === 'preview' ? 'active' : ''} type="button" role="tab" aria-selected={tab === 'preview'} onClick={() => setTab('preview')}><FileText size={15} /> Preview</button>
                   <button className={tab === 'raw' ? 'active' : ''} type="button" role="tab" aria-selected={tab === 'raw'} onClick={() => setTab('raw')}><Code2 size={15} /> Raw</button>
                   <button className={tab === 'diff' ? 'active' : ''} type="button" role="tab" aria-selected={tab === 'diff'} onClick={() => setTab('diff')}><RefreshCw size={15} /> Diff</button>
-                </div>
+                </SlidingGroup>
                 <span className={`autosave-state ${autoSaveState}`}>{autoSaveLabel(autoSaveState)}</span>
               </div>
               {dirtyFile && <div className="edit-state-banner">{autoSaveLabel(autoSaveState)}</div>}
@@ -320,7 +321,7 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
           ) : (
           <aside className="drawer-meta drawer-work-item">
             <h3><Info size={15} /> Work Item<button type="button" className="icon-button drawer-work-item-collapse" aria-label="Collapse work item panel" title="Collapse work item panel" onClick={() => collapseWorkItem(true)}><PanelRightClose size={15} /></button></h3>
-            <div className="side-panel-tabs" role="tablist" aria-label="Work item side panel">
+            <SlidingGroup className="side-panel-tabs" role="tablist" aria-label="Work item side panel">
               <button type="button" className={sideTab === 'info' ? 'active' : ''} onClick={() => setSideTab('info')}>
                 <Info size={14} /> Info
               </button>
@@ -333,7 +334,7 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
               <button type="button" className={sideTab === 'agents' ? 'active' : ''} onClick={() => setSideTab('agents')}>
                 <Bot size={14} /> Agents{(agents?.live.length ?? 0) > 0 && <span className="side-tab-count" aria-label={`${agents?.live.length} live`}>{agents?.live.length}</span>}
               </button>
-            </div>
+            </SlidingGroup>
             <div className="drawer-work-item-content">
               {sideTab === 'info' && (
                 <>

@@ -212,9 +212,6 @@
 .session-transcript .agent-turn-role { font-size: 11px; font-weight: 600; }
 
 /* A tool call is one line: what it is, then what it did. */
-.session-transcript .agent-work-item { display: flex; align-items: baseline; gap: 10px; padding: 2px 0 2px 12px; }
-.session-transcript .agent-work-item .agent-turn-role { flex: none; min-width: 32px; font-weight: 500; }
-.session-transcript .agent-work-item p { min-width: 0; }
 
 /* ── Interactive detail ────────────────────────────────────────────────── */
 

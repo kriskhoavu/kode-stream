@@ -7,6 +7,7 @@ import type { ItemDetail, WorkspaceConfig } from '../../lib/types';
 import { E2EQualityPanel } from '../e2e-testing/E2EQualityPanel';
 import { verificationTriggerDescription, verificationTriggerLabel, verificationTriggerTone, formatArtifactKind, formatAt, formatBytes } from './itemFormat';
 import { parentPath } from './itemPaths';
+import { SlidingGroup } from '../../components/SlidingMarker';
 
 export function ItemQualityPanel({ quality, plan, workspaceConfig }: { quality: ItemQuality; plan: ItemDetail | null; workspaceConfig: WorkspaceConfig | null }) {
   const { verificationJob, verificationBusy, verificationError, verificationTests, e2eRunbooks, verificationTestsBusy, manualSpec, setManualSpec, specPickerOpen, setSpecPickerOpen, specPickerPath, setSpecPickerPath, specPickerEntries, specPickerSelected, specPickerLoading, specPickerError, artifactPreview, setArtifactPreview, loadE2ERunbooks, runVerification, selectedSpecs, automationEnvironment, automationDisplayMode, automationRunBusy, automationWorkspace, addSelectedSpec, removeSelectedSpec, saveAutomationEnvironment, saveAutomationDisplayMode, addManualSpec, openSpecPicker, togglePickerSpec, addPickedSpecs, runAutomationVerification, rerunVerification, openArtifactPath, previewArtifact } = quality;
@@ -36,10 +37,10 @@ export function ItemQualityPanel({ quality, plan, workspaceConfig }: { quality: 
           <label className="repo-field">Automation environment<input value={automationEnvironment} onChange={(event) => void saveAutomationEnvironment(event.target.value)} placeholder="local" /></label>
           <div className="automation-mode-field">
             <span>Run mode</span>
-            <div className="segmented-control automation-mode-toggle" role="tablist" aria-label="Automation run mode">
+            <SlidingGroup className="segmented-control automation-mode-toggle" role="tablist" aria-label="Automation run mode">
               <button type="button" className={automationDisplayMode === 'silent' ? 'active' : ''} aria-selected={automationDisplayMode === 'silent'} onClick={() => void saveAutomationDisplayMode('silent')}>Silent</button>
               <button type="button" className={automationDisplayMode === 'visible' ? 'active' : ''} aria-selected={automationDisplayMode === 'visible'} onClick={() => void saveAutomationDisplayMode('visible')}>Visible browser</button>
-            </div>
+            </SlidingGroup>
           </div>
           <div className="quality-section-heading compact">
             <strong>Selected specs</strong>

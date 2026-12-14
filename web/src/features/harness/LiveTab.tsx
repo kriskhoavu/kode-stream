@@ -69,7 +69,7 @@ export function LiveTab({ client, focus, stages, agentRuns, onReload }: { client
 					? <p className="hx-banner" role="alert">{transcript.error}</p>
 					: transcript.turns && transcript.turns.length === 0
 						? <p className="hx-muted">{selected.state === 'running' ? 'The conversation has not started yet.' : 'This agent left no conversation Headless can read.'}</p>
-						: <TranscriptTurns className="hx-transcript" turns={transcript.turns} label={`${agentRoleLabels[selected.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[selected.role] }} />}
+						: <TranscriptTurns className="hx-transcript" turns={transcript.turns} label={`${agentRoleLabels[selected.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[selected.role] }} live={selected.state === 'running'} />}
 			<p className="hx-muted">What Headless asked, what the {agentRoleLabels[selected.role]} thought, each tool it called, and what it answered. Tool output stays out; the coding tool keeps the full conversation.</p>
 		</div>
 	);

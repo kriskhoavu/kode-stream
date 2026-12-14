@@ -1,4 +1,6 @@
 import { useLayoutEffect } from 'react';
+import { AuroraBackdrop } from './AuroraBackdrop';
+import { LanternBackdrop } from './LanternBackdrop';
 import { LatticeBackdrop } from './LatticeBackdrop';
 import { NeonBackdrop } from './NeonBackdrop';
 import './header-backdrop.css';
@@ -14,10 +16,10 @@ import './header-backdrop.css';
  */
 
 /** Which treatment the band paints, or `none` to leave the band off entirely. */
-export type BackdropVariant = 'lattice' | 'neon' | 'none';
+export type BackdropVariant = 'lattice' | 'neon' | 'aurora' | 'lanterns' | 'none';
 
 /** Every valid variant, in the order Settings offers them. */
-export const backdropVariants = ['lattice', 'neon', 'none'] as const satisfies readonly BackdropVariant[];
+export const backdropVariants = ['lattice', 'neon', 'aurora', 'lanterns', 'none'] as const satisfies readonly BackdropVariant[];
 
 export const defaultBackdropVariant: BackdropVariant = 'lattice';
 
@@ -118,6 +120,8 @@ export function HeaderBackdrop({ variant, endSelector = bandEndSelector }: { var
     <div className="header-backdrop" aria-hidden="true">
       {variant === 'lattice' && <LatticeBackdrop />}
       {variant === 'neon' && <NeonBackdrop />}
+      {variant === 'aurora' && <AuroraBackdrop />}
+      {variant === 'lanterns' && <LanternBackdrop />}
     </div>
   );
 }

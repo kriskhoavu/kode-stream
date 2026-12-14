@@ -1,0 +1,54 @@
+/* Adapted from SenUI's Number Flow (https://senui.app/components/number-flow/).
+   MIT License, Copyright (c) 2026 Nguyễn Văn Rin. See THIRD_PARTY_NOTICES.md. */
+.number-flow {
+	--number-flow-ease: cubic-bezier(.3, 1.2, .5, 1);
+	position: relative;
+	display: inline-flex;
+	white-space: pre;
+	font-variant-numeric: tabular-nums;
+}
+
+.number-flow-row { display: inline-flex; }
+
+.number-flow-cell {
+	display: inline-grid;
+	grid-template-columns: 1fr;
+	transition: grid-template-columns var(--number-flow-t) var(--number-flow-ease), opacity var(--number-flow-t);
+}
+
+.number-flow-cell > * { min-width: 0; overflow-x: clip; }
+.number-flow-cell.number-flow-out { grid-template-columns: 0fr; opacity: 0; }
+.number-flow-cell.number-flow-in { animation: number-flow-in var(--number-flow-t) var(--number-flow-ease) both; }
+
+@keyframes number-flow-in { from { grid-template-columns: 0fr; opacity: 0; } }
+
+.number-flow-wheel {
+	--number-flow-mask: linear-gradient(transparent, #000 .2em, #000 calc(100% - .2em), transparent);
+	position: relative;
+	display: inline-block;
+	margin: -.2em 0;
+	padding: .2em 0;
+	overflow: clip;
+	-webkit-mask: var(--number-flow-mask);
+	mask: var(--number-flow-mask);
+}
+
+.number-flow-ghost { visibility: hidden; }
+
+.number-flow-strip {
+	position: absolute;
+	inset: .2em 0;
+	transition: transform var(--number-flow-t) var(--number-flow-ease);
+}
+
+.number-flow-strip > span {
+	position: absolute;
+	left: 0;
+	right: 0;
+	text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.number-flow-cell,
+	.number-flow-strip { transition: none; animation: none !important; }
+}

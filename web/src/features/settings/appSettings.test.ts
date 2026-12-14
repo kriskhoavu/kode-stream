@@ -24,7 +24,7 @@ describe('app settings', () => {
   });
 
   it('falls back to the default when the stored variant is absent, unknown or not a string', () => {
-    for (const stored of [undefined, 'aurora', 42, null, { name: 'neon' }, ['neon']]) {
+    for (const stored of [undefined, 'sunset', 42, null, { name: 'neon' }, ['neon']]) {
       store({ headerBackdrop: stored });
       expect(loadAppSettings().headerBackdrop).toBe(defaultBackdropVariant);
     }

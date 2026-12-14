@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Hand } from 'lucide-react';
+import { NumberFlow } from '../../components/NumberFlow';
 import type { HarnessApproval, HarnessTask } from '../../lib/types';
 import { gateWords } from '../harness/GateCard';
 import type { HarnessState } from '../harness/harnessState';
@@ -17,7 +18,7 @@ export function NeedsYouStrip({ state, onApprove, onReject, onOpenTask }: {
 	if (waiting.length === 0 && notices.length === 0) return null;
 	return (
 		<section className="needs-you" aria-labelledby="needs-you-title">
-			<h2 id="needs-you-title" className="needs-you-title"><Hand aria-hidden="true" size={15} /> Needs you <small>· {waiting.length + notices.length}</small></h2>
+			<h2 id="needs-you-title" className="needs-you-title"><Hand aria-hidden="true" size={15} /> Needs you <small>· <NumberFlow value={waiting.length + notices.length} /></small></h2>
 			<ul className="needs-you-list">
 				{notices.map((notice) => <li key={notice} className="needs-you-row needs-you-notice"><span className="needs-you-text"><span className="needs-you-asks">{notice}</span></span></li>)}
 				{waiting.map((approval) => <NeedsYouRow key={approval.id} approval={approval} task={state.tasks[approval.taskId]} sent={state.decisions[approval.id]} onApprove={onApprove} onReject={onReject} onOpenTask={onOpenTask} />)}

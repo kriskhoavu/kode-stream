@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ChevronDown, ChevronRight, FileText, Folder, MessagesSquare } from 'lucide-react';
+import { ChevronRight, MessagesSquare } from 'lucide-react';
+import { FileKindIcon, FolderKindIcon } from '../../../components/FileKindIcon';
 import type { HarnessAgentRun, HarnessRunFile, HarnessRunPlan, SessionChanges, SessionFile } from '../../../lib/types';
 import { agentStatus } from '../runAgents';
 import type { LiveStep } from '../runAgents';
@@ -41,8 +42,8 @@ export function Tree({ dir, depth, prefix, active, row }: { dir: TreeDir; depth:
 				return (
 					<div key={id} role="none">
 						<div className="explorer-tree-row" role="treeitem" aria-expanded={isOpen} aria-level={depth + 1} aria-selected={false} style={{ '--explorer-depth': depth } as CSSProperties}>
-							<button className="explorer-row-toggle" type="button" tabIndex={-1} aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${child.name}`} onClick={() => setClosed((current) => ({ ...current, [id]: isOpen }))}>{isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
-							<button className="explorer-row-main" type="button" onClick={() => setClosed((current) => ({ ...current, [id]: isOpen }))}><Folder size={15} aria-hidden="true" /><span className="explorer-row-label directory" title={child.name}>{child.name}</span></button>
+							<button className="explorer-row-toggle" type="button" tabIndex={-1} aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${child.name}`} onClick={() => setClosed((current) => ({ ...current, [id]: isOpen }))}><ChevronRight className="explorer-chevron" size={14} aria-hidden="true" /></button>
+							<button className="explorer-row-main" type="button" onClick={() => setClosed((current) => ({ ...current, [id]: isOpen }))}><FolderKindIcon open={isOpen} size={15} /><span className="explorer-row-label directory" title={child.name}>{child.name}</span></button>
 						</div>
 						{isOpen && <Tree dir={child} depth={depth + 1} prefix={`${id}/`} active={active} row={row} />}
 					</div>
@@ -58,7 +59,7 @@ export function FileRow({ path, depth, selected, additions, deletions, status, o
 		<div className={selected ? 'explorer-tree-row selected' : 'explorer-tree-row'} role="treeitem" aria-level={depth + 1} aria-selected={selected} style={{ '--explorer-depth': depth } as CSSProperties}>
 			<button className="explorer-row-toggle" type="button" tabIndex={-1} disabled />
 			<button className="explorer-row-main" type="button" title={path} onClick={onOpen}>
-				<FileText size={15} aria-hidden="true" />
+				<FileKindIcon name={path} size={15} />
 				<span className="explorer-row-label file">{path.split('/').pop()}</span>
 				{additions !== undefined ? <Delta additions={additions} deletions={deletions ?? 0} /> : <span className="hx-workbench-delta">{status && statusLetter[status] ? <span className={`hx-workbench-letter ${statusClass[statusLetter[status]]}`} title={statusClass[statusLetter[status]]}>{statusLetter[status]}</span> : null}</span>}
 			</button>
@@ -106,7 +107,7 @@ export function ChangesTree({ changes, files, active, onOpen }: { changes: Loade
 				return (
 					<div key={file.path} className={active === key ? 'explorer-tree-row hx-workbench-change selected' : 'explorer-tree-row hx-workbench-change'} role="treeitem" aria-selected={active === key}>
 						<button className="explorer-row-main" type="button" title={file.path} onClick={() => onOpen(key)}>
-							<FileText size={15} aria-hidden="true" />
+							<FileKindIcon name={file.path} size={15} />
 							<span className="hx-workbench-change-name">
 								<span className="explorer-row-label file">{file.path.slice(slash + 1)}</span>
 								{slash > 0 && <small dir="rtl"><bdi>{file.path.slice(0, slash)}</bdi></small>}

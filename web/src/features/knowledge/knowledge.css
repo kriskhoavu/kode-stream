@@ -170,26 +170,47 @@ body.is-resizing-panel .knowledge-browser {
 /* The index is a file tree, drawn like the Workstream explorer's: one row per
    entry, a chevron column, a folder or file icon, indented by depth. */
 .knowledge-tree-row {
+  position: relative;
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 34px;
+  min-height: 30px;
   padding: 0 7px 0 calc(var(--knowledge-depth, 0) * 16px);
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
+  transition: background-color 0.15s;
+  animation: explorer-row-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* A faint guide down each open folder, one line per ancestor under its chevron, as in the explorer. */
+.knowledge-tree-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--knowledge-depth, 0) * 16px);
+  pointer-events: none;
+  background: repeating-linear-gradient(to right, transparent 0 12.5px, color-mix(in srgb, var(--text) 12%, transparent) 12.5px 13.5px, transparent 13.5px 16px);
 }
 
 .knowledge-tree-row:hover {
-  background: var(--panel-soft);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 .knowledge-tree-row.active {
-  background: rgba(148, 163, 184, 0.14);
-  box-shadow: inset 3px 0 var(--selection-accent);
+  background: color-mix(in srgb, var(--selection-accent) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knowledge-tree-row {
+    animation: none;
+    transition: none;
+  }
 }
 
 .knowledge-tree-row:focus {
@@ -206,11 +227,6 @@ body.is-resizing-panel .knowledge-browser {
   width: 26px;
 }
 
-.knowledge-tree-icon {
-  flex: none;
-  color: var(--muted);
-}
-
 .knowledge-domain h3 {
   flex: 1;
   min-width: 0;
@@ -224,7 +240,7 @@ body.is-resizing-panel .knowledge-browser {
   display: grid;
   flex: 0 0 26px;
   width: 26px;
-  height: 30px;
+  height: 28px;
   padding: 0;
   place-items: center;
   border: 0;
@@ -236,12 +252,8 @@ body.is-resizing-panel .knowledge-browser {
   color: var(--text);
 }
 
-.knowledge-domain-toggle svg {
-  transition: transform 140ms ease;
-}
-
-.knowledge-domain-toggle.expanded svg {
-  transform: rotate(90deg);
+.knowledge-domain-toggle.expanded .explorer-chevron {
+  rotate: 90deg;
 }
 
 .knowledge-domain-link {
@@ -249,7 +261,7 @@ body.is-resizing-panel .knowledge-browser {
   align-items: center;
   gap: 7px;
   width: 100%;
-  min-height: 32px;
+  min-height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1014,12 +1026,12 @@ body.is-resizing-panel .knowledge-browser {
    inside a tier, is not repeated at all: the reference tier is REFERENCE for
    27 of 27 pages, so the badge restated the folder above it. */
 
-.knowledge-domain-link.tier-concepts .knowledge-tree-icon {
-  color: color-mix(in srgb, var(--green) 80%, var(--text));
+.knowledge-domain-link.tier-concepts .file-kind-folder {
+  --file-kind: color-mix(in srgb, var(--green) 80%, var(--text));
 }
 
-.knowledge-domain-link.tier-reference .knowledge-tree-icon {
-  color: color-mix(in srgb, var(--purple) 88%, var(--text));
+.knowledge-domain-link.tier-reference .file-kind-folder {
+  --file-kind: color-mix(in srgb, var(--purple) 88%, var(--text));
 }
 
 /* Same marking on a graph node's tier badge, so both views agree. */

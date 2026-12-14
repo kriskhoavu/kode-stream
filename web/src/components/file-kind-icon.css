@@ -1,0 +1,40 @@
+/* Adapted from SenUI's File Tree (https://senui.app/components/file-tree/).
+   MIT License, Copyright (c) 2026 Nguyễn Văn Rin. See THIRD_PARTY_NOTICES.md.
+   Each kind takes its colour from the app's tokens, so both themes apply. */
+.file-kind-icon {
+	flex: none;
+	fill: none;
+	stroke: var(--file-kind);
+	stroke-width: 1.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	--file-kind: var(--muted);
+}
+
+.file-kind-icon .file-kind-page,
+.file-kind-folder path {
+	fill: color-mix(in srgb, var(--file-kind) 14%, transparent);
+}
+
+.file-kind-folder {
+	--file-kind: var(--warning);
+}
+
+.file-kind-folder path {
+	fill: color-mix(in srgb, var(--file-kind) 22%, transparent);
+}
+
+.file-kind-ts { --file-kind: var(--blue); }
+.file-kind-js { --file-kind: var(--warning); }
+.file-kind-css { --file-kind: color-mix(in srgb, var(--blue) 50%, var(--danger)); }
+.file-kind-html { --file-kind: var(--button-accent); }
+.file-kind-code { --file-kind: color-mix(in srgb, var(--green) 60%, var(--blue)); }
+.file-kind-image { --file-kind: var(--green); }
+.file-kind-doc { --file-kind: color-mix(in srgb, var(--blue) 70%, var(--muted)); }
+.file-kind-config { --file-kind: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+	.file-kind-icon {
+		transition: none;
+	}
+}

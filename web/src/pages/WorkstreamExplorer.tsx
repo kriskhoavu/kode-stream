@@ -25,6 +25,7 @@ import { type EditorTab, type PathDialog, type ExplorerUnifiedResult, type OpenW
 import { tabKey, restrictRowsToRoot } from '../features/workstream-explorer/explorerLayout';
 import { useCapability } from '../app/runtimeCapabilities';
 import type { ExplorerSource } from '../features/workstream-explorer/explorerSource';
+import { SlidingGroup } from '../components/SlidingMarker';
 
 const workspaceTabKey = (tab: OpenWorkspaceFileTab) => tabKey(tab.workspaceId, tab.path);
 
@@ -408,11 +409,11 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
           </div>
           <div className="tabs explorer-editor-tabs">
             <div className="editor-toolbar-actions">
-              <div className="editor-view-switch" role="tablist" aria-label="File view mode">
+              <SlidingGroup className="editor-view-switch" role="tablist" aria-label="File view mode">
                 <button className={tab === 'preview' ? 'active' : ''} onClick={() => setTab('preview')}><Eye size={15} /> Preview</button>
                 <button className={tab === 'raw' ? 'active' : ''} onClick={() => setTab('raw')}><Code2 size={15} /> Source</button>
                 <button className={tab === 'diff' ? 'active' : ''} onClick={() => setTab('diff')}><GitCompare size={15} /> Diff</button>
-              </div>
+              </SlidingGroup>
               {source ? <span className="autosave-state">Read only</span> : <span className={`autosave-state ${editor.state}`}>{autoSaveLabel(editor.state)}</span>}
             </div>
           </div>

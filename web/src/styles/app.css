@@ -2078,7 +2078,9 @@ select {
  * page.
  */
 .app-shell.backdrop-lattice .main-content,
-.app-shell.backdrop-neon .main-content {
+.app-shell.backdrop-neon .main-content,
+.app-shell.backdrop-aurora .main-content,
+.app-shell.backdrop-lanterns .main-content {
   background: var(--bg);
 }
 
@@ -4045,7 +4047,9 @@ body.is-resizing-drawer {
 
 .file-menu-popover .file-tree-row {
   width: 100%;
-  min-height: 30px;
+  min-height: 28px;
+  border-radius: 7px;
+  transition: background-color 0.15s;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -4069,8 +4073,13 @@ body.is-resizing-drawer {
   font-weight: 600;
 }
 
+.file-menu-popover .file-tree-row:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
 .file-menu-popover .file-tree-row.active {
   font-weight: 600;
+  background: color-mix(in srgb, var(--selection-accent) 16%, transparent);
 }
 
 .file-tree-row.active svg {
@@ -4078,7 +4087,8 @@ body.is-resizing-drawer {
 }
 
 .file-tree-chevron {
-  transition: transform 120ms ease;
+  opacity: 0.7;
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .file-tree-chevron.open {
@@ -7461,12 +7471,12 @@ body.is-resizing-panel {
 }
 
 @container work-item (max-width: 290px) {
-  .side-panel-tabs:has(> button:nth-child(4)) {
+  .side-panel-tabs:has(> button:nth-of-type(4)) {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .side-panel-tabs:has(> button:nth-child(4)) > button:nth-child(odd)::before {
+  .side-panel-tabs:has(> button:nth-of-type(4)) > button:nth-of-type(odd)::before {
     display: none;
   }
 }

@@ -13,6 +13,7 @@ import { StatusBadge } from './ItemBadges';
 import type { ExplorerLocation } from '../workstream-explorer/types';
 import { WorkstreamExplorer } from '../../pages/WorkstreamExplorer';
 import type { DetailViewMode, RightPanelTab } from './itemWorkspaceTypes';
+import { useSlidingMarker } from '../../components/SlidingMarker';
 import './keyPage.css';
 
 // PlanWorkspace is an item page's Plan tab: the explorer with its Plan, Explorer and Git views, and the Work Item
@@ -57,6 +58,7 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 	// The Plan view shows the plan folder only. An agent without one leaves it empty, and Explorer shows the workspace.
 	const noPlan = mode === 'plan' && !treeRootPath;
 	const openRunPath = (path: string) => onLocationChange({ workspaceId: workspace.id, path, mode: 'all' });
+	const viewGroup = useSlidingMarker();
 	const view = (value: DetailViewMode, label: string) => <button type="button" className={mode === value ? 'active' : ''} aria-selected={mode === value} onClick={() => onModeChange(value)}>{label}</button>;
 	// The explorer opens its first file on its own, so only a person's click in it hands the middle to the editor.
 	const onExplorerClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -95,7 +97,8 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 				expandedLabel: 'Collapse item info'
 			}}
 			embeddedHeaderContent={
-				<div className="segmented-control segmented-control-compact" role="tablist" aria-label="Item detail view mode">
+				<div {...viewGroup.group} className="segmented-control segmented-control-compact has-sliding-marker" role="tablist" aria-label="Item detail view mode">
+					{viewGroup.marker}
 					{view('plan', 'Plan')}
 					{view('workspace', 'Explorer')}
 					{view('git', 'Git')}
@@ -133,9 +136,11 @@ function RunChanges({ changes, active, onOpen }: { changes: Loaded<SessionChange
 
 // WorkItemContent is the Work Item panel's tabs and the chosen tab's content.
 export function WorkItemContent({ tab, onTabChange, ticketLabel = 'Jira', info, ticket, quality, footer }: { tab: RightPanelTab; onTabChange: (tab: RightPanelTab) => void; ticketLabel?: string; info: ReactNode; ticket: ReactNode; quality: ReactNode; footer?: ReactNode }) {
+	const tabs = useSlidingMarker();
 	const button = (value: RightPanelTab, icon: ReactNode, label: string) => <button type="button" className={tab === value ? 'active' : ''} onClick={() => onTabChange(value)}>{icon} {label}</button>;
 	return <>
-		<div className="side-panel-tabs" role="tablist" aria-label="Item side panel">
+		<div {...tabs.group} className="side-panel-tabs has-sliding-marker" role="tablist" aria-label="Item side panel">
+			{tabs.marker}
 			{button('info', <Info size={14} />, 'Info')}
 			{button('jira', <Ticket size={14} />, ticketLabel)}
 			{button('quality', <GitCompare size={14} />, 'Quality')}

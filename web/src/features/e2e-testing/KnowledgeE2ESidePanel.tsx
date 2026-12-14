@@ -3,6 +3,7 @@ import { GitCompare } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { E2ERunbookList, KnowledgePageDetail } from '../../lib/types';
 import { E2EQualityPanel } from './E2EQualityPanel';
+import { SlidingGroup } from '../../components/SlidingMarker';
 
 export function KnowledgeE2ESidePanel({ workspaceId, root, detail }: { workspaceId: string; root: string; detail: KnowledgePageDetail }) {
 	const [e2e, setE2E] = useState<E2ERunbookList>({ runbooks: [] });
@@ -23,5 +24,5 @@ export function KnowledgeE2ESidePanel({ workspaceId, root, detail }: { workspace
 		refresh();
 		return () => abortRef.current?.abort();
 	}, [refresh]);
-	return <><div className="side-panel-tabs knowledge-side-panel-tabs" role="tablist" aria-label="Knowledge side panel"><button type="button" className="active" aria-selected="true"><GitCompare size={14} /> Quality</button></div><section className="metadata-callout quality-panel"><E2EQualityPanel variant="nested" workspaceId={workspaceId} runbooks={e2e.runbooks} diagnostic={e2e.diagnostic} onRefresh={refresh} /></section></>;
+	return <><SlidingGroup className="side-panel-tabs knowledge-side-panel-tabs" role="tablist" aria-label="Knowledge side panel"><button type="button" className="active" aria-selected="true"><GitCompare size={14} /> Quality</button></SlidingGroup><section className="metadata-callout quality-panel"><E2EQualityPanel variant="nested" workspaceId={workspaceId} runbooks={e2e.runbooks} diagnostic={e2e.diagnostic} onRefresh={refresh} /></section></>;
 }

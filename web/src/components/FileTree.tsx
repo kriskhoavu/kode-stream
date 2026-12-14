@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ChevronRight, File, FileText, Folder, FolderOpen } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { FileKindIcon, FolderKindIcon } from './FileKindIcon';
 import type { FileNode } from '../lib/types';
 
 function foldersLeadingTo(nodes: FileNode[], fileId: string, trail: string[] = []): string[] | undefined {
@@ -47,18 +48,17 @@ function TreeRow({ node, depth, expanded, activeId, onToggle, onOpen }: { node: 
 		return <li role="treeitem" aria-expanded={open} aria-label={node.name}>
 			<button type="button" className="file-tree-row folder" style={style} onClick={() => onToggle(node.id)}>
 				<ChevronRight size={13} className={open ? 'file-tree-chevron open' : 'file-tree-chevron'} />
-				{open ? <FolderOpen size={14} /> : <Folder size={14} />}
+				<FolderKindIcon open={open} size={14} />
 				<span>{node.name}</span>
 			</button>
 			{open && <ul role="group">{sortedNodes(node.children ?? []).map((child) => <TreeRow key={child.id} node={child} depth={depth + 1} expanded={expanded} activeId={activeId} onToggle={onToggle} onOpen={onOpen} />)}</ul>}
 		</li>;
 	}
 	const active = node.id === activeId;
-	const Icon = /\.(md|mdx|markdown|txt)$/i.test(node.name) ? FileText : File;
 	return <li role="treeitem" aria-selected={active} aria-label={node.name}>
 		<button type="button" className={active ? 'file-tree-row active' : 'file-tree-row'} style={style} title={node.path} aria-current={active ? 'true' : undefined} onClick={() => onOpen(node.id)}>
 			<span className="file-tree-chevron-space" aria-hidden="true" />
-			<Icon size={14} />
+			<FileKindIcon name={node.name} size={14} />
 			<span>{node.name}</span>
 		</button>
 	</li>;

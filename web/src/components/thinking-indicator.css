@@ -1,0 +1,181 @@
+/* Adapted from SenUI's Thinking Indicator (https://senui.app/components/thinking-indicator/).
+   MIT License, Copyright (c) 2026 Nguyễn Văn Rin. See THIRD_PARTY_NOTICES.md. */
+.thinking-indicator {
+	--thinking-color: var(--accent-text);
+	--thinking-dim: color-mix(in srgb, currentColor 52%, transparent);
+	--thinking-t: 1.8s;
+	--thinking-rows: 5;
+}
+
+.thinking-head {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 0 -6px;
+	padding: 3px 8px 3px 6px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	text-align: left;
+	cursor: pointer;
+	transition: background 150ms;
+}
+
+div.thinking-head { cursor: default; }
+button.thinking-head:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+.thinking-head:focus-visible { outline: 2px solid var(--thinking-color); outline-offset: 1px; }
+
+.thinking-label {
+	font-weight: 600;
+	color: var(--thinking-dim);
+	animation: thinking-pop 350ms cubic-bezier(.2, .8, .3, 1) both;
+}
+
+.thinking-indicator[data-live] .thinking-label {
+	color: inherit;
+	-webkit-text-fill-color: transparent;
+	background: linear-gradient(90deg, var(--thinking-dim) 0 34%, var(--thinking-color) 46% 54%, var(--thinking-dim) 66% 100%) 0 0 / 250% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	animation: thinking-shine var(--thinking-t) linear infinite;
+}
+
+.thinking-mark {
+	position: relative;
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	color: var(--thinking-color);
+	animation: thinking-pop 350ms cubic-bezier(.3, 1.5, .5, 1) both;
+}
+
+.thinking-mark:not([data-live]) { color: var(--thinking-dim); }
+
+.thinking-mark[data-live]:has(svg)::before {
+	content: '';
+	position: absolute;
+	inset: -5px;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, color-mix(in srgb, var(--thinking-color) 28%, transparent), transparent);
+	animation: thinking-glow var(--thinking-t) ease-in-out infinite;
+}
+
+.thinking-mark svg { position: relative; overflow: visible; }
+.thinking-mark path { transform-box: fill-box; transform-origin: center; }
+.thinking-mark[data-live] .thinking-big { animation: thinking-turn var(--thinking-t) cubic-bezier(.65, 0, .35, 1) infinite; }
+.thinking-mark[data-live] .thinking-small { animation: thinking-twinkle var(--thinking-t) ease-in-out infinite; }
+
+.thinking-dots { position: relative; display: flex; gap: 3px; }
+
+.thinking-dots i {
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: currentColor;
+	animation: thinking-dot var(--thinking-t) cubic-bezier(.45, 0, .55, 1) infinite;
+}
+
+.thinking-dots i:nth-child(2) { animation-delay: calc(var(--thinking-t) * .14); }
+.thinking-dots i:nth-child(3) { animation-delay: calc(var(--thinking-t) * .28); }
+
+.thinking-pulse {
+	position: relative;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: currentColor;
+	animation: thinking-beat var(--thinking-t) ease-in-out infinite;
+}
+
+.thinking-pulse::after {
+	content: '';
+	position: absolute;
+	inset: -4px;
+	border-radius: 50%;
+	border: 1.5px solid currentColor;
+	animation: thinking-ring var(--thinking-t) ease-out infinite;
+}
+
+.thinking-chevron { opacity: .5; transition: transform 250ms cubic-bezier(.2, .8, .3, 1); }
+[aria-expanded='true'] .thinking-chevron { transform: rotate(90deg); }
+
+.thinking-body {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition: grid-template-rows 400ms cubic-bezier(.2, .8, .3, 1), opacity 300ms;
+}
+
+.thinking-body[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.thinking-clip { min-height: 0; overflow: hidden; }
+
+.thinking-text {
+	position: relative;
+	margin: 4px 0 2px 2px;
+	padding: 2px 0 2px 14px;
+	color: var(--muted);
+	font-size: 12.5px;
+	font-style: italic;
+	line-height: 1.6;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.thinking-text::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	border-radius: 2px;
+	background: var(--line);
+}
+
+.thinking-indicator[data-live] .thinking-text {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	max-height: calc(var(--thinking-rows) * 1.6em);
+	overflow: hidden;
+	-webkit-mask: linear-gradient(transparent, #000 2.6em) bottom / 100% calc(var(--thinking-rows) * 1.6em + 4px) no-repeat;
+	mask: linear-gradient(transparent, #000 2.6em) bottom / 100% calc(var(--thinking-rows) * 1.6em + 4px) no-repeat;
+}
+
+.thinking-indicator[data-live] .thinking-text::before {
+	background: linear-gradient(transparent 30%, var(--thinking-color) 50%, transparent 70%) 0 0 / 100% 300% no-repeat, var(--line);
+	animation: thinking-flow calc(var(--thinking-t) * 1.3) linear infinite;
+}
+
+.thinking-caret {
+	display: inline-block;
+	width: .42em;
+	height: .42em;
+	margin-left: .35em;
+	border-radius: 50%;
+	background: var(--thinking-color);
+	vertical-align: .08em;
+	animation: thinking-beat calc(var(--thinking-t) * .6) ease-in-out infinite;
+}
+
+@keyframes thinking-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes thinking-pop { from { opacity: 0; transform: translateY(3px) scale(.92); } }
+@keyframes thinking-dot { 0%, 64%, 100% { opacity: .28; transform: scale(.75); } 32% { opacity: 1; transform: translateY(-3px); } }
+@keyframes thinking-beat { 50% { transform: scale(.7); opacity: .6; } }
+@keyframes thinking-ring { from { transform: scale(.5); opacity: .8; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes thinking-turn { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(45deg) scale(.68); } 100% { transform: rotate(90deg) scale(1); } }
+@keyframes thinking-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .15; transform: scale(.3) rotate(45deg); } }
+@keyframes thinking-glow { 50% { opacity: .4; transform: scale(.8); } }
+@keyframes thinking-flow { from { background-position: 0 100%, 0 0; } to { background-position: 0 0, 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+	.thinking-indicator *,
+	.thinking-indicator *::before,
+	.thinking-indicator *::after { animation: none !important; transition: none !important; }
+	.thinking-indicator[data-live] .thinking-label { -webkit-text-fill-color: var(--thinking-dim); background: none; }
+}

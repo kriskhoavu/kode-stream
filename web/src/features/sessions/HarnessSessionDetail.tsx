@@ -207,7 +207,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		{step !== 'review' && agent && tab === 'conversation' && <div className="session-harness-conversation">
 			{transcript.error
 				? <p className="error" role="alert">{transcript.error}</p>
-				: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief Headless gave it" />}
+				: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief Headless gave it" live={agent.state === 'running'} />}
 		</div>}
 	</div>;
 }

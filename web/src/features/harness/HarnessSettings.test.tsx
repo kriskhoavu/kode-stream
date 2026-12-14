@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../../components/Toasts';
 import { HarnessSettings } from './HarnessSettings';
 import { createFixtureClient } from './fixture';
 
@@ -11,10 +12,12 @@ async function setup(workspaceId?: string, part?: 'workspace' | 'sources') {
 	const onPause = vi.fn().mockResolvedValue(undefined);
 	const onResume = vi.fn().mockResolvedValue(undefined);
 	const onSaved = vi.fn();
-	render(<HarnessSettings client={client} status={status} workspaceId={workspaceId} part={part} onPause={onPause} onResume={onResume} onSaved={onSaved} />);
+	render(<ToastProvider><HarnessSettings client={client} status={status} workspaceId={workspaceId} part={part} onPause={onPause} onResume={onResume} onSaved={onSaved} /></ToastProvider>);
 	await screen.findByRole('heading', { name: !workspaceId ? 'Headless' : part === 'sources' ? 'Where work comes from' : 'Who does what here' });
 	return { client, onPause, onResume, onSaved };
 }
+
+const notifications = () => screen.getByRole('region', { name: 'Notifications' });
 
 describe('HarnessSettings', () => {
 	it('shows a workspace who does what in plain words, starting from the defaults, with an easy and a hard model for the Builder', async () => {
@@ -38,7 +41,7 @@ describe('HarnessSettings', () => {
 		expect(within(choice).queryByRole('option', { name: /codex-api/ })).toBeNull();
 		fireEvent.change(choice, { target: { value: 'claude-api' } });
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+		await waitFor(() => expect(notifications()).toHaveTextContent('Headless settings saved.'));
 		expect((await client.settings()).workspaces.find((workspace) => workspace.workspaceId === 'airship')?.models.planner?.profile).toBe('claude-api');
 		cleanup();
 		await setup();
@@ -61,7 +64,7 @@ describe('HarnessSettings', () => {
 		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 		fireEvent.change(screen.getByRole('combobox', { name: /^Hard/ }), { target: { value: 'opus' } });
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+		await waitFor(() => expect(notifications()).toHaveTextContent('Headless settings saved.'));
 		expect(onSaved).toHaveBeenCalled();
 		const saved = await client.settings();
 		expect(saved.workspaces.find((workspace) => workspace.workspaceId === 'airship')?.models.coder).toEqual({ engine: 'claudecode', profile: '', model: 'claude-sonnet-5-5', highDifficultyModel: 'opus', maxTurns: saved.modelPolicy.coder.maxTurns });
@@ -91,7 +94,7 @@ describe('HarnessSettings', () => {
 		expect(screen.getByRole('status')).toHaveTextContent('Added. Save to let the Finder look there.');
 		expect(screen.getByDisplayValue('project = DOC AND sprint in openSprints() AND statusCategory != Done ORDER BY updated DESC')).toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+		await waitFor(() => expect(notifications()).toHaveTextContent('Headless settings saved.'));
 		const sources = (await client.settings()).sources;
 		expect(sources).toHaveLength(4);
 		expect(sources[3]).toMatchObject({ workspaceId: 'airship-docs', kind: 'jira', enabled: true });
@@ -111,7 +114,7 @@ describe('HarnessSettings', () => {
 		fireEvent.change(statuses, { target: { value: 'Ready, Ready for dev,' } });
 		expect(statuses).toHaveValue('Ready, Ready for dev,');
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+		await waitFor(() => expect(notifications()).toHaveTextContent('Headless settings saved.'));
 		expect((await client.settings()).sources[3]).toMatchObject({ kind: 'jira', checkReady: true, readyStatuses: ['Ready', 'Ready for dev'] });
 		fireEvent.click(ready);
 		expect(statuses).toBeDisabled();
@@ -139,7 +142,7 @@ describe('HarnessSettings', () => {
 		fireEvent.change(names[1], { target: { value: 'ops' } });
 		fireEvent.change(screen.getAllByRole('textbox', { name: 'Task folder (inside the workspace, or a full path)' })[1], { target: { value: 'ops/tasks' } });
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+		await waitFor(() => expect(notifications()).toHaveTextContent('Headless settings saved.'));
 		expect((await client.settings()).sources.filter((source) => source.kind === 'local' && source.workspaceId === 'airship-docs')).toMatchObject([{ query: '.harness/tasks' }, { name: 'ops', query: 'ops/tasks' }]);
 	});
 
@@ -151,7 +154,7 @@ describe('HarnessSettings', () => {
 		const dialog = await screen.findByRole('dialog');
 		expect(within(dialog).getByText(/Work that is running, waiting on you or done stays/)).toBeInTheDocument();
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Clear the Task Queue' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(`Cleared ${before} tasks from the Task Queue`));
+		await waitFor(() => expect(notifications()).toHaveTextContent(`Cleared ${before} tasks from the Task Queue`));
 		expect(onSaved).toHaveBeenCalled();
 		const after = await client.tasks();
 		expect(after.filter((task) => task.workspaceId === 'airship' && task.state === 'ranked')).toHaveLength(0);
@@ -179,7 +182,7 @@ describe('HarnessSettings', () => {
 		expect(screen.getByRole('textbox', { name: 'Skill for “Writes the plan”' })).toHaveValue('feature-planning');
 		fireEvent.change(screen.getByRole('textbox', { name: 'Skill for “Writes the code”' }), { target: { value: 'feature-planning' } });
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'));
+		await waitFor(() => expect(notifications()).toHaveTextContent('Headless settings saved.'));
 		const saved = await client.settings();
 		const own = saved.workspaces.find((workspace) => workspace.workspaceId === 'airship');
 		expect(saved.askQuestions).toBe(true);

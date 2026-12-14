@@ -1,0 +1,160 @@
+/* Adapted from SenUI's Liquid Tabs (https://senui.app/components/liquid-tabs/).
+   MIT License, Copyright (c) 2026 Nguyễn Văn Rin. See THIRD_PARTY_NOTICES.md. */
+.has-sliding-marker {
+	position: relative;
+	isolation: isolate;
+}
+
+.has-sliding-marker > button {
+	position: relative;
+	z-index: 1;
+	transition: color 0.2s;
+}
+
+/* Once the drop sits under the chosen option, the option drops its own fill and the drop shows. */
+.has-sliding-marker[data-marked] > button.active {
+	background: transparent;
+	box-shadow: none;
+}
+
+/* A segmented control's chosen label reads in the drop's label colour, from the copy above it. */
+.segmented-control.has-sliding-marker[data-marked] > button.active {
+	color: var(--muted);
+}
+
+.sliding-marker,
+.sliding-marker-labels {
+	position: absolute;
+	inset: 0;
+	display: none;
+	pointer-events: none;
+}
+
+.has-sliding-marker[data-marked] > .sliding-marker,
+.has-sliding-marker[data-marked] > .sliding-marker-labels {
+	display: block;
+}
+
+/* The drop sits over the buttons, so no divider cuts across it, and the labels' copy sits over the drop. */
+.sliding-marker {
+	z-index: 2;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+/* A segmented control's drop is the accent fill its chosen button had. */
+.sliding-marker path {
+	fill: var(--button-accent);
+	filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--button-accent) 35%, transparent));
+}
+
+/* The labels' copy, above the buttons and cut to the drop, turns each label where the drop covers it. */
+.sliding-marker-labels {
+	z-index: 3;
+	color: var(--accent-contrast);
+}
+
+/* The copies take the layer's colour, whatever the page sets on spans around them. */
+.has-sliding-marker > .sliding-marker-labels span {
+	color: inherit;
+}
+
+.sliding-marker-labels > span {
+	position: absolute;
+	box-sizing: border-box;
+	display: flex;
+	white-space: nowrap;
+}
+
+.sliding-marker-labels svg {
+	flex: none;
+}
+
+.sliding-marker-line {
+	display: block;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* A side panel's chosen tab keeps its own white fill, and only an accent ring flows between tabs.
+   The ring sits above the tabs, so the fill never covers it. */
+.side-panel-tabs.has-sliding-marker[data-marked] > button.active {
+	background: var(--panel);
+}
+
+.side-panel-tabs.has-sliding-marker > button {
+	transition: color 0.2s, background-color 0.2s;
+}
+
+.side-panel-tabs > .sliding-marker path {
+	fill: none;
+	stroke: var(--button-accent);
+	stroke-width: 1.5;
+	filter: none;
+}
+
+.side-panel-tabs > .sliding-marker-labels {
+	color: var(--button-accent);
+}
+
+/* A file view switch's drop is the soft accent tint its chosen mode had, with accent labels. */
+.editor-view-switch > .sliding-marker path {
+	fill: color-mix(in srgb, var(--button-accent) 10%, var(--panel));
+	filter: none;
+}
+
+.editor-view-switch > .sliding-marker-labels {
+	color: var(--button-accent);
+}
+
+/* A viewer's mode switch keeps its raised, outlined segment as the drop. */
+.viewer-mode-toolbar > .sliding-marker path {
+	fill: var(--panel);
+	stroke: var(--tab-selected-mark);
+	stroke-width: 1;
+	filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--text) 12%, transparent));
+}
+
+.viewer-mode-toolbar > .sliding-marker-labels {
+	color: var(--tab-selected-text);
+}
+
+/* The dividers either side of the chosen tab fade, so no line cuts across its fill. */
+.side-panel-tabs.has-sliding-marker > button::before {
+	transition: opacity 0.2s;
+}
+
+.side-panel-tabs.has-sliding-marker[data-marked] > button.active::before,
+.side-panel-tabs.has-sliding-marker[data-marked] > button.active + button::before {
+	opacity: 0;
+}
+
+.sliding-marker-ghost {
+	position: absolute;
+	z-index: 0;
+	border-radius: 6px;
+	pointer-events: none;
+	opacity: 0;
+	background: color-mix(in srgb, var(--text) 7%, transparent);
+	transition: opacity 0.2s;
+}
+
+.sliding-marker-ghost[data-on] {
+	opacity: 1;
+	transition: opacity 0.2s, left 0.2s, width 0.2s, top 0.2s;
+}
+
+.has-sliding-marker > button:not(.active):not(:disabled):hover {
+	color: var(--text);
+}
+
+/* Reduced motion moves the drop at once (see SlidingMarker.tsx); the rest stands still too. */
+@media (prefers-reduced-motion: reduce) {
+	.sliding-marker-ghost[data-on],
+	.has-sliding-marker > button,
+	.side-panel-tabs.has-sliding-marker > button::before {
+		transition: none;
+	}
+}

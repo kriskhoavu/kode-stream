@@ -47,6 +47,7 @@ import { DiffPanel } from '../features/item-workspace/DiffPanel';
 import { TreeNode } from '../features/item-workspace/FileTreeNode';
 import { EmptyDocumentState, StatusBadge } from '../features/item-workspace/ItemBadges';
 import { useCapability } from '../app/runtimeCapabilities';
+import { SlidingGroup } from '../components/SlidingMarker';
 
 type ItemPageProps = { itemId: string; /** The tab to show; without one the page picks. */ view?: ItemView; onViewChange?: (view: ItemView) => void; refreshKey: number; workspaces: WorkspaceConfig[]; onBack: () => void; onContentChanged?: () => void | Promise<void> };
 
@@ -660,11 +661,11 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
           </div>
           <div className="tabs">
             <div className="editor-toolbar-actions">
-              <div className="editor-view-switch" role="tablist" aria-label="File view mode">
+              <SlidingGroup className="editor-view-switch" role="tablist" aria-label="File view mode">
                 <button className={tab === 'preview' ? 'active' : ''} onClick={() => setTab('preview')}><FileText size={15} /> Preview</button>
                 <button className={tab === 'raw' ? 'active' : ''} onClick={() => setTab('raw')}><Code2 size={15} /> Source</button>
                 <button className={tab === 'diff' ? 'active' : ''} onClick={() => setTab('diff')}><GitCompare size={15} /> Diff</button>
-              </div>
+              </SlidingGroup>
               <span className={`autosave-state ${autoSaveState}`}>{autoSaveLabel(autoSaveState)}</span>
             </div>
           </div>

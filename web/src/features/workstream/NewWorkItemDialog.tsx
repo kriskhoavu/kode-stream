@@ -11,6 +11,7 @@ import { api } from '../../shared/api';
 import type { ItemSummary, JiraIssueState, WorkspaceConfig } from '../../lib/types';
 import { emptyNewWorkItemDraft, jiraReadme, jiraTags, parseTags, type NewWorkItemDraft } from './newWorkItem';
 import { useWorkspaceGuard } from './useWorkspaceGuard';
+import { SlidingGroup } from '../../components/SlidingMarker';
 
 export function NewWorkItemDialog({ workspace, seed, onClose, onCreated }: {
   workspace: WorkspaceConfig;
@@ -104,7 +105,7 @@ export function NewWorkItemDialog({ workspace, seed, onClose, onCreated }: {
           }}><X size={16} /></button>
         </header>
         <div className={draft.origin === 'jira' ? 'metadata-form jira-work-item-form' : 'metadata-form'}>
-          <div className="segmented-control" role="group" aria-label="Item origin">
+          <SlidingGroup className="segmented-control" role="group" aria-label="Item origin">
             <button
               type="button"
               className={draft.origin === 'blank' ? 'active' : ''}
@@ -129,7 +130,7 @@ export function NewWorkItemDialog({ workspace, seed, onClose, onCreated }: {
             >
               From Jira
             </button>
-          </div>
+          </SlidingGroup>
           {draft.origin === 'blank' ? (
             <>
               <label>Source<select value={draft.source || sourcesShownIn(workspace, 'workstream')[0] || ''} onChange={(event) => setDraft((draft) => ({ ...draft, source: event.target.value }))}>

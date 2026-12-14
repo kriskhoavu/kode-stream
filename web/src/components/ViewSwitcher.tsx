@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { useSlidingMarker } from './SlidingMarker';
 import './viewSwitcher.css';
 
 export interface ViewSwitcherOption<T extends string> {
@@ -16,8 +17,10 @@ export function ViewSwitcher<T extends string>({ label, options, value, onChange
 	onChange: (value: T) => void;
 	iconOnly?: boolean;
 }) {
+	const { group, marker } = useSlidingMarker();
 	return (
-		<div className={iconOnly ? 'segmented-control view-switcher icon-only' : 'segmented-control view-switcher'} role="group" aria-label={label}>
+		<div {...group} className={iconOnly ? 'segmented-control view-switcher has-sliding-marker icon-only' : 'segmented-control view-switcher has-sliding-marker'} role="group" aria-label={label}>
+			{marker}
 			{options.map((option) => {
 				const text = option.suffix ? `${option.label} ${option.suffix}` : option.label;
 				return (

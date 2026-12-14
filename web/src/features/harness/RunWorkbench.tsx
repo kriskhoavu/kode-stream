@@ -15,6 +15,7 @@ import { useRunPlan, useRunChanges } from './workbench/useRunWorkbenchData';
 import { PlanTree, ChangesTree, AgentsList } from './workbench/WorkbenchTrees';
 import { TaskInfo, Answers, CheckerList, StepList } from './workbench/WorkbenchSide';
 import { Reader } from './workbench/WorkbenchReader';
+import { SlidingGroup } from '../../components/SlidingMarker';
 
 // RunWorkbench is a run's Plan, Changes and Agents trees, the chosen file, diff or conversation, and the Task panel.
 // readerOnly keeps the middle alone, for a page whose own panels already show the files and the task.
@@ -77,11 +78,11 @@ export function RunWorkbench({ client, detail, request, readerOnly = false }: { 
 			<aside className="explorer-tree-panel" aria-label="What the run made">
 				<div className="explorer-panel-header embedded">
 					<div className="explorer-panel-title">
-						<div className="segmented-control segmented-control-compact" role="tablist" aria-label="Run view">
+						<SlidingGroup className="segmented-control segmented-control-compact" role="tablist" aria-label="Run view">
 							{(['plan', 'changes', 'agents'] as Mode[]).map((candidate) => (
 								<button key={candidate} type="button" role="tab" className={mode === candidate ? 'active' : ''} aria-selected={mode === candidate} onClick={() => setMode(candidate)}>{modeLabels[candidate]}</button>
 							))}
-						</div>
+						</SlidingGroup>
 					</div>
 				</div>
 				<div className="hx-workbench-meta">
@@ -99,12 +100,12 @@ export function RunWorkbench({ client, detail, request, readerOnly = false }: { 
 			</main>
 			<aside className="explorer-inspector metadata-panel side-panel" aria-label="Task">
 				<div className="panel-header"><h2><ClipboardList size={16} aria-hidden="true" /> Task</h2></div>
-				<div className="side-panel-tabs" role="tablist" aria-label="Task panel">
+				<SlidingGroup className="side-panel-tabs" role="tablist" aria-label="Task panel">
 					{(['info', 'jira', 'checker', 'steps'] as Side[]).map((candidate) => {
 						const Icon = sideIcons[candidate];
 						return <button key={candidate} type="button" role="tab" className={side === candidate ? 'active' : ''} aria-selected={side === candidate} onClick={() => setSide(candidate)}><Icon size={14} aria-hidden="true" /> {sideLabels[candidate]}</button>;
 					})}
-				</div>
+				</SlidingGroup>
 				{side === 'info' && <TaskInfo detail={detail} planCount={planFiles.length} codeFiles={codeFiles} from={changes.value?.from ?? plan.value?.from} />}
 				{side === 'jira' && <><div className="hx-workbench-block"><TicketTab task={task} fixture={false} /></div><Answers detail={detail} /></>}
 				{side === 'checker' && <CheckerList agentRuns={detail.agentRuns} onOpen={openFinding} onOpenRun={(id) => show(`agent:${id}`)} />}

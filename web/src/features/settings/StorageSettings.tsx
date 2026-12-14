@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Database, ExternalLink, FileText, FolderOpen, Save } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../shared/api';
+import { useToast } from '../../components/Toasts';
 import type { StorageOption, StorageStatus, StorageSyncDirection, StorageSyncResult, SystemConfigPaths } from '../../lib/types';
 
 export function StorageSettings() {
@@ -10,6 +11,7 @@ export function StorageSettings() {
   const [selectedOption, setSelectedOption] = useState<StorageOption>('database');
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
+  const toast = useToast();
   const [error, setError] = useState('');
   const [syncResult, setSyncResult] = useState<StorageSyncResult | null>(null);
 
@@ -80,7 +82,7 @@ export function StorageSettings() {
     try {
       const result = await api.syncStorage(direction);
       setSyncResult(result);
-      setMessage('Storage sync completed.');
+      toast({ tone: 'success', title: 'Storage sync completed.' });
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {

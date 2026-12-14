@@ -1,7 +1,8 @@
 import type { ExplorerUnifiedResult, PathDialog } from './explorerPageTypes';
 import { useMemo, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
-import { ChevronDown, ChevronRight, File, Folder, FolderGit2, RotateCcw, X } from 'lucide-react';
+import { ChevronRight, Folder, FolderGit2, RotateCcw, X } from 'lucide-react';
+import { FileKindIcon, FolderKindIcon } from '../../components/FileKindIcon';
 import { useModalDialog } from '../../components/overlay';
 import { FileStateIcon } from '../file-tree/FileStateIcon';
 import type { VisibleExplorerRow } from './types';
@@ -16,9 +17,9 @@ export function ExplorerTreeRow({ row, gitState, branchState, decision, onDecisi
   const expandable = row.node.type === 'workspace' || row.node.type === 'directory';
   const workspace = row.node.type === 'workspace' ? row.node.workspace : undefined;
   return <div className={`explorer-tree-row${selected ? ' selected' : ''}${active ? ' active' : ''}`} role="treeitem" aria-level={row.level + 1} aria-expanded={expandable ? expanded : undefined} aria-selected={selected} style={{ '--explorer-depth': row.level } as CSSProperties} onMouseEnter={onFocus}>
-    <button className="explorer-row-toggle" type="button" tabIndex={-1} onClick={onToggle} disabled={!expandable} aria-label={expandable ? `${expanded ? 'Collapse' : 'Expand'} ${row.node.name}` : undefined}>{expandable ? (expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />) : null}</button>
+    <button className="explorer-row-toggle" type="button" tabIndex={-1} onClick={onToggle} disabled={!expandable} aria-label={expandable ? `${expanded ? 'Collapse' : 'Expand'} ${row.node.name}` : undefined}>{expandable ? <ChevronRight className="explorer-chevron" size={14} aria-hidden="true" /> : null}</button>
     <button className="explorer-row-main" type="button" tabIndex={active ? 0 : -1} onFocus={onFocus} onClick={onSelect} onDoubleClick={expandable ? onToggle : undefined}>
-      {row.node.type === 'workspace' ? <FolderGit2 className="explorer-node-icon" size={16} /> : row.node.type === 'directory' ? <Folder className="explorer-node-icon" size={16} /> : <File className="explorer-node-icon" size={16} />}
+      {row.node.type === 'workspace' ? <FolderGit2 className="explorer-node-icon" size={16} /> : row.node.type === 'directory' ? <FolderKindIcon open={expanded} /> : <FileKindIcon name={row.node.name} />}
       <span className={`explorer-row-label ${row.node.type}`}>{row.node.name}</span>
       {row.node.type === 'file' && gitState && <FileStateIcon state={gitState.conflict ? 'conflicted' : gitState.status} />}
     </button>

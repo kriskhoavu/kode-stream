@@ -57,30 +57,10 @@
 	transform: rotate(45deg);
 }
 
-.agent-work > ol {
-	list-style: none;
+.agent-work-steps {
+	display: grid;
+	gap: 8px;
 	margin: 6px 0 4px;
-	padding: 0;
-	display: grid;
-	gap: 6px;
-}
-
-.agent-work-item {
-	display: grid;
-	gap: 2px;
-	padding: 2px 10px;
-	border-left: 2px solid var(--line);
-}
-
-.agent-work-item.role-tool p {
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-	font-size: 12px;
-	color: var(--muted);
-}
-
-.agent-work-item.role-thinking p {
-	font-style: italic;
-	color: var(--muted);
 }
 
 .agent-turn-role {

@@ -7,6 +7,7 @@ import { useNow } from './useNow';
 import { engineLabel, plural, roleLabels, roleOrder, sourceLabels } from './vocabulary';
 import { Override, Toggle, EngineSelect, ModelInput, ProfileSelect, profileStateLabels } from './settingsFields';
 import { SourceRow, defaultSourceQuery, nextFolderName } from './settingsSources';
+import { useToast } from '../../components/Toasts';
 import { effectiveRoleModel, ownSettings, withOwnSettings, withRoleSkill } from './settingsDraft';
 
 // Bitbucket Server has no issue tracker, so its work comes in through Jira.
@@ -45,6 +46,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 	const [draft, setDraft] = useState<Settings | undefined>();
 	const [error, setError] = useState('');
 	const [notice, setNotice] = useState('');
+	const toast = useToast();
 	const [saving, setSaving] = useState(false);
 	const [confirmPause, setConfirmPause] = useState<HarnessRoleHealth | undefined>();
 	const [confirmClear, setConfirmClear] = useState<string | undefined>();
@@ -82,7 +84,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 		setError('');
 		try {
 			const { removed } = await client.clearQueue(workspaceId);
-			setNotice(removed === 0 ? 'The Task Queue had nothing to clear.' : `Cleared ${plural(removed, 'task')} from the Task Queue. The Finder adds back what it still finds.`);
+			toast(removed === 0 ? { title: 'The Task Queue had nothing to clear.' } : { tone: 'success', title: `Cleared ${plural(removed, 'task')} from the Task Queue.`, description: 'The Finder adds back what it still finds.' });
 			onSaved();
 		} catch (caught) {
 			setError(plainError(caught, 'The Task Queue could not be cleared.'));
@@ -122,7 +124,8 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 			const next = await client.saveSettings(draft);
 			setSaved(next);
 			setDraft(next);
-			setNotice('Saved.');
+			setNotice('');
+			toast({ tone: 'success', title: 'Headless settings saved.' });
 			onSaved();
 		} catch (caught) {
 			setError(plainError(caught, 'The settings were not saved.'));

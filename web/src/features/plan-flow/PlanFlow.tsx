@@ -6,6 +6,7 @@ import { readPreference, writePreference } from '../../shared/preferences/store'
 import type { PhaseStatus, PlanPhase } from './planPhases';
 import { implementationPlanFile, readPhases } from './planPhases';
 import './planFlow.css';
+import { SlidingGroup } from '../../components/SlidingMarker';
 
 export type FlowMode = 'flow' | 'pipeline';
 
@@ -87,10 +88,10 @@ export function useFlowMode(): [FlowMode, (mode: FlowMode) => void] {
 
 // FlowModeSwitch is the headless run's choice between its steps and its plan's flow.
 export function FlowModeSwitch({ mode, onChange }: { mode: FlowMode; onChange: (mode: FlowMode) => void }) {
-	return <div className="segmented-control segmented-control-compact plan-flow-switch" role="tablist" aria-label="Plan view">
+	return <SlidingGroup className="segmented-control segmented-control-compact plan-flow-switch" role="tablist" aria-label="Plan view">
 		<button type="button" role="tab" className={mode === 'pipeline' ? 'active' : ''} aria-selected={mode === 'pipeline'} onClick={() => onChange('pipeline')}>Pipeline</button>
 		<button type="button" role="tab" className={mode === 'flow' ? 'active' : ''} aria-selected={mode === 'flow'} onClick={() => onChange('flow')}>Flow</button>
-	</div>;
+	</SlidingGroup>;
 }
 
 // PlanFlow draws a plan as its work moves: the planner that wrote it, its phases from the implementation plan, and the

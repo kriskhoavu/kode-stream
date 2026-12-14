@@ -12,6 +12,7 @@ import { agentRoleLabels, formatCost, formatMinutes, hxStatuses, plural } from '
 import { type View, type WorkbenchKey, type Loaded } from './workbenchTypes';
 import { useFileDiff } from './useRunWorkbenchData';
 import { Delta, agentDot, agentTitle } from './WorkbenchTrees';
+import { SlidingGroup } from '../../../components/SlidingMarker';
 
 export function keyTitle(key: WorkbenchKey, detail: HarnessRunDetail, steps: LiveStep[]): string {
 	if (key.startsWith('plan:') || key.startsWith('file:')) return key.slice(5).split('/').pop() ?? key;
@@ -53,12 +54,12 @@ export function Reader({ client, detail, keyed, open, steps, planFiles, codeFile
 			{path && (
 				<div className="tabs explorer-editor-tabs">
 					<div className="editor-toolbar-actions">
-						{modes.length > 1 ? <div className="editor-view-switch" role="tablist" aria-label="File view mode">
+						{modes.length > 1 ? <SlidingGroup className="editor-view-switch" role="tablist" aria-label="File view mode">
 							{modes.map((mode) => {
 								const Icon = mode === 'preview' ? Eye : mode === 'source' ? Code2 : GitCompare;
 								return <button key={mode} type="button" role="tab" aria-selected={current === mode} className={current === mode ? 'active' : ''} onClick={() => onView(mode)}><Icon size={14} aria-hidden="true" /> {mode[0].toUpperCase() + mode.slice(1)}</button>;
 							})}
-						</div> : <span className="hx-workbench-viewname"><GitCompare size={14} aria-hidden="true" /> Diff{codeFile && <Delta additions={codeFile.additions ?? 0} deletions={codeFile.deletions ?? 0} />}</span>}
+						</SlidingGroup> : <span className="hx-workbench-viewname"><GitCompare size={14} aria-hidden="true" /> Diff{codeFile && <Delta additions={codeFile.additions ?? 0} deletions={codeFile.deletions ?? 0} />}</span>}
 						<span className="autosave-state idle">{from === 'branch' ? `from ${run.remoteBranch || run.branch}` : from === 'worktree' ? 'live, not committed yet' : ''}</span>
 					</div>
 				</div>

@@ -19,6 +19,7 @@ import { formatAge } from '../sessions/sessionDisplay';
 import { transcriptActive, type ItemAgents } from './useItemSessions';
 import { agentRoleLabels } from '../harness/vocabulary';
 import './agents.css';
+import { SlidingGroup } from '../../components/SlidingMarker';
 
 export type AgentFocus = { kind: 'session'; id: string } | { kind: 'transcript'; id: string } | { kind: 'harness'; id: string } | { kind: 'harness-plan'; id: string } | { kind: 'launch' };
 
@@ -73,10 +74,10 @@ export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError,
 	const current: AgentsMode = harnessRun ? (mode ?? ownMode) : 'sessions';
 	const setMode = (next: AgentsMode) => { setOwnMode(next); onModeChange?.(next); };
 	return <section className="agents-tab" aria-label="Agents">
-		{harnessRun && <div className="segmented-control segmented-control-compact agents-mode" role="tablist" aria-label="Agents mode">
+		{harnessRun && <SlidingGroup className="segmented-control segmented-control-compact agents-mode" role="tablist" aria-label="Agents mode">
 			<button type="button" role="tab" aria-selected={current === 'run'} className={current === 'run' ? 'active' : ''} onClick={() => setMode('run')}>Headless run</button>
 			<button type="button" role="tab" aria-selected={current === 'sessions'} className={current === 'sessions' ? 'active' : ''} onClick={() => setMode('sessions')}>Sessions</button>
-		</div>}
+		</SlidingGroup>}
 		{current === 'run' && harnessRun}
 		{current === 'sessions' && <>
 		<div className="agents-tab-launch">

@@ -14,6 +14,7 @@ import { useAppSettings } from './features/settings/appSettings';
 import { EmbeddedTerminalDock } from './features/ai-session/EmbeddedTerminalDock';
 import { readStringPreference, writePreference } from './shared/preferences/store';
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
+import { ToastProvider } from './components/Toasts';
 import { runItemId } from './features/workstream/runItem';
 import './features/harness/harness.css';
 
@@ -83,6 +84,7 @@ export function App() {
 
   return (
     <RuntimeContextProvider value={runtimeContext}>
+    <ToastProvider>
     <div className={shellClasses}>
       {band && <HeaderBackdrop variant={appSettings.headerBackdrop} />}
       <LeftNav route={route} navigate={navigate} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed} onToggle={toggleLeftNav} />
@@ -222,6 +224,7 @@ export function App() {
       </nav>
 		<EmbeddedTerminalDock workspaces={workspaces} />
     </div>
+    </ToastProvider>
     </RuntimeContextProvider>
   );
 }

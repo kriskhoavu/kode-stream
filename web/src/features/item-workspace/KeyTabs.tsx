@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useSlidingMarker } from '../../components/SlidingMarker';
 import type { ItemView } from '../../app/router';
 import type { HarnessRun } from '../../lib/types';
 import { prLabel } from '../harness/pipeline';
@@ -9,8 +10,10 @@ export type KeyTab = ItemView;
 
 // The item page's two tabs: the plan (the task, on a key without one), and every agent that works on it.
 export function KeyTabs({ value, agents, planLabel = 'Plan', onChange }: { value: KeyTab; agents?: number; /** Task on a key that has no plan, where the tab shows the ticket. */ planLabel?: string; onChange: (tab: KeyTab) => void }) {
+	const { group, marker } = useSlidingMarker('item-page-tabs');
 	return (
-		<div className="segmented-control segmented-control-compact key-tabs" role="tablist" aria-label="Item page">
+		<div {...group} className="segmented-control segmented-control-compact key-tabs has-sliding-marker" role="tablist" aria-label="Item page">
+			{marker}
 			<button type="button" role="tab" className={value === 'plan' ? 'active' : ''} aria-selected={value === 'plan'} onClick={() => onChange('plan')}>{planLabel}</button>
 			<button type="button" role="tab" className={value === 'agents' ? 'active' : ''} aria-selected={value === 'agents'} onClick={() => onChange('agents')}>Agents{agents ? <span className="key-tab-count" aria-label={`${agents} running`}>{agents}</span> : null}</button>
 		</div>

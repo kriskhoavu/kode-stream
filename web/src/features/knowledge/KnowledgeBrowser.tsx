@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useHorizontalDrag } from '../../components/useHorizontalDrag';
-import { BookOpen, ChevronRight, FileText, Folder, GripVertical, PanelRightClose, PanelRightOpen, Search } from 'lucide-react';
+import { BookOpen, ChevronRight, GripVertical, PanelRightClose, PanelRightOpen, Search } from 'lucide-react';
+import { FileKindIcon, FolderKindIcon } from '../../components/FileKindIcon';
 import type { KnowledgePage, KnowledgeWarning } from '../../lib/types';
 import { KnowledgeWarnings } from './KnowledgeWarnings';
 
@@ -15,7 +16,7 @@ export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, chil
 		const needle = query.trim().toLowerCase();
 		return needle ? pages.filter((page) => [page.title, page.slug, page.summary ?? '', ...page.roles, ...page.topics].some((value) => value.toLowerCase().includes(needle))) : pages;
 	}, [pages, query]);
-	const tree = useMemo(() => buildFolderTree(filtered, pages, rootName), [filtered, pages, rootName]);
+	const tree = useMemo(() => buildFolderTree(filtered, rootName), [filtered, rootName]);
 	useEffect(() => {
 		if (!selectedSlug) return;
 		const selectedPage = pages.find((page) => page.slug === selectedSlug);
@@ -28,10 +29,14 @@ export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, chil
 			return next;
 		});
 	}, [pages, selectedSlug]);
+	// The tree brings a newly chosen page into view once. Opening or closing folders afterwards
+	// is browsing, so it moves neither the scroll position nor the focus back to that page.
+	const revealedSlug = useRef<string | undefined>(undefined);
 	useEffect(() => {
-		if (!selectedSlug) return;
+		if (!selectedSlug || revealedSlug.current === selectedSlug) return;
 		const entry = Array.from(navigationRef.current?.querySelectorAll<HTMLButtonElement>('[data-knowledge-slug]') ?? []).find((candidate) => candidate.dataset.knowledgeSlug === selectedSlug);
 		if (!entry) return;
+		revealedSlug.current = selectedSlug;
 		entry.scrollIntoView?.({ block: 'nearest' });
 		entry.focus({ preventScroll: true });
 	}, [expandedDomains, query, selectedSlug]);
@@ -57,28 +62,20 @@ export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, chil
 			if (next.has(node.path)) next.delete(node.path); else next.add(node.path);
 			return next;
 		});
-		const openOrToggleLanding = () => {
-			if (query.trim() === '' && node.landingPage?.slug === selectedSlug) {
+		const handleFolderKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+			if (event.key === 'Enter') {
+				event.preventDefault();
 				toggleFolder();
 				return;
 			}
-			onSelect(node.landingPage!.slug);
-			if (!expanded) setExpandedDomains((current) => new Set(current).add(node.path));
-		};
-		const handleLandingKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-			if (event.key === 'Enter') {
-				event.preventDefault();
-				openOrToggleLanding();
-				return;
-			}
-			moveFocus(event, node.landingPage!.slug);
+			if (event.key === 'ArrowDown' || event.key === 'ArrowUp') moveFocus(event, '');
 		};
 		const renderPage = (page: KnowledgePage) => {
 			const pageWarnings = warnings.filter((warning) => warning.slug === page.slug || warning.path === page.path).length;
 			const showType = !page.tier;
 			return <button data-knowledge-entry data-knowledge-slug={page.slug} className={page.slug === selectedSlug ? 'knowledge-page-row knowledge-tree-row active' : 'knowledge-page-row knowledge-tree-row'} style={treeDepth(level + 1)} key={page.slug} title={page.path} onClick={() => onSelect(page.slug)} onKeyDown={(event) => moveFocus(event, page.slug)}>
 				<span className="knowledge-tree-spacer" aria-hidden="true" />
-				<FileText className="knowledge-tree-icon" size={16} />
+				<FileKindIcon name={page.path} />
 				<strong className="knowledge-page-title">{page.title}</strong>
 				{(showType || pageWarnings > 0) && <small>{showType ? <span className="knowledge-page-type">{displayPageType(page.pageType)}</span> : null}{pageWarnings ? <span className="knowledge-page-warning">{pageWarnings} warning{pageWarnings === 1 ? '' : 's'}</span> : null}</small>}
 			</button>;
@@ -87,12 +84,10 @@ export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, chil
 		return <section className={node.path === rootFolderPath ? 'knowledge-domain knowledge-domain-root' : 'knowledge-domain'} key={node.path}>
 			<div className="knowledge-domain-header knowledge-tree-row" style={treeDepth(level)}>
 				{collapsible
-					? <button type="button" className={expanded ? 'knowledge-domain-toggle expanded' : 'knowledge-domain-toggle'} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`} aria-expanded={expanded} onClick={toggleFolder}><ChevronRight size={14} /></button>
+					? <button type="button" className={expanded ? 'knowledge-domain-toggle expanded' : 'knowledge-domain-toggle'} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`} aria-expanded={expanded} onClick={toggleFolder}><ChevronRight className="explorer-chevron" size={14} /></button>
 					: <span className="knowledge-tree-spacer" aria-hidden="true" />}
-				<h3>{node.landingPage
-					? <button data-knowledge-entry type="button" className={folderClass} onClick={openOrToggleLanding} onKeyDown={handleLandingKeyDown} aria-label={`Open ${label} index`}><Folder className="knowledge-tree-icon" size={16} /><span>{node.name}</span></button>
-					: <button data-knowledge-entry type="button" className={folderClass} aria-expanded={collapsible ? expanded : undefined} onClick={toggleFolder} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); toggleFolder(); } }}><Folder className="knowledge-tree-icon" size={16} /><span>{node.name}</span></button>}
-				</h3>
+				{/* A folder only opens and closes. Its index page is a row of its own, so browsing the tree never changes the page being read. */}
+				<h3><button data-knowledge-entry type="button" className={folderClass} aria-expanded={collapsible ? expanded : undefined} onClick={toggleFolder} onKeyDown={handleFolderKeyDown}><FolderKindIcon open={expanded && collapsible} /><span>{node.name}</span></button></h3>
 			</div>
 			{expanded && node.folders.map((child) => renderFolder(child, level + 1))}
 			{expanded && node.pages.map(renderPage)}
@@ -120,7 +115,6 @@ interface FolderNode {
 	path: string;
 	folders: FolderNode[];
 	pages: KnowledgePage[];
-	landingPage?: KnowledgePage;
 }
 
 function folderOf(path: string): string {
@@ -135,12 +129,8 @@ function ancestorFolders(path: string): string[] {
 	return folders;
 }
 
-function findLandingPage(pages: KnowledgePage[]): KnowledgePage | undefined {
-	return pages.find((page) => /(?:^|\/)index\.md$/i.test(page.path)) ?? pages.find((page) => /(?:^|\/)readme\.md$/i.test(page.path));
-}
-
 // Only folders holding a visible page appear, so the filter prunes the tree.
-function buildFolderTree(visiblePages: KnowledgePage[], allPages: KnowledgePage[], rootName: string): FolderNode {
+function buildFolderTree(visiblePages: KnowledgePage[], rootName: string): FolderNode {
 	const root: FolderNode = { name: rootName, path: rootFolderPath, folders: [], pages: [] };
 	const folders = new Map<string, FolderNode>([[rootFolderPath, root]]);
 	const folderFor = (path: string): FolderNode => {
@@ -153,7 +143,6 @@ function buildFolderTree(visiblePages: KnowledgePage[], allPages: KnowledgePage[
 	};
 	for (const page of visiblePages) folderFor(folderOf(page.path)).pages.push(page);
 	for (const node of folders.values()) {
-		node.landingPage = findLandingPage(allPages.filter((page) => folderOf(page.path) === node.path));
 		node.folders.sort((left, right) => left.name.localeCompare(right.name));
 		node.pages.sort((left, right) => left.title.localeCompare(right.title));
 	}

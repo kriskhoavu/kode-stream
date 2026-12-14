@@ -44,7 +44,7 @@ describe('KnowledgeBrowser', () => {
 		expect(screen.getByRole('heading', { name: 'offer' }).compareDocumentPosition(rootPage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
-	it('promotes a domain index page into an interactive parent', () => {
+	it('opens and closes a folder without opening its index page', () => {
 		const onSelect = vi.fn();
 		const domainPages: KnowledgePage[] = [
 			{ ...pages[0], slug: 'a12-index', title: 'A12 Documentation', path: 'a12/README.md', domain: 'A12' },
@@ -52,14 +52,31 @@ describe('KnowledgeBrowser', () => {
 		];
 		render(<KnowledgeBrowser pages={domainPages} warnings={[]} onSelect={onSelect} />);
 
-		fireEvent.click(screen.getByRole('button', { name: 'Open a12 index' }));
+		const folder = screen.getByRole('heading', { name: 'a12' }).querySelector('button')!;
+		expect(folder.firstElementChild).toHaveClass('file-kind-folder');
+		fireEvent.click(folder);
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(folder).toHaveAttribute('aria-expanded', 'true');
+		fireEvent.click(screen.getByRole('button', { name: /A12 Documentation/ }));
 		expect(onSelect).toHaveBeenCalledWith('a12-index');
-		expect(screen.getByRole('button', { name: /A12 Documentation/ })).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: /A12 Architecture Analysis/ })).toBeInTheDocument();
-		const landingControl = screen.getByRole('button', { name: 'Open a12 index' });
-		expect(landingControl.firstElementChild).toHaveClass('lucide-folder');
-		expect(landingControl.lastElementChild).toHaveTextContent('a12');
-		expect(landingControl.querySelector('.lucide-chevron-right')).not.toBeInTheDocument();
+		fireEvent.keyDown(folder, { key: 'Enter' });
+		expect(folder).toHaveAttribute('aria-expanded', 'false');
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the focus where the reader browses after the chosen page was shown once', () => {
+		const nested: KnowledgePage[] = [
+			{ ...pages[0], slug: 'alpha-page', title: 'Alpha page', path: 'alpha/page.md' },
+			{ ...pages[1], slug: 'beta-page', title: 'Beta page', path: 'beta/page.md' }
+		];
+		render(<KnowledgeBrowser pages={nested} selectedSlug="alpha-page" warnings={[]} onSelect={vi.fn()} />);
+		expect(screen.getByRole('button', { name: /Alpha page/ })).toHaveFocus();
+
+		const beta = screen.getByRole('button', { name: 'Expand beta' });
+		beta.focus();
+		fireEvent.click(beta);
+		expect(screen.getByRole('button', { name: /Beta page/ })).toBeInTheDocument();
+		expect(beta).toHaveFocus();
 	});
 
 	it('renders slash-separated domains as a nested hierarchy with simple page type text', () => {
@@ -110,15 +127,17 @@ describe('KnowledgeBrowser', () => {
 		expect(screen.getByRole('button', { name: /A12 Architecture Analysis/ })).toBeInTheDocument();
 	});
 
-	it('toggles an already selected landing page folder from its title', () => {
+	it('collapses the folder of the page being read from its title, and keeps that page', () => {
+		const onSelect = vi.fn();
 		const domainPages: KnowledgePage[] = [
 			{ ...pages[0], slug: 'a12-index', path: 'a12/README.md', domain: 'A12' },
 			{ ...pages[1], slug: 'a12-analysis', title: 'A12 Architecture Analysis', path: 'a12/architecture.md', domain: 'A12' }
 		];
-		render(<KnowledgeBrowser pages={domainPages} selectedSlug="a12-index" warnings={[]} onSelect={vi.fn()} />);
+		render(<KnowledgeBrowser pages={domainPages} selectedSlug="a12-index" warnings={[]} onSelect={onSelect} />);
 
 		expect(screen.getByRole('button', { name: /A12 Architecture Analysis/ })).toBeInTheDocument();
-		fireEvent.click(screen.getByRole('button', { name: 'Open a12 index' }));
+		fireEvent.click(screen.getByRole('button', { name: /^a12$/ }));
+		expect(onSelect).not.toHaveBeenCalled();
 		expect(screen.queryByRole('button', { name: /A12 Architecture Analysis/ })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Expand a12' })).toHaveAttribute('aria-expanded', 'false');
 	});
@@ -139,8 +158,8 @@ describe('KnowledgeBrowser', () => {
 		expect(screen.queryByRole('button', { name: /Article Page/ })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Collapse wiki' })).toHaveAttribute('aria-expanded', 'true');
 		expect(screen.getByRole('button', { name: 'Expand article' })).toHaveAttribute('aria-expanded', 'false');
-		expect(screen.getByRole('heading', { name: 'wiki' }).querySelector('.lucide-folder')).toBeInTheDocument();
-		expect(screen.getByRole('heading', { name: 'article' }).querySelector('.lucide-folder')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'wiki' }).querySelector('.file-kind-folder path')?.getAttribute('d')).toMatch(/l1\.9-5\.6/);
+		expect(screen.getByRole('heading', { name: 'article' }).querySelector('.file-kind-folder path')?.getAttribute('d')).not.toMatch(/l1\.9-5\.6/);
 	});
 
 	it('expands and focuses a referenced page selected outside the tree', async () => {
@@ -178,7 +197,7 @@ describe('folder tree', () => {
 	it('shows tier folders inside their area folder', () => {
 		render(<KnowledgeBrowser pages={taxonomyPages} warnings={[]} onSelect={vi.fn()} />);
 		fireEvent.click(screen.getByRole('button', { name: /^domains$/i }));
-		fireEvent.click(screen.getByRole('button', { name: 'Open domains/offer index' }));
+		fireEvent.click(screen.getByRole('button', { name: /^offer$/i }));
 
 		const offer = screen.getByRole('heading', { name: /offer/ }).closest('.knowledge-domain');
 		expect(offer).toContainElement(screen.getByRole('heading', { name: 'concepts' }));
@@ -194,13 +213,15 @@ describe('folder tree', () => {
 		expect(masterData).toContainElement(screen.getByRole('heading', { name: 'article' }));
 	});
 
-	it('opens the root index from the wiki root folder', () => {
+	it('opens the root index from its own row, not from the wiki root folder', () => {
 		const onSelect = vi.fn();
 		render(<KnowledgeBrowser pages={taxonomyPages} warnings={[]} onSelect={onSelect} />);
 
-		fireEvent.click(screen.getByRole('button', { name: 'Open wiki index' }));
+		fireEvent.click(screen.getByRole('button', { name: /Documentation Index/ }));
 		expect(onSelect).toHaveBeenCalledWith('wiki-index');
-		expect(screen.getByRole('button', { name: /Documentation Index/ })).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: /^wiki$/ }));
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole('button', { name: /Documentation Index/ })).not.toBeInTheDocument();
 	});
 
 	it('toggles a section from its header even with no landing page', () => {
@@ -266,7 +287,7 @@ describe('collapsible tiers', () => {
 
 	const openArea = () => {
 		fireEvent.click(screen.getByRole('button', { name: /^domains$/i }));
-		fireEvent.click(screen.getByRole('button', { name: 'Open domains/offer index' }));
+		fireEvent.click(screen.getByRole('button', { name: /^offer$/i }));
 	};
 	const tierToggle = (tier: string) => screen.getByRole('button', { name: new RegExp(`^${tier}$`, 'i') });
 

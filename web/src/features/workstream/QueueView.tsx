@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, Radar } from 'lucide-react';
 import type { HarnessTask } from '../../lib/types';
+import { NumberFlow } from '../../components/NumberFlow';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
 import { SourceBadge } from '../harness/SourceBadge';
 import { prLabel } from '../harness/pipeline';
@@ -31,7 +32,7 @@ export function QueueView({ tasks, finished = [], harness, onOpenTask }: {
 			<div className="queue-toolbar hx-seg hx-seg-small" role="group" aria-label="Show">
 				{queueShownOptions.map((option) => (
 					<button key={option.id} type="button" className={shown === option.id ? 'on' : undefined} aria-pressed={shown === option.id} onClick={() => setShown(option.id)}>
-						{option.label} <span className="hx-num">{option.id === 'active' ? ordered.length : option.id === 'finished' ? finished.length : ordered.length + finished.length}</span>
+						{option.label} <span className="hx-num"><NumberFlow value={option.id === 'active' ? ordered.length : option.id === 'finished' ? finished.length : ordered.length + finished.length} /></span>
 					</button>
 				))}
 			</div>

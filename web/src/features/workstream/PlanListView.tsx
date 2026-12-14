@@ -4,6 +4,7 @@ import type { ItemStatus, ItemSummary, WorkspaceConfig } from '../../lib/types';
 import { statusLabels, statusOrder } from '../../shared/api';
 import { isDocumentationMetadataSource } from '../../lib/vocabulary';
 import { StatusMenu } from '../../components/StatusMenu';
+import { NumberFlow } from '../../components/NumberFlow';
 import { formatAgo } from '../harness/vocabulary';
 import { useNow } from '../harness/useNow';
 import { AgentCluster } from './AgentsPanel';
@@ -40,7 +41,7 @@ export function PlanListView({ items, workspace, loading, pendingIds, workOf, ag
 		<div className="plan-list hx" aria-busy={loading || undefined}>
 			{groups.map((group) => (
 				<section key={group.status} className={`plan-list-group plan-status-${group.status}`}>
-					<h3 className="queue-section-title"><span className="plan-status-dot" aria-hidden="true" />{statusLabels[group.status]} <span className="hx-num">{group.rows.length}</span></h3>
+					<h3 className="queue-section-title"><span className="plan-status-dot" aria-hidden="true" />{statusLabels[group.status]} <span className="hx-num"><NumberFlow value={group.rows.length} /></span></h3>
 					<ol className="hx-queue-list plan-list-rows" aria-label={statusLabels[group.status]}>
 						{group.rows.map((item) => {
 							const work = workOf(item.id);
