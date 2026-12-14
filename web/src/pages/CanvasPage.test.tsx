@@ -7,6 +7,7 @@ const canvasState = vi.hoisted(() => ({ projection: undefined as CanvasProjectio
 vi.mock('../features/canvas/useCanvasState', () => ({ useCanvasState: () => ({ projection: canvasState.projection, loading: canvasState.loading, error: '', conflicts: [], dirtyCount: 0, saveStatus: 'saved', hasUnsavedChanges: false, moveNode: canvasState.moveNode, setNodeCollapsed: vi.fn(), saveViewport: vi.fn(), reloadPosition: vi.fn(), reapplyPosition: vi.fn(), placeSession: vi.fn(), removeNode: vi.fn(), removeStalePlans: canvasState.removeStalePlans, resetPositions: canvasState.resetPositions, reload: vi.fn(), refresh: vi.fn() }) }));
 vi.mock('../features/canvas/CanvasBoard', () => ({ CanvasBoard: ({ projection, onSelect, onReset }: { projection: CanvasProjection; onSelect: (id?: string) => void; onReset: () => void }) => <><button type="button" onClick={onReset}>Reset board</button>{projection.nodes.map((node) => <button key={node.id} data-canvas-node-id={node.id} aria-label={node.session ? `Session: ${node.session.record.provider}` : 'Plan: PM-037 Canvas main'} type="button" onClick={() => onSelect(node.id)}>{node.session ? 'Session node' : 'Plan node'}</button>)}</> }));
 vi.mock('../features/canvas/CanvasSessionsView', () => ({ CanvasSessionsView: ({ onOpenOnBoard }: { onOpenOnBoard: (sessionId: string) => void }) => <section aria-label="Sessions view"><button type="button" onClick={() => onOpenOnBoard('session-1')}>Open session on Canvas</button></section> }));
+vi.mock('../features/canvas/CrewView', () => ({ CrewView: () => <section aria-label="Crew view" /> }));
 vi.mock('../features/workstream-explorer/useWorkspaceBranches', () => ({ useWorkspaceBranches: () => ({ states: { 'workspace-1': { current: 'main', branches: ['main'] } } }) }));
 vi.mock('../features/canvas/CanvasWorkbench', () => ({ CanvasWorkbench: ({ selectedNode }: { selectedNode?: unknown }) => selectedNode ? <aside aria-label="Canvas Workbench" /> : null }));
 
@@ -80,12 +81,12 @@ describe('CanvasPage', () => {
 		await waitFor(() => expect(screen.getByLabelText('Canvas Workbench')).toBeInTheDocument());
 	});
 
-	it('shows Sessions while the canvas is still loading, and says so only on the Canvas view', () => {
+	it('shows Crew while the canvas is still loading, and says so only on the Canvas view', () => {
 		canvasState.projection = undefined;
 		canvasState.loading = true;
 		try {
 			const view = render(<CanvasPage workspace={workspace} location={{ workspaceId: workspace.id }} onLocationChange={vi.fn()} />);
-			expect(screen.getByLabelText('Sessions view')).toBeInTheDocument();
+			expect(screen.getByLabelText('Crew view')).toBeInTheDocument();
 			expect(screen.queryByText('Loading Canvas…')).not.toBeInTheDocument();
 			view.rerender(<CanvasPage workspace={workspace} location={{ workspaceId: workspace.id, view: 'canvas' }} onLocationChange={vi.fn()} />);
 			expect(screen.getByText('Loading Canvas…')).toBeInTheDocument();
@@ -94,18 +95,20 @@ describe('CanvasPage', () => {
 		}
 	});
 
-	it('opens on Sessions, switches to Canvas and back through the route', async () => {
+	it('opens on Crew, switches to Sessions and Canvas and back through the route', async () => {
 		canvasState.projection = sessionProjection();
 		const onLocationChange = vi.fn();
 		const view = render(<CanvasPage workspace={workspace} location={{ workspaceId: workspace.id }} onLocationChange={onLocationChange} />);
-		expect(screen.getByLabelText('Sessions view')).toBeInTheDocument();
+		expect(screen.getByLabelText('Crew view')).toBeInTheDocument();
 		const switcher = screen.getByRole('group', { name: 'Agent Space view' });
 		expect(switcher.closest('.page-title')).not.toBeNull();
-		expect(within(switcher).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual(['Sessions (1)', 'Canvas']);
+		expect(within(switcher).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual(['Crew', 'Sessions (1)', 'Canvas']);
 		fireEvent.click(within(switcher).getByRole('button', { name: 'Canvas' }));
 		await waitFor(() => expect(onLocationChange).toHaveBeenCalledWith({ workspaceId: workspace.id, view: 'canvas' }));
 		view.rerender(<CanvasPage workspace={workspace} location={{ workspaceId: workspace.id, view: 'canvas' }} onLocationChange={onLocationChange} />);
 		fireEvent.click(within(screen.getByRole('group', { name: 'Agent Space view' })).getByRole('button', { name: /Sessions/ }));
+		await waitFor(() => expect(onLocationChange).toHaveBeenLastCalledWith({ workspaceId: workspace.id, view: 'sessions' }));
+		fireEvent.click(within(screen.getByRole('group', { name: 'Agent Space view' })).getByRole('button', { name: 'Crew' }));
 		await waitFor(() => expect(onLocationChange).toHaveBeenLastCalledWith({ workspaceId: workspace.id, view: undefined }));
 	});
 

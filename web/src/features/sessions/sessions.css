@@ -33,6 +33,27 @@
 .session-browser .session-browser-kinds button.on { background: color-mix(in srgb, var(--button-accent) 12%, var(--panel)); color: var(--accent-text); }
 .session-browser .session-browser-kinds button:not(.on):hover { color: var(--text); }
 
+/* A section is how the agents run, or the branch they work on. Its groups sit under it. */
+.session-browser .session-browser-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.session-browser .session-browser-section + .session-browser-section { padding-top: 6px; border-top: 1px solid var(--line); }
+.session-browser .session-browser-section-title { margin: 0; min-width: 0; }
+.session-browser .session-browser-section-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 24px; padding: 2px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.session-browser .session-browser-section-toggle:hover { color: var(--text); }
+/* A mode or a branch is a band across the list, and its plans sit indented under it, so a plan never reads as one more mode. */
+.session-browser .session-browser-section-toggle { min-height: 28px; padding: 4px 8px; background: var(--panel-soft); color: var(--text); }
+.session-browser .session-browser-section-toggle:hover { background: color-mix(in srgb, var(--muted) 12%, var(--panel-soft)); }
+.session-browser .session-browser-section[aria-label] > .session-browser-group { margin-left: 12px; }
+.session-browser .session-browser-section[aria-label] > .session-browser-group:not(:has(> .session-browser-group-title)) { margin-left: 6px; }
+.session-browser .session-browser-section-toggle > span:not(.session-browser-group-count) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-browser .session-browser-section-toggle code { flex: 0 1 auto; flex-shrink: 0; max-width: calc(100% - 60px); min-width: 0; overflow: hidden; padding: 0; background: none; color: var(--text); font-size: 11.5px; letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+.session-browser .session-browser-checked-out { flex: 1; display: inline-flex; align-items: center; min-width: 8px; }
+/* A green dot marks the checked-out branch. Its word is for screen readers, so the branch name keeps the room. */
+.session-browser .session-browser-checked-out::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.session-browser .session-browser-checked-out > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.session-browser-section-toggle[aria-expanded="true"] .session-browser-group-chevron { transform: rotate(90deg); }
+/* Under a section, a plan's agents hang from a rail, so a run's rounds read as one. */
+.session-browser .session-browser-section > .session-browser-group:has(> .session-browser-group-title) > .session-browser-cards { margin-left: 8px; padding-left: 8px; border-left: 2px solid var(--line); }
+
 /* Grid children size to their content by default; a long ticket title must shrink to the column instead. */
 .session-browser .session-browser-group,
 .session-browser .session-browser-cards { grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; }
@@ -47,9 +68,9 @@
 
 .session-browser .session-card {
 	display: flex;
-	flex-direction: column;
-	align-items: stretch;
-	gap: 3px;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
 	padding: 7px 10px;
 	border-color: var(--line);
 	border-radius: 8px;
@@ -69,6 +90,10 @@
 	box-shadow: none;
 }
 
+/* The face shows the state, so beside it the badge keeps only its icon. Its word stays for screen readers and comes back with plain status. */
+.app-shell:not(.plain-agent-status) .session-card .session-card-state > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-shell:not(.plain-agent-status) .session-card .session-card-state { padding-inline: 4px; }
+.session-card-text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .session-card-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .session-card-line > .hx-badge { flex: none; }
 /* A short note on what the conversation is about, cut at two lines. */
@@ -79,17 +104,19 @@
 
 /* ── Detail: header ────────────────────────────────────────────────────── */
 
-.session-browser .session-browser-detail-header { align-items: flex-start; gap: 16px; padding: 16px 20px 14px; }
-.session-browser-detail-heading { display: grid; gap: 10px; flex: 1; min-width: 0; }
+.session-browser .session-browser-detail-header { align-items: center; gap: 12px; padding: 10px 20px; }
+/* One line: the agent's face, its title, then its facts, separated by dots. Each fact's name is read aloud only. */
+.session-browser-detail-heading { display: flex; align-items: center; gap: 6px 14px; flex: 1; flex-wrap: wrap; min-width: 0; }
 
-.session-browser .session-browser-detail-header h3 { display: flex; align-items: center; min-width: 0; margin: 0; font-size: 15px; line-height: 1.3; }
+.session-browser .session-browser-detail-header h3 { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-size: 15px; line-height: 1.3; }
 .session-browser .session-browser-detail-header h3 > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.session-browser .session-browser-detail-header dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
-.session-browser .session-browser-detail-header dl > div { display: grid; gap: 2px; min-width: 0; }
-.session-browser .session-browser-detail-header dt { color: var(--muted); font-size: 11px; }
-.session-browser .session-browser-detail-header dd { margin: 0; color: var(--text); font-size: 12.5px; line-height: 20px; }
-.session-browser .session-browser-detail-header dd code { padding: 0; background: none; font-size: 12px; }
+.session-browser .session-browser-detail-header dl { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin: 0; min-width: 0; }
+.session-browser .session-browser-detail-header dl > div { display: flex; align-items: center; min-width: 0; }
+.session-browser .session-browser-detail-header dl > div + div::before { content: '·'; margin: 0 7px; color: var(--muted); }
+.session-browser .session-browser-detail-header dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.session-browser .session-browser-detail-header dd { margin: 0; color: var(--muted); font-size: 12px; line-height: 20px; white-space: nowrap; }
+.session-browser .session-browser-detail-header dd code { padding: 0; background: none; color: var(--text); font-size: 11.5px; }
 
 .session-browser .session-browser-detail-actions { flex-direction: row; align-items: center; gap: 8px; }
 .session-browser .session-browser-detail-actions button { min-height: 30px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; white-space: nowrap; }
@@ -207,8 +234,6 @@
 .session-harness-conversation { flex: 1; min-height: 0; padding: 16px 20px 24px; }
 
 .session-transcript.agent-transcript { gap: 10px; padding: 0; }
-.session-transcript .agent-turn { justify-self: stretch; max-width: 100%; gap: 6px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-.session-transcript .agent-turn.role-user { background: var(--panel-soft); }
 .session-transcript .agent-turn-role { font-size: 11px; font-weight: 600; }
 
 /* A tool call is one line: what it is, then what it did. */

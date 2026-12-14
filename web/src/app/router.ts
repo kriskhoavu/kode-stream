@@ -1,6 +1,6 @@
 export type KnowledgeView = 'browse' | 'read' | 'graph';
 export interface KnowledgeLocation { workspaceId?: string; slug?: string; view?: KnowledgeView; }
-export type WorkbenchView = 'canvas' | 'sessions';
+export type WorkbenchView = 'canvas' | 'sessions' | 'crew';
 export interface CanvasLocation { workspaceId?: string; selectedNodeId?: string; view?: WorkbenchView; }
 export interface ReviewLocation { workspaceId?: string; branch?: string; }
 export type ItemView = 'plan' | 'agents';
@@ -93,7 +93,7 @@ export function canvasLocationFromSearch(search: string): CanvasLocation | undef
 	const workspaceId = query.get('workspaceId')?.trim() || undefined;
 	const selectedNodeId = query.get('selectedNodeId')?.trim() || undefined;
 	const asked = query.get('view');
-	const view: WorkbenchView | undefined = asked === 'canvas' || asked === 'sessions' ? asked : selectedNodeId ? 'canvas' : undefined;
+	const view: WorkbenchView | undefined = asked === 'canvas' || asked === 'sessions' || asked === 'crew' ? asked : selectedNodeId ? 'canvas' : undefined;
 	return workspaceId || selectedNodeId || view ? { workspaceId, selectedNodeId, view } : undefined;
 }
 
@@ -101,7 +101,8 @@ export function canvasPath(location?: CanvasLocation): string {
 	const query = new URLSearchParams();
 	if (location?.workspaceId) query.set('workspaceId', location.workspaceId);
 	if (location?.selectedNodeId) query.set('selectedNodeId', location.selectedNodeId);
-	if (location?.view === 'canvas') query.set('view', 'canvas');
+	// Agent Space opens on Crew, so only the other views are named in the address.
+	if (location?.view === 'canvas' || location?.view === 'sessions') query.set('view', location.view);
 	return query.size ? `/canvas?${query.toString()}` : '/canvas';
 }
 

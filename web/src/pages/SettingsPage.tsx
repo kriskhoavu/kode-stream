@@ -124,6 +124,25 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
                 ))}
               </div>
             </section>
+
+            <section className="settings-section">
+              <header>
+                <div>
+                  <span className="settings-group-label">Appearance</span>
+                  <h2>Agents</h2>
+                  <p>How Agent Space and the Workstream drawer show an agent's state.</p>
+                </div>
+              </header>
+              <div className="settings-toggle-list">
+                <label className="settings-toggle-row">
+                  <span>
+                    <strong>Agent faces</strong>
+                    <small>A small face beside each agent: it reads while it works, looks at you while it waits and smiles when it is done. Off, only the status badge shows.</small>
+                  </span>
+                  <input type="checkbox" checked={settings.agentFaces} onChange={() => onChange({ ...settings, agentFaces: !settings.agentFaces })} aria-label="Agent faces" />
+                </label>
+              </div>
+            </section>
           </>}
 
           {current.id === 'ai' && <section className="settings-section ai-settings-section">

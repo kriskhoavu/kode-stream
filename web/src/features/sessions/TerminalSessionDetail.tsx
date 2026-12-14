@@ -3,6 +3,8 @@ import { ApiError, api } from '../../shared/api';
 import { newIdempotencyKey } from '../../shared/api/idempotency';
 import type { ClaudeTurn, EmbeddedAISessionResult } from '../../lib/types';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
+import { AgentFace, providerTone } from '../../components/AgentFace';
+import { transcriptActive } from '../workstream/useItemSessions';
 import type { TerminalSessionRow } from './agentSessions';
 import { SessionKindTag, terminalTitle } from './SessionCard';
 import { formatAge, formatSessionDate } from './sessionDisplay';
@@ -43,7 +45,7 @@ export function TerminalSessionDetail({ row, brief = false, onResumed }: { row: 
 	return <div className="session-browser-detail-content">
 		<header className="session-browser-detail-header">
 			<div className="session-browser-detail-heading">
-				<h3><SessionKindTag kind="interactive" /><span>{terminalTitle(row)}</span></h3>
+				<h3><AgentFace status={transcriptActive(transcript) ? 'working' : 'idle'} tone={providerTone('claude')} size="sm" /><SessionKindTag kind="interactive" /><span>{terminalTitle(row)}</span></h3>
 				<dl>
 					{!brief && <div><dt>Branch</dt><dd><code>{transcript.branch || '—'}</code></dd></div>}
 					<div><dt>Started</dt><dd>{formatSessionDate(transcript.startedAt)}</dd></div>
@@ -58,6 +60,6 @@ export function TerminalSessionDetail({ row, brief = false, onResumed }: { row: 
 		</header>
 		{mayBeOpen && itemId && onResumed && <p className="session-terminal-warning" role="note">This conversation may still be open in your terminal; continuing here forks it.</p>}
 		{error && <p className="error" role="alert">{error}</p>}
-		<TranscriptTurns turns={turns} label="Latest turns" placeholder={error ? undefined : 'Reading the conversation…'} />
+		<TranscriptTurns className="session-transcript" turns={turns} label="Latest turns" placeholder={error ? undefined : 'Reading the conversation…'} live={transcriptActive(transcript)} assistantTone={providerTone('claude')} />
 	</div>;
 }

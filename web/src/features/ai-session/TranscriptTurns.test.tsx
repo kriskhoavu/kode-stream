@@ -1,7 +1,8 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { OpenFileContext, workspacePath } from './openFile';
 import type { ClaudeTurn } from '../../lib/types';
-import { TranscriptTurns, toolSteps, transcriptBlocks, workGroups } from './TranscriptTurns';
+import { TranscriptTurns, toolSteps, touchedFiles, transcriptBlocks, workGroups } from './TranscriptTurns';
 
 afterEach(cleanup);
 
@@ -55,5 +56,63 @@ describe('TranscriptTurns', () => {
 	it('groups thoughts and tool runs in order, and reads a tool turn without a separator as its title', () => {
 		expect(workGroups(turns.slice(1, 4)).map((group) => group.kind)).toEqual(['thinking', 'tools']);
 		expect(toolSteps([{ role: 'tool', text: 'Compacted the conversation' }], false)).toEqual([{ id: 0, title: 'Compacted the conversation', status: 'done' }]);
+	});
+
+	it('renders an answer as Markdown beside the agent\'s face, and the person\'s turn as a bubble', async () => {
+		render(<TranscriptTurns turns={[{ role: 'user', text: 'Why is the list stale?' }, { role: 'assistant', text: '## The flow\n\n1. `list()` reads the cache' }]} label="Chat" />);
+		const items = within(screen.getByRole('list', { name: 'Chat' })).getAllByRole('listitem').filter((item) => item.classList.contains('agent-turn'));
+		expect(items[0]).toHaveClass('role-user');
+		expect(items[1]).toHaveClass('role-assistant');
+		expect(items[1].querySelector('.agent-face')).toHaveAttribute('data-mood', 'happy');
+		expect(await within(items[1]).findByRole('heading', { name: 'The flow' })).toBeInTheDocument();
+		expect(within(items[1]).getByText('list()', { selector: 'code' })).toBeInTheDocument();
+	});
+
+	it('turns the files an answer read or changed into chips that open in the Explorer', () => {
+		const open = vi.fn();
+		const work: ClaudeTurn[] = [
+			{ role: 'tool', text: 'Read · /repo/src/Settings.java' },
+			{ role: 'tool', text: 'Edit · ./src/Settings.java' },
+			{ role: 'tool', text: 'Grep · cached' },
+			{ role: 'tool', text: 'Read · /elsewhere/notes.md' },
+			{ role: 'tool', text: 'Write · config/settings.yaml' },
+			{ role: 'assistant', text: 'Done.' }
+		];
+		expect(touchedFiles(work, '/repo/')).toEqual(['src/Settings.java', 'config/settings.yaml']);
+		render(<OpenFileContext.Provider value={{ root: '/repo', open }}><TranscriptTurns turns={work} label="Chat" /></OpenFileContext.Provider>);
+		const chips = within(screen.getByRole('list', { name: 'Files' })).getAllByRole('button');
+		expect(chips.map((chip) => chip.textContent)).toEqual(['Settings.java', 'settings.yaml']);
+		fireEvent.click(chips[1]);
+		expect(open).toHaveBeenCalledWith('config/settings.yaml');
+	});
+
+	it('shows no chips where nothing can open a file', () => {
+		render(<TranscriptTurns turns={[{ role: 'tool', text: 'Read · src/a.ts' }, { role: 'assistant', text: 'Read it.' }]} label="Chat" />);
+		expect(screen.queryByRole('list', { name: 'Files' })).not.toBeInTheDocument();
+	});
+
+	it('reads a tool call\'s path as a workspace path only when it lies inside the workspace', () => {
+		expect(workspacePath('./a/b.ts')).toBe('a/b.ts');
+		expect(workspacePath('a/b.ts')).toBe('a/b.ts');
+		expect(workspacePath('/repo/a/b.ts', '/repo')).toBe('a/b.ts');
+		expect(workspacePath('/repository/a.ts', '/repo')).toBeUndefined();
+		expect(workspacePath('/repo/a.ts')).toBeUndefined();
+		expect(workspacePath('  ')).toBeUndefined();
+	});
+
+	it('follows new turns at the end, and counts them once the person has scrolled up', () => {
+		const first: ClaudeTurn[] = [{ role: 'user', text: 'Go.' }, { role: 'assistant', text: 'Reading.' }];
+		const { rerender } = render(<TranscriptTurns turns={first} label="Chat" live />);
+		const list = screen.getByRole('list', { name: 'Chat' });
+		Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 1000 });
+		Object.defineProperty(list, 'clientHeight', { configurable: true, value: 200 });
+		list.scrollTop = 100;
+		fireEvent.scroll(list);
+		rerender(<TranscriptTurns turns={[...first, { role: 'user', text: 'And?' }, { role: 'assistant', text: 'Found it.' }]} label="Chat" live />);
+		const jump = screen.getByRole('button', { name: '2 new messages' });
+		list.scrollTo = vi.fn();
+		fireEvent.click(jump);
+		expect(list.scrollTo).toHaveBeenCalledWith({ top: 1000 });
+		expect(screen.queryByRole('button', { name: /new message/ })).not.toBeInTheDocument();
 	});
 });

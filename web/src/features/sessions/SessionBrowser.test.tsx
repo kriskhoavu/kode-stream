@@ -206,10 +206,8 @@ describe('SessionBrowser', () => {
 		const card = screen.getByRole('button', { name: 'Plan A, in your terminal, idle' });
 		expect(card).toHaveTextContent('Bounded memory for the map search');
 		expect(card).not.toHaveTextContent('4 messages');
-		fireEvent.click(screen.getByRole('tab', { name: 'Headless' }));
-		expect(screen.queryByRole('button', { name: 'Plan A, in your terminal, idle' })).not.toBeInTheDocument();
-		fireEvent.click(screen.getByRole('tab', { name: 'Interactive' }));
-		fireEvent.click(screen.getByRole('button', { name: 'Plan A, in your terminal, idle' }));
+		expect(within(screen.getByRole('region', { name: 'Interactive' })).getByRole('button', { name: 'Plan A, in your terminal, idle' })).toBe(card);
+		fireEvent.click(card);
 		expect(screen.getByTestId('mock-transcript')).toHaveAttribute('data-session', 'conv-1');
 	});
 
@@ -238,6 +236,9 @@ describe('SessionBrowser', () => {
 		expect(screen.getByRole('button', { name: 'Plan B, Running' })).toBeInTheDocument();
 		fireEvent.click(toggles[0]);
 		expect(screen.queryByRole('button', { name: 'Plan A, Running' })).not.toBeInTheDocument();
+		fireEvent.click(toggles[1]);
+		// Every group closed is not an empty filter.
+		expect(screen.queryByText('No sessions match the current filter.')).not.toBeInTheDocument();
 	});
 
 	it('keeps the card list reachable by falling the roving tabindex back to the first visible row when the selection is filtered out', () => {
@@ -304,35 +305,43 @@ describe('SessionBrowser', () => {
 		const detail = { run, task, stages: [], approvals: [], agentRuns: [agent('agent-1', 1, 'succeeded'), agent('agent-2', 2, 'running'), agent('agent-3', 3, 'queued')] } as unknown as HarnessRunDetail;
 		const harness: HarnessSessionRow[] = [{ key: 'DI-7', task, runs: [detail] }];
 
-		it('lists one harness card per ticket, under the ticket it shares with interactive sessions', () => {
+		it('lists one harness card per ticket under Headless, apart from the interactive sessions of the same ticket', () => {
+			localStorage.clear();
 			const rows = [row({ id: 'i-1', state: 'exited', live: false, exitCode: 0 }, { planTitle: 'Fix the price', planKey: 'DI-7' })];
 			render(<SessionBrowser rows={rows} harness={harness} renderHarnessDetail={(selected) => <div data-testid="harness-detail">{selected.key}</div>} grouping="plan" persistKey="test-mixed" onStop={vi.fn()} onReload={vi.fn()} />);
-			const groups = [...document.querySelectorAll('.session-browser-group')];
-			expect(groups).toHaveLength(1);
-			expect(groups[0].querySelector('.session-browser-group-title')).toHaveTextContent('DI-7 · Fix the price');
-			const card = screen.getByRole('button', { name: 'DI-7 headless run, Working' });
-			expect(card).toHaveTextContent('Working');
+			expect(screen.getByRole('radio', { name: 'Mode' })).toHaveAttribute('aria-checked', 'true');
+			expect(screen.queryByRole('region', { name: 'Interactive' })).not.toBeInTheDocument();
+			const headless = screen.getByRole('region', { name: 'Headless' });
+			expect(headless.querySelector('.session-browser-group-title')).toHaveTextContent('DI-7 · Fix the price');
+			const card = within(headless).getByRole('button', { name: 'DI-7 headless run, Working' });
 			expect(card).toHaveTextContent('Planner · round 2');
 			expect(screen.queryByRole('button', { name: /round 1/ })).not.toBeInTheDocument();
 			fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
-			expect(within(groups[0] as HTMLElement).getByRole('button', { name: 'Fix the price, Exited' })).toHaveTextContent('Codex');
+			openGroups();
+			const interactive = screen.getByRole('region', { name: 'Interactive' });
+			expect(within(interactive).getByRole('button', { name: 'Fix the price, Exited' })).toHaveTextContent('Codex');
+			fireEvent.click(within(screen.getByRole('region', { name: 'Headless' })).getByRole('button', { name: /^Headless/ }));
+			expect(within(screen.getByRole('region', { name: 'Headless' })).queryByRole('button', { name: /headless run/ })).not.toBeInTheDocument();
 		});
 
-		it('filters by kind and opens a harness card in its own detail, not a terminal', () => {
+		it('groups by branch, the checked-out branch first, and opens a harness card in its own detail, not a terminal', () => {
+			localStorage.clear();
 			const rows = [row({ id: 'i-1', state: 'running', live: true }, { planTitle: 'Other plan' })];
-			render(<SessionBrowser rows={rows} harness={harness} renderHarnessDetail={(selected) => <div data-testid="harness-detail">{selected.key}</div>} grouping="plan" persistKey="test-kinds" onStop={vi.fn()} onReload={vi.fn()} />);
-			fireEvent.click(screen.getByRole('tab', { name: 'Headless' }));
-			expect(screen.queryByRole('button', { name: /Other plan/ })).not.toBeInTheDocument();
-			fireEvent.click(screen.getByRole('button', { name: 'DI-7 headless run, Working' }));
+			render(<SessionBrowser rows={rows} harness={harness} checkoutBranch="main" renderHarnessDetail={(selected) => <div data-testid="harness-detail">{selected.key}</div>} grouping="plan" persistKey="test-kinds" onStop={vi.fn()} onReload={vi.fn()} />);
+			fireEvent.click(screen.getByRole('radio', { name: 'Branch' }));
+			const sections = [...document.querySelectorAll('section.session-browser-section')].map((section) => section.getAttribute('aria-label'));
+			expect(sections).toEqual(['main', 'harness/DI-7-1']);
+			expect(screen.getByRole('region', { name: 'main' })).toHaveTextContent('checked out');
+			expect(within(screen.getByRole('region', { name: 'main' })).getByRole('button', { name: /Other plan/ })).toBeInTheDocument();
+			fireEvent.click(within(screen.getByRole('region', { name: 'harness/DI-7-1' })).getByRole('button', { name: 'DI-7 headless run, Working' }));
 			expect(screen.getByTestId('harness-detail')).toHaveTextContent('DI-7');
 			expect(visibleTerminal()).toBeUndefined();
-			fireEvent.click(screen.getByRole('tab', { name: 'Interactive' }));
-			expect(screen.queryByRole('button', { name: /headless run/ })).not.toBeInTheDocument();
+			expect(localStorage.getItem('kodeStream.sessionBrowser.groupBy') ?? localStorage.getItem('sessionBrowser.groupBy')).toBe('branch');
 		});
 
-		it('shows no kind filter when Headless is off', () => {
+		it('shows no grouping choice when Headless is off', () => {
 			render(<SessionBrowser rows={[row()]} grouping="plan" persistKey="test-plain" onStop={vi.fn()} onReload={vi.fn()} />);
-			expect(screen.queryByRole('tablist', { name: 'Session kind' })).not.toBeInTheDocument();
+			expect(screen.queryByRole('radiogroup', { name: 'Group agents by' })).not.toBeInTheDocument();
 		});
 	});
 });

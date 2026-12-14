@@ -38,6 +38,14 @@ describe('app settings', () => {
     expect(settings.headerBackdrop).toBe('neon');
   });
 
+  it('shows agent faces unless they were turned off', () => {
+    expect(loadAppSettings().agentFaces).toBe(true);
+    store({ agentFaces: false });
+    expect(loadAppSettings().agentFaces).toBe(false);
+    store({ agentFaces: 'no' });
+    expect(loadAppSettings().agentFaces).toBe(true);
+  });
+
   it('survives a corrupt settings blob', () => {
     localStorage.setItem(storageKey, '{not json');
     expect(loadAppSettings()).toEqual(defaultAppSettings);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HarnessAgentRole, HarnessAgentRun, HarnessApproval, HarnessRun } from '../../lib/types';
 import { api } from '../../shared/api';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
+import { AgentFace, roleTone } from '../../components/AgentFace';
 import { GateCard } from '../harness/GateCard';
 import type { HarnessClient } from '../harness/harnessClient';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
@@ -143,7 +144,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	return <div className="session-browser-detail-content session-harness-detail">
 		<header className="session-browser-detail-header">
 			<div className="session-browser-detail-heading">
-				<h3><SessionKindTag kind="harness" /><span>{task ? `${task.source.key} · ${task.title}` : 'Headless run'}</span></h3>
+				<h3><AgentFace status={harnessRunGlyph(run).status} tone={roleTone((running ?? focusAgent(detail))?.role ?? 'planner')} size="sm" /><SessionKindTag kind="harness" /><span>{task ? `${task.source.key} · ${task.title}` : 'Headless run'}</span></h3>
 				<dl>
 					{row.runs.length > 1 && <div><dt>Run</dt><dd>{runPicker}</dd></div>}
 					{!hideBranch && <div><dt>Branch</dt><dd><code>{branch}</code></dd></div>}
@@ -178,6 +179,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		{(step ? step !== 'review' : !pick) && <div className="session-harness-agent-bar">
 			{agent
 				? <p className="session-harness-agent">
+					<AgentFace status={harnessGlyph(agent).status} tone={roleTone(agent.role)} size="sm" />
 					<strong>{`${agentRoleLabels[agent.role]} · round ${agent.round}`}</strong>
 					<HxStatusBadge status={harnessGlyph(agent).status} label={harnessGlyph(agent).label} size="sm" className="session-harness-agent-state" />
 					<span>{harnessAgentLabel(agent)}</span>
@@ -207,7 +209,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		{step !== 'review' && agent && tab === 'conversation' && <div className="session-harness-conversation">
 			{transcript.error
 				? <p className="error" role="alert">{transcript.error}</p>
-				: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief Headless gave it" live={agent.state === 'running'} />}
+				: <TranscriptTurns className="hx-transcript session-transcript" turns={readable} label={`${agentRoleLabels[agent.role]} conversation`} placeholder="Reading the conversation…" names={{ user: 'Headless', assistant: agentRoleLabels[agent.role] }} userFoldLabel="The brief Headless gave it" live={agent.state === 'running'} assistantTone={roleTone(agent.role)} />}
 		</div>}
 	</div>;
 }

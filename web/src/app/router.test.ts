@@ -41,10 +41,15 @@ describe('router', () => {
 		expect(canvasPath()).toBe('/canvas');
 	});
 
-	it('opens Agent Space on Sessions, and names the Canvas view in the address', () => {
+	it('leaves Crew, the view Agent Space opens on, out of the address and reads it back', () => {
+		expect(canvasPath({ workspaceId: 'ws', view: 'crew' })).toBe('/canvas?workspaceId=ws');
+		expect(canvasLocationFromSearch('?workspaceId=ws&view=crew')).toEqual({ workspaceId: 'ws', selectedNodeId: undefined, view: 'crew' });
+	});
+
+	it('names the Sessions and Canvas views in the address', () => {
 		window.history.pushState(null, '', '/canvas?workspaceId=ws+one');
 		expect(routeFromLocation()).toEqual({ name: 'canvas', location: { workspaceId: 'ws one', view: undefined } });
-		expect(pathForRoute({ name: 'canvas', location: { workspaceId: 'ws one', view: 'sessions' } })).toBe('/canvas?workspaceId=ws+one');
+		expect(pathForRoute({ name: 'canvas', location: { workspaceId: 'ws one', view: 'sessions' } })).toBe('/canvas?workspaceId=ws+one&view=sessions');
 		window.history.pushState(null, '', '/canvas?workspaceId=ws+one&view=canvas');
 		expect(routeFromLocation()).toEqual({ name: 'canvas', location: { workspaceId: 'ws one', view: 'canvas' } });
 		expect(pathForRoute({ name: 'canvas', location: { workspaceId: 'ws one', view: 'canvas' } })).toBe('/canvas?workspaceId=ws+one&view=canvas');

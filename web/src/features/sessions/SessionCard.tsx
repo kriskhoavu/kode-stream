@@ -8,6 +8,7 @@ import { HxStatusBadge } from '../harness/HxStatusBadge';
 import type { HxStatus } from '../harness/vocabulary';
 import { formatAge, isSessionLive } from './sessionDisplay';
 import { providerLabel } from '../ai-session/providerDisplay';
+import { AgentFace, providerTone, roleTone } from '../../components/AgentFace';
 
 export type SessionGlyph = { kind: 'spinner' | 'dot'; tone: 'live' | 'success' | 'danger' | 'neutral'; label: string; status: HxStatus };
 
@@ -34,11 +35,13 @@ type CardProps = {
 
 // One line: what it is doing, which kind it is, one fact, and how long ago, and an optional short note under it.
 // The group title or the page names the plan.
-function SessionCardShell({ label, status, statusLabel, kind, fact, note, age, card, after }: {
+function SessionCardShell({ label, status, statusLabel, kind, tone, fact, note, age, card, after }: {
 	label: string;
 	status: HxStatus;
 	statusLabel: string;
 	kind: SessionKind;
+	/** The colour of the agent's face. */
+	tone: string;
 	fact: string;
 	note?: string;
 	age: string;
@@ -48,13 +51,16 @@ function SessionCardShell({ label, status, statusLabel, kind, fact, note, age, c
 	const Icon = kind === 'harness' ? Bot : SquareTerminal;
 	return <li className="session-card-item">
 		<button type="button" ref={card.cardRef} className={card.selected ? 'session-card selected' : 'session-card'} tabIndex={card.tabIndex} aria-current={card.selected ? 'true' : undefined} aria-label={label} title={label} onClick={card.onSelect} onKeyDown={card.onKeyDown}>
-			<span className="session-card-line">
-				<HxStatusBadge status={status} label={statusLabel} size="sm" className="session-card-state" />
-				<Icon aria-hidden="true" size={13} className={`session-card-kind ${kind}`} />
-				<span className="session-card-fact">{fact}</span>
-				<span className="session-card-age" title={age}>{age.replace(/ ago$/, '')}</span>
+			<AgentFace status={status} tone={tone} size="sm" />
+			<span className="session-card-text">
+				<span className="session-card-line">
+					<HxStatusBadge status={status} label={statusLabel} size="sm" className="session-card-state" />
+					<Icon aria-hidden="true" size={13} className={`session-card-kind ${kind}`} />
+					<span className="session-card-fact">{fact}</span>
+					<span className="session-card-age" title={age}>{age.replace(/ ago$/, '')}</span>
+				</span>
+				{note && <span className="session-card-note">{note}</span>}
 			</span>
-			{note && <span className="session-card-note">{note}</span>}
 		</button>
 		{after}
 	</li>;
@@ -66,7 +72,7 @@ export function SessionCard({ row, onRemove, ...card }: CardProps & { row: Globa
 	const finished = !isSessionLive(row.record);
 	const exit = finished && typeof row.record.exitCode === 'number' && row.record.exitCode !== 0 ? ` · Exit ${row.record.exitCode}` : '';
 	const fact = `${providerLabel(row.record.provider)}${exit}`;
-	return <SessionCardShell label={`${title}, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="interactive" fact={fact} age={formatAge(row.record.startedAt)} card={card}
+	return <SessionCardShell label={`${title}, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="interactive" tone={providerTone(row.record.provider)} fact={fact} age={formatAge(row.record.startedAt)} card={card}
 		after={finished && onRemove && <button type="button" className="session-card-remove" aria-label={`Remove ${title} session`} title="Remove session" onClick={onRemove}><Trash2 size={14} /></button>} />;
 }
 
@@ -126,7 +132,7 @@ export function HarnessSessionCard({ row, ...card }: CardProps & { row: HarnessS
 	const glyph = harnessRunGlyph(run);
 	const agent = focusAgent(detail);
 	const fact = [agent ? harnessAgentTitle(agent) : 'Headless run', row.runs.length > 1 ? plural(row.runs.length, 'run') : ''].filter(Boolean).join(' · ');
-	return <SessionCardShell label={`${row.task ? `${row.key} ` : ''}headless run, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="harness" fact={fact} age={formatAge(run.startedAt)} card={card} />;
+	return <SessionCardShell label={`${row.task ? `${row.key} ` : ''}headless run, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="harness" tone={roleTone(agent?.role ?? 'planner')} fact={fact} age={formatAge(run.startedAt)} card={card} />;
 }
 
 export function terminalTitle(row: TerminalSessionRow): string {
@@ -137,5 +143,5 @@ export function terminalTitle(row: TerminalSessionRow): string {
 export function TerminalSessionCard({ row, ...card }: CardProps & { row: TerminalSessionRow }) {
 	const { transcript } = row;
 	const active = transcriptActive(transcript);
-	return <SessionCardShell label={`${terminalTitle(row)}, in your terminal, ${active ? 'active' : 'idle'}`} status={active ? 'working' : 'idle'} statusLabel={active ? 'Active' : 'Idle'} kind="interactive" fact="" note={transcript.topic} age={formatAge(transcript.lastActiveAt)} card={card} />;
+	return <SessionCardShell label={`${terminalTitle(row)}, in your terminal, ${active ? 'active' : 'idle'}`} status={active ? 'working' : 'idle'} statusLabel={active ? 'Active' : 'Idle'} kind="interactive" tone={providerTone('claude')} fact="" note={transcript.topic} age={formatAge(transcript.lastActiveAt)} card={card} />;
 }

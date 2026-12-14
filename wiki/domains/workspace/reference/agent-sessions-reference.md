@@ -25,10 +25,13 @@ A harness row is one ticket: its runs among those 12, newest first, with their a
 
 ## Grouping And Filters
 <!-- chunkId: workspace-agent-sessions-reference-grouping -->
-<!-- keywords: ticket key, kind filter, live only, text search -->
+<!-- keywords: ticket key, group by mode, group by branch, live only, text search -->
 
 [live] Rows group by key. A harness row's key is its ticket key (`APP-664`). An interactive row's key is its plan identifier, else its plan title, intent or provider. A group is titled `key · title`. A harness card's badge reads Working, Waiting on you, Done, Failed or Stopped. Evidence: `web/src/features/sessions/agentSessions.ts:37`.
 
+- **Mode** makes two sections, **Interactive** and **Headless**, each holding its own groups. A ticket with both kinds has a group in each.
+- **Branch** makes one section per branch, without groups: an interactive session's requested branch, a terminal conversation's branch, and a run's branch, its remote branch once a pull request exists. The checked-out branch comes first and reads **checked out**, then branches with a live row, then by name. Evidence: `web/src/features/sessions/SessionBrowser.tsx:35`.
+- The choice is stored in the browser under `sessionBrowser.groupBy`. A section opens and closes from its title and starts open.
 - Groups with a live row come first, then by title. Inside a group, live rows come first, then newest.
 - **Live only** keeps an interactive session that is starting or running, and a harness session whose agent works.
 - The text filter matches titles, ticket keys, branches, providers, agent roles, engines and models.
@@ -38,11 +41,11 @@ A harness row is one ticket: its runs among those 12, newest first, with their a
 <!-- chunkId: workspace-agent-sessions-reference-cards -->
 <!-- keywords: kind tag, harness run title, remove action -->
 
-[live] A card is one line: its state, a kind icon (terminal or bot), one fact and its age. It carries no title, because its group title or the page names the plan. An interactive card's fact is its provider, with the exit code when it is not 0, and the card offers Remove once ended. A harness card stands for a ticket. Its fact is the agent in play (`Builder · round 2`), with **N runs** after a Reset. It offers no Remove. Evidence: `web/src/features/sessions/SessionCard.tsx:36`.
+[live] A card is the agent's face beside one line: its state, a kind icon (terminal or bot), one fact and its age. It carries no title, because its group title or the page names the plan. An interactive card's fact is its provider, with the exit code when it is not 0, and the card offers Remove once ended. A harness card stands for a ticket. Its fact is the agent in play (`Builder · round 2`), with **N runs** after a Reset. It offers no Remove. Evidence: `web/src/features/sessions/SessionCard.tsx:36`.
 
 [live] Each group title opens and closes its group and shows its card count. Only the top group, the chosen session's group and, while a filter text is set, every group start open. A page about one plan shows no group titles and keeps its cards open. Evidence: `web/src/features/sessions/SessionBrowser.tsx:105`.
 
-A terminal card is a Claude Code conversation in the person's own terminal. It reads Active within 10 minutes of its last turn and Idle after. Under its line it shows what the conversation is about, in at most two lines: the title Claude Code gave it, else the first line the person wrote that is not a command. It groups with, and takes its title from, the plan it names most, else it groups under **In your terminal**. The Interactive filter keeps it, and Live only keeps it while Active. Its detail shows the latest 20 turns (`GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail`). **Continue here** resumes it as an embedded session of that item, with a warning while it may still be open. Without an item it says to continue in the terminal. Evidence: `web/src/features/sessions/TerminalSessionDetail.tsx:15`.
+A terminal card is a Claude Code conversation in the person's own terminal. It reads Active within 10 minutes of its last turn and Idle after. Under its line it shows what the conversation is about, in at most two lines: the title Claude Code gave it, else the first line the person wrote that is not a command. A conversation mentions many plans in passing, so it joins a plan only on a clear match: the one plan whose key its title or branch names, else the one plan it mentions. It then groups with that plan and takes its title. Any other conversation groups under **Claude Code**. Evidence: `web/src/features/sessions/agentSessions.ts`, `transcriptPlan`. It sits under **Interactive**, and Live only keeps it while Active. Its detail shows the latest 20 turns (`GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail`). **Continue here** resumes it as an embedded session of that item, with a warning while it may still be open. Without an item it says to continue in the terminal. Evidence: `web/src/features/sessions/TerminalSessionDetail.tsx:15`.
 
 ## Detail
 <!-- chunkId: workspace-agent-sessions-reference-detail -->

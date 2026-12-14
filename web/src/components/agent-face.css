@@ -1,0 +1,120 @@
+/* A small square face in a role's colour. Sizes scale every part through one factor. */
+.agent-face {
+	--agent-face-tone: var(--purple);
+	--f: 1;
+	position: relative;
+	flex: none;
+	display: inline-block;
+	width: calc(40px * var(--f));
+	height: calc(40px * var(--f));
+	border: 1.5px solid color-mix(in srgb, var(--agent-face-tone) 60%, transparent);
+	border-radius: calc(10px * var(--f));
+	background: color-mix(in srgb, var(--agent-face-tone) 20%, var(--panel));
+}
+
+.agent-face-sm { --f: .62; }
+.agent-face-md { --f: .8; }
+.agent-face-lg { --f: 1.1; }
+
+.agent-face-eye,
+.agent-face-mouth {
+	position: absolute;
+	background: var(--text);
+	transition: transform .3s ease, height .3s ease, top .3s ease;
+}
+
+.agent-face-eye {
+	top: calc(14px * var(--f));
+	width: calc(5px * var(--f));
+	height: calc(7px * var(--f));
+	border-radius: 3px;
+}
+
+.agent-face-eye.left { left: calc(11px * var(--f)); }
+.agent-face-eye.right { right: calc(11px * var(--f)); }
+
+.agent-face-mouth {
+	left: 50%;
+	bottom: calc(9px * var(--f));
+	width: calc(11px * var(--f));
+	height: calc(3px * var(--f));
+	border-radius: 3px;
+	transform: translateX(-50%);
+}
+
+.agent-face-z {
+	position: absolute;
+	top: -8px;
+	right: -5px;
+	color: var(--muted);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+	opacity: 0;
+}
+
+/* Working: the eyes read along a line. */
+.agent-face[data-mood='working'] .agent-face-eye { animation: agent-face-read 2.4s ease-in-out infinite; }
+
+/* Waiting: a glance at the person, a lean and a ring in the accent colour. */
+.agent-face[data-mood='waiting'] {
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--button-accent) 28%, transparent);
+	animation: agent-face-lean 3s ease-in-out infinite;
+}
+.agent-face[data-mood='waiting'] .agent-face-eye { transform: translate(3px, -3px); }
+.agent-face[data-mood='waiting'] .agent-face-mouth { width: calc(6px * var(--f)); }
+
+/* Troubled: a frown in the danger colour, a short shake when it starts. */
+.agent-face[data-mood='troubled'] {
+	--agent-face-tone: var(--danger);
+	animation: agent-face-shake .45s ease-in-out 3;
+}
+.agent-face[data-mood='troubled'] .agent-face-eye { top: calc(16px * var(--f)); height: calc(3px * var(--f)); }
+.agent-face[data-mood='troubled'] .agent-face-eye.left { transform: rotate(22deg); }
+.agent-face[data-mood='troubled'] .agent-face-eye.right { transform: rotate(-22deg); }
+.agent-face[data-mood='troubled'] .agent-face-mouth {
+	height: calc(6px * var(--f));
+	border: 2px solid var(--text);
+	border-bottom: 0;
+	border-radius: 6px 6px 0 0;
+	background: none;
+}
+
+/* Happy: smiling eyes and mouth. */
+.agent-face[data-mood='happy'] .agent-face-eye {
+	width: calc(8px * var(--f));
+	height: calc(5px * var(--f));
+	border: 2px solid var(--text);
+	border-bottom: 0;
+	border-radius: 6px 6px 0 0;
+	background: none;
+}
+.agent-face[data-mood='happy'] .agent-face-eye.left { left: calc(9px * var(--f)); }
+.agent-face[data-mood='happy'] .agent-face-eye.right { right: calc(9px * var(--f)); }
+.agent-face[data-mood='happy'] .agent-face-mouth {
+	width: calc(13px * var(--f));
+	height: calc(6px * var(--f));
+	border: 2px solid var(--text);
+	border-top: 0;
+	border-radius: 0 0 8px 8px;
+	background: none;
+}
+
+/* Sleepy: closed eyes and a z that floats up. */
+.agent-face[data-mood='sleepy'] .agent-face-eye { top: calc(18px * var(--f)); height: 2px; }
+.agent-face[data-mood='sleepy'] .agent-face-z { animation: agent-face-z 2.6s ease-in-out infinite; }
+
+@keyframes agent-face-read { 0%, 100% { transform: translateX(-2px); } 45%, 55% { transform: translateX(3px); } }
+@keyframes agent-face-lean { 0%, 100% { rotate: 0deg; } 50% { rotate: 6deg; } }
+@keyframes agent-face-shake { 25% { translate: -3px 0; rotate: -4deg; } 75% { translate: 3px 0; rotate: 4deg; } }
+@keyframes agent-face-z { 0% { opacity: 0; translate: 0 4px; } 40% { opacity: 1; } 100% { opacity: 0; translate: 5px -8px; } }
+
+@media (prefers-reduced-motion: reduce) {
+	.agent-face,
+	.agent-face-eye,
+	.agent-face-z { animation: none !important; }
+	.agent-face[data-mood='sleepy'] .agent-face-z { opacity: 1; }
+}
+
+/* Plain status, chosen in Settings: no faces, the status badges beside them say the same. */
+.plain-agent-status .agent-face { display: none; }

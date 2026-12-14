@@ -109,6 +109,17 @@ describe('SettingsPage header backdrop', () => {
 
     expect(onChange).toHaveBeenCalledWith({ ...settings, headerBackdrop: 'none' });
   });
+
+  it('turns agent faces off and on', () => {
+    vi.mocked(api.aiSettings).mockResolvedValue(null as never);
+    vi.mocked(api.aiCapabilities).mockResolvedValue([]);
+    const onChange = vi.fn();
+    render(<SettingsPage settings={defaultAppSettings} onChange={onChange} />);
+    const toggle = screen.getByRole('checkbox', { name: 'Agent faces' });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledWith({ ...defaultAppSettings, agentFaces: false });
+  });
 });
 
 describe('SettingsPage areas', () => {

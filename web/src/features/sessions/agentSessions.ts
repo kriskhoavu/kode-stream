@@ -68,12 +68,41 @@ export function sessionGroup(session: AgentSession): { key: string; title: strin
 	if (session.kind === 'terminal') {
 		const { planKey, planTitle } = session.terminal;
 		if (planKey) return { key: `key:${planKey}`, title: planTitle ? `${planKey} · ${planTitle}` : planKey };
-		return { key: 'terminal', title: 'In your terminal' };
+		return { key: 'terminal', title: 'Claude Code' };
 	}
 	const { row } = session;
 	if (row.planKey) return { key: `key:${row.planKey}`, title: row.planTitle ? `${row.planKey} · ${row.planTitle}` : row.planKey };
 	const label = row.planTitle || row.record.intent || row.record.provider;
 	return { key: `label:${label}`, title: label };
+}
+
+export type PlanRef = { itemId: string; identifier?: string; title?: string };
+
+function namesToken(text: string, token: string): boolean {
+	const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	// A dash may follow the key, as in feature/PM-1-search, but a digit may not: PM-04 is not PM-042.
+	return new RegExp(`(^|[^A-Za-z0-9_-])${escaped}($|[^A-Za-z0-9_])`, 'i').test(text);
+}
+
+/**
+ * The plan a Claude Code conversation clearly belongs to, else none.
+ * A conversation mentions many plans in passing, such as in a listing of the plans folder, so a mention alone is no match.
+ * It belongs to a plan whose key alone its title or branch names, else to the one plan it mentions.
+ */
+export function transcriptPlan(transcript: ClaudeTranscript, plans: PlanRef[]): PlanRef | undefined {
+	const named = plans.filter((plan) => Boolean(plan.identifier) && (namesToken(transcript.topic ?? '', plan.identifier!) || namesToken(transcript.branch ?? '', plan.identifier!)));
+	if (named.length === 1) return named[0];
+	if (named.length > 1) return undefined;
+	if (transcript.itemIds.length !== 1) return undefined;
+	return plans.find((plan) => plan.itemId === transcript.itemIds[0]);
+}
+
+/** The branch an agent works on: its session's, its conversation's or its run's, pushed or not. */
+export function sessionBranch(session: AgentSession): string {
+	if (session.kind === 'interactive') return session.row.record.requestedBranch;
+	if (session.kind === 'terminal') return session.terminal.transcript.branch ?? '';
+	const run = harnessRun(session.harness);
+	return run.prUrl && run.remoteBranch ? run.remoteBranch : run.branch;
 }
 
 export function byLiveThenNewest(a: AgentSession, b: AgentSession): number {

@@ -13,15 +13,104 @@
 .agent-turn {
 	display: grid;
 	gap: 4px;
-	max-width: 88%;
-	padding: 8px 12px;
-	border-radius: 10px;
-	background: var(--panel-soft);
+	min-width: 0;
 }
 
+/* The person's turn: an accent bubble on the right. */
 .agent-turn.role-user {
 	justify-self: end;
-	background: color-mix(in srgb, var(--blue) 8%, var(--panel));
+	max-width: 80%;
+	padding: 8px 12px;
+	border: 1px solid color-mix(in srgb, var(--button-accent) 30%, var(--line));
+	border-radius: 14px 14px 4px 14px;
+	background: color-mix(in srgb, var(--button-accent) 10%, var(--panel));
+}
+
+/* The agent's turn: no box, its face beside the text, which runs the whole width. */
+.agent-turn.role-assistant {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+}
+
+.agent-turn-body {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+}
+
+.agent-turn .agent-turn-text.content-viewer-markdown {
+	padding: 0;
+	overflow: visible;
+	font-size: 13.5px;
+	line-height: 1.6;
+}
+
+.agent-turn .agent-turn-text.content-viewer-markdown > :first-child { margin-top: 0; }
+.agent-turn .agent-turn-text.content-viewer-markdown > :last-child { margin-bottom: 0; }
+.agent-turn .agent-turn-text.content-viewer-markdown h1,
+.agent-turn .agent-turn-text.content-viewer-markdown h2,
+.agent-turn .agent-turn-text.content-viewer-markdown h3 { margin: 12px 0 6px; font-size: 14px; }
+.agent-turn .agent-turn-text.content-viewer-markdown ul,
+.agent-turn .agent-turn-text.content-viewer-markdown ol { padding-left: 20px; }
+.agent-turn .agent-turn-text.content-viewer-markdown pre { max-width: 100%; overflow: auto; }
+
+/* Files an answer read or changed: each opens in the Explorer beside the conversation. */
+.agent-files {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 2px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.agent-file-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 260px;
+	padding: 3px 9px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--panel-soft);
+	color: var(--text);
+	font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.agent-file-chip::before {
+	content: '';
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 2px;
+	background: var(--blue);
+}
+
+.agent-file-chip:hover { border-color: var(--button-accent); }
+
+/* Shown once the person has scrolled up and new turns arrived below. */
+.agent-transcript-jump {
+	position: sticky;
+	bottom: 8px;
+	justify-self: center;
+	z-index: 1;
+}
+
+.agent-transcript-jump button {
+	padding: 5px 12px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--panel);
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--text) 14%, transparent);
+	color: var(--text);
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
 }
 
 /* The tool calls and thinking folded into an answer: one line that opens to the list. */
@@ -69,7 +158,8 @@
 	color: var(--muted);
 }
 
-.agent-turn p {
+.agent-turn p,
+.agent-turn .agent-turn-text {
 	margin: 0;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;

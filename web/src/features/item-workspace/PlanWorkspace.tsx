@@ -14,6 +14,8 @@ import type { ExplorerLocation } from '../workstream-explorer/types';
 import { WorkstreamExplorer } from '../../pages/WorkstreamExplorer';
 import type { DetailViewMode, RightPanelTab } from './itemWorkspaceTypes';
 import { useSlidingMarker } from '../../components/SlidingMarker';
+import { OpenFileContext } from '../ai-session/openFile';
+import type { OpenFile } from '../ai-session/openFile';
 import './keyPage.css';
 
 // PlanWorkspace is an item page's Plan tab: the explorer with its Plan, Explorer and Git views, and the Work Item
@@ -66,7 +68,17 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 		if (!agents || !target.closest('.explorer-tree-panel') || target.closest('[aria-label="Item detail view mode"]')) return;
 		if (target.closest('button, [role="treeitem"], a')) agents.onExplorerNavigate();
 	};
+	// A file chip in an agent's conversation opens the file in the Explorer and the editor beside it.
+	const openFile = useMemo<OpenFile>(() => ({
+		root: workspace.path,
+		open: (path) => {
+			onModeChange('workspace');
+			onLocationChange({ workspaceId: workspace.id, path, mode: 'all' });
+			agents?.onExplorerNavigate();
+		}
+	}), [agents, onLocationChange, onModeChange, workspace.id, workspace.path]);
 	return (
+		<OpenFileContext.Provider value={openFile}>
 		<div className="plan-workspace" onClickCapture={onExplorerClick}>
 		<WorkstreamExplorer
 			embedded
@@ -109,6 +121,7 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode, onM
 			onLocationChange={onLocationChange}
 		/>
 		</div>
+		</OpenFileContext.Provider>
 	);
 }
 

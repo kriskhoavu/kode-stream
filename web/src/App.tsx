@@ -80,7 +80,7 @@ export function App() {
   });
 
   const band = bandClasses(route.name, appSettings.headerBackdrop);
-  const shellClasses = ['app-shell', leftNavCollapsed ? 'left-nav-collapsed' : '', band].filter(Boolean).join(' ');
+  const shellClasses = ['app-shell', leftNavCollapsed ? 'left-nav-collapsed' : '', band, appSettings.agentFaces ? '' : 'plain-agent-status'].filter(Boolean).join(' ');
 
   return (
     <RuntimeContextProvider value={runtimeContext}>

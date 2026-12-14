@@ -1,0 +1,179 @@
+/* Agent Space's Crew view: every agent of the workspace by what it asks of the person. */
+.crew {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px 16px 16px;
+}
+
+.crew-summary { margin: 0; color: var(--muted); font-size: 13px; }
+.crew-summary b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Three columns: waiting on the person, at work, stopped in the last day. Each scrolls on its own. */
+.crew-board {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.crew-column {
+	--column-tone: var(--hx-done);
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--panel-soft);
+}
+
+.crew-column[data-column='needs'] { --column-tone: var(--button-accent); }
+.crew-column[data-column='working'] { --column-tone: var(--hx-running); }
+
+.crew-column > h2 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 12px 14px 8px;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.crew-column > h2 > i { width: 8px; height: 8px; border-radius: 50%; background: var(--column-tone); }
+
+.crew-count {
+	min-width: 22px;
+	margin-left: auto;
+	padding: 0 7px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--panel);
+	font-size: 12px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.crew-column[data-column='needs']:has(li) .crew-count { border-color: var(--button-accent); background: var(--button-accent); color: var(--accent-contrast); }
+
+.crew-column > ul {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 4px 10px 12px;
+	overflow: auto;
+	list-style: none;
+}
+
+.crew-empty { margin: 6px 14px; color: var(--muted); font-size: 12.5px; }
+
+.crew-card {
+	display: grid;
+	gap: 8px;
+	padding: 12px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--panel);
+}
+
+.crew-card:hover { border-color: color-mix(in srgb, var(--button-accent) 40%, var(--line)); }
+.crew-card[data-status='waiting'] { border-color: color-mix(in srgb, var(--button-accent) 55%, var(--line)); }
+
+.crew-card-head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-rows: auto auto;
+	column-gap: 10px;
+	row-gap: 3px;
+	align-items: center;
+}
+
+.crew-card-head > .agent-face { grid-row: 1 / span 2; }
+
+.crew-card-title {
+	min-width: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	background: none;
+	color: var(--text);
+	font: inherit;
+	font-size: 13.5px;
+	font-weight: 600;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.crew-card-title:hover { color: var(--accent-text); }
+.crew-card-age { color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.crew-card-kind {
+	grid-column: 2 / span 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px 6px;
+	min-width: 0;
+	color: var(--muted);
+	font-size: 11.5px;
+}
+
+.crew-card-kind em { padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-soft); font-style: normal; }
+.crew-card-kind code { padding: 0; background: none; color: var(--accent-text); font-size: 11.5px; }
+
+/* A headless run's steps from Plan to Hand-off: done, the one in play, and the rest. */
+.crew-steps { --step-tone: var(--hx-running); display: flex; gap: 3px; }
+.crew-steps[data-tone='waiting'] { --step-tone: var(--button-accent); }
+.crew-steps[data-tone='stopped'] { --step-tone: var(--danger); }
+.crew-steps > span { flex: 1; height: 5px; border-radius: 5px; background: var(--line); }
+.crew-steps > span.done { background: var(--hx-done); }
+.crew-steps > span.mark { background: var(--step-tone); }
+.crew-steps[data-tone='working'] > span.mark { animation: crew-pulse 1.4s ease-in-out infinite; }
+
+.crew-steps-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: -4px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.crew-steps-legend b { color: var(--text); font-weight: 600; }
+
+.crew-card-doing {
+	margin: 0;
+	overflow: hidden;
+	color: var(--muted);
+	font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.crew-card-doing[data-live]::after {
+	content: '';
+	display: inline-block;
+	width: 6px;
+	height: 12px;
+	margin-left: 3px;
+	vertical-align: -2px;
+	background: currentColor;
+	animation: crew-blink 1s steps(1) infinite;
+}
+
+.crew-card-foot { display: flex; justify-content: flex-end; gap: 6px; }
+.crew-card-foot button { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 8px; border-radius: 7px; font-size: 12px; }
+
+@keyframes crew-pulse { 50% { opacity: .45; } }
+@keyframes crew-blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+	.crew-steps > span.mark,
+	.crew-card-doing[data-live]::after { animation: none; }
+}
+
+@media (max-width: 1100px) {
+	.crew { overflow: auto; }
+	.crew-board { flex: none; grid-template-columns: minmax(0, 1fr); }
+	.crew-column > ul { overflow: visible; }
+}
