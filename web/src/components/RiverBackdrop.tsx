@@ -393,9 +393,10 @@ function drawSkyLantern(ctx: CanvasRenderingContext2D, lantern: SkyLantern, heig
 /**
  * Runs the river over a canvas in `host`. Returns null without a 2D canvas, so the water alone stays.
  * The band spans the whole shell, so `column` names the element whose left edge the river starts at:
- * the sidebar stays dry. Paper lanterns rise over the water.
+ * the sidebar stays dry. Kode Stream and the console both name their content column `.main-content`.
+ * Paper lanterns rise over the water.
  */
-export function runRiver(host: HTMLElement, field: HTMLElement, { column = '#app-main' }: { column?: string } = {}) {
+export function runRiver(host: HTMLElement, field: HTMLElement, { column = '.app-shell > .main-content' }: { column?: string } = {}) {
 	if (typeof ResizeObserver === 'undefined' || typeof CanvasRenderingContext2D === 'undefined') return null;
 	const canvas = document.createElement('canvas');
 	canvas.className = 'river-canvas';
