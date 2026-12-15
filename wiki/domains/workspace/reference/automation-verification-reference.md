@@ -11,7 +11,7 @@ sourceRef: |
   PM-029 (plan retired) | User flow
   PM-029 (plan retired) | Delivery and verification
   PM-029 (plan retired) | Scenario
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 ## Selection And Discovery
@@ -26,7 +26,7 @@ lastVerified: 2026-09-12
 <!-- chunkId: workspace-automation-verification-reference-runtime-contract -->
 <!-- keywords: runner, command template, artifact paths, teardown -->
 
-[live] The workspace runtime configuration sets: automation on or off, the automation repository path, runner, default environment, command template and retained artifact paths. Evidence: `internal/common/models/workspace.go:87`.
+[live] The workspace runtime configuration sets: automation on or off, the automation repository path, runner, default environment, command template and retained artifact paths. Evidence: `internal/common/models/workspace.go:76`.
 
 The runner starts the application repository, waits for health, then runs the rendered command in the automation repository. Template values are shell-quoted. A failed start, health check or test triggers teardown and keeps bounded logs.
 

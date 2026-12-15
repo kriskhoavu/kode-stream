@@ -11,7 +11,7 @@ sourceRef: |
   PM-014 (plan retired) | Source structure backend contract
   PM-016 (plan retired) | Clone lifecycle contract
   PM-024 (plan retired) | Import preview and apply contract
-lastVerified: 2026-11-24
+lastVerified: 2026-12-15
 ---
 
 # Workspace Lifecycle Reference
@@ -20,7 +20,7 @@ lastVerified: 2026-11-24
 <!-- chunkId: workspace-lifecycle-reference-registration -->
 <!-- keywords: existing local, remote clone, stream create, ownership -->
 
-[live] Existing-local registration and `remote_clone` are separate modes. Streamed creation reports clone progress. Evidence: `internal/common/models/workspace.go:130`, `internal/workspace/workspace_lifecycle_service.go:46`.
+[live] Existing-local registration and `remote_clone` are separate modes. Streamed creation reports clone progress. Evidence: `internal/common/models/workspace.go:119`, `internal/workspace/workspace_lifecycle_service.go:46`.
 
 | Mode           | Input                                          | Ownership boundary                                               |
 |----------------|------------------------------------------------|------------------------------------------------------------------|
@@ -69,7 +69,7 @@ A proposal stays a preview until saved. Item creation uses the saved path patter
 <!-- chunkId: workspace-lifecycle-reference-mutations -->
 <!-- keywords: save, revert, commit, recovery hint, audit -->
 
-[live] Item save and revert, and guarded fetch, pull, push, commit and branch switch, return one of three outcomes. A Git result may require a refresh or carry a recovery hint. Evidence: `internal/item/item_service.go:162`, `internal/git/git_service.go:219`.
+[live] Item save and revert, and guarded fetch, pull, push, commit and branch switch, record an audit status of `success`, `blocked` or `failed`. A Git result reports `ok` or `partial`, and may require a refresh or carry a recovery hint. Evidence: `internal/item/item_service.go:165`, `internal/common/models/git.go:95`, `internal/common/models/audit.go:7`.
 
 | Outcome   | Meaning                                            |
 |-----------|----------------------------------------------------|
@@ -83,7 +83,7 @@ Audit records keep workspace, item, path, operation, duration, status, message, 
 <!-- chunkId: workspace-lifecycle-reference-health -->
 <!-- keywords: application health, database health, runtime health -->
 
-[live] The system API serves application health. The runtime service evaluates workspace runtime health. They are different signals. Evidence: `internal/system/system_controller.go:16`, `internal/runtime/runtime_service.go:348`.
+[live] The health controller serves application health at `/api/health`. The runtime service evaluates workspace runtime health. They are different signals. Evidence: `internal/server/api/transport_controller.go:45`, `internal/runtime/runtime_service.go:348`.
 
 ## Not supported
 <!-- chunkId: workspace-lifecycle-reference-not-supported -->

@@ -11,7 +11,8 @@ sourceRef: |
   PM-014 (plan retired) | Source structure proposals
   PM-016 (plan retired) | Remote clone registration
   PM-024 (plan retired) | Existing workspace import
-lastVerified: 2026-09-12
+  PM-044 (plan retired) | Sources say where they show
+lastVerified: 2026-12-15
 ---
 
 # Workspace Lifecycle And Safe Changes
@@ -32,11 +33,13 @@ A managed clone records its origin and managed root, so removal can tell Kode St
 
 The accepted settings say where items are found and how new item paths and fields are made. They are configuration, not a copy of repository content.
 
+[live] Each source says where it shows: Workstream, Knowledge or both, set by its **Shown in** ticks on the workspace page. A source without a choice takes a default: `plans` shows in Workstream, `wiki` in Knowledge, any other folder in both. The board scans only Workstream sources, and Knowledge reads only Knowledge sources. Evidence: `internal/common/models/workspace_source.go:45`, `internal/knowledge/detector.go:55`, `internal/workspace/workspace_file_service.go:294`, `web/src/features/workspaces/WorkspaceDetailSections.tsx:65`.
+
 ## Changes Stay Attached To The Checkout
 <!-- chunkId: workspace-lifecycle-safe-changes -->
 <!-- keywords: file save, revert, commit, audit history -->
 
-[live] File saves, reverts, commits, synchronization and branch switches go through workspace-aware services. No arbitrary filesystem or Git command runs. Evidence: `internal/item/item_service.go:162`, `internal/git/git_service.go:338`.
+[live] File saves, reverts, commits, synchronization and branch switches go through workspace-aware services. No arbitrary filesystem or Git command runs. Evidence: `internal/item/item_service.go:165`, `internal/git/git_service.go:338`.
 
 Dirty-tree and synchronization conflicts return recovery details. Workspace history records each outcome. Branch review is a separate read-only context: see [[workspace-branch-context]].
 

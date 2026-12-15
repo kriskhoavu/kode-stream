@@ -9,7 +9,7 @@ sourceRef: |
   PM-042 (plan retired) | User experience
   PM-042 (plan retired) | Canvas and Sessions UI
   PM-042 (plan retired) | Delivery
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 ## Focused Canvas
@@ -18,7 +18,7 @@ lastVerified: 2026-09-12
 
 [live] **Focus** on the Canvas toolbar shows only plans with a starting or running session, those session nodes and the edges between them. The visible set gets a temporary layout. Evidence: `web/src/features/canvas/CanvasBoard.tsx:92`.
 
-Focus never overwrites saved positions or the viewport. Dragging is off while Focus is on. The control shows the active plan and session counts and offers **Turn off** when nothing runs.
+Focus never overwrites saved positions or the viewport. Dragging is off while Focus is on. The control is a toggle, pressed while Focus is on. Evidence: `web/src/features/canvas/CanvasBoard.tsx:226`.
 
 ## Session Surfaces
 <!-- chunkId: workspace-session-focus-shared-session-browser -->
@@ -38,9 +38,9 @@ This is checkout history, not attribution. Work by another session or person in 
 
 ## Not supported
 <!-- chunkId: workspace-session-focus-not-supported -->
-<!-- keywords: worktree isolation, transcript storage, cloud diff, authorship -->
+<!-- keywords: worktree isolation, transcript storage, authorship, diff history -->
 
-[live] Session-owned worktrees, transcript or prompt storage, Cloud-provider changes and per-session authorship. Evidence: `internal/ai/session_changes.go:98`.
+[live] Session-owned worktrees, transcript or prompt storage and per-session authorship. Evidence: `internal/ai/session_changes.go:98`.
 
 ## Known conflicts
 <!-- chunkId: workspace-session-focus-known-conflicts -->

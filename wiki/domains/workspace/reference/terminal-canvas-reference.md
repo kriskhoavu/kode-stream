@@ -8,7 +8,7 @@ sourceRef: |
   PM-037 (plan retired) | Backend contracts
   PM-037 (plan retired) | Frontend contracts
   PM-038 (plan retired) | Checkout contracts
-lastVerified: 2026-11-24
+lastVerified: 2026-12-15
 ---
 
 ## Ownership
@@ -39,7 +39,7 @@ lastVerified: 2026-11-24
 <!-- chunkId: workspace-terminal-canvas-reference-session -->
 <!-- keywords: idempotency key, branch mismatch, interrupted, binding -->
 
-[live] A launch carries workspace, plan, expected branch, observed commit and one idempotency key. Just before start, the server rereads the checkout and returns `terminal_branch_mismatch` on a mismatch. One key starts at most one process. Evidence: `internal/ai/session_record_service.go:247`, `internal/server/api/ai_controller.go:86`.
+[live] A launch carries workspace, plan, expected branch, observed commit and one idempotency key. Just before start, the server rereads the checkout and returns `terminal_branch_mismatch` on a mismatch. One key starts at most one process. Evidence: `internal/ai/session_record_service.go:247`, `internal/server/api/ai_controller.go:88`.
 
 - A record holds workspace and plan references, provider, bounded intent, branch, commit, timestamps, state and exit code. It never holds prompts, arguments, environment, grants, input, output, credentials or buffers.
 - Live bindings, channel grants and xterm instances stay in memory. Startup marks a record without a binding `interrupted`.
@@ -60,7 +60,7 @@ Each run takes a fingerprint at start and at finish. It covers branch, HEAD, ind
 
 Canvas recomputes the current fingerprint on explicit refresh, after verification polling, on window focus and on document visibility. The Workbench shows short verified and current revisions.
 
-[live] Verification jobs live in memory. A restart loses their history. Evidence: `internal/verification/job_store.go:23`.
+[live] Verification jobs live in memory. A restart loses their history. Evidence: `internal/verification/verification_service.go:23`.
 
 ## Limits
 <!-- chunkId: workspace-terminal-canvas-reference-limits -->

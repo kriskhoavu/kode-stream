@@ -31,13 +31,13 @@ KODE_STREAM_DATABASE_URL='postgres://kode_stream:kode_stream@127.0.0.1:5432/kode
 
 ## Run It
 
-| Command              | Starts                                                                  |
-|----------------------|-------------------------------------------------------------------------|
-| `make up`            | The Local-mode container ([Local stack](../deploy/docker/local/local-mode/README.md)) |
-| `make up STACK=cloud`| The stack that mirrors the VM deployment ([Cloud stack](../deploy/docker/local/cloud-mode/README.md)) |
-| `make dev-up`        | The server from source, in the background (`./run.sh start`)            |
-| `npm run dev`        | The Vite frontend dev server                                            |
+| Command               | Starts                                                                                                             |
+|-----------------------|--------------------------------------------------------------------------------------------------------------------|
+| `make up`             | The Local-mode container ([Local stack](../deploy/docker/local/local-mode/README.md))                              |
+| `make up STACK=cloud` | Cloud mode with the harness sandbox and a fake engine ([Cloud stack](../deploy/docker/local/cloud-mode/README.md)) |
+| `make dev-up`         | The server from source, in the background (`./run.sh start`)                                                       |
+| `npm run dev`         | The Vite frontend dev server                                                                                       |
 
 `make stacks` lists the stacks. `make help` lists every target.
 
-Plans live in `plans/platform/PM-<NNN>/`.
+A ticket's plan lives in `plans/platform/KS-<NNN>/` until its knowledge is in the wiki.

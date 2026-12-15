@@ -8,7 +8,7 @@ sourceRef: |
   PM-018 (plan retired) | External session launch
   PM-020 (plan retired) | Embedded terminal
   PM-027 (plan retired) | Launch composer and layouts
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 # Launch AI Sessions
@@ -17,7 +17,7 @@ lastVerified: 2026-09-12
 <!-- chunkId: workspace-ai-session-launch-compose -->
 <!-- keywords: provider, prompt, preset, skill, agent -->
 
-[live] The launch dialog resolves a provider, a context mode, a preset or edited prompt, and optional skills and agents the provider exposes. Then it starts the process. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:37`, `internal/ai/ai_launch_capabilities.go:43`.
+[live] The launch dialog resolves a provider, a context mode, a preset or edited prompt, and optional skills and agents the provider exposes. Then it starts the process. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:26`, `internal/ai/ai_launch_capabilities.go:43`.
 
 Kode Stream checks each capability against the provider's catalog. The prompt carries only the chosen workspace or item context.
 

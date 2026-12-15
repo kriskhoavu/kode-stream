@@ -5,35 +5,35 @@ pageType: CONCEPT
 topics: workspace, settings, harness, ai provider, settings file
 summary: Settings holds the machine-wide defaults, and each workspace's page holds its own provider, harness switches, tests, models, role skills and sources, which a team shares through .kode-stream/settings.yaml.
 sourceRef: |
-  PM-044 | Workspace settings
-lastVerified: 2026-11-20
+  PM-044 (plan retired) | Workspace settings
+lastVerified: 2026-12-15
 ---
 
 ## Two Layers
 <!-- chunkId: workspace-settings-two-layers -->
 <!-- keywords: defaults, workspace override, workspaces page, own models -->
 
-[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (AI and headless tab), and its sources beside its Jira connection (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:24`, `web/src/features/workspaces/workspaceDetailTabs.ts:6`.
+[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (AI and headless tab), and its sources beside its Jira connection (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:26`, `web/src/features/workspaces/workspaceDetailTabs.ts:6`.
 
-- A workspace's switches follow the defaults until it sets them. Each field names the default, as in `Default (on)`.
+- A workspace's switches follow the defaults until it sets them. Each switch shows **On** and **Off**, with the default selected until the workspace chooses. Evidence: `web/src/features/harness/settingsFields.tsx:8`.
 - A workspace with no provider starts with Claude while Claude is enabled, else with the default provider.
-- Models belong to each workspace outright. On first start each workspace copies every role's engine or provider profile, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:181`, `internal/harness/teamfile.go:147`.
-- The harness resolves a run's settings as the defaults with the workspace's choices on top. Evidence: `internal/harness/domain/settings.go:141`.
+- Models belong to each workspace outright. On first start each workspace copies every role's engine or provider profile, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:230`, `internal/harness/teamfile.go:155`.
+- The harness resolves a run's settings as the defaults with the workspace's choices on top. Evidence: `internal/harness/domain/settings.go:189`.
 
 ## What A Workspace Sets
 <!-- chunkId: workspace-settings-what-a-workspace-sets -->
 <!-- keywords: provider, test command, scope, role skills -->
 
-| Area           | The workspace's page                                                   | Settings, for every workspace                                    |
-|----------------|------------------------------------------------------------------------|------------------------------------------------------------------|
-| Local AI tools | The provider a new session starts with                                 | Executables, terminals and their arguments, the default provider |
-| Harness        | Run here, start on its own, Review before hand-off, stop and ask       | The same switches as defaults, role pauses, slots, intervals, retention |
-| Models         | Each role's engine or profile, model, hard model and most turns        | Tool permissions and allowed tools                               |
-| Work           | Test command, paths the Builder may change, role skills, sources       | —                                                                |
+| Area           | The workspace's page                                             | Settings, for every workspace                                           |
+|----------------|------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Local AI tools | The provider a new session starts with                           | Executables, terminals and their arguments, the default provider        |
+| Harness        | Run here, start on its own, Review before hand-off, stop and ask | The same switches as defaults, role pauses, slots, intervals, retention |
+| Models         | Each role's engine or profile, model, hard model and most turns  | Tool permissions and allowed tools                                      |
+| Work           | Test command, paths the Builder may change, role skills, sources | —                                                                       |
 
-[live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings_repository.go:50`.
+[live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings_repository.go:54`.
 
-[live] Role skills name the repository's own skill, and its track, that a role follows. If a repository still holds `.kode-stream/harness.yaml`, Kode Stream moves its role skills into the workspace's settings once, on start, and never reads the file again. Evidence: `internal/harness/teamfile.go:101`.
+[live] Role skills name the repository's own skill, and its track, that a role follows. If a repository still holds `.kode-stream/harness.yaml`, Kode Stream moves its role skills into the workspace's settings once, on start, and never reads the file again. Evidence: `internal/harness/teamfile.go:109`.
 
 ## The Settings File
 <!-- chunkId: workspace-settings-file -->
@@ -43,7 +43,7 @@ lastVerified: 2026-11-20
 
 The parts are the AI provider, harness switches, test command, Builder paths, models, role skills and sources. A personal value, such as a Jira search that names its owner, stays local unless someone exports it.
 
-[live] The file holds only what a commit may safely set: no tool permission, executable, terminal argument or credential. An unknown key, role or engine, a scope outside the repository, or a token where an environment variable name belongs makes the whole file invalid. Nothing is imported from it, and export does not overwrite it. Evidence: `internal/workspace/settingsfile/settingsfile.go:112`.
+[live] The file holds only what a commit may safely set: no tool permission, executable, terminal argument or credential. An unknown key, role or engine, a scope outside the repository, or a token where an environment variable name belongs makes the whole file invalid. Nothing is imported from it, and export does not overwrite it. Evidence: `internal/workspace/settingsfile/settingsfile.go:116`.
 
 ## Not supported
 <!-- chunkId: workspace-settings-not-supported -->

@@ -1,6 +1,0 @@
-plan:
-  status: draft
-  wiki_enriched: true
-  e2e-runbook: true
-automation-test:
-  - path: "automation/README.md"

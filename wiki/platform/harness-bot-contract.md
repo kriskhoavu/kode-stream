@@ -2,14 +2,14 @@
 slug: platform-harness-bot-contract
 title: Harness Bot Contract
 pageType: REFERENCE
-topics: harness, chat-bot, webhook, idempotency, task creation, request, engine unavailable
+topics: harness, chat-bot, webhook, idempotency, task creation, request
 summary: The API chat-bot calls to read and decide harness work, and the signed webhook the harness sends it.
 sourceRef: |
-  PM-044 | Solution 03 bot contract
-  KS-001 | Bot creates tasks
-  KS-005 | The route
-  KS-006 | Choices at the gates
-lastVerified: 2026-12-11
+  PM-044 (plan retired) | Solution 03 bot contract
+  KS-001 (plan retired) | Bot creates tasks
+  KS-005 (plan retired) | The route
+  KS-006 (plan retired) | Choices at the gates
+lastVerified: 2026-12-15
 ---
 
 ## Authentication
@@ -73,20 +73,16 @@ The task records channel `webex` and actor `webex:<personId>`. With `startNow`, 
 
 The answer carries the task without its text. Its key is `REQ-<n>`, the workspace's next number. The task records channel `webex`, actor `webex:<personId>` and the person as its reporter. The text reaches an agent only inside the brief's task-data block.
 
-## Commands
-<!-- chunkId: platform-harness-bot-contract-commands -->
-<!-- keywords: harness status, harness queue, approve, reject, confirm card -->
-
-The bot's commands are `/harness status`, `/harness queue [n]`, `/harness run <id>`, `/harness approve <runId> [reason]` and `/harness reject <runId> <reason>`. Each decision needs a draft and a confirm card.
-
 ## Webhook
 <!-- chunkId: platform-harness-bot-contract-webhook -->
 <!-- keywords: outbox, at least once, hmac sha256, back-off, event id -->
 
 [live] Approval requests, finished stages, blocked or finished runs, `task.created` and `engine.unavailable` go to an outbox in the same transaction as the event. The harness posts them to `KODE_STREAM_HARNESS_BOT_WEBHOOK_URL`. Evidence: `internal/harness/notify.go:16`.
 
-[live] Each post carries `X-Harness-Event-Id`, `X-Harness-Attempt` and `X-Harness-Signature: sha256=<HMAC of the body>`. A failure retries after 5 seconds, doubling up to 10 minutes. After five attempts the harness records `notification.failed`. The bot deduplicates on the event ID. Evidence: `internal/harness/adapters/notifier/webhook/webhook.go:28`.
+[live] Each post carries `X-Harness-Event-Id`, `X-Harness-Attempt` and `X-Harness-Signature: sha256=<HMAC of the body>`. A failure retries after 5 seconds, doubling up to 10 minutes. After five attempts the harness records `notification.failed`. The bot deduplicates on the event ID. Evidence: `internal/harness/adapters/notifier/webhook/webhook.go:28`, `internal/harness/application/notify/outbox.go:12`, `internal/harness/notify.go:44`.
 
-[live] `engine.unavailable` names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:147`.
+[live] With `KODE_STREAM_HARNESS_DASHBOARD_URL` set, each post's `links.dashboard` points at the run's page, or at the board when the event names no run. Evidence: `internal/harness/notify.go:87`.
+
+[live] Only a Cloud server sends `engine.unavailable`. It names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:147`.
 
 The harness these routes serve is [[platform-harness]].

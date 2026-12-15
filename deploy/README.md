@@ -15,19 +15,19 @@ build an image.
 
 ## The Image
 
-`docker/image/kode-stream/Dockerfile` is one image for every mode. `KODE_STREAM_MODE` picks the mode at run time. The
-image holds Claude Code and Codex, but no credential. What works depends on what the container holds:
+`docker/image/kode-stream/Dockerfile` is one image for every mode. `KODE_STREAM_MODE` picks the mode at run time, and
+the image sets `cloud`. [Headless harness](headless-harness.md#the-image) lists what the image holds. What works
+depends on what the container holds:
 
 | The container has                      | Agent runs                                                                                    |
 |----------------------------------------|-----------------------------------------------------------------------------------------------|
 | No credential (Local mode)             | The engines are found. A run fails at the provider until the CLI signs in                     |
 | A mounted CLI home (Local mode)        | Work                                                                                          |
 | A providers file (Local or Cloud mode) | Work on the profiles it gives. See [provider profiles](headless-harness.md#provider-profiles) |
-| No providers file (Cloud mode)         | Each engine reports no configured profile, and its agent runs stay queued                     |
+| No providers file (Cloud mode)         | The server does not start while a workspace runs the harness. The error names each role       |
 
 A Local container signs Claude Code in with a mounted `~/.claude` at `/home/kode-stream/.claude`, and Codex with a
 mounted `~/.codex` at `/home/kode-stream/.codex`. A providers file adds API key profiles beside them. The local stacks
 mount no CLI home. The local Cloud stack mounts a fake `claude` over the real one, with a providers file of made-up
 values.
 
-`RUNTIME_BASE` adds a workspace toolchain. See [the image](headless-harness.md#the-image).

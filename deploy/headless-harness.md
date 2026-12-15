@@ -50,7 +50,11 @@ key fails start. A remote URL never holds a token.
 declares. It contacts no remote. It exits non-zero on a file the server would stop on, and on a `jira` source in a
 workspace with no `jira` connection. With `--providers <file>` it also prints the profile each role runs on, and exits
 non-zero on a role whose profile is unknown or not configured, as the server does at start. Run it in the image a
-deployment installs, before the install.
+deployment installs, before the install:
+
+```bash
+kode-stream workspaces check /etc/kode-stream/workspaces.yaml --providers /etc/kode-stream-providers/providers.yaml
+```
 
 A `jira` source needs the workspace's `jira` connection. The connection names the variable that holds the token, and
 the deployment passes that variable to the server. `knowledge.enabled` turns the Knowledge view on for the folders
@@ -132,21 +136,11 @@ A profile is in one of three states:
 | not configured | The providers file has no entry for the profile, or lacks a field    |
 | stopped        | The provider refused the credential. The profile waits for a restart |
 
-A role names a profile, as in `harness.models.<role>.profile`, and runs on it. A role that names an engine instead runs
-on that engine's one configured profile. An engine with no configured profile, or with more than one, stops the roles
-that name only that engine, and the board's **Needs you** names the profiles to choose from. A role names a profile or an
-engine, never both. A Cloud server whose workspaces file gives a role no available profile stops at start.
-
-A refused credential stops its profile, not its engine: a role on another profile of the same engine keeps running.
-Settings lists every profile of the catalog with its engine, its billing, its state and the fields the providers file
-gives, never a value. A role's editor offers the available profiles of its engine.
-
-The server reads the providers file once, at start. A Cloud server takes every engine credential from it: a variable
-that a profile hands an engine, such as `ANTHROPIC_API_KEY`, in the server's own environment stops start and is named.
-In Local mode with no providers file, each engine runs on the CLI's own sign-in.
-
-The daily budget counts the cost of runs on a `billed` profile. A run on a subscription, or on the CLI's own sign-in,
-records an estimate.
+A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A Cloud server stops at start when a role
+of its workspaces file has no available profile, or names only an engine with several. The server reads the providers file once, at start, and a Cloud
+server stops while a profile's variable, such as `ANTHROPIC_API_KEY`, is in its own environment. The wiki's
+[harness page](../wiki/platform/harness.md#where-it-runs) explains how a role resolves its profile, what a refused
+credential stops and how the daily budget counts a profile.
 
 ## What A Child Process Can Reach
 

@@ -5,8 +5,9 @@ pageType: REFERENCE
 topics: knowledge API, scan limits, metadata parser, graph limits, refresh actions
 summary: Reference for Knowledge discovery, metadata parsing, relationship resolution, query APIs, and guarded refresh actions.
 sourceRef: |
+  PM-045 (plan retired) | Self-contained Knowledge Markdown preparation
   PM-022 (plan retired) | Backend and frontend Knowledge contracts
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 # Workspace Knowledge Reference
@@ -36,6 +37,12 @@ The index is written to a temporary file and synced before replacement. A failed
 | Enrich        | Run configured enrichment after confirmation, then rebuild |
 
 The routes are in `internal/server/api/gin_routes.go`.
+
+## Reading A Page
+<!-- chunkId: knowledge-workspace-reference-reading -->
+<!-- keywords: front matter, wiki link, markdown preview, copyable module -->
+
+[live] Before `MarkdownPreview` renders a page, `prepareKnowledgeMarkdown` drops its front matter and turns `[[slug]]` and `[[slug|label]]` into links under `./__knowledge__/`, outside inline and fenced code. A click on such a link turns it back into its slug with `normalizeKnowledgeTarget`. Both live in `web/src/features/knowledge/knowledgeMarkdown.ts`, which imports nothing, so another application can copy it beside `MarkdownPreview.tsx` and read a page as Knowledge does. Evidence: `web/src/features/knowledge/knowledgeMarkdown.ts:5`, `web/src/features/knowledge/KnowledgeReader.tsx:5`.
 
 ## Refresh Safety
 <!-- chunkId: knowledge-workspace-reference-refresh -->

@@ -7,31 +7,29 @@ summary: How to arrange work, launch a branch-safe terminal, and interpret Git a
 sourceRef: |
   PM-037 (plan retired) | User workflows
   PM-038 (plan retired) | Checkout workflows
-lastVerified: never
+lastVerified: 2026-12-15
 ---
 
 ## Arrange And Restore Work
 <!-- chunkId: workspace-terminal-canvas-workflows-arrange -->
 <!-- keywords: nodes, keyboard, reset layout, search -->
 
-[open] Does the code still match this page? It is plan-derived and not yet checked.
-
-Open **Agent Space** and choose the **Canvas** view. Canvas uses the current checkout and has no branch selector.
+[live] Open **Agent Space** and choose the **Canvas** view. Canvas shows the current checkout. The branch picker in the Agent Space header switches the real checkout. Evidence: `web/src/pages/CanvasPage.tsx:168`, `web/src/features/canvas/CanvasControls.tsx:16`.
 
 - Drag a node, or focus it and press an arrow key to move it 12 pixels. Shift plus an arrow moves it one pixel.
 - Wait for **Saved** before you reload.
 - New plans and sessions get positions silently. Saved nodes never move.
 - **Reset layout** previews, then resets presentation only.
 - **Remove from Canvas** hides the placement. Automatic placement does not bring it back.
-- **Search Canvas nodes** finds a title, identifier, branch or session state. **Fit view** recovers off-screen nodes.
+- **Search Canvas nodes** finds a title, identifier, branch or session state. **Fit Canvas to view** recovers off-screen nodes.
 
 To inspect another branch, use [[workspace-branch-review-workflows]].
 
 ## Launch A Session
 <!-- chunkId: workspace-terminal-canvas-workflows-launch -->
-<!-- keywords: launch terminal, checkout changed, idempotency, cancel -->
+<!-- keywords: ai session button, launch dialog, idempotency, cancel -->
 
-Select a plan and choose **Launch terminal**. Canvas uses the default provider. The server rechecks workspace, plan, branch, commit, provider, authorization and limits. If the checkout changed, Canvas shows **Checkout changed** and offers **Refresh Canvas and Git status**. It never switches branches.
+[live] Select a plan and choose **AI session** in the Canvas toolbar. The launch dialog picks the provider. The server rechecks workspace, plan, branch, commit, provider, authorization and limits, and never switches branches on a mismatch. Evidence: `web/src/features/canvas/CanvasBoard.tsx:213`, `web/src/features/canvas/CanvasWorkbench.tsx:195`.
 
 A launch creates one session record and one process, and opens the new node's terminal. The top-right disclosure action opens or closes the terminal and is saved with the placement. Closing the terminal does not stop the process. **Cancel process** does.
 
@@ -39,11 +37,11 @@ A launch creates one session record and one process, and opens the new node's te
 <!-- chunkId: workspace-terminal-canvas-workflows-verify -->
 <!-- keywords: freshness, stale, historical, smoke -->
 
-Select the workspace node for branch, HEAD, working-tree status, changed-file count and verification detail. A plan offers **Run smoke verification** when its capability allows. A pass may be fresh, stale or inconclusive. After a relevant change it shows as **Passed (historical)** until you rerun it.
+[live] Select the workspace node for branch, HEAD, working-tree status, changed-file count and verification detail. **Refresh Git status** reloads them. The workspace node offers **Run smoke verification** when its capability allows. Evidence: `web/src/features/canvas/CanvasWorkbench.tsx:186`. A pass may be fresh, stale or inconclusive. After a relevant change it shows as **Passed (historical)** until you rerun it.
 
 ## Not supported
 <!-- chunkId: workspace-terminal-canvas-workflows-not-supported -->
-<!-- keywords: graph editor, worktrees, branch selector -->
+<!-- keywords: graph editor, worktrees, layout tool -->
 
 Canvas is not a general graph editor. See [[workspace-terminal-canvas]] for the full list.
 

@@ -28,9 +28,8 @@ settings are in [Headless harness](headless-harness.md). To try it on one machin
 | `KODE_STREAM_WORKSPACES_FILE`               | Required. The workspaces file. See [Headless harness](headless-harness.md)   |
 | `KODE_STREAM_PROVIDERS_FILE`                | The providers file: every engine credential, by provider profile             |
 
-A Cloud server takes every engine credential from the providers file. It refuses to start while a variable a provider
-profile hands an engine, such as `ANTHROPIC_API_KEY`, is in its own environment, and while a role of a hosted workspace
-has no available profile. [Headless harness](headless-harness.md#provider-profiles) lists the profiles and their fields.
+Every engine credential comes from the providers file. [Headless harness](headless-harness.md#provider-profiles) lists
+the profiles, their fields and the start checks.
 
 Give Postgres encrypted storage and backups. Only the Kode Stream API and operator tooling may reach it.
 
@@ -54,8 +53,7 @@ signature. The proxy sets those two headers itself, and its signature covers the
 runs beside the server and shares its network address, so the address alone proves no proxy. A request without a valid
 signature is nobody, whatever headers it sends.
 
-A person listed in `KODE_STREAM_ADMIN_USERS` is an admin, one listed in `KODE_STREAM_EDITOR_USERS` is an editor, and
-everyone else who signs in is a viewer. No header names a role.
+No header names a role. The environment table above maps people to roles.
 
 ## On Kubernetes
 
@@ -75,13 +73,8 @@ The FEN platform's `kode-stream` Helm chart installs Cloud mode as one pod and a
 The server clones every workspace before it listens, so the chart's startup probe waits 20 minutes on
 `GET /api/health`. A changed preset restarts the pod, and a restart stops the runs in progress.
 
-Check a workspaces file before a deployment mounts it. The command applies the server's own rules and prints what each
-workspace declares. With `--providers` it also resolves each role's provider profile, and refuses a role whose profile
-has no entry:
-
-```bash
-kode-stream workspaces check /etc/kode-stream/workspaces.yaml --providers /etc/kode-stream-providers/providers.yaml
-```
+Check the rendered workspaces file with `kode-stream workspaces check` before the install. See
+[Headless harness](headless-harness.md#environment).
 
 ## Upgrade And Rollback
 

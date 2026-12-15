@@ -7,7 +7,7 @@ summary: A workspace can read Jira issue context and use it to seed a local Work
 sourceRef: |
   PM-019 (plan retired) | Read-only Jira integration
   PM-025 (plan retired) | Jira-first Workstream
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 # Jira-First Workstream Intake
@@ -36,7 +36,7 @@ The item belongs to the repository and follows its source-structure rules. Jira 
 <!-- chunkId: workspace-jira-workstream-not-supported -->
 <!-- keywords: Jira mutation, status sync, attachment upload -->
 
-[live] Editing issues, changing Jira status and uploading attachments. Evidence: `internal/server/api/gin_routes.go:143`.
+[live] Editing issues, changing Jira status and uploading attachments. Evidence: `internal/server/api/gin_routes.go:154`.
 
 ## Known conflicts
 <!-- chunkId: workspace-jira-workstream-known-conflicts -->

@@ -7,22 +7,17 @@ making implementation changes.
 ## Ownership
 
 - This repository owns the workspace UI, plan indexing, the Workstream board, Canvas, terminal sessions, Jira
-  context, the verification harness, and wiki/graph indexing.
-- It also owns the engineering harness in `internal/harness/`: scouts fill a ranked queue, and an orchestrator runs
-  coding CLIs (Claude Code, Codex, OpenCode) headless in `harness/*` worktrees from plan to draft pull request, with a
-  person approving each gate. Agents never commit; the harness has no model runtime and does not use `agent-plane`.
-  Only `internal/server`, `internal/server/api` and `internal/storage` import it. It has no page of its own: the Workstream
-  board shows one card per key, joining the ticket, the plan on any plan branch (`planBranches`) and the run, and each
-  key opens one item page with Plan and Run tabs. A run whose plan is on another branch starts from that branch. Its
-  settings live under Settings and in the board's Configure workspace: defaults for every workspace, and each
-  workspace's own choices over them, role skills included; an unmapped role keeps the built-in instructions. `.kode-stream/settings.yaml` shares chosen parts through a repository, on export and import
-  only. See
-  [the harness page](wiki/platform/harness.md).
+  context, verification jobs, and wiki/graph indexing.
+- It also owns the engineering harness in `internal/harness/`. Scouts fill a ranked queue, and coding CLIs (Claude
+  Code, Codex, OpenCode) run headless in `harness/*` worktrees from plan to draft pull request. A person approves each
+  gate. Agents never commit. The harness has no model runtime and does not use `agent-plane`. Only `internal/server`,
+  `internal/server/api` and `internal/storage` import its service. Other packages import only its `domain` and
+  `profiles` packages. Behavior is on [the harness page](wiki/platform/harness.md).
 - Two modes share one binary and one storage abstraction. Local mode is a single-user server over local
   repositories. Cloud mode is the headless server.
-- The harness runs in both modes. A Cloud server clones the hosted workspaces `KODE_STREAM_WORKSPACES_FILE` declares
-  and runs the CLIs as one service identity. It grants no terminal, AI session,
-  Git, write or runtime capability. See the [Cloud runtime reference](wiki/platform/cloud-runtime-reference.md).
+- The harness runs in both modes. A Cloud server runs it on hosted workspaces as one service identity, and grants no
+  terminal, AI session, Git, write or runtime capability. See the
+  [Cloud runtime reference](wiki/platform/cloud-runtime-reference.md).
 - Knowledge publication, retrieval, and the release registry belong to `context-cellar`. Tenancy, provider routing,
   conversation memory, and the guidance API belong to `agent-plane`. Do not add either capability here.
 
@@ -55,7 +50,7 @@ making implementation changes.
   [documentation boundary](wiki/platform/documentation-audit.md) says which folder owns which fact.
 - `deploy/` holds operator procedures beside the assets they drive — see [deploy/README.md](deploy/README.md).
 - `AGENTS.md` is operating context for agents, not a copy of plans.
-- Ticket-specific work lives in `plans/platform/KS-<NNN>/`. Earlier tickets keep `plans/platform/PM-<NNN>/`.
+- A ticket's plan lives in `plans/platform/KS-<NNN>/` until its knowledge is in the wiki.
 
 ## Verification
 

@@ -13,7 +13,7 @@ sourceRef: |
   PM-010 (plan retired) | Branch selector behavior
   PM-012 (plan retired) | Drag-and-drop behavior
   PM-028 (plan retired) | Surface unification
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 # Workstream, Explorer, And Search Reference
@@ -22,7 +22,7 @@ lastVerified: 2026-09-12
 <!-- chunkId: workspace-workstream-explorer-reference-surfaces -->
 <!-- keywords: route, item workspace, embedded component -->
 
-[live] The router exposes Workstream and Item Workspace. `WorkstreamExplorer` is a component inside Item Workspace, not a route. Evidence: `web/src/app/router.ts:9`, `web/src/pages/ItemWorkspacePage.tsx:594`.
+[live] The router exposes Workstream and Item Workspace. `WorkstreamExplorer` is a component inside Item Workspace, not a route. Evidence: `web/src/app/router.ts:9`, `web/src/features/item-workspace/PlanWorkspace.tsx:83`.
 
 | Concern                                                  | Owning surface               |
 |----------------------------------------------------------|------------------------------|
@@ -45,7 +45,7 @@ lastVerified: 2026-09-12
 <!-- chunkId: workspace-workstream-explorer-reference-card-move -->
 <!-- keywords: drag card, optimistic update, rollback -->
 
-[live] A drag computes the status change through the shared drag-and-drop model and saves it through the same status operation as the menus. Evidence: `web/src/features/workstream/dragAndDrop.ts:13`.
+[live] A drag computes the status change through the shared drag-and-drop model and saves it through the same status operation as the menus. Evidence: `web/src/features/workstream/dragAndDrop.ts:9`.
 
 Only supported statuses accept a drop. The UI may move the card at once, but a server failure restores the real state and shows the error.
 
@@ -53,7 +53,7 @@ Only supported statuses accept a drop. The UI may move the card at once, but a s
 <!-- chunkId: workspace-workstream-explorer-reference-content -->
 <!-- keywords: tree cache, sandbox, checkout picker -->
 
-[live] Explorer keeps separate caches for the sources tree and the all-files tree. The viewer has a source fallback and sandboxed HTML. Evidence: `web/src/features/workstream-explorer/tree.test.ts:31`, `web/src/features/content-viewer/ContentViewer.test.tsx:68`.
+[live] Explorer keeps separate caches for the sources tree and the all-files tree. The viewer has a source fallback and sandboxed HTML. Evidence: `web/src/features/workstream-explorer/tree.test.ts:31`, `web/src/features/content-viewer/ContentViewer.test.tsx:44`.
 
 The branch picker on operational surfaces is `BranchCheckoutPicker`, and it switches the real checkout. Branch Review handles non-checkout inspection.
 

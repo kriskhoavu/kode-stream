@@ -5,23 +5,23 @@ pageType: REFERENCE
 topics: sessions, claude, transcripts, api, canvas
 summary: Reference for Claude conversation discovery, transcript tails, resume, board polling, ephemeral Canvas session nodes, and conversation and headless run nodes on the Canvas.
 sourceRef: |
-  PM-043 | Implementation Plan
-lastVerified: 2026-10-03
+  PM-043 (plan retired) | Implementation Plan
+lastVerified: 2026-12-15
 ---
 
 ## Conversation Discovery
 <!-- chunkId: workspace-card-agent-sessions-reference-discovery -->
 <!-- keywords: claude config dir, project directory, fourteen days, fifty files -->
 
-[live] `GET /api/workspaces/{id}/claude-transcripts?branch=` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`, then `projects/<workspace path with each non-alphanumeric character as ->`. It keeps UUID-named transcripts changed in the last 14 days, at most 50, whose recorded working directory is the workspace path. Evidence: `internal/ai/claude_transcripts.go:22`, `internal/ai/claude_transcripts.go:122`.
+[live] `GET /api/workspaces/{id}/claude-transcripts?branch=` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`, then `projects/<workspace path with each non-alphanumeric character as ->`. It keeps UUID-named transcripts changed in the last 14 days, at most 50, whose recorded working directory is the workspace path. Evidence: `internal/ai/claude_transcripts.go:22`, `internal/ai/claude_transcripts.go:131`.
 
-Each result carries the conversation ID, branch, first and last activity, the count of text turns, and the branch's items it mentions as a whole token: the item path, or its identifier when that contains a digit. Only prompts, replies and tool-call inputs count. Conversations named by a session record are left out. Scans are cached per file until its size or modification time changes. Evidence: `internal/ai/claude_transcript_scan.go:25`, `internal/ai/claude_transcript_scan.go:100`.
+Each result carries the conversation ID, branch, first and last activity, the count of text turns, and the branch's items it mentions as a whole token: the item path, or its identifier when that contains a digit. Only prompts, replies and tool-call inputs count. Conversations named by a session record are left out. Scans are cached per file until its size or modification time changes. Evidence: `internal/ai/claude_transcript_scan.go:25`, `internal/ai/claude_transcript_scan.go:90`.
 
 ## Transcript Tail
 <!-- chunkId: workspace-card-agent-sessions-reference-tail -->
 <!-- keywords: last turns, uuid check, cloud 404, not stored -->
 
-[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 in Cloud mode. Evidence: `internal/ai/claude_transcripts.go:180`, `internal/server/api/ai_controller.go:142`.
+[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 in Cloud mode. Evidence: `internal/ai/claude_transcripts.go:189`, `internal/server/api/ai_controller.go:133`.
 
 ## Resume
 <!-- chunkId: workspace-card-agent-sessions-reference-resume -->

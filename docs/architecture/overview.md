@@ -68,27 +68,29 @@ framework request objects, so their tests need no server.
 
 ## Backend Packages
 
-| Package                 | Role                                                                      |
-|-------------------------|---------------------------------------------------------------------------|
-| `cmd/kode-stream`       | Starts the server and runs diagnostics                                    |
-| `internal/server`       | Wires services, resolves paths, serves the embedded frontend              |
-| `internal/server/api`   | Routes, middleware, request parsing and JSON responses                    |
-| `internal/common`       | Errors, HTTP helpers and shared DTOs                                      |
-| `internal/filesystem`   | Guarded path validation, bounded reads and writes                         |
-| `internal/storage`      | Storage option, providers, SQL migrations, status and sync                |
-| `internal/workspace`    | Registration, import, hosted workspaces, scanning, source settings, files |
-| `internal/workstream`   | Checkout board loading, commit-pinned branch review, filters              |
-| `internal/item`         | Item detail, Markdown writes, metadata, status, creation, refresh         |
-| `internal/search`       | Item search, content search and path search                               |
-| `internal/knowledge`    | Wiki indexing, graph, sync, reads and enrichment                          |
-| `internal/git`          | Status, fetch, pull, push, commit, branch create and switch               |
-| `internal/jira`         | Issue lookup, REST access, caching and guarded attachments                |
-| `internal/ai`           | Provider detection, settings, external launch, embedded sessions          |
-| `internal/verification` | Bounded verification jobs, status, checkpoints and artifacts              |
-| `internal/system`       | Config paths, native dialogs, path reveal, health, diagnostics            |
-| `internal/audit`        | Operation event append and query                                          |
-| `internal/navigation`   | Saved filters and recent items                                            |
-| `internal/canvas`       | Branch-scoped layouts, placements, references and projections             |
+| Package                 | Role                                                                            |
+|-------------------------|---------------------------------------------------------------------------------|
+| `cmd/kode-stream`       | Starts the server, runs diagnostics and checks a workspaces file                |
+| `internal/server`       | Wires services, resolves paths, serves the embedded frontend                    |
+| `internal/server/api`   | Routes, middleware, request parsing and JSON responses                          |
+| `internal/common`       | Errors, HTTP helpers and shared DTOs                                            |
+| `internal/filesystem`   | Guarded path validation, bounded reads and writes                               |
+| `internal/storage`      | Storage option, providers, SQL migrations, status and sync                      |
+| `internal/workspace`    | Registration, import, hosted workspaces, scanning, source settings, files       |
+| `internal/workstream`   | Checkout board loading, commit-pinned branch review, filters                    |
+| `internal/item`         | Item detail, Markdown writes, metadata, status, creation, refresh               |
+| `internal/search`       | Item search, content search and path search                                     |
+| `internal/knowledge`    | Wiki indexing, graph, sync, reads and enrichment                                |
+| `internal/git`          | Status, fetch, pull, push, commit, branch create and switch                     |
+| `internal/jira`         | Issue lookup, REST access, caching and guarded attachments                      |
+| `internal/ai`           | Provider detection, settings, external launch, embedded sessions                |
+| `internal/verification` | Bounded verification jobs, status, checkpoints and artifacts                    |
+| `internal/runtime`      | A workspace's runtime and browser automation settings, validated                |
+| `internal/e2eresult`    | Bounded parsing of E2E evidence                                                 |
+| `internal/system`       | Config paths, native dialogs, path reveal, health, diagnostics                  |
+| `internal/audit`        | Operation event append and query                                                |
+| `internal/navigation`   | Saved filters and recent items                                                  |
+| `internal/canvas`       | Branch-scoped layouts, placements, references and projections                   |
 | `internal/harness`      | The engineering harness. See [the harness page](../../wiki/platform/harness.md) |
 
 ## Frontend Areas
@@ -104,6 +106,8 @@ framework request objects, so their tests need no server.
 | `web/src/pages/WorkstreamExplorer.tsx` | Embedded tree, file editor, content search, inspector    |
 | `web/src/pages/CanvasPage.tsx`         | Agent Space: the Sessions view and the Canvas            |
 | `web/src/pages/BranchReviewPage.tsx`   | Read-only plans and files from a pinned non-checkout ref |
+| `web/src/pages/KnowledgePage.tsx`      | Knowledge: wiki pages and the link graph                 |
+| `web/src/pages/SettingsPage.tsx`       | Defaults, storage, AI and harness settings               |
 | `web/src/features/*`                   | Feature modules                                          |
 | `web/src/shared/*`                     | Reusable API, domain and UI code                         |
 
@@ -111,10 +115,10 @@ Shared modules never import pages. Pages compose feature and shared modules.
 
 ## Data Ownership
 
-| Owner      | Examples                                                                                 | Write policy                                     |
-|------------|------------------------------------------------------------------------------------------|--------------------------------------------------|
+| Owner      | Examples                                                                                 | Write policy                                      |
+|------------|------------------------------------------------------------------------------------------|---------------------------------------------------|
 | App state  | Workspace registry, indexes, audit, UI settings, Canvas placements, safe session records | Kode Stream writes to the selected storage option |
-| Repository | Markdown, metadata, wiki pages, Git history                                              | Written only through explicit user actions       |
+| Repository | Markdown, metadata, wiki pages, Git history                                              | Written only through explicit user actions        |
 
 Indexes are derived, and a scan rebuilds them. Canvas stores only layout. It resolves labels, Git state, verification
 and process availability from their owners on read.

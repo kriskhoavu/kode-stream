@@ -8,7 +8,7 @@ sourceRef: |
   PM-018 (plan retired) | External launch contract
   PM-020 (plan retired) | Embedded PTY and presentation contracts
   PM-027 (plan retired) | Prompt, capability, and layout contracts
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 # AI Session Launch Reference
@@ -17,7 +17,7 @@ lastVerified: 2026-09-12
 <!-- chunkId: workspace-ai-launch-reference-prompt -->
 <!-- keywords: preset, promptDraft, customPrompt, capability discovery -->
 
-[live] The service accepts a preset, a `promptDraft` or the older `customPrompt`, and rejects an ambiguous mix. An edited draft can keep its preset identity. Evidence: `internal/ai/ai_launch_service.go:194`.
+[live] The service accepts a preset, a `promptDraft` or the older `customPrompt`, and rejects an ambiguous mix. An edited draft can keep its preset identity. Evidence: `internal/ai/ai_launch_service.go:198`.
 
 Selected skills and agents are normalized against provider discovery. Discovery reads the provider's capability roots in the workspace and app configuration. It never treats arbitrary files as tools.
 
@@ -33,7 +33,7 @@ The service revalidates context before the process starts. A mismatch blocks the
 <!-- chunkId: workspace-ai-launch-reference-pty -->
 <!-- keywords: resize, channel, cancel, exit state -->
 
-[live] The embedded adapter starts a bounded PTY, supports resize, streams through a session channel and tracks exit state. Evidence: `internal/ai/ai_terminal_repository.go:105`, `internal/ai/ai_terminal_repository.go:283`.
+[live] The embedded adapter starts a bounded PTY, supports resize, streams through a session channel and tracks exit state. Evidence: `internal/ai/ai_terminal_repository.go:105`, `internal/ai/ai_terminal_repository.go:289`.
 
 Closing a normal embedded window cancels its process unless the owning surface keeps it. Hiding a Canvas view does not change process lifetime.
 
@@ -41,13 +41,13 @@ Closing a normal embedded window cancels its process unless the owning surface k
 <!-- chunkId: workspace-ai-launch-reference-presentation -->
 <!-- keywords: floating geometry, side panel, maximized, responsive -->
 
-[live] The dock stores floating geometry, resizes the right panel and maximizes a side panel that is too narrow. Evidence: `web/src/features/ai-session/EmbeddedTerminalDock.tsx:30`.
+[live] The dock stores floating geometry, resizes the right panel and maximizes a side panel that is too narrow. Evidence: `web/src/features/ai-session/EmbeddedTerminalDock.tsx:29`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-launch-reference-not-supported -->
 <!-- keywords: shell injection, request executable, branch mutation -->
 
-[live] A request cannot name an executable. A branch mismatch never triggers a checkout. Evidence: `internal/ai/ai_external_launch.go:101`.
+[live] A request cannot name an executable. A branch mismatch never triggers a checkout. Evidence: `internal/ai/ai_external_launch.go:104`.
 
 ## Known conflicts
 <!-- chunkId: workspace-ai-launch-reference-known-conflicts -->

@@ -21,10 +21,8 @@ wiki knowledge. It turns Markdown plans and docs in Git into a workflow UI, and 
 
 ## Deployment Modes
 
-| Model             | Runs on                                      | Workspace capability                                                    | Storage                                  |
-|-------------------|----------------------------------------------|-------------------------------------------------------------------------|------------------------------------------|
-| Local application | User machine, via Homebrew or a local binary | Full local reads, writes, Git, terminal, AI, runtime and verification   | `datadir` (default) or SQLite `database` |
-| Cloud             | Cloud VM or container with the coding CLIs   | The harness on hosted workspaces. No terminal, AI session, Git or write | Postgres `database`                      |
+Kode Stream runs as a Local application on one person's machine, or in Cloud mode as a headless server that runs the
+harness for a team. The [architecture overview](docs/architecture/overview.md#deployment-model) compares the two.
 
 Read next:
 
@@ -77,9 +75,13 @@ kode-stream serve -port 4317
 ```text
 kode-stream serve [-port 4317]
 kode-stream doctor [--provider github|bitbucket] [--repo <path-or-url>] [--format text|json] [--strict] [--port <n>]
+kode-stream storage repair-legacy-items --confirm [--source <item-index.yaml>]
+kode-stream workspaces check <workspaces.yaml> [--providers <providers.yaml>]
 ```
 
-`serve` starts the server. `doctor` checks the environment and repository setup.
+`serve` starts the server. `doctor` checks the environment and repository setup. `storage repair-legacy-items` replaces
+the SQL item index with a legacy `item-index.yaml`. `workspaces check` checks a Cloud workspaces file before a deployment mounts it. See
+[Headless harness](deploy/headless-harness.md).
 
 ## Verify
 

@@ -9,7 +9,8 @@ sourceRef: |
   PM-015 (plan retired) | Performance and render review
   PM-017 (plan retired) | Rollout and distribution
   PM-023 (plan retired) | Domain-oriented packaging
-lastVerified: 2026-09-12
+  KS-002 (plan retired) | Coding CLIs in the image
+lastVerified: 2026-12-15
 ---
 
 # Application Architecture And Distribution Reference
@@ -18,7 +19,7 @@ lastVerified: 2026-09-12
 <!-- chunkId: platform-application-reference-boundary -->
 <!-- keywords: Go service, embedded assets, domain packages -->
 
-[live] Kode Stream is one Go binary. The server composes the domain services and exposes them through one Gin transport package. The built web client is embedded in the same binary. Evidence: `internal/server/server.go:66`, `internal/server/api/boundary_test.go:37`.
+[live] Kode Stream is one Go binary. The server composes the domain services and exposes them through one Gin transport package. The built web client is embedded in the same binary. Evidence: `internal/server/server.go:59`, `internal/server/api/boundary_test.go:37`.
 
 Domain packages own behavior. `internal/server/api` owns HTTP adaptation and routes, not domain policy. The package map is in `docs/architecture/overview.md`.
 
@@ -38,11 +39,17 @@ Large surfaces may load lazily, but the production build still reports a large m
 
 Each binary includes the frontend. Release CI checks the lockfile's registry origin and exercises the local and cloud database paths before it packages.
 
+## Container Image
+<!-- chunkId: platform-application-reference-container-image -->
+<!-- keywords: dockerfile, coding clis, runtime base, image check -->
+
+[live] One image serves every mode: `deploy/docker/image/kode-stream/Dockerfile`. It holds Kode Stream, Git, bash, Node 24, Claude Code and Codex, each CLI pinned by version, and no credential or workspace. It runs as uid 10001 with home `/home/kode-stream`. `RUNTIME_BASE` swaps the base image to add a workspace's toolchain, and `make image-check` runs each tool in the built image. `deploy/headless-harness.md` is the procedure. Evidence: `deploy/docker/image/kode-stream/Dockerfile:3`, `deploy/docker/image/kode-stream/Dockerfile:16`, `deploy/docker/image/kode-stream/Dockerfile:39`, `Makefile:71`.
+
 ## Installation And Diagnosis
 <!-- chunkId: platform-application-reference-installation -->
 <!-- keywords: Homebrew, formula, doctor -->
 
-[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. Evidence: `cmd/kode-stream/main.go:41`.
+[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. `kode-stream workspaces check` checks a Cloud workspaces file, and `kode-stream storage repair-legacy-items` replaces the SQL item index with a legacy `item-index.yaml`. Evidence: `cmd/kode-stream/main.go:44`.
 
 The formula updater moves every release URL and checksum together, so a formula never mixes versions.
 
@@ -50,7 +57,7 @@ The formula updater moves every release URL and checksum together, so a formula 
 <!-- chunkId: platform-application-reference-not-supported -->
 <!-- keywords: plan CLI, init command, publish command -->
 
-[live] The CLI has no `init`, `plan create` or `plan publish` command. Evidence: `cmd/kode-stream/main.go:27`.
+[live] The CLI has no `init`, `plan create` or `plan publish` command. Evidence: `cmd/kode-stream/main.go:30`.
 
 ## Known conflicts
 <!-- chunkId: platform-application-reference-known-conflicts -->

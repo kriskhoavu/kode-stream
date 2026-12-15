@@ -52,7 +52,7 @@ If the target exists or the source moved, assert a visible conflict and stop. Ne
 <!-- chunkId: e2e-testing-workspace-branch-review-checkout-activate -->
 <!-- keywords: guarded checkout, dirty confirmation, synchronization -->
 
-1. Reset to the switch phase, return to Branch Review and choose **Switch workspace to this branch**.
+1. Reset to the switch phase, return to Branch Review and pick branch B in **Select checkout branch**.
 2. When the dirty-tree prompt appears, check its branch and change context, then confirm.
 3. Wait for Workstream. Assert branch B is labeled **Checkout** with its plans.
 4. Open Canvas and Knowledge. Assert neither shows branch A or a remembered snapshot.

@@ -9,7 +9,7 @@ sourceRef: |
   PM-040 (plan retired) | Delivery and compatibility
   PM-040 (plan retired) | Validation approach
   PM-040 (plan retired) | Historical validation
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 ## Classification Algorithm
@@ -34,7 +34,7 @@ Taxonomy runs after the whole page set loads, because inference compares paths.
 <!-- chunkId: knowledge-wiki-taxonomy-reference-journey-identification -->
 <!-- keywords: journey bucket, e2e testing, compatibility fallback -->
 
-[live] Journeys live in the bucket with the `journeys` role, which defaults to `e2e-testing`. An index entry without a bucket falls back to its exact domain or a `bucket/` prefix. Evidence: `internal/knowledge/taxonomy.go:98`.
+[live] Journeys live in the bucket with the `journeys` role, which defaults to `e2e-testing`. An index entry without a bucket falls back to its exact domain or a `bucket/` prefix. Evidence: `internal/knowledge/taxonomy.go:117`.
 
 ## Not supported
 <!-- chunkId: knowledge-wiki-taxonomy-reference-not-supported -->

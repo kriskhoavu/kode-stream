@@ -14,7 +14,7 @@ sourceRef: |
   PM-011 (plan retired) | Primary navigation consolidation
   PM-012 (plan retired) | Workstream card movement
   PM-028 (plan retired) | Unified Workstream and Explorer
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 # Workstream, Explorer, And Search
@@ -23,7 +23,7 @@ lastVerified: 2026-09-12
 <!-- chunkId: workspace-workstream-explorer-one-surface -->
 <!-- keywords: board, status column, item workspace, drag -->
 
-[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:9`, `web/src/pages/ItemWorkspacePage.tsx:594`.
+[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:9`, `web/src/features/item-workspace/PlanWorkspace.tsx:83`.
 
 Cards group by workflow status. Dragging a card between columns does the same as the explicit status control.
 

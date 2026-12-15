@@ -5,18 +5,19 @@ pageType: REFERENCE
 topics: harness, queue, leases, stages, engines, scope
 summary: Reference for the harness's storage, queue, state machines, stages, engine adapters, scope rules, and the board's API.
 sourceRef: |
-  PM-044 | Solution 01 backend
-  PM-044 | Implementation plan
-  KS-005 | Implementation plan
-  KS-006 | Implementation plan
-lastVerified: 2026-12-11
+  PM-044 (plan retired) | Solution 01 backend
+  PM-044 (plan retired) | Implementation plan
+  KS-005 (plan retired) | Implementation plan
+  KS-006 (plan retired) | Implementation plan
+  PM-044 (plan retired) | Model policy
+lastVerified: 2026-12-15
 ---
 
 ## Package And Ownership
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import it, so removing the tree and those references removes the feature. Evidence: `internal/server/server.go:101`, `internal/storage/storage.go:253`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:118`, `internal/storage/storage.go:73`, `internal/canvas/agent_nodes.go:9`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
@@ -24,7 +25,9 @@ Adapters depend on ports and the domain. Application packages hold the pure part
 <!-- chunkId: platform-harness-reference-storage -->
 <!-- keywords: migration 12, conditional update, lease, skip locked -->
 
-[live] Migration 12 adds the harness tables to SQLite and Postgres. Every change is one conditional update on ID, state and revision. Zero rows means another writer won, and the API returns 409. Evidence: `internal/storage/sql_harness_repository.go:91`.
+[live] Migration 12 adds the core harness tables to SQLite and Postgres. Migrations 13, 14, 16, 17 and 18 add the review stage, the cost basis, tasks per workspace, `harness_sequences` and an agent run's profile. Evidence: `internal/storage/storage_migrations.go:258`.
+
+[live] Every change is one conditional update on ID, state and revision. Zero rows means another writer won, and the API returns 409. Evidence: `internal/storage/sql_harness_repository.go:91`.
 
 [live] A role loop claims the oldest queued agent run of its roles in a transaction (`FOR UPDATE SKIP LOCKED` on Postgres), under a lease it extends every 30 seconds. An expired lease interrupts the agent run and requeues it while attempts remain. Start-up interrupts every running agent run. Evidence: `internal/storage/sql_harness_agent_runs.go:98`, `internal/harness/lifecycle.go:13`.
 
@@ -66,16 +69,16 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 <!-- chunkId: platform-harness-reference-stages -->
 <!-- keywords: review rounds, question gate, clarify gate, draft pr -->
 
-[live] Question gate: a producer report that is `blocked` or lists `open` questions stops its round at a `question` gate. The card and **Needs you** show the questions. The answer sends the same role out again with questions and answer in its brief. A rejection cancels the run. The gate is on unless settings, workspace or task turn it off, and the task wins. Evidence: `internal/harness/pipeline.go:197`, `internal/harness/domain/settings.go:315`.
+[live] Question gate: a producer report that is `blocked` or lists `open` questions stops its round at a `question` gate. The card and **Needs you** show the questions. The answer sends the same role out again with questions and answer in its brief. A rejection cancels the run. The gate is on unless settings, workspace or task turn it off, and the task wins. Evidence: `internal/harness/pipeline.go:197`, `internal/harness/domain/settings.go:317`.
 
 [live] With the question gate off, `askQuestions: false`, no gate asks anyone. Evidence: `internal/harness/application/brief/brief.go:83`, `internal/harness/pipeline.go:146`, `internal/harness/clarify.go:12`.
 
 - A producing role's brief says that nobody answers, to take the best-fitting option, and to list each choice with its reason in `open`. A reviewer's brief is the same with the gate on or off.
 - `open` then holds choices, and they stop nothing. The plan approval's context carries the planner's as `choices`. The Review approval carries the last builder's, then the last fixer's, without repeats. `questions` stays empty.
 - A `blocked` report blocks the run with its summary. So does `needs_info`.
-- The readiness check asks nobody: no brief gains it and no `clarify` gate opens. A ticket in a ready status still starts on its own.
+- The readiness check adds nothing to a brief, and no `clarify` gate opens.
 
-[live] Clarify gate: a Jira source's `checkReady` (absent means off) and `readyStatuses` (empty means `READY`, any case) appear under Integrations as "Start ready tickets on their own" and "Ready statuses". Evidence: `internal/harness/clarify.go:12`, `internal/harness/domain/settings.go:51`, `web/src/features/harness/settingsSources.tsx:47`.
+[live] Clarify gate: a Jira source's `checkReady` (absent means off) and `readyStatuses` (empty means `READY`, any case) appear under Integrations as "Start ready tickets on their own" and "Ready statuses". Evidence: `internal/harness/clarify.go:12`, `internal/harness/domain/settings.go:44`, `web/src/features/harness/settingsSources.tsx:62`.
 
 - A ticket in a ready status starts on its own, whatever Auto-start says.
 - The rest of this list needs the question gate on.
@@ -87,7 +90,7 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 
 [live] Plan and build each run up to three producer and reviewer rounds. Requested changes carry into the next brief. The last round blocks the run with a resume approval. A failed agent run retries within three attempts. A missing report gets one reminder. Evidence: `internal/harness/pipeline.go:402`, `internal/harness/pipeline.go:133`.
 
-[live] After each builder and tester run, the harness reverts paths outside scope and runs the verification commands. A failure sends the builder back with the end of the log. Evidence: `internal/harness/build.go:50`.
+[live] After each builder and tester run, the harness reverts paths outside scope and runs the verification commands. A failure sends the builder back with the end of the log. Evidence: `internal/harness/build.go:59`, `internal/harness/build.go:213`.
 
 [live] QA runs the verification and the runtime smoke check twice. Both must pass, with at most two tester rounds. The draft PR stage pushes `harness/<key>-<run>` as `feature/<key>-<run>`, which matches hooks such as `feature/[A-Z0-9]+-\d+-.+`, and opens a draft pull request on GitHub or Bitbucket, retrying a minute apart. Evidence: `internal/harness/stages.go:73`, `internal/harness/adapters/worktree/gitworktree/gitworktree.go:21`.
 
@@ -100,7 +103,29 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 
 [live] A request sent back at Review or plan approval reaches the next producer as a blocking finding, and every later checker as a request on top of the issue. Evidence: `internal/harness/approvals.go:332`.
 
+[live] A run's worktree lives under `<data dir>/harness/worktrees/`, outside every workspace. `KODE_STREAM_HARNESS_WORKTREE_ROOT` moves it. Evidence: `internal/harness/harness.go:48`.
+
 [live] A passed run's worktree is removed at once. A cancelled or failed run keeps its worktree for `retentionDays`, and its branch after that. Evidence: `internal/harness/stages.go:271`.
+
+## Model Policy
+<!-- chunkId: platform-harness-reference-model-policy -->
+<!-- keywords: default models, permission mode, allowed tools, turn limit, spending cap -->
+
+[live] Every new workspace copies these defaults. Evidence: `internal/harness/domain/model_policy.go:35`.
+
+| Role            | Engine       | Model                         | Turns | Permission mode |
+|-----------------|--------------|-------------------------------|-------|-----------------|
+| `planner`       | `claudecode` | `opus`                        | 60    | `acceptEdits`   |
+| `plan_reviewer` | `claudecode` | `opus`                        | 25    | `plan`          |
+| `coder`         | `claudecode` | `sonnet`, `opus` on hard work | 120   | `acceptEdits`   |
+| `code_reviewer` | `claudecode` | `opus`                        | 40    | `plan`          |
+| `qa_fixer`      | `claudecode` | `sonnet`                      | 60    | `acceptEdits`   |
+
+- Producers may read, write and edit, and run `git diff`, `git log` and the test commands. Reviewers only read, and `plan` mode lets them edit nothing.
+- Every role is refused `git commit`, `git push`, `git checkout`, `git switch`, `git reset` and `rm -rf`. Evidence: `internal/harness/domain/model_policy.go:33`.
+- The caps are 200 turns and 25 US dollars per agent run. Claude Code receives the spending limit as `--max-budget-usd`. Evidence: `internal/harness/domain/settings.go:357`, `internal/harness/adapters/engine/claudecode/claudecode.go:76`.
+
+[live] The optional re-ranker posts the top unpinned tasks to `<endpoint>/chat/completions` of an OpenAI-compatible service. It applies only an exact permutation of those tasks, and any other answer keeps the rules' order. Evidence: `internal/harness/adapters/ranker/openai/openai.go:82`.
 
 ## Engines And Briefs
 <!-- chunkId: platform-harness-reference-engines -->
@@ -108,36 +133,42 @@ The harness runs as one replica. SQLite has one connection, so code inside a tra
 
 [live] Each engine runs in its own process group. Cancel sends SIGTERM, then SIGKILL after five seconds. The lease is the wall-clock limit. Evidence: `internal/harness/adapters/engine/process/process.go:47`.
 
-[live] Claude Code runs as `claude -p --output-format stream-json`, with model, turn limit, permission mode, tool lists, session ID and spending limit as flags and the brief on stdin. Evidence: `internal/harness/adapters/engine/claudecode/claudecode.go:53`.
+[live] Claude Code runs as `claude -p --output-format stream-json`, with model, turn limit, permission mode, tool lists, session ID and spending limit as flags and the brief on stdin. Evidence: `internal/harness/adapters/engine/claudecode/claudecode.go:56`.
 
 Codex runs `codex exec --json`, with its sandbox in place of the permission mode. OpenCode runs `opencode run --format json` with the brief attached as a file. Each engine reports the settings it cannot pass.
 
-[live] A brief has six parts. Outside text sits inside task-data delimiters after a sentence saying it is data. The report is read from `.harness/report.json`, capped at 64 KB and validated per role. Evidence: `internal/harness/application/brief/compose.go:10`.
+[live] A brief has six parts. Outside text sits inside task-data delimiters after a sentence saying it is data. The report is read from `.harness/report.json`, or from a final fenced block that opens with ```` ```json harness-report ````, capped at 64 KB and validated per role. Evidence: `internal/harness/application/brief/compose.go:10`, `internal/harness/application/brief/report.go:19`.
 
 ## Scope
 <!-- chunkId: platform-harness-reference-scope -->
 <!-- keywords: protected paths, plans folder, revert, advisory finding -->
 
-[live] The planner may change only `plans/`. A builder and a tester may change the workspace's scope plus the plan folder. `.git/`, `.harness/`, `.claude/` and `.github/workflows/` are never in scope. Reverted paths become an advisory finding. Evidence: `internal/harness/build.go:18`.
+[live] The planner may change only `plans/`. A builder and a tester may change the workspace's scope plus the plan folder. `.git/`, `.harness/`, `.claude/`, `.kode-stream/` and `.github/workflows/` are never in scope. Reverted paths become an advisory finding. Evidence: `internal/harness/build.go:18`.
 
 ## Board API
 <!-- chunkId: platform-harness-reference-api -->
 <!-- keywords: capability, event stream, last-event-id, transcript -->
 
-[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability and, in Cloud mode, the CSRF header. Evidence: `internal/server/api/gin_routes.go:63`.
+[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability and, in Cloud mode, the CSRF header. Evidence: `internal/server/api/gin_routes.go:71`.
 
-| Route                                               | Behavior                                                                                       |
-|-----------------------------------------------------|------------------------------------------------------------------------------------------------|
-| `POST /api/harness/tasks/{id}/remove`               | Stops any run, deletes the task with runs, stages, agent runs, approvals, branch sessions and worktrees. Records `task.removed`. Events stay |
-| `GET /api/harness/runs/{id}/changes`                | Files the run changed, with lines added and removed                                            |
-| `GET /api/harness/runs/{id}/diff?path=`             | One file's diff, at most 512 KB. An unchanged path is 404                                      |
-| `GET /api/harness/runs/{id}/plan`                   | Changed files under `plans/`, at most 40 text files of 256 KB each                             |
-| `GET /api/harness/runs/{id}/tree?path=`             | One folder of the run's copy, ignored files left out. Read from its worktree, then its branch  |
-| `GET /api/harness/runs/{id}/file?path=`             | One file of the run's copy, read only, at most 2 MB. A path the copy lacks is 404              |
-| `GET /api/harness/events`                           | Replays events after `Last-Event-ID`, then streams, with a keepalive every 15 s. A slow subscriber gets `reset` |
-| `GET /api/harness/agent-runs/{id}/transcript?limit=`| Last text turns of the CLI's own transcript. The harness stores only its path                  |
-| `GET /api/workspaces/{id}/jira/issues/{key}`        | The task's Ticket tab. `?refresh=1` refetches. A task stores only status, priority, assignee and labels |
+| Route                                                | Behavior                                                                                                                                     |
+|------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| `POST /api/harness/tasks/{id}/remove`                | Stops any run, deletes the task with runs, stages, agent runs, approvals, branch sessions and worktrees. Records `task.removed`. Events stay |
+| `GET /api/harness/runs/{id}/changes`                 | Files the run changed, with lines added and removed                                                                                          |
+| `GET /api/harness/runs/{id}/diff?path=`              | One file's diff, at most 512 KB. An unchanged path is 404                                                                                    |
+| `GET /api/harness/runs/{id}/plan`                    | Changed files under `plans/`, at most 40 text files of 256 KB each                                                                           |
+| `GET /api/harness/runs/{id}/tree?path=`              | One folder of the run's copy, ignored files left out. Read from its worktree, then its branch                                                |
+| `GET /api/harness/runs/{id}/file?path=`              | One file of the run's copy, read only, at most 2 MB. A path the copy lacks is 404                                                            |
+| `GET /api/harness/events`                            | Replays events after `Last-Event-ID`, then streams, with a keepalive every 15 s. A slow subscriber gets `reset`                              |
+| `GET /api/harness/agent-runs/{id}/transcript?limit=` | Last text turns of the CLI's own transcript. The harness stores only its path                                                                |
+| `GET /api/workspaces/{id}/jira/issues/{key}`         | The task's Ticket tab. `?refresh=1` refetches. A task stores only status, priority, assignee and labels                                      |
 
 Changes, diff and plan read the worktree while it exists, else the `harness/*` branch, else the pushed `feature/*` branch, and say which. Evidence: `internal/harness/task_lifecycle.go:31`, `internal/harness/run_inspection.go:73`, `internal/server/api/harness_sse.go:24`, `internal/harness/reads.go:95`, `internal/jira/jira_service.go:109`.
+
+## Known conflicts
+<!-- chunkId: platform-harness-reference-known-conflicts -->
+<!-- keywords: source disagreement, open conflict, unresolved claim -->
+
+None recorded.
 
 The feature itself is [[platform-harness]].

@@ -8,7 +8,7 @@ sourceRef: |
   PM-036 (plan retired) | Contracts and safety
   PM-036 (plan retired) | Quality surface and states
   PM-036 (plan retired) | Delivery and verification
-lastVerified: 2026-09-12
+lastVerified: 2026-12-15
 ---
 
 ## Runbook Discovery
@@ -33,7 +33,7 @@ The read model returns the result path before the first run. A missing result sh
 
 [live] `E2EQualityPanel` lists plan runbooks before wiki journeys, filters cards, shows result metadata, opens evidence through the guarded file API and launches through `AISessionLaunchDialog`. Evidence: `web/src/features/e2e-testing/E2EQualityPanel.tsx:16`.
 
-[live] An E2E launch fixes the runbook and result path in the prompt, requires a discovered `e2e-testing` capability and sends its resolved identifier. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:66`.
+[live] An E2E launch fixes the runbook and result path in the prompt, requires a discovered `e2e-testing` capability and sends its resolved identifier. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:68`.
 
 Knowledge shows the Quality side panel only on pages under the E2E bucket. Evidence: `web/src/pages/KnowledgePage.tsx:32`.
 
@@ -41,7 +41,7 @@ Knowledge shows the Quality side panel only on pages under the E2E bucket. Evide
 <!-- chunkId: workspace-e2e-quality-reference-not-supported -->
 <!-- keywords: snapshot item, background polling, local runner, credential persistence -->
 
-[live] Reviewed snapshots supply no runbooks. Result refresh is explicit, not polled. The feature creates no verification job and no credential store. Evidence: `internal/item/e2e_runbooks.go:29`.
+[live] Reviewed snapshots supply no runbooks. Result refresh is explicit, not polled. The feature creates no verification job and no credential store. Evidence: `internal/item/e2e_runbooks.go:28`.
 
 ## Known conflicts
 <!-- chunkId: workspace-e2e-quality-reference-known-conflicts -->
