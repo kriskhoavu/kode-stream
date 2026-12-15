@@ -193,7 +193,7 @@ export function App() {
             focusedSessionId={route.focusedSessionId}
             onOpenPlan={(itemId, view) => navigate({ name: 'item', itemId, view })}
             onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })}
-            onWorkspacesChanged={async () => { await refreshAppData(); }}
+            onWorkspacesChanged={async () => { await refreshAppStateOnly(); }}
             onOpenWorkspaces={() => navigate({ name: 'workspaces' })}
             onOpenReview={() => navigate({ name: 'review', location: { workspaceId: activeRepo?.id } })}
           />

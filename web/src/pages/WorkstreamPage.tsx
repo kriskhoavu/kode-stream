@@ -59,6 +59,9 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const checkout = useWorkstreamCheckout(workspace, refreshKey);
   const { items, setItems, loading, error, setError, selectedBranch, branchContext, track } = checkout;
   const [scanState, setScanState] = useState('');
+  // A Refresh runs one forced checkout; the drawer counts Refreshes to reload in place.
+  const [refreshing, setRefreshing] = useState(false);
+  const [boardRefreshes, setBoardRefreshes] = useState(0);
   const [openFacet, setOpenFacet] = useState<FilterKey | ''>('');
   const { savedFilters, saveFilterOpen, setSaveFilterOpen, saveFilterName, setSaveFilterName, saveCurrentFilter, applySavedFilter, deleteSavedFilter } = useSavedFilters({ workspaceId: workspace?.id, filters, query, setFilters, setQuery });
   const [drawerPlanId, setDrawerPlanId] = useState('');
@@ -192,8 +195,9 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const activeItem = activeItemId ? boardItems.find((item) => item.id === activeItemId) : undefined;
 
   const scan = async () => {
-    if (!workspace) return;
+    if (!workspace || refreshing) return;
 		const { controller, active, finish } = checkout.begin(true);
+    setRefreshing(true);
 		const workspaceID = workspace.id;
     const pollScouts = harnessOn ? harness.client.pollScouts : undefined;
     setScanState(pollScouts ? 'Checking sources' : 'Refreshing');
@@ -206,11 +210,13 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
       notifyReliabilityChanged();
       setScanState(polled || `${result.itemCount} items indexed`);
       checkout.apply(result);
-      onWorkspacesChanged();
+      setBoardRefreshes((count) => count + 1);
+      void onWorkspacesChanged();
     } catch (err) {
 		if (!controller.signal.aborted && active()) setScanState(err instanceof Error ? err.message : 'Refresh failed');
 	} finally {
 		finish();
+		setRefreshing(false);
     }
   };
 
@@ -304,14 +310,15 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search items..." />
         </label>
         <div className="board-toolbar-actions">
-          <button className="secondary" onClick={scan}>
-            <RotateCw size={16} /> Refresh
+          <button className="secondary board-refresh" onClick={scan} disabled={refreshing} aria-busy={refreshing}>
+            <RotateCw size={16} aria-hidden="true" /> {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
           <button className="primary" onClick={() => setNewItemSeed({})}>
             + New Work Item
           </button>
         </div>
         <span className="scan-state" role="status">{scanState}</span>
+        {(refreshing || loading) && <span className="board-progress" role="progressbar" aria-label={refreshing ? 'Refreshing the board' : 'Loading the board'} />}
       </div>
       <div className="workstream-filter-row">
       <div className="facet-bar">
@@ -437,7 +444,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
       {drawerPlanId && (
         <PlanPreviewDrawer
           itemId={drawerPlanId}
-          refreshKey={refreshKey}
+          refreshKey={refreshKey + boardRefreshes}
           workspaceId={workspace?.id}
           agents={itemAgents.get(drawerPlanId)}
           agentFocus={drawerAgent}

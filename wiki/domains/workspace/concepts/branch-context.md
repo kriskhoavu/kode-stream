@@ -16,7 +16,7 @@ lastVerified: never
 
 [open] Does the code still match this page? It is plan-derived and not yet checked.
 
-The current Git checkout is the only operational context. Workstream, Item Workspace, Canvas, Knowledge, editing, terminal launch and verification all read the checkout from Git. They never trust a remembered branch or a route parameter. A focus or visibility refresh picks up Git changes made outside Kode Stream.
+The current Git checkout is the only operational context. Workstream, Item Workspace, Canvas, Knowledge, editing, terminal launch and verification all read the checkout from Git. They never trust a remembered branch or a route parameter. A focus or visibility refresh picks up Git changes made outside Kode Stream. The Workstream's **Refresh** fetches the remote and indexes the checkout in one request. A thin bar under the toolbar shows while it runs, and the button stays off until it ends.
 
 ## Branch Review Boundary
 <!-- chunkId: workspace-branch-context-review-boundary -->

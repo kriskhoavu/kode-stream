@@ -48,6 +48,36 @@ describe('WorkstreamPage', () => {
     expect(screen.queryByText('Discovery refreshed')).not.toBeInTheDocument();
   });
 
+  it('runs one forced checkout per Refresh and shows a loading bar meanwhile', async () => {
+    let release: (() => void) | undefined;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/workspaces/r1/workstream/checkout') {
+        const loaded = response(workstreamBranchLoadResult([], 'main'));
+        if (!String(init?.body).includes('"force":true')) return Promise.resolve(loaded);
+        return new Promise((resolve) => { release = () => resolve(loaded); });
+      }
+      return Promise.resolve(response([]));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const onWorkspacesChanged = vi.fn();
+    render(<WorkstreamPage workspace={workspace} refreshKey={0} onOpenPlan={() => undefined} onWorkspacesChanged={onWorkspacesChanged} />);
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    const busy = await screen.findByRole('button', { name: 'Refreshing…' });
+    expect(busy).toBeDisabled();
+    fireEvent.click(busy);
+    expect(screen.getByRole('progressbar', { name: 'Refreshing the board' })).toBeInTheDocument();
+
+    await act(async () => release?.());
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+    const forced = fetchMock.mock.calls.filter(([url, init]) => String(url) === '/api/workspaces/r1/workstream/checkout' && String(init?.body).includes('"force":true'));
+    expect(forced).toHaveLength(1);
+    expect(onWorkspacesChanged).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
+  });
+
   it('renders status columns from cached plan summaries', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,

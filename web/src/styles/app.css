@@ -2630,6 +2630,48 @@ h1 {
   display: none;
 }
 
+/* A thin sliding bar under the toolbar while the board refreshes or loads. */
+.board-toolbar > .board-progress {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+}
+
+.board-toolbar > .board-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  border-radius: inherit;
+  background: var(--blue);
+  animation: button-progress-slide 1.15s ease-in-out infinite;
+}
+
+.board-refresh[aria-busy="true"] svg {
+  animation: board-refresh-spin 0.9s linear infinite;
+}
+
+@keyframes board-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-toolbar > .board-progress::before {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .board-refresh[aria-busy="true"] svg {
+    animation: none;
+  }
+}
+
 .board-toolbar .plan-search {
   min-height: 40px;
   box-shadow: var(--shadow-soft);
