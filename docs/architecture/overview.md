@@ -46,9 +46,8 @@ route policy in `internal/server/api/gin_routes.go` is the only gate. See the
 [shared server reference](../../wiki/platform/cloud-runtime-reference.md) and the
 [storage reference](../../wiki/platform/storage-reference.md).
 
-Server diagrams: [without sign-in](local-mode/README.md), [shared server](cloud-mode/README.md). The server's
-settings are configuration and policy, not one `DeploymentMode` interface. `StorageProvider` carries what varies in
-storage. See [deployment adapters](deployment-adapters.md).
+Server diagrams and the store: [runtime](runtime/README.md). The classes that read the settings and open the store:
+[deployment adapters](deployment-adapters.md).
 
 ## Code Layout
 

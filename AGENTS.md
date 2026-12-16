@@ -13,7 +13,7 @@ making implementation changes.
   gate. Agents never commit. The harness has no model runtime and does not use `agent-plane`. Only `internal/server`,
   `internal/server/api` and `internal/storage` import its service. Other packages import only its `domain` and
   `profiles` packages. Behavior is on [the harness page](wiki/platform/harness.md).
-- One binary and one storage abstraction serve every server. Three settings describe a server:
+- One binary and one store, a SQLite file, serve every server. Three settings describe a server:
   `KODE_STREAM_AUTH_MODE` (`none` or `oauth2_proxy`), `KODE_STREAM_DISABLE` (capabilities to turn off) and
   `KODE_STREAM_WORKSPACES_FILE` (hosted workspaces). A server with `oauth2_proxy` is a shared server.
 - Capabilities decide what runs. `RuntimeConfig.Capabilities(role)` in `internal/system/runtime_config.go` resolves

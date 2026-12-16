@@ -17,7 +17,7 @@ settings are in [Harness server](headless-harness.md). To try it on one machine,
 | `KODE_STREAM_TRUSTED_PROXY_CIDRS`           | Required. CIDRs of the header-injecting proxy. Catch-all ranges fail startup          |
 | `KODE_STREAM_PROXY_SIGNATURE_KEY`           | Required. `sha256:<key>`, the value of OAuth2Proxy's `signature_key`                  |
 | `KODE_STREAM_BIND_ADDR=0.0.0.0`             | Bind inside the VM or container. The image sets it. The default is `127.0.0.1`        |
-| `KODE_STREAM_DATA_DIR=/var/lib/kode-stream` | The SQLite store `kode-stream.db`, diagnostics and rollback files                     |
+| `KODE_STREAM_DATA_DIR=/var/lib/kode-stream` | The store `kode-stream.db`, the knowledge index and the hosted workspaces' clones     |
 | `KODE_STREAM_SQLITE_PATH`                   | Optional. Moves the store file. The default is `kode-stream.db` in the data directory |
 | `KODE_STREAM_PUBLIC_URL`                    | Required. Public HTTPS URL for browser links                                          |
 | `KODE_STREAM_COOKIE_SECRET`                 | Required. Signs fallback session cookies                                              |
@@ -60,17 +60,18 @@ No header names a role. The environment table above maps people to roles.
 
 ## On Kubernetes
 
-The FEN platform's `kode-stream` Helm chart installs a shared server as one pod:
+The FEN platform's `kode-stream` Helm chart installs a shared server as one pod with one claim:
 
-| Part                | Shape                                                                                      |
-|---------------------|--------------------------------------------------------------------------------------------|
-| Pod `kode-stream`   | The server on port 4317 and OAuth2Proxy on port 4180. One replica, replaced, never rolled  |
-| Service and Ingress | Port 4180 only. Nothing outside the pod reaches port 4317 but the kubelet's probes         |
-| Trusted range       | `KODE_STREAM_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, because the proxy shares the pod's network |
-| Proxy signature     | The chart generates the key once, keeps it and gives it to both containers                 |
-| Data                | One claim: the data directory with the store, and the home directory with the CLIs' state  |
-| Workspaces file     | A Secret, rendered from the environment's workspace preset and mounted read only           |
-| Providers file      | The Secret `kode-stream-providers`, from the environment's encrypted secrets, read only    |
+| Part                | Shape                                                                                                      |
+|---------------------|------------------------------------------------------------------------------------------------------------|
+| Pod `kode-stream`   | The server on port 4317 and OAuth2Proxy on port 4180. One replica, replaced, never rolled                  |
+| Service and Ingress | Port 4180 only. Nothing outside the pod reaches port 4317 but the kubelet's probes                         |
+| Trusted range       | `KODE_STREAM_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, because the proxy shares the pod's network                 |
+| Proxy signature     | The chart generates the key once, keeps it and gives it to both containers                                 |
+| Data                | One claim on block storage: the data directory with the store, and the home directory with the CLIs' state |
+| Capabilities        | The chart's `disable` list renders `KODE_STREAM_DISABLE`. Empty by default                                 |
+| Workspaces file     | A Secret, rendered from the environment's workspace preset and mounted read only                           |
+| Providers file      | The Secret `kode-stream-providers`, from the environment's encrypted secrets, read only                    |
 
 The server clones every workspace before it listens, so the chart's startup probe waits 20 minutes on
 `GET /api/health`. A changed preset restarts the pod, and a restart stops the runs in progress.

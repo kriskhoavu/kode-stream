@@ -24,7 +24,7 @@ No image for a cluster is built from P1 to P4.
 | P1    | SQLite on a shared server | Kode Stream                     | Done    | `make verify`, the measurement     |
 | P2    | Three settings, no mode   | Kode Stream                     | Started | `make verify`, both local stacks   |
 | P3    | One store                 | Kode Stream                     | Done    | `make verify`, the upgrade test    |
-| P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify |
+| P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Partial | `make verify`, the tenant's verify |
 
 ## Terminology Lock
 
@@ -116,31 +116,35 @@ docs describe.
 
 ### Deliverables
 
-- [ ] Kode Stream: `docs/architecture/` (one runtime page in place of the two mode pages, and
+- [x] Kode Stream: `docs/architecture/` (one runtime page in place of the two mode pages, and
       `deployment-adapters.md`), `deploy/cloud-deployment.md`, `deploy/headless-harness.md`, `docs/development.md`
       and the wiki's storage and Cloud runtime references state the one store and the three settings.
-- [ ] deployment, chart `kode-stream`: `templates/postgres/` goes, with the `postgres` value, its schema entry, the
+- [x] deployment, chart `kode-stream`: `templates/postgres/` goes, with the `postgres` value, its schema entry, the
       Secret `kode-stream-postgres`, `KODE_STREAM_DATABASE_URL` and the server NetworkPolicy's rule for PostgreSQL.
       The Deployment sets `KODE_STREAM_AUTH_MODE` and no `KODE_STREAM_MODE`, `KODE_STREAM_STORAGE_OPTION`,
       `KODE_STREAM_STORAGE_DRIVER` or `KODE_STREAM_MIGRATIONS`.
-- [ ] deployment, chart `kode-stream`: `disable`, a list in `values.yaml` and the schema, empty by default, renders
+- [x] deployment, chart `kode-stream`: `disable`, a list in `values.yaml` and the schema, empty by default, renders
       `KODE_STREAM_DISABLE`. The schema refuses a name that is not a capability.
-- [ ] deployment, render checks: `scripts/verify/render/kode-stream.sh` and `tags.sh` hold that no PostgreSQL object
+- [x] deployment, render checks: `scripts/verify/render/kode-stream.sh` and `tags.sh` hold that no PostgreSQL object
       and no removed setting renders, that one claim renders, and that `disable` reaches the server.
       `test/values/kode-stream.yaml` loses `postgres`. `scripts/verify/quota-covers-claims.py` still passes.
-- [ ] deployment, docs: `README.md` and `helm/kode-stream/README.md` describe one pod and one claim, and say that the
+- [x] deployment, docs: `README.md` and `helm/kode-stream/README.md` describe one pod and one claim, and say that the
       claim needs block storage.
-- [ ] deployment, CI: `scripts/ci/fen-build.sh` and the `fen-build` Jenkinsfile are read for a Postgres or mode
-      assumption about Kode Stream. The phase states what it found, and changes them only if it found one.
-- [ ] tenant, on a feature branch: `kode-stream.postgres` goes from each environment's `values.yaml`, the namespace's
+- [x] deployment, CI: `scripts/ci/fen-build.sh` and the `fen-build` Jenkinsfile are read for a Postgres or mode
+      assumption about Kode Stream. The phase states what it found, and changes them only if it found one. Neither
+      has one: `images.sh` builds `fen-kode-stream` from its Dockerfile, and the Jenkinsfile clones the public
+      repository. Neither changed.
+- [x] tenant, on a feature branch: `kode-stream.postgres` goes from each environment's `values.yaml`, the namespace's
       storage quota drops by that claim, and the comment above the quota states the new sum. `helm/fen/README.md`
       follows. `verify.sh` passes, with `FEN_KODE_STREAM` set so the preset passes `kode-stream workspaces check`.
-- [ ] tenant, CD: `deploy.sh` still checks the rendered workspaces file against the providers file before the
+- [x] tenant, CD: `deploy.sh` still checks the rendered workspaces file against the providers file before the
       rollout. `Jenkinsfile.fen` needs no new parameter.
-- [ ] The workspace's `CLAUDE.md`: the Kode Stream line under **Traps** says one pod and one claim.
+- [x] The workspace's `CLAUDE.md`: the Kode Stream line under **Traps** says one pod and one claim.
 - [ ] After the owner's yes, in this order: push, `fen-build`, `fen-deploy` to nightly, then one harness run on
       nightly from task to hand-off.
 - [ ] After that run passes, the owner deletes the old PostgreSQL claim.
+- [ ] After the nightly deploy, measure the store on the cluster's block storage: P1's measurement ran on a laptop's
+      disk.
 - [ ] Mark the plan done.
 
 ## Stop Points

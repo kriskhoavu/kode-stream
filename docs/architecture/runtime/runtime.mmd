@@ -1,8 +1,10 @@
 flowchart TB
-  browser[Authenticated browser] --> gateway[OAuth2Proxy / identity provider]
+  person[Browser] -->|no sign-in| api[Kode Stream server]
+  person -->|sign-in| gateway[OAuth2Proxy / identity provider]
+  gateway -->|signed identity| api
   bot[Chat bot] -->|Bearer token| api
-  gateway --> api[Kode Stream API]
   api --> store[(Store\nkode-stream.db)]
+  api --> registered[Registered workspaces\nno sign-in only]
   file[Workspaces file] --> hosted[Hosted workspaces\ncloned and owned by the server]
   api --> hosted
   api --> harness[Harness]
@@ -12,7 +14,9 @@ flowchart TB
 
   classDef runtime fill:#f8fafc,stroke:#64748b,color:#0f172a
   classDef db fill:#eef7ff,stroke:#2563eb,color:#0f172a
+  classDef file fill:#f0fdf4,stroke:#16a34a,color:#052e16
   classDef boundary fill:#fefce8,stroke:#ca8a04,color:#422006
-  class browser,gateway,bot,api,harness,engine,remote runtime
+  class person,gateway,bot,api,harness,engine,remote runtime
   class store db
+  class registered file
   class file,hosted boundary

@@ -1,12 +1,11 @@
 # Deployment Adapter Class Diagrams
 
-Kode Stream has no single `DeploymentMode` interface. Each deployment concern varies behind its own small abstraction.
+Three settings describe a server, and every server keeps its state in one store.
 
 ## Runtime And Store
 
-`RuntimeConfig` holds the three settings that describe a server and resolves capabilities. No server setting chooses
-the store: every server keeps its state in one SQLite file. `OpenAppOwnedState` opens that store and composes the
-repositories that services use.
+`RuntimeConfig` holds the settings that describe a server and resolves capabilities. `OpenAppOwnedState` opens the
+store, one SQLite file in the data directory, and composes the repositories that services use.
 
 ```mermaid
 classDiagram
