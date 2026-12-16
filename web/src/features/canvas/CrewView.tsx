@@ -141,7 +141,7 @@ function RunCard({ row, gates, costUsd, decisions, onApprove, onReject, onOpen, 
 			<span>{finished ? 'All steps done' : markIndex >= 0 ? <>Step {markIndex + 1} of {steps.length} · <b>{steps[markIndex].label.split(' · ')[0]}</b></> : `${plural(steps.filter((group) => groupStatus(group) === 'done').length, 'step')} done`}</span>
 			<span>{formatCost(costUsd)}</span>
 		</div>
-		{gates.map((approval) => <GateCard key={approval.id} approval={approval} task={row.task} sent={decisions[approval.id]} attention onApprove={(reason) => onApprove(approval, reason)} onReject={(reason, decision) => onReject(approval, reason, decision)} onOpen={() => onOpen(id)} />)}
+		{gates.map((approval) => <GateCard key={approval.id} approval={approval} task={row.task} sent={decisions[approval.id]} compact openLabel="Details" onApprove={(reason) => onApprove(approval, reason)} onReject={(reason, decision) => onReject(approval, reason, decision)} onOpen={() => onOpen(id)} />)}
 		{gates.length === 0 && glyph.status === 'working' && <p className="crew-card-doing" data-live="true">{agent?.progress || `${model.current?.label ?? 'Working'} · ${plural(agent?.turns ?? 0, 'turn')}`}</p>}
 		{gates.length === 0 && glyph.status !== 'working' && <p className="crew-card-doing">{[run.prUrl ? 'Draft PR opened' : glyph.label, plural(startedAgents(detail).length, 'round'), formatMinutes(totalMs)].join(' · ')}</p>}
 		<div className="crew-card-foot">

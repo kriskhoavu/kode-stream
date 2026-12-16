@@ -116,3 +116,45 @@
 	color: var(--hx-stopped);
 	font-size: 13px;
 }
+
+/* A compact gate sits inside a card that names the task: a short heading beside a small icon, the facts, then two
+ * actions of equal width. */
+.hx-gate.hx-gate-compact {
+	padding: 10px 12px;
+	gap: 8px 10px;
+	align-items: flex-start;
+	box-shadow: none;
+	border-color: color-mix(in srgb, var(--hx-waiting) 35%, var(--line));
+	background: color-mix(in srgb, var(--hx-waiting) 6%, var(--panel));
+}
+
+.hx-gate-compact .hx-gate-icon {
+	flex: 0 0 28px;
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+}
+
+.hx-gate-compact .hx-gate-icon svg {
+	width: 15px;
+	height: 15px;
+}
+
+.hx-gate-compact .hx-gate-body h3 {
+	margin: 0;
+	font-size: 14px;
+}
+
+.hx-gate-compact .hx-gate-facts {
+	margin-top: 4px;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.hx-gate-compact .hx-gate-actions {
+	flex: 1 1 100%;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 8px;
+}

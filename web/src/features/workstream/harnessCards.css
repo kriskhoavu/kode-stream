@@ -162,9 +162,16 @@
 	overflow-wrap: anywhere;
 }
 
+/* Every row's two actions take the same two columns, so the buttons line up from row to row. */
 .needs-you-actions {
-	display: inline-flex;
+	display: grid;
+	grid-template-columns: repeat(2, 9.5rem);
 	gap: 8px;
+}
+
+.needs-you-actions > button {
+	width: 100%;
+	justify-content: center;
 }
 
 .needs-you-ask {

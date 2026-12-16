@@ -51,11 +51,25 @@ export function gateHeading(approval: HarnessApproval, task?: HarnessTask): stri
 	return `Waiting on you: ${gateTitles[approval.gate]} ${name}`;
 }
 
-export function GateCard({ approval, task, sent, attention = false, autoFocus = false, onApprove, onReject, onOpen, openLabel = 'See the plan', onSession, sessionLabel = 'Try it in a session' }: {
+/** The short heading of a compact gate card, which sits under a card that already names the task. */
+export function gateAsk(approval: HarnessApproval): string {
+	switch (approval.gate) {
+		case 'start': return 'Start this task?';
+		case 'plan': return 'Approve the plan';
+		case 'review': return 'Review the change';
+		case 'resume': return 'Stuck: decide how to go on';
+		case 'question': return `The ${askerLabel(approval)} has a question`;
+		case 'clarify': return `Waiting for ${reporterLabel(approval)}`;
+	}
+}
+
+export function GateCard({ approval, task, sent, attention = false, compact = false, autoFocus = false, onApprove, onReject, onOpen, openLabel = 'See the plan', onSession, sessionLabel = 'Try it in a session' }: {
 	approval: HarnessApproval;
 	task?: HarnessTask;
 	sent?: SentDecision;
 	attention?: boolean;
+	/** One heading, the facts and the actions: the card around it names the task, and the details open on its page. */
+	compact?: boolean;
 	autoFocus?: boolean;
 	onApprove: (reason?: string) => void;
 	onReject: (reason: string, decision?: 'reject' | 'replan') => void;
@@ -96,6 +110,8 @@ export function GateCard({ approval, task, sent, attention = false, autoFocus = 
 	const questions = context?.questions ?? [];
 	const choices = context?.choices ?? [];
 	const facts = [
+		compact && questions.length > 0 ? plural(questions.length, 'question') : '',
+		compact && choices.length > 0 ? plural(choices.length, 'choice') + ' made alone' : '',
 		context?.blocking !== undefined ? `${context.blocking} must fix` : '',
 		context?.advisory !== undefined ? plural(context.advisory, 'suggestion') : '',
 		context?.rounds ? plural(context.rounds, 'round') : '',
@@ -104,12 +120,12 @@ export function GateCard({ approval, task, sent, attention = false, autoFocus = 
 	].filter(Boolean).join(' · ');
 
 	return (
-		<article className={['hx-card', 'hx-gate', attention ? 'hx-gate-attention' : ''].filter(Boolean).join(' ')} aria-label={gateHeading(approval, task)}>
+		<article className={['hx-card', 'hx-gate', attention ? 'hx-gate-attention' : '', compact ? 'hx-gate-compact' : ''].filter(Boolean).join(' ')} aria-label={gateHeading(approval, task)}>
 			<div className={clarifying ? 'hx-gate-icon reporter' : 'hx-gate-icon'} aria-hidden="true">{stuck ? <TriangleAlert /> : asking ? <MessageCircleQuestion /> : <Hand />}</div>
 			<div className="hx-gate-body">
-				<h3>{gateHeading(approval, task)}</h3>
-				<p>{consequence(approval)}</p>
-				{questions.length > 0 && (
+				<h3>{compact ? gateAsk(approval) : gateHeading(approval, task)}</h3>
+				{!compact && <p>{consequence(approval)}</p>}
+				{!compact && questions.length > 0 && (
 					<div className="hx-gate-questions">
 						{!asking && <p className="hx-muted">The {askerLabel(approval)} left these open and went on without an answer:</p>}
 						<ol aria-label={clarifying ? `Questions for ${reporterLabel(approval)}` : asking ? `What the ${askerLabel(approval)} asks` : `Open questions from the ${askerLabel(approval)}`}>
@@ -117,7 +133,7 @@ export function GateCard({ approval, task, sent, attention = false, autoFocus = 
 						</ol>
 					</div>
 				)}
-				{choices.length > 0 && (
+				{!compact && choices.length > 0 && (
 					<div className="hx-gate-questions">
 						<p className="hx-muted">Choices the {approval.gate === 'review' ? 'Builder' : askerLabel(approval)} made alone. They need no answer. To change one, {approval.gate === 'review' ? 'send the change back' : 'ask for changes'} and say which.</p>
 						<ul aria-label="Choices the agent made">
@@ -125,7 +141,7 @@ export function GateCard({ approval, task, sent, attention = false, autoFocus = 
 						</ul>
 					</div>
 				)}
-				{clarifying && context?.draft && <ClarifyDraft draft={context.draft} url={task?.source.url} />}
+				{!compact && clarifying && context?.draft && <ClarifyDraft draft={context.draft} url={task?.source.url} />}
 				<div className="hx-gate-facts">
 					{context?.verdict === 'approve' && <HxStatusBadge status="done" label={approval.gate === 'plan' ? 'Plan check passed' : 'Checks passed'} />}
 					{stuck && <HxStatusBadge status="stopped" />}

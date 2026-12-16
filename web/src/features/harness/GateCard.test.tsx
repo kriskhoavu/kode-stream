@@ -18,6 +18,16 @@ describe('GateCard', () => {
 		expect(onApprove).toHaveBeenCalledWith();
 	});
 
+	it('shows only a short heading, the facts and the actions when compact', () => {
+		render(<GateCard compact approval={approval('a1', 'task-PM-02', { context: { verdict: 'approve', advisory: 1, costUsd: 0.49, choices: ['Kept the change behind a flag'] } })} task={task('PM-02', { title: 'Add login form' })} onApprove={vi.fn()} onReject={vi.fn()} />);
+		expect(screen.getByRole('heading', { name: 'Approve the plan' })).toBeInTheDocument();
+		expect(screen.queryByText(/Approving lets the Builder/)).not.toBeInTheDocument();
+		expect(screen.queryByText('Kept the change behind a flag')).not.toBeInTheDocument();
+		expect(screen.getByText('1 choice made alone · 1 suggestion · $0.49')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Ask for changes' })).toBeInTheDocument();
+	});
+
 	it('asks for a reason before asking for changes, and sends it with Ctrl+Enter', () => {
 		const onReject = vi.fn();
 		render(<GateCard approval={approval('a1', 'task-A')} task={task('A')} onApprove={vi.fn()} onReject={onReject} />);
