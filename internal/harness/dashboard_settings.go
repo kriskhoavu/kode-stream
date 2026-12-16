@@ -109,9 +109,6 @@ func (s *Service) DashboardSettings(ctx context.Context) (DashboardSettings, err
 
 // Settings the dashboard does not show keep their stored values.
 func (s *Service) SaveDashboardSettings(ctx context.Context, view DashboardSettings, actor domain.Actor) (DashboardSettings, error) {
-	if err := s.mutable(); err != nil {
-		return DashboardSettings{}, err
-	}
 	settings := s.settingsNow(ctx)
 	expected := view.Revision
 	if view.ExpectedRevision != nil {

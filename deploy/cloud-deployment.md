@@ -2,38 +2,39 @@
 
 A shared server is Kode Stream with `KODE_STREAM_AUTH_MODE=oauth2_proxy`: people sign in through OAuth2Proxy.
 OAuth2Proxy is the public endpoint. It sends users to Keycloak and forwards identity headers to Kode Stream. Kode
-Stream listens on a private port, stores metadata in SQLite in its data directory, or in Postgres when
-`KODE_STREAM_DATABASE_URL` is set, and runs the harness in the hosted workspaces. What a shared server can do is in the
+Stream listens on a private port, stores metadata in its store, one SQLite file in its data directory, and runs the
+harness in the hosted workspaces. What a shared server can do is in the
 [shared server reference](../wiki/platform/cloud-runtime-reference.md). The image, the workspaces file and the harness
 settings are in [Harness server](headless-harness.md). To try it on one machine, use the
 [shared server stack](docker/local/shared-server/README.md).
 
 ## Environment
 
-| Variable                                    | Purpose                                                                             |
-|---------------------------------------------|-------------------------------------------------------------------------------------|
-| `KODE_STREAM_AUTH_MODE=oauth2_proxy`        | A shared server. The image sets it. `app_oidc` or another value fails start         |
-| `KODE_STREAM_DISABLE`                       | Optional. Comma-separated capabilities to turn off. An unknown name fails start     |
-| `KODE_STREAM_TRUSTED_PROXY_CIDRS`           | Required. CIDRs of the header-injecting proxy. Catch-all ranges fail startup        |
-| `KODE_STREAM_PROXY_SIGNATURE_KEY`           | Required. `sha256:<key>`, the value of OAuth2Proxy's `signature_key`                |
-| `KODE_STREAM_BIND_ADDR=0.0.0.0`             | Bind inside the VM or container. The image sets it. The default is `127.0.0.1`      |
-| `KODE_STREAM_DATA_DIR=/var/lib/kode-stream` | The SQLite store `kode-stream.db`, diagnostics and rollback files                   |
-| `KODE_STREAM_STORAGE_OPTION=database`       | The only storage option of a shared server and its default. `datadir` fails startup |
-| `KODE_STREAM_STORAGE_DRIVER`                | `sqlite` (the default) or `postgres`                                                |
-| `KODE_STREAM_DATABASE_URL`                  | Optional. Secret-managed Postgres URL. When set, the store is Postgres              |
-| `KODE_STREAM_MIGRATIONS=auto`               | Run embedded migrations at startup. Use `manual` for operator-run ones              |
-| `KODE_STREAM_PUBLIC_URL`                    | Required. Public HTTPS URL for browser links                                        |
-| `KODE_STREAM_COOKIE_SECRET`                 | Required. Signs fallback session cookies                                            |
-| `KODE_STREAM_ADMIN_USERS`                   | Required. Comma-separated admins, by email or subject                               |
-| `KODE_STREAM_EDITOR_USERS`                  | Optional. Comma-separated editors, by email or subject. Everyone else reads         |
-| `KODE_STREAM_WORKSPACES_FILE`               | Required. The workspaces file. See [Harness server](headless-harness.md)            |
-| `KODE_STREAM_PROVIDERS_FILE`                | The providers file: every engine credential, by provider profile                    |
+| Variable                                    | Purpose                                                                               |
+|---------------------------------------------|---------------------------------------------------------------------------------------|
+| `KODE_STREAM_AUTH_MODE=oauth2_proxy`        | A shared server. The image sets it. `app_oidc` or another value fails start           |
+| `KODE_STREAM_DISABLE`                       | Optional. Comma-separated capabilities to turn off. An unknown name fails start       |
+| `KODE_STREAM_TRUSTED_PROXY_CIDRS`           | Required. CIDRs of the header-injecting proxy. Catch-all ranges fail startup          |
+| `KODE_STREAM_PROXY_SIGNATURE_KEY`           | Required. `sha256:<key>`, the value of OAuth2Proxy's `signature_key`                  |
+| `KODE_STREAM_BIND_ADDR=0.0.0.0`             | Bind inside the VM or container. The image sets it. The default is `127.0.0.1`        |
+| `KODE_STREAM_DATA_DIR=/var/lib/kode-stream` | The SQLite store `kode-stream.db`, diagnostics and rollback files                     |
+| `KODE_STREAM_SQLITE_PATH`                   | Optional. Moves the store file. The default is `kode-stream.db` in the data directory |
+| `KODE_STREAM_PUBLIC_URL`                    | Required. Public HTTPS URL for browser links                                          |
+| `KODE_STREAM_COOKIE_SECRET`                 | Required. Signs fallback session cookies                                              |
+| `KODE_STREAM_ADMIN_USERS`                   | Required. Comma-separated admins, by email or subject                                 |
+| `KODE_STREAM_EDITOR_USERS`                  | Optional. Comma-separated editors, by email or subject. Everyone else reads           |
+| `KODE_STREAM_WORKSPACES_FILE`               | Required. The workspaces file. See [Harness server](headless-harness.md)              |
+| `KODE_STREAM_PROVIDERS_FILE`                | The providers file: every engine credential, by provider profile                      |
 
 Every engine credential comes from the providers file. [Harness server](headless-harness.md#provider-profiles) lists
 the profiles, their fields and the start checks.
 
-Give the data directory, or Postgres, encrypted storage and backups. SQLite's locks need a local disk or block
-storage, not a network file system. Only the Kode Stream API and operator tooling may reach Postgres.
+The store applies its migrations at start. `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`,
+`KODE_STREAM_DATABASE_URL` and `KODE_STREAM_MIGRATIONS` are not settings: each one, when set, fails start and names
+itself. A server that had `KODE_STREAM_DATABASE_URL` starts with an empty store, because nothing is read from Postgres.
+
+Give the data directory encrypted storage and backups. SQLite's locks need a local disk or block storage, not a
+network file system.
 
 ## OAuth2Proxy
 
@@ -59,7 +60,7 @@ No header names a role. The environment table above maps people to roles.
 
 ## On Kubernetes
 
-The FEN platform's `kode-stream` Helm chart installs a shared server as one pod and a database:
+The FEN platform's `kode-stream` Helm chart installs a shared server as one pod:
 
 | Part                | Shape                                                                                      |
 |---------------------|--------------------------------------------------------------------------------------------|
@@ -67,8 +68,7 @@ The FEN platform's `kode-stream` Helm chart installs a shared server as one pod 
 | Service and Ingress | Port 4180 only. Nothing outside the pod reaches port 4317 but the kubelet's probes         |
 | Trusted range       | `KODE_STREAM_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, because the proxy shares the pod's network |
 | Proxy signature     | The chart generates the key once, keeps it and gives it to both containers                 |
-| Postgres            | A StatefulSet of the chart. The chart writes `KODE_STREAM_DATABASE_URL`                    |
-| Data                | One claim: the data directory, and the home directory with the CLIs' state                 |
+| Data                | One claim: the data directory with the store, and the home directory with the CLIs' state  |
 | Workspaces file     | A Secret, rendered from the environment's workspace preset and mounted read only           |
 | Providers file      | The Secret `kode-stream-providers`, from the environment's encrypted secrets, read only    |
 
@@ -80,20 +80,19 @@ Check the rendered workspaces file with `kode-stream workspaces check` before th
 
 ## Upgrade And Rollback
 
-1. Back up `KODE_STREAM_DATA_DIR`, which holds the SQLite store, and Postgres if the store is there (managed
-   snapshot or `pg_dump`).
-2. If migrations are `manual`, run the new binary once with `KODE_STREAM_MIGRATIONS=auto` from an operator job.
-3. Build and deploy the new image:
+1. Back up `KODE_STREAM_DATA_DIR`, which holds the store. The
+   [storage reference](../wiki/platform/storage-reference.md#backup-and-restore) says how.
+2. Build and deploy the new image:
 
    ```bash
    npm run build
    docker build -f deploy/docker/image/kode-stream/Dockerfile -t kode-stream:<version> .
    ```
 
-4. Check that `/api/health` reports the database ready and the expected `migrationVersion`.
-5. Check that the board lists the hosted workspaces and that the harness reports each engine ready.
+3. Check that `/api/health` reports the store ready and the expected `migrationVersion`.
+4. Check that the board lists the hosted workspaces and that the harness reports each engine ready.
 
-To roll back, restore the previous image, the database backup and the data dir backup.
+To roll back, restore the previous image and the data directory backup.
 
 ## Troubleshooting
 
@@ -101,7 +100,7 @@ To roll back, restore the previous image, the database backup and the data dir b
 |---------------------------------------|----------------------------------------------------------------------------------------------|
 | Nobody signs in, everyone is admin    | The app has `KODE_STREAM_AUTH_MODE=oauth2_proxy`, and requests go through OAuth2Proxy        |
 | API exits at startup                  | The startup error names the missing or invalid variable. Then check the store's access       |
-| `/api/health` shows database failure  | The data directory's disk, or Postgres readiness and credentials, and the migration version  |
+| `/api/health` shows a store failure   | The data directory's disk and the migration version                                          |
 | No login page                         | The browser uses the OAuth2Proxy URL, not the app port                                       |
 | OIDC login fails                      | Keycloak issuer, OAuth2Proxy client ID and secret, redirect URL, `X-Forwarded-Proto`         |
 | Unauthorized after login              | OAuth2Proxy forwards the user or email header, from a trusted CIDR                           |

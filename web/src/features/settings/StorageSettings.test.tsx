@@ -6,8 +6,6 @@ import { StorageSettings } from './StorageSettings';
 vi.mock('../../shared/api', () => ({ api: {
   systemConfigPaths: vi.fn(),
   storageStatus: vi.fn(),
-  saveStorageOption: vi.fn(),
-  syncStorage: vi.fn(),
   selectDirectory: vi.fn(),
   openPath: vi.fn(),
   updateSystemConfigPaths: vi.fn()
@@ -28,7 +26,7 @@ describe('StorageSettings', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
     await waitFor(() => expect(screen.getByDisplayValue('/new')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Save storage settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save data directory' }));
 
     await waitFor(() => expect(api.updateSystemConfigPaths).toHaveBeenCalledWith({ dataDir: '/new' }));
     expect(await screen.findByText(/Restart Kode Stream/)).toBeInTheDocument();
@@ -41,55 +39,30 @@ describe('StorageSettings', () => {
     render(<StorageSettings />);
 
     fireEvent.change(await screen.findByDisplayValue('/old'), { target: { value: '/new' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save storage settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save data directory' }));
 
     expect(await screen.findByText('invalid bootstrap settings')).toBeInTheDocument();
     expect(screen.queryByText(/Restart Kode Stream/)).not.toBeInTheDocument();
   });
 
-  it('saves a local storage option for restart', async () => {
+  it('shows the store path, its size and its migration version, with no choice and no sync', async () => {
     vi.mocked(api.systemConfigPaths).mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
-    vi.mocked(api.storageStatus).mockResolvedValue(storageStatus({ storageOption: 'database', environmentLocked: false }));
-    vi.mocked(api.saveStorageOption).mockResolvedValue({ storageOption: 'datadir', restartRequired: true });
+    vi.mocked(api.storageStatus).mockResolvedValue(storageStatus({ bytes: 3 * 1024 * 1024 }));
     render(<StorageSettings />);
 
-    fireEvent.click(await screen.findByRole('radio', { name: /data-dir/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save storage settings' }));
-
-    await waitFor(() => expect(api.saveStorageOption).toHaveBeenCalledWith('datadir'));
-    expect(await screen.findByText(/Restart Kode Stream/)).toBeInTheDocument();
+    expect(await screen.findByText('/data/kode-stream.db')).toBeInTheDocument();
+    expect(screen.getByText('3.0 MB')).toBeInTheDocument();
+    expect(screen.getByText('Migration version 18')).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /sync|data-dir to|to data-dir/i })).not.toBeInTheDocument();
   });
 
-  it('runs confirmed manual sync and shows backup summary', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => true));
+  it('reports a store that fails its health check', async () => {
     vi.mocked(api.systemConfigPaths).mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
-    vi.mocked(api.storageStatus).mockResolvedValue(storageStatus());
-    vi.mocked(api.syncStorage).mockResolvedValue({
-      ok: true,
-      direction: 'database_to_datadir',
-      backupPath: '/data/backups/storage-sync/sync',
-      summary: { workspaces: 1, items: 2 },
-      warnings: [],
-      skippedStores: ['knowledge']
-    });
+    vi.mocked(api.storageStatus).mockResolvedValue(storageStatus({ database: { ok: false, migrationVersion: 18, error: 'disk I/O error' } }));
     render(<StorageSettings />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Database to data-dir' }));
-
-    await waitFor(() => expect(api.syncStorage).toHaveBeenCalledWith('database_to_datadir'));
-    expect(await screen.findByText('/data/backups/storage-sync/sync')).toBeInTheDocument();
-    expect(screen.getByText(/1 workspaces, 2 items/)).toBeInTheDocument();
-  });
-
-  it('exposes only the active-source sync direction and disables Postgres sync', async () => {
-    vi.mocked(api.systemConfigPaths).mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
-    vi.mocked(api.storageStatus).mockResolvedValue(storageStatus({ storageOption: 'datadir', storageDriver: 'postgres' }));
-    render(<StorageSettings />);
-
-    const validDirection = await screen.findByRole('button', { name: 'Data-dir to database' });
-    expect(validDirection).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Database to data-dir' })).not.toBeInTheDocument();
-    expect(screen.getByText(/not supported with Postgres/)).toBeInTheDocument();
+    expect(await screen.findByText('Migration version 18: disk I/O error')).toHaveClass('settings-error');
   });
 
   it('disables data-directory editing when the environment owns the setting', async () => {
@@ -105,16 +78,9 @@ describe('StorageSettings', () => {
 
 function storageStatus(overrides: Partial<Awaited<ReturnType<typeof api.storageStatus>>> = {}) {
   return {
-    signIn: false,
-    storageOption: 'database',
-    storageDriver: 'sqlite',
-    environmentLocked: false,
-    storageOptionEnv: 'KODE_STREAM_STORAGE_OPTION',
-    storageDriverEnv: 'KODE_STREAM_STORAGE_DRIVER',
-    dataDir: '/data',
-    databasePath: '/data/kode-stream.db',
-    databaseUrlConfigured: false,
-    database: { driver: 'sqlite', ok: true, migrationVersion: 1 },
+    path: '/data/kode-stream.db',
+    bytes: 512,
+    database: { ok: true, migrationVersion: 18 },
     ...overrides
   } as Awaited<ReturnType<typeof api.storageStatus>>;
 }

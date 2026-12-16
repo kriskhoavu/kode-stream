@@ -62,12 +62,11 @@ type StatusCounts struct {
 }
 
 type Status struct {
-	Enabled          bool           `json:"enabled"`
-	StorageSupported bool           `json:"storageSupported"`
-	Running          bool           `json:"running"`
-	AutoStart        bool           `json:"autoStart"`
-	AskQuestions     bool           `json:"askQuestions"`
-	Engines          []EngineStatus `json:"engines"`
+	Enabled      bool           `json:"enabled"`
+	Running      bool           `json:"running"`
+	AutoStart    bool           `json:"autoStart"`
+	AskQuestions bool           `json:"askQuestions"`
+	Engines      []EngineStatus `json:"engines"`
 	// Profiles lists every provider profile of the catalog with its state. It names fields, never a value.
 	Profiles []ProfileStatus `json:"profiles"`
 	Roles    []RoleHealth    `json:"roles"`
@@ -81,15 +80,8 @@ type Status struct {
 	Hint         string            `json:"hint,omitempty"`
 }
 
-const StorageHint = "Switch Storage to SQLite in Settings and restart Kode Stream."
-
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	status := Status{Engines: []EngineStatus{}, Profiles: s.profileStatus(nil), Roles: []RoleHealth{}, Sources: []SourceHealth{}}
-	if !s.Supported() {
-		status.Hint = StorageHint
-		return status, nil
-	}
-	status.StorageSupported = true
 	status.Workspaces = s.hostedHealth()
 	settings, err := s.repository.LoadSettings(ctx)
 	if err != nil {

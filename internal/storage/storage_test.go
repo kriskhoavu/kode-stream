@@ -3,9 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"gopkg.in/yaml.v3"
 
 	"kode-stream/internal/ai"
 	"kode-stream/internal/audit"
@@ -25,78 +25,6 @@ import (
 	"kode-stream/internal/system"
 	"kode-stream/internal/workspace/registry"
 )
-
-func TestResolveConfigDefaultsAServerWithoutSignInToDataDir(t *testing.T) {
-	paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
-	config, err := ResolveConfig(system.RuntimeConfig{AuthMode: system.AuthModeNone}, paths, emptyEnv)
-	if err != nil {
-		t.Fatalf("ResolveConfig returned error: %v", err)
-	}
-	if config.StorageOption != StorageOptionDataDir || config.Driver != StorageDriverFile {
-		t.Fatalf("config = %#v, want datadir/file", config)
-	}
-	if config.SQLitePath != paths.SQLiteDatabaseFile {
-		t.Fatalf("sqlite path = %q, want %q", config.SQLitePath, paths.SQLiteDatabaseFile)
-	}
-	if config.Migrations != "auto" {
-		t.Fatalf("migrations = %q, want auto", config.Migrations)
-	}
-}
-
-func TestResolveConfigBySignInAndOption(t *testing.T) {
-	local := system.RuntimeConfig{AuthMode: system.AuthModeNone}
-	shared := system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}
-	for _, tc := range []struct {
-		name       string
-		runtime    system.RuntimeConfig
-		env        map[string]string
-		wantOption string
-		wantDriver string
-		wantErr    bool
-	}{
-		{"without sign-in the database option uses SQLite", local, map[string]string{EnvStorageOption: StorageOptionDatabase}, StorageOptionDatabase, StorageDriverSQLite, false},
-		{"without sign-in the data directory option uses files", local, map[string]string{EnvStorageOption: StorageOptionDataDir}, StorageOptionDataDir, StorageDriverFile, false},
-		{"a shared server defaults to SQLite", shared, map[string]string{}, StorageOptionDatabase, StorageDriverSQLite, false},
-		{"a shared server accepts the SQLite driver", shared, map[string]string{EnvStorageDriver: StorageDriverSQLite}, StorageOptionDatabase, StorageDriverSQLite, false},
-		{"a shared server accepts a Postgres URL", shared, map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}, "", StorageDriverPostgres, false},
-		{"a shared server refuses the data directory", shared, map[string]string{EnvStorageOption: StorageOptionDataDir}, "", "", true},
-		{"a shared server refuses the file driver", shared, map[string]string{EnvStorageDriver: StorageDriverFile}, "", "", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
-			config, err := ResolveConfig(tc.runtime, paths, mapEnv(tc.env))
-			if tc.wantErr {
-				if err == nil {
-					t.Fatalf("config = %#v, want an error", config)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("ResolveConfig returned error: %v", err)
-			}
-			if config.Driver != tc.wantDriver || (tc.wantOption != "" && config.StorageOption != tc.wantOption) {
-				t.Fatalf("config = %#v, want option %q driver %q", config, tc.wantOption, tc.wantDriver)
-			}
-		})
-	}
-}
-
-func TestResolveConfigOnASharedServerDefaultsToTheSQLiteFile(t *testing.T) {
-	shared := system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}
-	paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
-	config, err := ResolveConfig(shared, paths, emptyEnv)
-	if err != nil || config.Driver != StorageDriverSQLite || config.SQLitePath != paths.SQLiteDatabaseFile {
-		t.Fatalf("config = %#v err = %v", config, err)
-	}
-	_, err = ResolveConfig(shared, paths, mapEnv(map[string]string{EnvStorageOption: StorageOptionDataDir}))
-	if err == nil || !strings.Contains(err.Error(), "a shared server requires "+EnvStorageOption+"=database with "+EnvStorageDriver+"=sqlite or postgres") {
-		t.Fatalf("err = %v", err)
-	}
-	config, err = ResolveConfig(shared, paths, mapEnv(map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}))
-	if err != nil || config.Driver != StorageDriverPostgres {
-		t.Fatalf("config = %#v err = %v", config, err)
-	}
-}
 
 func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 	dataDir := t.TempDir()
@@ -111,7 +39,7 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 		RecentItemsFile:    filepath.Join(dataDir, "recent-items.yaml"),
 		AISettingsFile:     filepath.Join(dataDir, "ai-settings.yaml"),
 	}
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -120,7 +48,7 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 	if !health.OK {
 		t.Fatalf("health = %#v", health)
 	}
-	if health.Driver != StorageDriverSQLite || health.MigrationVersion != 18 {
+	if health.MigrationVersion != 18 {
 		t.Fatalf("health = %#v, want sqlite version 18", health)
 	}
 	for _, table := range []string{"workspaces", "branch_scans", "indexed_items", "import_status", "canvas_layouts", "canvas_placements", "ai_session_records", "harness_tasks", "harness_events", "harness_settings"} {
@@ -142,17 +70,6 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 	}
 }
 
-func TestCanvasSessionDisclosureMigrationIsCrossDriverSafe(t *testing.T) {
-	sqlite := sqliteMigrations()
-	postgres := postgresMigrations()
-	if sqlite[3].Version != 4 || postgres[3].Version != 4 {
-		t.Fatalf("session disclosure migration version diverged: sqlite %d postgres %d", sqlite[3].Version, postgres[3].Version)
-	}
-	if sqlite[3].SQL != postgres[3].SQL {
-		t.Fatalf("session disclosure migration diverged across drivers: sqlite=%q postgres=%q", sqlite[3].SQL, postgres[3].SQL)
-	}
-}
-
 func TestSQLiteOwnershipMigrationsUpgradeExistingSchemaWithoutReset(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "existing.db")
 	db, err := sql.Open("sqlite", path)
@@ -161,7 +78,7 @@ func TestSQLiteOwnershipMigrationsUpgradeExistingSchemaWithoutReset(t *testing.T
 	}
 	defer db.Close()
 	migrations := sqliteMigrations()
-	if _, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations[:4]); err != nil {
+	if _, err := ensureMigrations(context.Background(), db, migrations[:4]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO saved_filters (id, name, route, filters_json, created_at, updated_at) VALUES ('legacy-filter', 'Legacy', '/workstream', '{}', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`); err != nil {
@@ -172,7 +89,7 @@ func TestSQLiteOwnershipMigrationsUpgradeExistingSchemaWithoutReset(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	if version, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil || version != 18 {
+	if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 18 {
 		t.Fatalf("upgrade version=%d err=%v", version, err)
 	}
 	var owner string
@@ -204,7 +121,7 @@ func TestOrphanRepairMigrationQuarantinesRowsBeforeDeletion(t *testing.T) {
 	}
 	defer db.Close()
 	migrations := sqliteMigrations()
-	if _, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations[:6]); err != nil {
+	if _, err := ensureMigrations(context.Background(), db, migrations[:6]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO indexed_items (id, workspace_id, branch, scope, identifier, title, status, item_path, source_mode, editable, metadata_json, updated_at) VALUES ('item', 'missing', 'main', 'plans', 'PM-1', 'Lost', 'draft', 'plans/PM-1', 'working_tree', 1, '{"preserve":true}', '2026-01-01T00:00:00Z');
@@ -212,7 +129,7 @@ INSERT INTO branch_scans (workspace_id, branch, source_mode, editable, scanned_a
 INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUES ('missing', 'main', 'plans/PM-1', 'warning', 'preserve me')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil {
+	if _, err := ensureMigrations(context.Background(), db, migrations); err != nil {
 		t.Fatal(err)
 	}
 	for _, check := range []struct{ table, value string }{
@@ -239,39 +156,6 @@ INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUE
 		if err := db.QueryRow("SELECT COUNT(*) FROM " + table + " WHERE workspace_id = 'missing'").Scan(&count); err != nil || count != 0 {
 			t.Fatalf("active table %s count=%d err=%v", table, count, err)
 		}
-	}
-}
-
-func TestPostgresMigrationsUseExplicitBooleanDDL(t *testing.T) {
-	ddl := postgresMigrations()
-	for _, migration := range ddl {
-		if strings.Contains(migration.SQL, "BOOLEAN NOT NULL DEFAULT 0") {
-			t.Fatalf("migration %d uses SQLite Boolean default", migration.Version)
-		}
-	}
-	if !strings.Contains(postgresOwnershipAndCloudDDL, "TYPE BOOLEAN USING") || !strings.Contains(postgresOwnershipAndCloudDDL, "SET DEFAULT FALSE") {
-		t.Fatal("existing Postgres Boolean repair is missing")
-	}
-}
-
-func TestOpenAppOwnedStateRequiresManualMigrationsToExist(t *testing.T) {
-	dataDir := t.TempDir()
-	paths := system.Paths{
-		SQLiteDatabaseFile: filepath.Join(dataDir, "kode-stream.db"),
-		RegistryFile:       filepath.Join(dataDir, "workspaces.yaml"),
-		PlanIndexFile:      filepath.Join(dataDir, "item-index.yaml"),
-		AuditLogFile:       filepath.Join(dataDir, "audit-log.jsonl"),
-		SavedFiltersFile:   filepath.Join(dataDir, "saved-filters.yaml"),
-		RecentItemsFile:    filepath.Join(dataDir, "recent-items.yaml"),
-		AISettingsFile:     filepath.Join(dataDir, "ai-settings.yaml"),
-		KnowledgeIndexFile: filepath.Join(dataDir, "knowledge-index.yaml"),
-	}
-	_, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{
-		EnvStorageOption: StorageOptionDatabase,
-		EnvMigrations:    "manual",
-	}))
-	if err == nil {
-		t.Fatal("expected manual migration error")
 	}
 }
 
@@ -315,7 +199,7 @@ func TestOpenAppOwnedStateImportsLegacyAppOwnedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, git, databaseEnv)
+	state, err := OpenAppOwnedState(paths, git, emptyEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -349,149 +233,10 @@ func TestOpenAppOwnedStateImportsLegacyAppOwnedFiles(t *testing.T) {
 	}
 }
 
-func TestOpenAppOwnedStateUsesDataDirProvider(t *testing.T) {
-	dataDir := t.TempDir()
-	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{
-		EnvStorageOption: StorageOptionDataDir,
-	}))
-	if err != nil {
-		t.Fatalf("OpenAppOwnedState returned error: %v", err)
-	}
-	if state.SQLStore != nil {
-		t.Fatalf("SQLStore = %#v, want nil for datadir", state.SQLStore)
-	}
-	if state.Provider == nil || state.Provider.Name() != StorageOptionDataDir {
-		t.Fatalf("provider = %#v, want datadir", state.Provider)
-	}
-}
-
-func TestStorageSyncDataDirToDatabaseCreatesBackupAndCopiesState(t *testing.T) {
-	dataDir := t.TempDir()
-	paths := testPaths(dataDir)
-	source := registry.New(paths.RegistryFile, nil)
-	workspace := models.WorkspaceConfig{ID: "workspace-1", Name: "Workspace", Path: t.TempDir(), BaselineBranch: "main", Sources: models.SourceList("plans"), CreatedAt: time.Now().UTC()}
-	if err := writeYAMLFile(paths.RegistryFile, []models.WorkspaceConfig{workspace}); err != nil {
-		t.Fatal(err)
-	}
-	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "item-1", WorkspaceID: workspace.ID, Branch: "main", Scope: "plans", Identifier: "PM-001", Title: "Plan", Status: models.StatusDraft, ItemPath: "plans/PM-001", SourceMode: "working_tree", Editable: true, UpdatedAt: time.Now().UTC()}}
-	if err := itemindex.New(paths.PlanIndexFile).ReplaceWorkspaceBranch(workspace.ID, "main", []models.ItemDetail{item}, models.BranchScanMetadata{WorkspaceID: workspace.ID, Branch: "main", SourceMode: "working_tree", Editable: true, ScannedAt: time.Now().UTC()}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := source.List(); err != nil {
-		t.Fatal(err)
-	}
-	layout, _, err := canvas.NewFileRepository(paths.CanvasFile).ResolveDefault("", workspace.ID, "main")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := canvas.NewFileRepository(paths.CanvasFile).PatchPlacements(layout.ID, []canvas.PlacementPatch{{NodeID: "workspace", EntityRef: canvas.EntityRef{Kind: canvas.EntityWorkspace, WorkspaceID: workspace.ID}}}); err != nil {
-		t.Fatal(err)
-	}
-	now := time.Now().UTC()
-	if _, err := ai.NewFileSessionRecordRepository(paths.AISessionRecordsFile).Upsert(ai.SessionRecord{ID: "session-1", WorkspaceID: workspace.ID, Provider: "codex", Intent: "implement", RequestedBranch: "main", State: ai.StateInterrupted, StartedAt: now, LastKnownAt: now}); err != nil {
-		t.Fatal(err)
-	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
-	result, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDataDirToDatabase, Confirm: true})
-	if err != nil {
-		t.Fatalf("Sync returned error: %v", err)
-	}
-	if !result.OK || result.BackupPath == "" || result.Summary["workspaces"] != 1 || result.Summary["items"] != 1 || result.Summary["canvasPlacements"] != 1 || result.Summary["sessionRecords"] != 1 {
-		t.Fatalf("result = %#v", result)
-	}
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
-	if err != nil {
-		t.Fatalf("OpenAppOwnedState returned error: %v", err)
-	}
-	defer state.SQLStore.Close()
-	workspaces, err := state.Workspaces.List()
-	if err != nil || len(workspaces) != 1 || workspaces[0].ID != workspace.ID {
-		t.Fatalf("workspaces = %#v err=%v", workspaces, err)
-	}
-	items, err := state.Items.BranchItems(workspace.ID, "main")
-	if err != nil || len(items) != 1 || items[0].ID != item.ID {
-		t.Fatalf("items = %#v err=%v", items, err)
-	}
-	placements, err := state.Canvas.Placements(layout.ID)
-	if err != nil || len(placements) != 1 || placements[0].NodeID != "workspace" {
-		t.Fatalf("placements = %#v err=%v", placements, err)
-	}
-	records, err := state.SessionRecords.List(workspace.ID, "main")
-	if err != nil || len(records) != 1 || records[0].ID != "session-1" {
-		t.Fatalf("session records = %#v err=%v", records, err)
-	}
-	if _, err := os.Stat(result.BackupPath); err != nil {
-		t.Fatalf("backup path missing: %v", err)
-	}
-}
-
-func TestStorageSyncDatabaseToDataDirCreatesBackupAndCopiesState(t *testing.T) {
-	dataDir := t.TempDir()
-	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
-	if err != nil {
-		t.Fatalf("OpenAppOwnedState returned error: %v", err)
-	}
-	workspace := models.WorkspaceConfig{ID: "workspace-1", Name: "Workspace", Path: t.TempDir(), BaselineBranch: "main", Sources: models.SourceList("plans"), CreatedAt: time.Now().UTC()}
-	if err := state.Workspaces.(*SQLiteWorkspaceRepository).upsert(workspace); err != nil {
-		t.Fatal(err)
-	}
-	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "item-1", WorkspaceID: workspace.ID, Branch: "main", Scope: "plans", Identifier: "PM-001", Title: "Plan", Status: models.StatusDraft, ItemPath: "plans/PM-001", SourceMode: "working_tree", Editable: true, UpdatedAt: time.Now().UTC()}}
-	if err := state.Items.ReplaceWorkspaceBranch(workspace.ID, "main", []models.ItemDetail{item}, models.BranchScanMetadata{WorkspaceID: workspace.ID, Branch: "main", SourceMode: "working_tree", Editable: true, ScannedAt: time.Now().UTC()}); err != nil {
-		t.Fatal(err)
-	}
-	layout, _, err := state.Canvas.ResolveDefault("", workspace.ID, "main")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := state.Canvas.PatchPlacements(layout.ID, []canvas.PlacementPatch{{NodeID: "workspace", EntityRef: canvas.EntityRef{Kind: canvas.EntityWorkspace, WorkspaceID: workspace.ID}}}); err != nil {
-		t.Fatal(err)
-	}
-	now := time.Now().UTC()
-	if _, err := state.SessionRecords.Upsert(ai.SessionRecord{ID: "session-1", WorkspaceID: workspace.ID, Provider: "codex", Intent: "implement", RequestedBranch: "main", State: ai.StateInterrupted, StartedAt: now, LastKnownAt: now}); err != nil {
-		t.Fatal(err)
-	}
-	if err := state.SQLStore.Close(); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := writeYAMLFile(paths.RegistryFile, []models.WorkspaceConfig{{ID: "old-workspace", Name: "Old", Path: t.TempDir(), BaselineBranch: "main", Sources: models.SourceList("plans"), CreatedAt: time.Now().UTC()}}); err != nil {
-		t.Fatal(err)
-	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDatabase, Driver: StorageDriverSQLite, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
-	result, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDatabaseToDataDir, Confirm: true})
-	if err != nil {
-		t.Fatalf("Sync returned error: %v", err)
-	}
-	if !result.OK || result.BackupPath == "" || result.Summary["workspaces"] != 1 || result.Summary["items"] != 1 || result.Summary["canvasPlacements"] != 1 || result.Summary["sessionRecords"] != 1 {
-		t.Fatalf("result = %#v", result)
-	}
-	workspaces, err := registry.New(paths.RegistryFile, nil).List()
-	if err != nil || len(workspaces) != 1 || workspaces[0].ID != workspace.ID {
-		t.Fatalf("workspaces = %#v err=%v", workspaces, err)
-	}
-	items, err := itemindex.New(paths.PlanIndexFile).BranchItems(workspace.ID, "main")
-	if err != nil || len(items) != 1 || items[0].ID != item.ID {
-		t.Fatalf("items = %#v err=%v", items, err)
-	}
-	placements, err := canvas.NewFileRepository(paths.CanvasFile).Placements(layout.ID)
-	if err != nil || len(placements) != 1 || placements[0].NodeID != "workspace" {
-		t.Fatalf("placements = %#v err=%v", placements, err)
-	}
-	records, err := ai.NewFileSessionRecordRepository(paths.AISessionRecordsFile).List(workspace.ID, "main")
-	if err != nil || len(records) != 1 || records[0].ID != "session-1" {
-		t.Fatalf("session records = %#v err=%v", records, err)
-	}
-	if _, err := os.Stat(filepath.Join(result.BackupPath, filepath.Base(paths.RegistryFile))); err != nil {
-		t.Fatalf("target backup missing registry file: %v", err)
-	}
-}
-
 func TestSQLiteItemRepositoryDefaultsMissingUpdatedAt(t *testing.T) {
 	dataDir := t.TempDir()
 	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -540,7 +285,7 @@ func TestSQLiteItemRepositoryDefaultsMissingUpdatedAt(t *testing.T) {
 }
 
 func TestSQLiteWorkspaceRepositoryDeclaresUnderTheGivenID(t *testing.T) {
-	state, err := OpenAppOwnedState(testPaths(t.TempDir()), system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(testPaths(t.TempDir()), nil, emptyEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -571,162 +316,9 @@ func exerciseDeclaredWorkspaces(t *testing.T, repository *SQLiteWorkspaceReposit
 	}
 }
 
-func TestOpenAppOwnedStatePostgresIntegration(t *testing.T) {
-	databaseURL := os.Getenv(EnvDatabaseURL)
-	if databaseURL == "" {
-		t.Skip("set KODE_STREAM_DATABASE_URL to run Postgres integration test")
-	}
-	admin, err := sql.Open("pgx", databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	schema := fmt.Sprintf("kode_stream_contract_%d", time.Now().UnixNano())
-	if _, err := admin.Exec(`CREATE SCHEMA "` + schema + `"`); err != nil {
-		t.Fatalf("create isolated schema: %v", err)
-	}
-	defer admin.Exec(`DROP SCHEMA IF EXISTS "` + schema + `" CASCADE`)
-	parsed, err := url.Parse(databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	query := parsed.Query()
-	query.Set("search_path", schema)
-	parsed.RawQuery = query.Encode()
-	isolatedURL := parsed.String()
-	dataDir := t.TempDir()
-	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}, gitadapter.New(), mapEnv(map[string]string{
-		EnvStorageDriver: StorageDriverPostgres,
-		EnvDatabaseURL:   isolatedURL,
-	}))
-	if err != nil {
-		t.Fatalf("OpenAppOwnedState returned error: %v", err)
-	}
-	defer state.SQLStore.Close()
-	health := state.SQLStore.Health(context.Background())
-	if !health.OK || health.Driver != StorageDriverPostgres {
-		t.Fatalf("health = %#v", health)
-	}
-	runSQLAppOwnedRepositoryContract(t, state, "postgres-shared")
-	exerciseDeclaredWorkspaces(t, state.Workspaces.(*SQLiteWorkspaceRepository))
-	workspace := models.WorkspaceConfig{ID: "workspace-contract", Name: "Contract", Path: ".../contract", BaselineBranch: "main", RegistrationMode: models.WorkspaceRegistrationModeExisting, Sources: models.SourceList("plans"), ClonePathManaged: true, CreatedAt: time.Now().UTC()}
-	if err := state.Workspaces.(*SQLiteWorkspaceRepository).upsert(workspace); err != nil {
-		t.Fatal(err)
-	}
-	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "item-contract", WorkspaceID: workspace.ID, Branch: "main", Title: "Contract", SourceMode: "working_tree", Editable: true, UpdatedAt: time.Now().UTC()}}
-	if err := state.Items.ReplaceWorkspaceBranch(workspace.ID, "main", []models.ItemDetail{item}, models.BranchScanMetadata{WorkspaceID: workspace.ID, Branch: "main", SourceMode: "working_tree", Editable: true, ScannedAt: time.Now().UTC()}); err != nil {
-		t.Fatal(err)
-	}
-	metadata, ok, err := state.Items.BranchScan(workspace.ID, "main")
-	if err != nil || !ok || !metadata.Editable {
-		t.Fatalf("Postgres Boolean round trip = %#v, %v, %v", metadata, ok, err)
-	}
-	if _, err := state.Audit.Append(models.AuditEvent{OwnerUserID: "owner-a", ActorUserID: "actor-a", WorkspaceID: workspace.ID, Operation: "contract", Status: models.AuditStatusSuccess}); err != nil {
-		t.Fatal(err)
-	}
-	if events, err := state.Audit.QueryContext(context.Background(), audit.Query{OwnerUserID: "owner-a", WorkspaceID: workspace.ID, Limit: 1}); err != nil || len(events) != 1 {
-		t.Fatalf("audit contract = %#v, %v", events, err)
-	}
-	ownedNavigation := state.Navigation.(navigation.OwnedRepository)
-	if _, err := ownedNavigation.SaveFilterForOwner("owner-a", models.SavedFilter{Name: "Contract", Route: "/workstream"}); err != nil {
-		t.Fatal(err)
-	}
-	if filters, err := ownedNavigation.FiltersForOwner("owner-b"); err != nil || len(filters) != 0 {
-		t.Fatalf("navigation isolation = %#v, %v", filters, err)
-	}
-	runOwnedNavigationContract(t, state.Navigation.(navigation.SnapshotRepository))
-	layout, _, err := state.Canvas.ResolveDefault("owner-a", workspace.ID, "main")
-	if err != nil {
-		t.Fatal(err)
-	}
-	placements, err := state.Canvas.PatchPlacements(layout.ID, []canvas.PlacementPatch{{NodeID: "workspace", EntityRef: canvas.EntityRef{Kind: canvas.EntityWorkspace, WorkspaceID: workspace.ID}, Position: canvas.Position{X: 1, Y: 2}}})
-	if err != nil || len(placements) != 1 {
-		t.Fatalf("Postgres Canvas contract=%#v err=%v", placements, err)
-	}
-	now := time.Now().UTC()
-	record := ai.SessionRecord{ID: "session-contract", WorkspaceID: workspace.ID, Provider: "codex", Intent: "implement", RequestedBranch: "main", State: ai.StateInterrupted, StartedAt: now, LastKnownAt: now}
-	if _, err := state.SessionRecords.Upsert(record); err != nil {
-		t.Fatal(err)
-	}
-	if loaded, ok, err := state.SessionRecords.Get(record.ID); err != nil || !ok || loaded.State != record.State {
-		t.Fatalf("Postgres session contract=%#v ok=%v err=%v", loaded, ok, err)
-	}
-	runLegacyRepairRollbackContract(t, state, filepath.Join(t.TempDir(), "item-index.yaml"), "postgres-repair")
-
-	legacySchema := fmt.Sprintf("kode_stream_boolean_upgrade_%d", time.Now().UnixNano())
-	if _, err := admin.Exec(`CREATE SCHEMA "` + legacySchema + `"`); err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Exec(`DROP SCHEMA IF EXISTS "` + legacySchema + `" CASCADE`)
-	legacyParsed, _ := url.Parse(databaseURL)
-	legacyQuery := legacyParsed.Query()
-	legacyQuery.Set("search_path", legacySchema)
-	legacyParsed.RawQuery = legacyQuery.Encode()
-	legacyDB, err := sql.Open("pgx", legacyParsed.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ensureMigrations(context.Background(), legacyDB, StorageDriverPostgres, "auto", postgresMigrations()[:4]); err != nil {
-		t.Fatal(err)
-	}
-	for _, statement := range []string{
-		`ALTER TABLE workspaces ALTER COLUMN clone_path_managed DROP DEFAULT; ALTER TABLE workspaces ALTER COLUMN clone_path_managed TYPE INTEGER USING CASE WHEN clone_path_managed THEN 1 ELSE 0 END`,
-		`ALTER TABLE branch_scans ALTER COLUMN editable TYPE INTEGER USING CASE WHEN editable THEN 1 ELSE 0 END`,
-		`ALTER TABLE indexed_items ALTER COLUMN editable TYPE INTEGER USING CASE WHEN editable THEN 1 ELSE 0 END`,
-		`ALTER TABLE canvas_placements ALTER COLUMN collapsed DROP DEFAULT; ALTER TABLE canvas_placements ALTER COLUMN collapsed TYPE INTEGER USING CASE WHEN collapsed THEN 1 ELSE 0 END`,
-		`ALTER TABLE canvas_placements ALTER COLUMN hidden DROP DEFAULT; ALTER TABLE canvas_placements ALTER COLUMN hidden TYPE INTEGER USING CASE WHEN hidden THEN 1 ELSE 0 END`,
-	} {
-		if _, err := legacyDB.Exec(statement); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := legacyDB.Exec(`INSERT INTO indexed_items (id, workspace_id, branch, scope, identifier, title, status, item_path, source_mode, editable, metadata_json, updated_at) VALUES ('orphan', 'missing', 'main', 'plans', 'PM-1', 'Orphan', 'draft', 'plans/PM-1', 'working_tree', 1, '{}', CURRENT_TIMESTAMP);
-INSERT INTO branch_scans (workspace_id, branch, source_mode, editable, scanned_at) VALUES ('missing', 'main', 'working_tree', 1, CURRENT_TIMESTAMP);
-INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUES ('missing', 'main', 'plans/PM-1', 'warning', 'preserve')`); err != nil {
-		t.Fatal(err)
-	}
-	for index := 0; index < 51; index++ {
-		if _, err := legacyDB.Exec(`INSERT INTO recent_items (item_id, workspace_id, title, route, opened_at) VALUES ($1, 'workspace', 'Recent', '/items/recent', $2)`, fmt.Sprintf("legacy-recent-%02d", index), time.Unix(int64(index), 0)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := legacyDB.Close(); err != nil {
-		t.Fatal(err)
-	}
-	legacyState, err := OpenAppOwnedState(testPaths(t.TempDir()), system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}, gitadapter.New(), mapEnv(map[string]string{EnvStorageDriver: StorageDriverPostgres, EnvDatabaseURL: legacyParsed.String()}))
-	if err != nil {
-		t.Fatalf("integer Boolean schema upgrade: %v", err)
-	}
-	defer legacyState.SQLStore.Close()
-	legacyWorkspace := models.WorkspaceConfig{ID: "legacy-boolean", Name: "Legacy", Path: ".../legacy", BaselineBranch: "main", Sources: models.SourceList(), ClonePathManaged: true, CreatedAt: time.Now().UTC()}
-	if err := legacyState.Workspaces.(*SQLiteWorkspaceRepository).upsert(legacyWorkspace); err != nil {
-		t.Fatal(err)
-	}
-	if loaded, ok, err := legacyState.Workspaces.Get(legacyWorkspace.ID); err != nil || !ok || !loaded.ClonePathManaged {
-		t.Fatalf("upgraded Boolean=%#v ok=%v err=%v", loaded, ok, err)
-	}
-	for _, table := range []string{"orphaned_indexed_items_v7", "orphaned_branch_scans_v7", "orphaned_scan_warnings_v7"} {
-		var count int
-		if err := legacyState.SQLStore.db.QueryRow(`SELECT COUNT(*) FROM ` + table).Scan(&count); err != nil || count != 1 {
-			t.Fatalf("Postgres quarantine %s count=%d err=%v", table, count, err)
-		}
-	}
-	var retained, pruned int
-	if err := legacyState.SQLStore.db.QueryRow(`SELECT COUNT(*) FROM recent_items WHERE owner_user_id = 'local'`).Scan(&retained); err != nil {
-		t.Fatal(err)
-	}
-	if err := legacyState.SQLStore.db.QueryRow(`SELECT COUNT(*) FROM pruned_recent_items_v6 WHERE owner_user_id = 'local'`).Scan(&pruned); err != nil {
-		t.Fatal(err)
-	}
-	if retained != 50 || pruned != 1 {
-		t.Fatalf("Postgres recent migration retained=%d pruned=%d", retained, pruned)
-	}
-}
-
 func TestSQLiteSharedAppOwnedRepositoryContract(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -767,16 +359,11 @@ func runSQLAppOwnedRepositoryContract(t *testing.T, state *AppOwnedState, prefix
 	if events, err := state.Audit.QueryContext(context.Background(), audit.Query{OwnerUserID: prefix + "-owner", WorkspaceID: workspace.ID, Limit: 1}); err != nil || len(events) != 1 {
 		t.Fatalf("audit=%#v err=%v", events, err)
 	}
-	navigationRepository := state.Navigation.(navigation.SnapshotRepository)
-	filter := models.SavedFilter{OwnerUserID: prefix + "-owner", ID: prefix + "-filter", Name: "Contract", Route: "/workstream", Filters: map[string]any{}, CreatedAt: now, UpdatedAt: now}
-	recent := models.RecentItem{OwnerUserID: prefix + "-owner", ItemID: item.ID, WorkspaceID: workspace.ID, Title: item.Title, Route: "/items/" + item.ID, OpenedAt: now}
-	if err := navigationRepository.RestoreFilter(filter); err != nil {
+	navigationRepository := state.Navigation.(navigation.OwnedRepository)
+	if _, err := navigationRepository.SaveFilterForOwner(prefix+"-owner", models.SavedFilter{Name: "Contract", Route: "/workstream", Filters: map[string]any{}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := navigationRepository.RestoreRecent(recent); err != nil {
-		t.Fatal(err)
-	}
-	if filters, err := navigationRepository.FiltersForOwner(filter.OwnerUserID); err != nil || len(filters) != 1 || !filters[0].CreatedAt.Equal(now) {
+	if filters, err := navigationRepository.FiltersForOwner(prefix + "-owner"); err != nil || len(filters) != 1 || filters[0].Name != "Contract" {
 		t.Fatalf("filters=%#v err=%v", filters, err)
 	}
 	layout, _, err := state.Canvas.ResolveDefault(prefix+"-owner", workspace.ID, "main")
@@ -808,12 +395,12 @@ func runSQLAppOwnedRepositoryContract(t *testing.T, state *AppOwnedState, prefix
 }
 
 func TestSQLiteAuditQueryFiltersBeforeLimitWithAdversarialInterleaving(t *testing.T) {
-	store, err := openSQLStore(Config{Driver: StorageDriverSQLite, SQLitePath: filepath.Join(t.TempDir(), "audit.db"), Migrations: "auto"})
+	store, err := openSQLStore(filepath.Join(t.TempDir(), "audit.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	repository := &SQLiteAuditRepository{db: store.db, driver: store.driver, now: time.Now}
+	repository := &SQLiteAuditRepository{db: store.db, now: time.Now}
 	for index := 0; index < 30; index++ {
 		workspace := "other"
 		if index == 0 || index == 5 || index == 10 {
@@ -835,16 +422,16 @@ func TestNavigationRepositoryContractFileAndSQLite(t *testing.T) {
 		runOwnedNavigationContract(t, navigation.New(filepath.Join(dir, "filters.yaml"), filepath.Join(dir, "recents.yaml")))
 	})
 	t.Run("sqlite", func(t *testing.T) {
-		store, err := openSQLStore(Config{Driver: StorageDriverSQLite, SQLitePath: filepath.Join(t.TempDir(), "navigation.db"), Migrations: "auto"})
+		store, err := openSQLStore(filepath.Join(t.TempDir(), "navigation.db"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer store.Close()
-		runOwnedNavigationContract(t, &SQLiteNavigationRepository{db: store.db, driver: store.driver, now: time.Now})
+		runOwnedNavigationContract(t, &SQLiteNavigationRepository{db: store.db, now: time.Now})
 	})
 }
 
-func runOwnedNavigationContract(t *testing.T, repository navigation.SnapshotRepository) {
+func runOwnedNavigationContract(t *testing.T, repository navigation.OwnedRepository) {
 	t.Helper()
 	created, err := repository.SaveFilterForOwner("owner-a", models.SavedFilter{Name: "First", Route: "/workstream"})
 	if err != nil || created.ID == "" {
@@ -878,36 +465,10 @@ func runOwnedNavigationContract(t *testing.T, repository navigation.SnapshotRepo
 	if err != nil || len(other) != 1 {
 		t.Fatalf("owner retention=%#v err=%v", other, err)
 	}
-
-	createdAt := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
-	updatedAt := createdAt.Add(time.Hour)
-	openedAt := updatedAt.Add(time.Hour)
-	if err := repository.RestoreFilter(models.SavedFilter{OwnerUserID: "owner-a", ID: "snapshot-filter", Name: "Snapshot", Route: "/workstream", Filters: map[string]any{}, CreatedAt: createdAt, UpdatedAt: updatedAt}); err != nil {
-		t.Fatal(err)
-	}
-	if err := repository.RestoreRecent(models.RecentItem{OwnerUserID: "owner-a", ItemID: "snapshot-item", WorkspaceID: "workspace", Title: "Snapshot", Route: "/items/snapshot-item", OpenedAt: openedAt}); err != nil {
-		t.Fatal(err)
-	}
-	filters, _ := repository.FiltersForOwner("owner-a")
-	recents, _ = repository.RecentsForOwner("owner-a", 100)
-	foundFilter, foundRecent := false, false
-	for _, filter := range filters {
-		if filter.ID == "snapshot-filter" && filter.CreatedAt.Equal(createdAt) && filter.UpdatedAt.Equal(updatedAt) {
-			foundFilter = true
-		}
-	}
-	for _, recent := range recents {
-		if recent.ItemID == "snapshot-item" && recent.OpenedAt.Equal(openedAt) {
-			foundRecent = true
-		}
-	}
-	if !foundFilter || !foundRecent {
-		t.Fatalf("snapshot restore filter=%v recent=%v", foundFilter, foundRecent)
-	}
 }
 
 func TestSQLWorkspaceDeletionRollsBackAllOwnedStateOnFailure(t *testing.T) {
-	store, err := openSQLStore(Config{Driver: StorageDriverSQLite, SQLitePath: filepath.Join(t.TempDir(), "delete.db"), Migrations: "auto"})
+	store, err := openSQLStore(filepath.Join(t.TempDir(), "delete.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -917,7 +478,7 @@ func TestSQLWorkspaceDeletionRollsBackAllOwnedStateOnFailure(t *testing.T) {
 	if err := workspaces.upsert(workspace); err != nil {
 		t.Fatal(err)
 	}
-	items := &SQLiteItemRepository{db: store.db, driver: store.driver}
+	items := &SQLiteItemRepository{db: store.db}
 	if err := items.ReplaceWorkspaceBranch(workspace.ID, "main", []models.ItemDetail{{ItemSummary: models.ItemSummary{ID: "item", WorkspaceID: workspace.ID, Branch: "main", Title: "Item", UpdatedAt: time.Now().UTC()}}}, models.BranchScanMetadata{WorkspaceID: workspace.ID, Branch: "main", ScannedAt: time.Now().UTC()}); err != nil {
 		t.Fatal(err)
 	}
@@ -946,7 +507,7 @@ func TestLegacyItemImportPreservesSameIDAcrossBranchesWarningsAndTimestamps(t *t
 			t.Fatal(err)
 		}
 	}
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
+	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -968,7 +529,7 @@ func TestLegacyItemImportPreservesSameIDAcrossBranchesWarningsAndTimestamps(t *t
 
 func TestLegacyItemRepairRollsBackPartialReplacementAndRetrySucceeds(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
+	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -978,7 +539,7 @@ func TestLegacyItemRepairRollsBackPartialReplacementAndRetrySucceeds(t *testing.
 
 func TestConcurrentLegacyItemImportPublishesOneIdempotentSnapshot(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
+	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1046,219 +607,6 @@ func runLegacyRepairRollbackContract(t *testing.T, state *AppOwnedState, path, w
 	}
 }
 
-func TestStorageSyncRejectsActiveTargetAndConcurrentOperation(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDatabase, Driver: StorageDriverSQLite, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
-	_, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDataDirToDatabase, Confirm: true})
-	var syncErr *SyncError
-	if !errors.As(err, &syncErr) || syncErr.Kind != SyncErrorConflict {
-		t.Fatalf("active target error = %#v", err)
-	}
-	service.running.Store(true)
-	_, err = service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDatabaseToDataDir, Confirm: true})
-	if !errors.As(err, &syncErr) || syncErr.Kind != SyncErrorConflict {
-		t.Fatalf("concurrent error = %#v", err)
-	}
-}
-
-func TestStorageSyncUsesConfiguredSQLiteTargetPath(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	custom := filepath.Join(paths.Dir, "custom", "state.db")
-	if err := writeYAMLFile(paths.RegistryFile, []models.WorkspaceConfig{}); err != nil {
-		t.Fatal(err)
-	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: custom, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
-	if _, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDataDirToDatabase, Confirm: true}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(custom); err != nil {
-		t.Fatalf("custom SQLite target missing: %v", err)
-	}
-	if _, err := os.Stat(paths.SQLiteDatabaseFile); !os.IsNotExist(err) {
-		t.Fatalf("default SQLite path was unexpectedly used: %v", err)
-	}
-}
-
-func TestDatabaseBackupUsesConsistentSQLiteSnapshotInWALMode(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	db, err := sql.Open("sqlite", paths.SQLiteDatabaseFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(`PRAGMA journal_mode=WAL; CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT); INSERT INTO records(value) VALUES ('committed-in-wal')`); err != nil {
-		t.Fatal(err)
-	}
-	backup, err := backupDatabaseTarget(paths, paths.SQLiteDatabaseFile, SyncDataDirToDatabase, time.Now().UTC())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Close(); err != nil {
-		t.Fatal(err)
-	}
-	backupDB, err := sql.Open("sqlite", filepath.Join(backup, filepath.Base(paths.SQLiteDatabaseFile)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer backupDB.Close()
-	var value string
-	if err := backupDB.QueryRow(`SELECT value FROM records`).Scan(&value); err != nil || value != "committed-in-wal" {
-		t.Fatalf("backup value=%q err=%v", value, err)
-	}
-	if _, err := os.Stat(filepath.Join(backup, filepath.Base(paths.SQLiteDatabaseFile)+"-wal")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("standalone snapshot unexpectedly depends on WAL: %v", err)
-	}
-}
-
-func TestStorageSyncFailureBeforePublishLeavesTargetAndBackupRecoverable(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	custom := filepath.Join(paths.Dir, "custom.db")
-	if err := os.WriteFile(custom, []byte("original-target"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := writeYAMLFile(paths.RegistryFile, []models.WorkspaceConfig{}); err != nil {
-		t.Fatal(err)
-	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: custom, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
-	service.beforePhase = func(phase string) error {
-		if phase == "before_publish" {
-			return errors.New("injected publish failure")
-		}
-		return nil
-	}
-	if _, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDataDirToDatabase, Confirm: true}); err == nil {
-		t.Fatal("expected injected failure")
-	}
-	data, err := os.ReadFile(custom)
-	if err != nil || string(data) != "original-target" {
-		t.Fatalf("target changed after staged failure: %q, %v", data, err)
-	}
-	backups, err := filepath.Glob(filepath.Join(paths.Dir, "backups", "storage-sync", "*", filepath.Base(custom)))
-	if err != nil || len(backups) != 1 {
-		t.Fatalf("recoverable backup = %#v, %v", backups, err)
-	}
-}
-
-func TestPublishDataDirStageRollsBackEveryMidPublicationFailure(t *testing.T) {
-	fileNames := []string{"workspaces.yaml", "item-index.yaml", "audit-log.jsonl", "saved-filters.yaml", "recent-items.yaml", "ai-settings.yaml", "canvases.yaml", "ai-session-records.yaml"}
-	for _, failName := range fileNames {
-		t.Run(failName, func(t *testing.T) {
-			root := t.TempDir()
-			target := testPaths(filepath.Join(root, "target"))
-			stage := syncStagePaths(target, filepath.Join(root, "stage"))
-			backup := filepath.Join(root, "backup")
-			for _, directory := range []string{target.Dir, stage.Dir, backup} {
-				if err := os.MkdirAll(directory, 0o755); err != nil {
-					t.Fatal(err)
-				}
-			}
-			for _, name := range fileNames {
-				if err := os.WriteFile(filepath.Join(target.Dir, name), []byte("old:"+name), 0o600); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(stage.Dir, name), []byte("new:"+name), 0o600); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(backup, name), []byte("old:"+name), 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			err := publishDataDirStage(stage, target, backup, func(phase string) error {
-				if phase == "publish:"+failName {
-					return errors.New("injected mid-publication failure")
-				}
-				return nil
-			})
-			if err == nil {
-				t.Fatal("expected publication failure")
-			}
-			for _, name := range fileNames {
-				data, readErr := os.ReadFile(filepath.Join(target.Dir, name))
-				if readErr != nil || string(data) != "old:"+name {
-					t.Fatalf("%s after rollback = %q, %v", name, data, readErr)
-				}
-				backupData, backupErr := os.ReadFile(filepath.Join(backup, name))
-				if backupErr != nil || string(backupData) != "old:"+name {
-					t.Fatalf("backup %s = %q, %v", name, backupData, backupErr)
-				}
-			}
-		})
-	}
-}
-
-func TestPublishDataDirStageReportsRestorationFailure(t *testing.T) {
-	root := t.TempDir()
-	target := testPaths(filepath.Join(root, "target"))
-	stage := syncStagePaths(target, filepath.Join(root, "stage"))
-	backup := filepath.Join(root, "backup")
-	for _, directory := range []string{target.Dir, stage.Dir, backup} {
-		if err := os.MkdirAll(directory, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, name := range []string{"workspaces.yaml", "item-index.yaml", "audit-log.jsonl", "saved-filters.yaml", "recent-items.yaml", "ai-settings.yaml", "canvases.yaml", "ai-session-records.yaml"} {
-		_ = os.WriteFile(filepath.Join(target.Dir, name), []byte("old"), 0o600)
-		_ = os.WriteFile(filepath.Join(stage.Dir, name), []byte("new"), 0o600)
-		_ = os.WriteFile(filepath.Join(backup, name), []byte("old"), 0o600)
-	}
-	err := publishDataDirStage(stage, target, backup, func(phase string) error {
-		switch phase {
-		case "publish:item-index.yaml":
-			return errors.New("publish failed")
-		case "restore:workspaces.yaml":
-			return errors.New("restore failed")
-		default:
-			return nil
-		}
-	})
-	if err == nil || !strings.Contains(err.Error(), "publish failed") || !strings.Contains(err.Error(), "restore failed") {
-		t.Fatalf("combined rollback error = %v", err)
-	}
-}
-
-func TestPublishDataDirStageCancellationRollsBackWithoutCancellingRestoration(t *testing.T) {
-	root := t.TempDir()
-	target := testPaths(filepath.Join(root, "target"))
-	stage := syncStagePaths(target, filepath.Join(root, "stage"))
-	backup := filepath.Join(root, "backup")
-	fileNames := []string{"workspaces.yaml", "item-index.yaml", "audit-log.jsonl", "saved-filters.yaml", "recent-items.yaml", "ai-settings.yaml", "canvases.yaml", "ai-session-records.yaml"}
-	for _, directory := range []string{target.Dir, stage.Dir, backup} {
-		if err := os.MkdirAll(directory, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, name := range fileNames {
-		if err := os.WriteFile(filepath.Join(target.Dir, name), []byte("old"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(stage.Dir, name), []byte("new"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(backup, name), []byte("old"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	cancelled := false
-	err := publishDataDirStage(stage, target, backup, func(phase string) error {
-		if strings.HasPrefix(phase, "restore:") {
-			return nil
-		}
-		if cancelled {
-			return context.Canceled
-		}
-		cancelled = true
-		return nil
-	})
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("error=%v", err)
-	}
-	for _, name := range fileNames {
-		data, readErr := os.ReadFile(filepath.Join(target.Dir, name))
-		if readErr != nil || string(data) != "old" {
-			t.Fatalf("%s after cancellation=%q err=%v", name, data, readErr)
-		}
-	}
-}
-
 func testPaths(dataDir string) system.Paths {
 	return system.Paths{
 		Dir:                  dataDir,
@@ -1286,17 +634,6 @@ func runGit(t *testing.T, dir string, args ...string) {
 
 func emptyEnv(string) string { return "" }
 
-func databaseEnv(key string) string {
-	if key == EnvStorageOption {
-		return StorageOptionDatabase
-	}
-	return ""
-}
-
-func mapEnv(values map[string]string) func(string) string {
-	return func(key string) string { return values[key] }
-}
-
 func TestSQLiteReviewMigrationRenamesThePullRequestApproval(t *testing.T) {
 	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "review.db"))
 	if err != nil {
@@ -1304,7 +641,7 @@ func TestSQLiteReviewMigrationRenamesThePullRequestApproval(t *testing.T) {
 	}
 	defer db.Close()
 	migrations := sqliteMigrations()
-	if _, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations[:12]); err != nil {
+	if _, err := ensureMigrations(context.Background(), db, migrations[:12]); err != nil {
 		t.Fatal(err)
 	}
 	for _, statement := range []string{
@@ -1316,7 +653,7 @@ func TestSQLiteReviewMigrationRenamesThePullRequestApproval(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil {
+	if _, err := ensureMigrations(context.Background(), db, migrations); err != nil {
 		t.Fatal(err)
 	}
 	var run, kind, stage, gate, approval string
@@ -1337,7 +674,7 @@ func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer holding.Close()
-	if _, err := ensureMigrations(context.Background(), holding, StorageDriverSQLite, "auto", migrations[:14]); err != nil {
+	if _, err := ensureMigrations(context.Background(), holding, migrations[:14]); err != nil {
 		t.Fatal(err)
 	}
 	for _, statement := range []string{
@@ -1357,7 +694,7 @@ func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
 	}
 	defer fresh.Close()
 	for name, db := range map[string]*sql.DB{"holding": holding, "fresh": fresh} {
-		if version, err := ensureMigrations(context.Background(), db, StorageDriverSQLite, "auto", migrations); err != nil || version != 18 {
+		if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 18 {
 			t.Fatalf("%s: version=%d err=%v", name, version, err)
 		}
 		for _, table := range cloudAccessStateTables {
@@ -1369,59 +706,56 @@ func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
 	}
 }
 
-func TestPostgresDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
-	databaseURL := os.Getenv(EnvDatabaseURL)
-	if databaseURL == "" {
-		t.Skip("set KODE_STREAM_DATABASE_URL to run the Postgres migration test")
-	}
-	admin, err := sql.Open("pgx", databaseURL)
+func writeYAMLFile(path string, value any) error {
+	data, err := yaml.Marshal(value)
 	if err != nil {
-		t.Fatal(err)
+		return err
 	}
-	defer admin.Close()
-	migrations := postgresMigrations()
-	for _, holdsRows := range []bool{true, false} {
-		schema := fmt.Sprintf("kode_stream_drop_cloud_%t_%d", holdsRows, time.Now().UnixNano())
-		if _, err := admin.Exec(`CREATE SCHEMA "` + schema + `"`); err != nil {
-			t.Fatal(err)
-		}
-		defer admin.Exec(`DROP SCHEMA IF EXISTS "` + schema + `" CASCADE`)
-		parsed, err := url.Parse(databaseURL)
-		if err != nil {
-			t.Fatal(err)
-		}
-		query := parsed.Query()
-		query.Set("search_path", schema)
-		parsed.RawQuery = query.Encode()
-		db, err := sql.Open("pgx", parsed.String())
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer db.Close()
-		if holdsRows {
-			if _, err := ensureMigrations(context.Background(), db, StorageDriverPostgres, "auto", migrations[:14]); err != nil {
-				t.Fatal(err)
-			}
-			for _, statement := range []string{
-				`INSERT INTO cloud_workspaces (owner_user_id, id, workspace_json, updated_at) VALUES ('owner', 'ws', '{}', NOW())`,
-				`INSERT INTO cloud_agents (owner_user_id, id, agent_json, last_seen_at) VALUES ('owner', 'agent', '{}', NOW())`,
-				`INSERT INTO cloud_agent_enrollment_tokens (id, expires_at, consumed_at) VALUES ('token', NOW(), NOW())`,
-				`INSERT INTO cloud_provider_instances (owner_user_id, id, instance_json, updated_at) VALUES ('system', 'github', '{}', NOW())`,
-				`INSERT INTO cloud_provider_connections (owner_user_id, provider_instance_id, encrypted_credentials, connection_json, updated_at) VALUES ('owner', 'github', 'v1:x', '{}', NOW())`,
-			} {
-				if _, err := db.Exec(statement); err != nil {
-					t.Fatal(err)
+	return os.WriteFile(path, data, 0o600)
+}
+
+func TestStartRefusesTheSettingsOfTheRemovedStores(t *testing.T) {
+	paths := testPaths(t.TempDir())
+	for _, name := range []string{"KODE_STREAM_STORAGE_OPTION", "KODE_STREAM_STORAGE_DRIVER", "KODE_STREAM_DATABASE_URL", "KODE_STREAM_MIGRATIONS"} {
+		t.Run(name, func(t *testing.T) {
+			getenv := func(key string) string {
+				if key == name {
+					return "set"
 				}
+				return ""
 			}
-		}
-		if version, err := ensureMigrations(context.Background(), db, StorageDriverPostgres, "auto", migrations); err != nil || version != 18 {
-			t.Fatalf("holds rows %t: version=%d err=%v", holdsRows, version, err)
-		}
-		for _, table := range cloudAccessStateTables {
-			var count int
-			if err := db.QueryRow(`SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = $1 AND table_name = $2`, schema, table).Scan(&count); err != nil || count != 0 {
-				t.Errorf("holds rows %t: table %s remains: count=%d err=%v", holdsRows, table, count, err)
+			if _, err := ResolveConfig(paths, getenv); err == nil || !strings.Contains(err.Error(), name) {
+				t.Fatalf("ResolveConfig() error = %v, want one that names %s", err, name)
 			}
+			state, err := OpenAppOwnedState(paths, gitadapter.New(), getenv)
+			if err == nil {
+				_ = state.SQLStore.Close()
+				t.Fatalf("OpenAppOwnedState() started with %s set", name)
+			}
+			if name == "KODE_STREAM_DATABASE_URL" && !strings.Contains(err.Error(), "starts empty") {
+				t.Fatalf("error = %v, want it to say the store starts empty", err)
+			}
+		})
+	}
+	if _, err := os.Stat(paths.SQLiteDatabaseFile); !os.IsNotExist(err) {
+		t.Fatalf("a refused start created the store: %v", err)
+	}
+}
+
+func TestTheSQLitePathSettingMovesTheStore(t *testing.T) {
+	paths := testPaths(t.TempDir())
+	moved := filepath.Join(t.TempDir(), "moved.db")
+	config, err := ResolveConfig(paths, func(key string) string {
+		if key == EnvSQLitePath {
+			return moved
 		}
+		return ""
+	})
+	if err != nil || config.SQLitePath != moved {
+		t.Fatalf("ResolveConfig() = %+v, %v, want %s", config, err, moved)
+	}
+	config, err = ResolveConfig(paths, emptyEnv)
+	if err != nil || config.SQLitePath != paths.SQLiteDatabaseFile {
+		t.Fatalf("ResolveConfig() = %+v, %v, want %s", config, err, paths.SQLiteDatabaseFile)
 	}
 }

@@ -76,10 +76,12 @@ because a board that takes longer to refresh reads as a stall.
 
 **The result.** Three rounds of 200 reads by the measured person, on an Apple M1 Pro:
 
-| Connection setup                                                       | Claims per second | p99 board read  | Slowest board read | Verdict                                               |
-|------------------------------------------------------------------------|-------------------|-----------------|--------------------|-------------------------------------------------------|
-| One connection, rollback journal                                       | 27 to 30          | 590 to 2,449 ms | 719 to 3,496 ms    | Fails claims in every round, the read in two of three |
-| Write-ahead logging, four connections, the write lock taken at `BEGIN` | 132 to 134        | 131 to 133 ms   | 150 to 163 ms      | Passes                                                |
+| Connection setup                                   | Claims per second | p99 read        | Slowest read    | Verdict |
+|----------------------------------------------------|-------------------|-----------------|-----------------|---------|
+| One connection, rollback journal                   | 27 to 30          | 590 to 2,449 ms | 719 to 3,496 ms | Fails   |
+| Write-ahead log, four connections, lock at `BEGIN` | 132 to 134        | 131 to 133 ms   | 150 to 163 ms   | Passes  |
+
+One connection fails the claim limit in every round and the read limit in two of three.
 
 On one connection every board read waits behind the five claim loops. The store therefore opens a pool of four
 connections with write-ahead logging (`internal/storage/storage.go`, `sqliteDataSource`): reads run beside one write,
@@ -156,8 +158,9 @@ The `kode-stream` chart drops its PostgreSQL and the settings this ticket remove
 
 - **Load on one store.** A long write holds every other write, and reads run beside it. `make measure-store` holds
   the claim rate and the slowest read to their limits, and P3 does not start until it passes.
-- **Postgres users of the public image.** A deployment on Postgres starts empty after the upgrade. The start error
-  for `KODE_STREAM_DATABASE_URL` says so.
+- **Postgres users of the public image.** A deployment on Postgres fails start while `KODE_STREAM_DATABASE_URL` is
+  set. The error names the setting and says the store starts empty, because nothing is read from Postgres. With the
+  setting unset, the server starts on an empty SQLite store.
 - **`datadir` users.** The import at first start is the only way across. P3 tests it against a `datadir` written by
   the release before this ticket.
 - **A window between the phases.** After P2 the server refuses `KODE_STREAM_MODE`, and the chart sets it until P4. No

@@ -15,9 +15,8 @@ import (
 )
 
 type SQLiteItemRepository struct {
-	db     *sql.DB
-	driver string
-	mu     sync.Mutex
+	db *sql.DB
+	mu sync.Mutex
 }
 
 func (r *SQLiteItemRepository) ReplaceWorkspace(workspaceID string, items []models.ItemDetail, warnings []models.ScanWarning, scannedAt time.Time) error {
@@ -28,19 +27,19 @@ func (r *SQLiteItemRepository) ReplaceWorkspace(workspaceID string, items []mode
 	if err != nil {
 		return err
 	}
-	if _, err = execTx(tx, r.driver, `DELETE FROM indexed_items WHERE workspace_id = ?`, workspaceID); err != nil {
+	if _, err = tx.Exec(`DELETE FROM indexed_items WHERE workspace_id = ?`, workspaceID); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
-	if _, err = execTx(tx, r.driver, `DELETE FROM scan_warnings WHERE workspace_id = ?`, workspaceID); err != nil {
+	if _, err = tx.Exec(`DELETE FROM scan_warnings WHERE workspace_id = ?`, workspaceID); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
-	if _, err = execTx(tx, r.driver, `DELETE FROM branch_scans WHERE workspace_id = ?`, workspaceID); err != nil {
+	if _, err = tx.Exec(`DELETE FROM branch_scans WHERE workspace_id = ?`, workspaceID); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
-	if err = insertItems(tx, r.driver, items, scannedAt); err != nil {
+	if err = insertItems(tx, items, scannedAt); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
@@ -52,14 +51,14 @@ func (r *SQLiteItemRepository) ReplaceWorkspace(workspaceID string, items []mode
 		}
 	}
 	for branch, metadata := range branches {
-		if err = insertBranchScan(tx, r.driver, metadata); err != nil {
+		if err = insertBranchScan(tx, metadata); err != nil {
 			_ = tx.Rollback()
 			return err
 		}
 		_ = branch
 	}
 	for _, warning := range warnings {
-		if _, err = execTx(tx, r.driver, `INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUES (?, ?, ?, ?, ?)`, workspaceID, "", warning.ItemPath, "", warning.Message); err != nil {
+		if _, err = tx.Exec(`INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUES (?, ?, ?, ?, ?)`, workspaceID, "", warning.ItemPath, "", warning.Message); err != nil {
 			_ = tx.Rollback()
 			return err
 		}
@@ -74,15 +73,15 @@ func (r *SQLiteItemRepository) ReplaceWorkspaceBranch(workspaceID, branch string
 	if err != nil {
 		return err
 	}
-	if _, err = execTx(tx, r.driver, `DELETE FROM indexed_items WHERE workspace_id = ? AND branch = ?`, workspaceID, branch); err != nil {
+	if _, err = tx.Exec(`DELETE FROM indexed_items WHERE workspace_id = ? AND branch = ?`, workspaceID, branch); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
-	if _, err = execTx(tx, r.driver, `DELETE FROM scan_warnings WHERE workspace_id = ? AND branch = ?`, workspaceID, branch); err != nil {
+	if _, err = tx.Exec(`DELETE FROM scan_warnings WHERE workspace_id = ? AND branch = ?`, workspaceID, branch); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
-	if _, err = execTx(tx, r.driver, `DELETE FROM branch_scans WHERE workspace_id = ? AND branch = ?`, workspaceID, branch); err != nil {
+	if _, err = tx.Exec(`DELETE FROM branch_scans WHERE workspace_id = ? AND branch = ?`, workspaceID, branch); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
@@ -94,16 +93,16 @@ func (r *SQLiteItemRepository) ReplaceWorkspaceBranch(workspaceID, branch string
 	if metadata.ScannedAt.IsZero() {
 		metadata.ScannedAt = time.Now().UTC()
 	}
-	if err = insertItems(tx, r.driver, items, metadata.ScannedAt); err != nil {
+	if err = insertItems(tx, items, metadata.ScannedAt); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
-	if err = insertBranchScan(tx, r.driver, metadata); err != nil {
+	if err = insertBranchScan(tx, metadata); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
 	for _, warning := range metadata.Warnings {
-		if _, err = execTx(tx, r.driver, `INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUES (?, ?, ?, ?, ?)`, workspaceID, branch, warning.ItemPath, "", warning.Message); err != nil {
+		if _, err = tx.Exec(`INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUES (?, ?, ?, ?, ?)`, workspaceID, branch, warning.ItemPath, "", warning.Message); err != nil {
 			_ = tx.Rollback()
 			return err
 		}
@@ -118,7 +117,7 @@ func (r *SQLiteItemRepository) DeleteWorkspace(workspaceID string) error {
 	}
 	defer tx.Rollback()
 	for _, statement := range []string{`DELETE FROM indexed_items WHERE workspace_id = ?`, `DELETE FROM branch_scans WHERE workspace_id = ?`, `DELETE FROM scan_warnings WHERE workspace_id = ?`} {
-		if _, err := execTx(tx, r.driver, statement, workspaceID); err != nil {
+		if _, err := tx.Exec(statement, workspaceID); err != nil {
 			return err
 		}
 	}
@@ -160,7 +159,7 @@ func (r *SQLiteItemRepository) VisitContext(ctx context.Context, q itemindex.Que
 	if q.Status != "" {
 		where, args = append(where, "status = ?"), append(args, q.Status)
 	}
-	rows, err := r.db.QueryContext(ctx, rebindSQL(r.driver, `SELECT metadata_json FROM indexed_items WHERE `+strings.Join(where, " AND ")+` ORDER BY updated_at DESC`), args...)
+	rows, err := r.db.QueryContext(ctx, (`SELECT metadata_json FROM indexed_items WHERE ` + strings.Join(where, " AND ") + ` ORDER BY updated_at DESC`), args...)
 	if err != nil {
 		return err
 	}
@@ -198,7 +197,7 @@ func (r *SQLiteItemRepository) BranchItems(workspaceID, branch string) ([]models
 func (r *SQLiteItemRepository) BranchScan(workspaceID, branch string) (models.BranchScanMetadata, bool, error) {
 	var metadata models.BranchScanMetadata
 	var scannedAt string
-	err := queryRowSQL(r.db, r.driver, `SELECT workspace_id, branch, branch_ref, commit_sha, source_mode, editable, source_configuration_hash, working_tree_hash, scanned_at FROM branch_scans WHERE workspace_id = ? AND branch = ?`, workspaceID, branch).Scan(&metadata.WorkspaceID, &metadata.Branch, &metadata.BranchRef, &metadata.Commit, &metadata.SourceMode, &metadata.Editable, &metadata.SourceConfigurationHash, &metadata.WorkingTreeHash, &scannedAt)
+	err := r.db.QueryRow(`SELECT workspace_id, branch, branch_ref, commit_sha, source_mode, editable, source_configuration_hash, working_tree_hash, scanned_at FROM branch_scans WHERE workspace_id = ? AND branch = ?`, workspaceID, branch).Scan(&metadata.WorkspaceID, &metadata.Branch, &metadata.BranchRef, &metadata.Commit, &metadata.SourceMode, &metadata.Editable, &metadata.SourceConfigurationHash, &metadata.WorkingTreeHash, &scannedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.BranchScanMetadata{}, false, nil
 	}
@@ -216,7 +215,7 @@ func (r *SQLiteItemRepository) BranchScan(workspaceID, branch string) (models.Br
 
 func (r *SQLiteItemRepository) Get(id string) (models.ItemDetail, bool, error) {
 	var raw string
-	err := queryRowSQL(r.db, r.driver, `SELECT metadata_json FROM indexed_items WHERE id = ? ORDER BY updated_at DESC LIMIT 1`, id).Scan(&raw)
+	err := r.db.QueryRow(`SELECT metadata_json FROM indexed_items WHERE id = ? ORDER BY updated_at DESC LIMIT 1`, id).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.ItemDetail{}, false, nil
 	}
@@ -249,7 +248,7 @@ func (r *SQLiteItemRepository) queryDetails(q itemindex.Query) ([]models.ItemDet
 		where = append(where, "status = ?")
 		args = append(args, q.Status)
 	}
-	rows, err := querySQL(r.db, r.driver, `SELECT metadata_json FROM indexed_items WHERE `+strings.Join(where, " AND ")+` ORDER BY updated_at DESC`, args...)
+	rows, err := r.db.Query(`SELECT metadata_json FROM indexed_items WHERE `+strings.Join(where, " AND ")+` ORDER BY updated_at DESC`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -273,7 +272,7 @@ func (r *SQLiteItemRepository) queryDetails(q itemindex.Query) ([]models.ItemDet
 }
 
 func (r *SQLiteItemRepository) branchWarnings(workspaceID, branch string) ([]models.ScanWarning, error) {
-	rows, err := querySQL(r.db, r.driver, `SELECT item_path, code, message FROM scan_warnings WHERE workspace_id = ? AND branch = ?`, workspaceID, branch)
+	rows, err := r.db.Query(`SELECT item_path, code, message FROM scan_warnings WHERE workspace_id = ? AND branch = ?`, workspaceID, branch)
 	if err != nil {
 		return nil, err
 	}
@@ -293,7 +292,7 @@ func (r *SQLiteItemRepository) branchWarnings(workspaceID, branch string) ([]mod
 	return warnings, rows.Err()
 }
 
-func insertItems(tx *sql.Tx, driverName string, items []models.ItemDetail, fallbackUpdatedAt time.Time) error {
+func insertItems(tx *sql.Tx, items []models.ItemDetail, fallbackUpdatedAt time.Time) error {
 	if fallbackUpdatedAt.IsZero() {
 		fallbackUpdatedAt = time.Now().UTC()
 	}
@@ -309,7 +308,7 @@ func insertItems(tx *sql.Tx, driverName string, items []models.ItemDetail, fallb
 		if err != nil {
 			return err
 		}
-		_, err = execTx(tx, driverName, `INSERT INTO indexed_items (id, workspace_id, branch, scope, identifier, title, status, item_path, source_mode, editable, metadata_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, item.ID, item.WorkspaceID, item.Branch, item.Scope, item.Identifier, item.Title, item.Status, item.ItemPath, item.SourceMode, databaseBoolValue(driverName, item.Editable), raw, formatTime(item.UpdatedAt))
+		_, err = tx.Exec(`INSERT INTO indexed_items (id, workspace_id, branch, scope, identifier, title, status, item_path, source_mode, editable, metadata_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, item.ID, item.WorkspaceID, item.Branch, item.Scope, item.Identifier, item.Title, item.Status, item.ItemPath, item.SourceMode, boolInt(item.Editable), raw, formatTime(item.UpdatedAt))
 		if err != nil {
 			return err
 		}
@@ -317,8 +316,8 @@ func insertItems(tx *sql.Tx, driverName string, items []models.ItemDetail, fallb
 	return nil
 }
 
-func insertBranchScan(tx *sql.Tx, driverName string, metadata models.BranchScanMetadata) error {
-	_, err := execTx(tx, driverName, `INSERT INTO branch_scans (workspace_id, branch, branch_ref, commit_sha, source_mode, editable, source_configuration_hash, working_tree_hash, scanned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, metadata.WorkspaceID, metadata.Branch, metadata.BranchRef, metadata.Commit, metadata.SourceMode, databaseBoolValue(driverName, metadata.Editable), metadata.SourceConfigurationHash, metadata.WorkingTreeHash, formatTime(metadata.ScannedAt))
+func insertBranchScan(tx *sql.Tx, metadata models.BranchScanMetadata) error {
+	_, err := tx.Exec(`INSERT INTO branch_scans (workspace_id, branch, branch_ref, commit_sha, source_mode, editable, source_configuration_hash, working_tree_hash, scanned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, metadata.WorkspaceID, metadata.Branch, metadata.BranchRef, metadata.Commit, metadata.SourceMode, boolInt(metadata.Editable), metadata.SourceConfigurationHash, metadata.WorkingTreeHash, formatTime(metadata.ScannedAt))
 	return err
 }
 

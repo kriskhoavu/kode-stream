@@ -7,9 +7,6 @@ import (
 )
 
 func (s *Service) Tasks(ctx context.Context, filter domain.TaskFilter) ([]domain.Task, error) {
-	if !s.Supported() {
-		return []domain.Task{}, nil
-	}
 	tasks, err := s.repository.ListTasks(ctx, filter)
 	if err != nil {
 		return nil, err
@@ -25,9 +22,6 @@ func withoutBodies(tasks []domain.Task) []domain.Task {
 }
 
 func (s *Service) Task(ctx context.Context, id string) (domain.Task, error) {
-	if !s.Supported() {
-		return domain.Task{}, domain.ErrNotFound
-	}
 	return s.repository.GetTask(ctx, id)
 }
 
@@ -46,16 +40,10 @@ type RunView struct {
 }
 
 func (s *Service) Runs(ctx context.Context, filter domain.RunFilter) ([]domain.Run, error) {
-	if !s.Supported() {
-		return []domain.Run{}, nil
-	}
 	return s.repository.ListRuns(ctx, filter)
 }
 
 func (s *Service) Run(ctx context.Context, id string) (RunView, error) {
-	if !s.Supported() {
-		return RunView{}, domain.ErrNotFound
-	}
 	run, err := s.repository.GetRun(ctx, id)
 	if err != nil {
 		return RunView{}, err
@@ -113,9 +101,6 @@ func (s *Service) AgentRunTranscript(ctx context.Context, id string, limit int) 
 }
 
 func (s *Service) AgentRun(ctx context.Context, id string) (domain.AgentRun, error) {
-	if !s.Supported() {
-		return domain.AgentRun{}, domain.ErrNotFound
-	}
 	agentRun, err := s.repository.GetAgentRun(ctx, id)
 	if err != nil {
 		return agentRun, err
@@ -143,8 +128,5 @@ func (s *Service) setProgress(agentRunID, progress string) {
 }
 
 func (s *Service) Approvals(ctx context.Context, filter domain.ApprovalFilter) ([]domain.Approval, error) {
-	if !s.Supported() {
-		return []domain.Approval{}, nil
-	}
 	return s.repository.ListApprovals(ctx, filter)
 }

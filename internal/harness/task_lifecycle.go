@@ -29,9 +29,6 @@ func (s *Service) DismissTask(ctx context.Context, id, reason string, expectedRe
 
 // A pushed branch and a pull request stay at the remote.
 func (s *Service) RemoveTask(ctx context.Context, id string, expectedRevision int64, actor domain.Actor) (domain.Task, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Task{}, err
-	}
 	task, err := s.repository.GetTask(ctx, id)
 	if err != nil {
 		return domain.Task{}, err
@@ -97,9 +94,6 @@ func (s *Service) discardTaskWork(ctx context.Context, task domain.Task, reason 
 
 // A pushed branch and a pull request stay at the remote.
 func (s *Service) ResetTask(ctx context.Context, id string, expectedRevision int64, actor domain.Actor) (domain.Task, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Task{}, err
-	}
 	task, err := s.repository.GetTask(ctx, id)
 	if err != nil {
 		return domain.Task{}, err
@@ -159,9 +153,6 @@ func resetTask(task domain.Task, now time.Time) domain.Task {
 }
 
 func (s *Service) ClearQueue(ctx context.Context, workspaceID string, actor domain.Actor) (int, error) {
-	if err := s.mutable(); err != nil {
-		return 0, err
-	}
 	if workspaceID != "" {
 		if _, ok := s.settingsNow(ctx).Workspace(workspaceID); !ok {
 			return 0, domain.Invalid("workspace %s has no headless sources", workspaceID)

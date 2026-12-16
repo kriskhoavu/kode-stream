@@ -50,23 +50,6 @@ func serveHarness(handler http.Handler, method, path, body string) *httptest.Res
 	return recorder
 }
 
-func TestHarnessUnsupportedStorageReadsEmptyAndRefusesWrites(t *testing.T) {
-	handler := New(Dependencies{Harness: harness.New(harness.Dependencies{Config: harness.Config{}})}).Routes()
-	status := serveHarness(handler, http.MethodGet, "/api/harness/status", "")
-	var payload harness.Status
-	if status.Code != http.StatusOK || json.Unmarshal(status.Body.Bytes(), &payload) != nil || payload.StorageSupported {
-		t.Fatalf("status = %d body = %s", status.Code, status.Body.String())
-	}
-	tasks := serveHarness(handler, http.MethodGet, "/api/harness/tasks", "")
-	if tasks.Code != http.StatusOK || !strings.Contains(tasks.Body.String(), `"tasks":[]`) {
-		t.Fatalf("tasks = %d body = %s", tasks.Code, tasks.Body.String())
-	}
-	put := serveHarness(handler, http.MethodPut, "/api/harness/settings", `{"enabled":true}`)
-	if put.Code != http.StatusServiceUnavailable || !strings.Contains(put.Body.String(), `"code":"unavailable"`) || !strings.Contains(put.Body.String(), "SQLite") {
-		t.Fatalf("put = %d body = %s", put.Code, put.Body.String())
-	}
-}
-
 func TestHarnessSettingsAndReadRoutes(t *testing.T) {
 	service, repository := newHarnessTestService(t)
 	handler := New(Dependencies{Harness: service}).Routes()

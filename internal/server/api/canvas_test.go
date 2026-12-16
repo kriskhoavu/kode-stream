@@ -56,7 +56,7 @@ func TestCanvasAPIDefaultProjectionPlacementConflictAndViewportIndependence(t *t
 		t.Fatal(err)
 	}
 	repository := appcanvas.NewFileRepository(filepath.Join(dataDir, "canvas.yaml"))
-	service := appcanvas.NewService(repository, reg, items, git, nil, nil, false, models.AppStateDatastoreDataDir, nil)
+	service := appcanvas.NewService(repository, reg, items, git, nil, nil, false, nil)
 	handler := New(Dependencies{WorkspaceRepository: reg, ItemRepository: items, Scanner: scanner.New(git), Git: git, Canvas: service}).Routes()
 
 	body, _ := json.Marshal(map[string]string{"workspaceId": workspaceConfig.ID, "branchKey": "main"})

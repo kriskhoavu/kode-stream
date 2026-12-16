@@ -142,7 +142,6 @@ export function createFixtureStore(now = Date.now()): Store {
 		seq: 0,
 		status: {
 			enabled: true,
-			storageSupported: true,
 			running: true,
 			waitingCount: 0,
 			lastEventSeq: 0,

@@ -106,7 +106,7 @@ func runStorage(args []string) error {
 		return errors.New("storage command is required: repair-legacy-items")
 	}
 	fs := flag.NewFlagSet("storage repair-legacy-items", flag.ContinueOnError)
-	confirm := fs.Bool("confirm", false, "confirm replacement of the SQL item snapshot from the legacy file")
+	confirm := fs.Bool("confirm", false, "confirm replacement of the store's item snapshot from the legacy file")
 	source := fs.String("source", "", "legacy item-index.yaml path (defaults to the active data directory)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -118,16 +118,9 @@ func runStorage(args []string) error {
 	if err != nil {
 		return err
 	}
-	runtimeConfig, err := system.ResolveRuntimeConfig()
+	state, err := storage.OpenAppOwnedState(paths, appgit.New(), environ.Get)
 	if err != nil {
 		return err
-	}
-	state, err := storage.OpenAppOwnedState(paths, runtimeConfig, appgit.New(), environ.Get)
-	if err != nil {
-		return err
-	}
-	if state.SQLStore == nil {
-		return errors.New("repair-legacy-items requires an active SQL storage backend")
 	}
 	defer state.SQLStore.Close()
 	path := strings.TrimSpace(*source)

@@ -290,16 +290,6 @@ func (r *FileRepository) Snapshot() (Snapshot, error) {
 	return Snapshot{Version: state.Version, Layouts: append([]Layout(nil), state.Layouts...), Placements: append([]Placement(nil), state.Placements...)}, nil
 }
 
-func (r *FileRepository) ReplaceAll(snapshot Snapshot) error {
-	snapshot = normalizeSnapshot(snapshot)
-	if err := ValidateSnapshot(snapshot); err != nil {
-		return err
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.save(snapshot)
-}
-
 func (r *FileRepository) load() (Snapshot, error) {
 	file, err := os.Open(r.path)
 	if errors.Is(err, os.ErrNotExist) {

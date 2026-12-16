@@ -8,7 +8,7 @@ sourceRef: |
   PM-037 (plan retired) | Backend contracts
   PM-037 (plan retired) | Frontend contracts
   PM-038 (plan retired) | Checkout contracts
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 ## Ownership
@@ -76,9 +76,9 @@ Server-stored sections, custom edges and durable verification history. Non-check
 
 ## Known conflicts
 <!-- chunkId: workspace-terminal-canvas-reference-known-conflicts -->
-<!-- keywords: postgres canvas, deferred persistence, record cap -->
+<!-- keywords: deferred persistence, record cap -->
 
-- "Canvas has no Postgres persistence." It has. SQLite and Postgres both use the SQL Canvas and session-record repositories. Evidence: `internal/storage/storage.go:251`, `internal/storage/storage.go:273`.
+- "Canvas keeps its layouts in files." It does not. The store holds Canvas layouts and session records. Evidence: `internal/storage/storage.go:109`, `internal/storage/storage.go:110`.
 - "Safe records are capped at 500 per workspace." No such cap exists in the code.
 
 ## Related pages

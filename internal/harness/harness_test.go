@@ -44,21 +44,6 @@ func newTestService(t *testing.T, repository domain.Repository) *Service {
 	return New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws", Path: t.TempDir(), BaselineBranch: "main"}}, Now: func() time.Time { return testNow }, Config: Config{}})
 }
 
-func TestServiceWithoutStorageReportsUnsupportedAndRefusesChanges(t *testing.T) {
-	service := New(Dependencies{Config: Config{}})
-	status, err := service.Status(context.Background())
-	if err != nil || status.StorageSupported || status.Hint != StorageHint {
-		t.Fatalf("status = %#v err=%v", status, err)
-	}
-	if _, err := service.SaveSettings(context.Background(), domain.DefaultSettings(), 0, domain.Actor{}); !IsUnsupported(err) {
-		t.Fatalf("save err = %v", err)
-	}
-	tasks, err := service.Tasks(context.Background(), domain.TaskFilter{})
-	if err != nil || len(tasks) != 0 {
-		t.Fatalf("tasks = %#v err=%v", tasks, err)
-	}
-}
-
 func TestSaveSettingsValidatesWorkspacesAndEmitsAnEvent(t *testing.T) {
 	ctx := context.Background()
 	repository := newTestRepository(t)

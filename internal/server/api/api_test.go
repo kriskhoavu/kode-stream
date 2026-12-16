@@ -18,11 +18,11 @@ import (
 	appaisession "kode-stream/internal/ai"
 	"kode-stream/internal/audit"
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/filesystem/content"
+	fileaccess "kode-stream/internal/filesystem/content"
 	"kode-stream/internal/filesystem/fileid"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/item/index"
-	"kode-stream/internal/item/writer"
+	itemindex "kode-stream/internal/item/index"
+	itemwriter "kode-stream/internal/item/writer"
 	knowledgeindex "kode-stream/internal/knowledge"
 	"kode-stream/internal/navigation"
 	appsearch "kode-stream/internal/search"
@@ -50,32 +50,6 @@ func (c localClonePort) CloneWithProgress(_ string, destination string, progress
 type fakeAuditEventReader struct {
 	events []models.AuditEvent
 	err    error
-}
-
-type failingStorageSync struct{ err error }
-
-func (s failingStorageSync) Sync(context.Context, storage.StorageSyncRequest) (storage.StorageSyncResult, error) {
-	return storage.StorageSyncResult{}, s.err
-}
-
-func TestStorageSyncHTTPMapsTypedFailures(t *testing.T) {
-	for _, test := range []struct {
-		name string
-		err  error
-		want int
-	}{
-		{"validation", &storage.SyncError{Kind: storage.SyncErrorValidation, Err: errors.New("invalid")}, http.StatusBadRequest},
-		{"conflict", &storage.SyncError{Kind: storage.SyncErrorConflict, Err: errors.New("busy")}, http.StatusConflict},
-		{"infrastructure", &storage.SyncError{Kind: storage.SyncErrorInfrastructure, Err: errors.New("disk")}, http.StatusInternalServerError},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			response := httptest.NewRecorder()
-			New(Dependencies{StorageSync: failingStorageSync{err: test.err}}).Routes().ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/storage/sync", strings.NewReader(`{"direction":"database_to_datadir","confirm":true}`)))
-			if response.Code != test.want {
-				t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
-			}
-		})
-	}
 }
 
 func withTestRuntime(api *API, config system.RuntimeConfig) *API {
@@ -462,7 +436,6 @@ func TestGinHealthRoutePreservesContract(t *testing.T) {
 
 func TestGinHealthRouteIncludesDatabaseReadiness(t *testing.T) {
 	handler := New(Dependencies{DatabaseHealth: fakeDatabaseHealth{health: storage.DatabaseHealth{
-		Driver:           storage.StorageDriverSQLite,
 		Configured:       true,
 		OK:               true,
 		MigrationVersion: 1,
@@ -481,7 +454,7 @@ func TestGinHealthRouteIncludesDatabaseReadiness(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if !payload.OK || payload.Database.Driver != storage.StorageDriverSQLite || payload.Database.MigrationVersion != 1 {
+	if !payload.OK || payload.Database.MigrationVersion != 1 {
 		t.Fatalf("payload = %#v", payload)
 	}
 }

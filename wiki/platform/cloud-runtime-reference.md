@@ -15,19 +15,19 @@ sourceRef: |
   KS-009 | The mode becomes three settings
   KS-009 | A shared server keeps its limits
   KS-009 | A route names its capability
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 ## Server Settings
 <!-- chunkId: platform-cloud-runtime-reference-cloud-model -->
-<!-- keywords: shared server, kode_stream_auth_mode, kode_stream_disable, sqlite, postgres, hosted workspace, workspaces file -->
+<!-- keywords: shared server, kode_stream_auth_mode, kode_stream_disable, sqlite, store, hosted workspace, workspaces file -->
 
-Three settings describe a server. `KODE_STREAM_AUTH_MODE` says whether people sign in. `KODE_STREAM_DISABLE` turns capabilities off. `KODE_STREAM_WORKSPACES_FILE` declares hosted workspaces. A server with `KODE_STREAM_AUTH_MODE=oauth2_proxy` is a shared server. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in SQLite in its data directory, or in Postgres when `KODE_STREAM_DATABASE_URL` is set.
+Three settings describe a server. `KODE_STREAM_AUTH_MODE` says whether people sign in. `KODE_STREAM_DISABLE` turns capabilities off. `KODE_STREAM_WORKSPACES_FILE` declares hosted workspaces. A server with `KODE_STREAM_AUTH_MODE=oauth2_proxy` is a shared server. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in its store, one SQLite file in its data directory.
 
-| Server                      | Users                     | Storage                       | Workspaces                                                   | People can                                   |
-|-----------------------------|---------------------------|-------------------------------|--------------------------------------------------------------|----------------------------------------------|
-| A server nobody signs in to | Anyone who reaches it     | `datadir`, SQLite or Postgres | Registered in the browser, and hosted from a workspaces file | Everything on, minus `KODE_STREAM_DISABLE`   |
-| A shared server             | Many, through OAuth2Proxy | SQLite or Postgres            | Hosted, from the workspaces file                             | Read, run the harness, administer (`system`) |
+| Server                      | Users                     | Workspaces                                                   | People can                                   |
+|-----------------------------|---------------------------|--------------------------------------------------------------|----------------------------------------------|
+| A server nobody signs in to | Anyone who reaches it     | Registered in the browser, and hosted from a workspaces file | Everything on, minus `KODE_STREAM_DISABLE`   |
+| A shared server             | Many, through OAuth2Proxy | Hosted, from the workspaces file                             | Read, run the harness, administer (`system`) |
 
 [live] `KODE_STREAM_AUTH_MODE` takes `none`, the default, or `oauth2_proxy`. Any other value, `app_oidc` included, fails start. Evidence: `internal/system/runtime_config.go:161`, `internal/system/runtime_config.go:164`.
 
@@ -37,9 +37,9 @@ Three settings describe a server. `KODE_STREAM_AUTH_MODE` says whether people si
 
 [live] The bind address defaults to `127.0.0.1` on every server. A container or a shared server sets `KODE_STREAM_BIND_ADDR=0.0.0.0`. Evidence: `internal/system/runtime_config.go:173`, `deploy/docker/image/kode-stream/Dockerfile:45`.
 
-[live] A shared server's start needs `KODE_STREAM_PUBLIC_URL`, `KODE_STREAM_COOKIE_SECRET`, `KODE_STREAM_TRUSTED_PROXY_CIDRS`, `KODE_STREAM_PROXY_SIGNATURE_KEY`, `KODE_STREAM_ADMIN_USERS` and `KODE_STREAM_WORKSPACES_FILE`, and fails naming each one missing. Its storage defaults to `database` on SQLite, or on Postgres when `KODE_STREAM_DATABASE_URL` is set. `datadir` fails its start. Evidence: `internal/system/runtime_config.go:212`, `internal/system/runtime_config.go:249`, `internal/storage/storage.go:133`, `internal/storage/storage.go:145`, `internal/storage/storage.go:150`.
+[live] A shared server's start needs `KODE_STREAM_PUBLIC_URL`, `KODE_STREAM_COOKIE_SECRET`, `KODE_STREAM_TRUSTED_PROXY_CIDRS`, `KODE_STREAM_PROXY_SIGNATURE_KEY`, `KODE_STREAM_ADMIN_USERS` and `KODE_STREAM_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:212`, `internal/system/runtime_config.go:249`.
 
-[live] A shared server's start also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:246`.
+[live] A shared server's start also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:245`.
 
 [live] The image sets `KODE_STREAM_AUTH_MODE=oauth2_proxy`, so a bare image starts as a shared server and needs its sign-in settings. `KODE_STREAM_AUTH_MODE=none` runs it without sign-in. Evidence: `deploy/docker/image/kode-stream/Dockerfile:43`.
 
@@ -99,7 +99,7 @@ Every child still runs as the server's user in the server's container. It reads 
 <!-- chunkId: platform-cloud-runtime-reference-hosted-workspaces -->
 <!-- keywords: kode_stream_workspaces_file, hosted, clone, registry -->
 
-[live] Any server with `KODE_STREAM_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:233`, `internal/workspace/hosted/sync.go:101`.
+[live] Any server with `KODE_STREAM_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:232`, `internal/workspace/hosted/sync.go:101`.
 
 [live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:110`, `internal/workstream/workstream_service.go:99`.
 

@@ -45,9 +45,6 @@ func (s *Service) WorkspaceFile(ctx context.Context, workspaceID string) (settin
 }
 
 func (s *Service) ImportWorkspaceFile(ctx context.Context, workspaceID string, file settingsfile.Harness, parts []string, actor domain.Actor) error {
-	if err := s.mutable(); err != nil {
-		return err
-	}
 	settings := s.settingsNow(ctx)
 	applyFileParts(&settings, workspaceID, file, parts)
 	_, err := s.SaveSettings(ctx, settings, settings.Revision, actor)
@@ -107,7 +104,7 @@ func applyFileParts(settings *domain.Settings, workspaceID string, file settings
 }
 
 func (s *Service) MoveProcedureFiles(ctx context.Context) {
-	if s.workspaces == nil || s.mutable() != nil {
+	if s.workspaces == nil {
 		return
 	}
 	workspaces, err := s.workspaces.List()
@@ -153,7 +150,7 @@ func (s *Service) MoveProcedureFiles(ctx context.Context) {
 
 // Runs on start, after MoveProcedureFiles.
 func (s *Service) OwnWorkspaceModels(ctx context.Context) {
-	if s.workspaces == nil || s.mutable() != nil {
+	if s.workspaces == nil {
 		return
 	}
 	workspaces, err := s.workspaces.List()

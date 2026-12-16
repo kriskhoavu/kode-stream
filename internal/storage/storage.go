@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 
 	"kode-stream/internal/ai"
@@ -24,30 +23,19 @@ import (
 	"kode-stream/internal/workspace/registry"
 )
 
-const (
-	EnvStorageOption = "KODE_STREAM_STORAGE_OPTION"
-	EnvStorageDriver = "KODE_STREAM_STORAGE_DRIVER"
-	EnvSQLitePath    = "KODE_STREAM_SQLITE_PATH"
-	EnvDatabaseURL   = "KODE_STREAM_DATABASE_URL"
-	EnvMigrations    = "KODE_STREAM_MIGRATIONS"
+// EnvSQLitePath moves the store. It defaults to kode-stream.db in the data directory.
+const EnvSQLitePath = "KODE_STREAM_SQLITE_PATH"
 
-	StorageOptionDatabase = "database"
-	StorageOptionDataDir  = "datadir"
-
-	StorageDriverFile     = "file"
-	StorageDriverSQLite   = "sqlite"
-	StorageDriverPostgres = "postgres"
-)
+// Start refuses the settings of the stores that went, so that a stale setting is not ignored.
+var removedSettings = []struct{ name, reason string }{
+	{"KODE_STREAM_STORAGE_OPTION", "The store is SQLite, one file in the data directory"},
+	{"KODE_STREAM_STORAGE_DRIVER", "The store is SQLite, one file in the data directory"},
+	{"KODE_STREAM_DATABASE_URL", "The store is SQLite, one file in the data directory, and it starts empty: nothing is read from Postgres"},
+	{"KODE_STREAM_MIGRATIONS", "The store applies its migrations at start"},
+}
 
 type Config struct {
-	StorageOption    string
-	Driver           string
-	SQLitePath       string
-	DatabaseURL      string
-	Migrations       string
-	EnvironmentLock  bool
-	StorageOptionSet bool
-	StorageDriverSet bool
+	SQLitePath string
 }
 
 type AppOwnedState struct {
@@ -61,33 +49,9 @@ type AppOwnedState struct {
 	Canvas         canvas.Repository
 	SessionRecords ai.SessionRecordRepository
 	Knowledge      *knowledge.Store
-	LegacyFiles    system.Paths
 	SQLStore       *SQLStore
-	SQLiteStore    *SQLiteStore
-	PostgresStore  *PostgresStore
-	Provider       StorageProvider
-	Repositories   RepositoryBundle
 	StatusService  *StorageStatusService
-	SyncService    *StorageSyncService
 	Harness        harnessdomain.Repository
-}
-
-type RepositoryBundle struct {
-	Workspaces     registry.Repository
-	Items          itemindex.Repository
-	Audit          audit.Repository
-	Navigation     navigation.Repository
-	AISettings     ai.SettingsStore
-	Canvas         canvas.Repository
-	SessionRecords ai.SessionRecordRepository
-	Knowledge      *knowledge.Store
-}
-
-type StorageProvider interface {
-	Name() string
-	Repositories() RepositoryBundle
-	SQLStore() *SQLStore
-	Close() error
 }
 
 type ImportStatusRepository interface {
@@ -96,186 +60,63 @@ type ImportStatusRepository interface {
 }
 
 type SQLStore struct {
-	driver           string
 	db               *sql.DB
 	migrationVersion int
 }
 
-type SQLiteStore struct {
-	*SQLStore
-	path string
-}
-
-type PostgresStore struct {
-	*SQLStore
-	url string
-}
-
 type DatabaseHealth struct {
-	Driver           string `json:"driver"`
 	Configured       bool   `json:"configured"`
 	OK               bool   `json:"ok"`
 	MigrationVersion int    `json:"migrationVersion"`
 	Error            string `json:"error,omitempty"`
 }
 
-func ResolveConfig(runtime system.RuntimeConfig, paths system.Paths, getenv func(string) string) (Config, error) {
-	option := strings.ToLower(strings.TrimSpace(getenv(EnvStorageOption)))
-	driver := strings.ToLower(strings.TrimSpace(getenv(EnvStorageDriver)))
-	optionSet := option != ""
-	driverSet := driver != ""
-	if option == "" && paths.DefaultDir != "" {
-		if persisted, err := system.ResolveStorageOptionOverride(paths.DefaultDir); err == nil {
-			option = strings.ToLower(strings.TrimSpace(persisted))
+func ResolveConfig(paths system.Paths, getenv func(string) string) (Config, error) {
+	for _, setting := range removedSettings {
+		if strings.TrimSpace(getenv(setting.name)) != "" {
+			return Config{}, fmt.Errorf("%s is not a setting: unset it. %s. %s moves the file", setting.name, setting.reason, EnvSQLitePath)
 		}
 	}
-	if option == "" {
-		if runtime.SignIn() {
-			option = StorageOptionDatabase
-		} else {
-			option = StorageOptionDataDir
-		}
-	}
-	switch option {
-	case StorageOptionDatabase, StorageOptionDataDir:
-	default:
-		return Config{}, fmt.Errorf("%s must be database or datadir", EnvStorageOption)
-	}
-	databaseURL := strings.TrimSpace(getenv(EnvDatabaseURL))
-	if runtime.SignIn() && (option == StorageOptionDataDir || driver == StorageDriverFile) {
-		return Config{}, fmt.Errorf("a shared server requires %s=database with %s=sqlite or postgres", EnvStorageOption, EnvStorageDriver)
-	}
-	if driver == "" {
-		switch {
-		case runtime.SignIn() && databaseURL != "":
-			driver = StorageDriverPostgres
-		case runtime.SignIn():
-			driver = StorageDriverSQLite
-		case option == StorageOptionDataDir:
-			driver = StorageDriverFile
-		default:
-			driver = StorageDriverSQLite
-		}
-	}
-	if driverSet {
-		option = storageOptionForDriver(driver)
-	}
-	config := Config{
-		StorageOption:    option,
-		Driver:           driver,
-		SQLitePath:       strings.TrimSpace(getenv(EnvSQLitePath)),
-		DatabaseURL:      databaseURL,
-		Migrations:       strings.ToLower(strings.TrimSpace(getenv(EnvMigrations))),
-		EnvironmentLock:  optionSet || driverSet,
-		StorageOptionSet: optionSet,
-		StorageDriverSet: driverSet,
-	}
-	if config.Migrations == "" {
-		config.Migrations = "auto"
-	}
+	config := Config{SQLitePath: strings.TrimSpace(getenv(EnvSQLitePath))}
 	if config.SQLitePath == "" {
 		config.SQLitePath = paths.SQLiteDatabaseFile
 	}
-	if config.Migrations != "auto" && config.Migrations != "manual" {
-		return Config{}, fmt.Errorf("%s must be auto or manual", EnvMigrations)
-	}
-	switch config.Driver {
-	case StorageDriverFile, StorageDriverSQLite, StorageDriverPostgres:
-	default:
-		return Config{}, fmt.Errorf("%s must be file, sqlite, or postgres", EnvStorageDriver)
-	}
-	if config.StorageOption == StorageOptionDatabase && config.Driver == StorageDriverFile {
-		return Config{}, fmt.Errorf("%s=database cannot use %s=file", EnvStorageOption, EnvStorageDriver)
-	}
-	if config.StorageOption == StorageOptionDataDir && config.Driver != StorageDriverFile {
-		return Config{}, fmt.Errorf("%s=datadir requires %s=file", EnvStorageOption, EnvStorageDriver)
-	}
-	if config.Driver == StorageDriverPostgres && config.DatabaseURL == "" {
-		return Config{}, fmt.Errorf("%s=postgres requires %s", EnvStorageDriver, EnvDatabaseURL)
+	if config.SQLitePath == "" {
+		return Config{}, fmt.Errorf("the store needs a data directory or %s", EnvSQLitePath)
 	}
 	return config, nil
 }
 
-func storageOptionForDriver(driver string) string {
-	if driver == StorageDriverFile {
-		return StorageOptionDataDir
+// OpenAppOwnedState opens the store and, on its first start over a data directory written before the store, imports
+// that directory's files. The files stay in place.
+func OpenAppOwnedState(paths system.Paths, git *appgit.GitAdapter, getenv func(string) string) (*AppOwnedState, error) {
+	config, err := ResolveConfig(paths, getenv)
+	if err != nil {
+		return nil, err
 	}
-	return StorageOptionDatabase
-}
-
-func OpenAppOwnedState(paths system.Paths, runtime system.RuntimeConfig, git *appgit.GitAdapter, getenv func(string) string) (*AppOwnedState, error) {
-	config, err := ResolveConfig(runtime, paths, getenv)
+	sqlStore, err := openSQLStore(config.SQLitePath)
 	if err != nil {
 		return nil, err
 	}
 	state := &AppOwnedState{
 		Config:         config,
-		Workspaces:     registry.New(paths.RegistryFile, git),
-		Items:          itemindex.New(paths.PlanIndexFile),
-		Audit:          audit.New(paths.AuditLogFile),
-		Navigation:     navigation.New(paths.SavedFiltersFile, paths.RecentItemsFile),
-		AISettings:     ai.NewSettingsRepository(paths.AISettingsFile),
-		Canvas:         canvas.NewFileRepository(paths.CanvasFile),
-		SessionRecords: ai.NewFileSessionRecordRepository(paths.AISessionRecordsFile),
+		Workspaces:     newSQLiteWorkspaceRepository(sqlStore, paths, git),
+		Items:          &SQLiteItemRepository{db: sqlStore.db},
+		ImportStatus:   &SQLiteImportStatusRepository{db: sqlStore.db},
+		Audit:          &SQLiteAuditRepository{db: sqlStore.db, now: time.Now},
+		Navigation:     &SQLiteNavigationRepository{db: sqlStore.db, now: time.Now},
+		AISettings:     &SQLiteAISettingsRepository{db: sqlStore.db},
+		Canvas:         &SQLiteCanvasRepository{db: sqlStore.db, now: time.Now},
+		SessionRecords: &SQLiteSessionRecordRepository{db: sqlStore.db},
 		Knowledge:      knowledge.NewStore(paths.KnowledgeIndexFile),
-		LegacyFiles:    paths,
+		SQLStore:       sqlStore,
+		Harness:        newSQLHarnessRepository(sqlStore),
 	}
-	state.Repositories = RepositoryBundle{
-		Workspaces:     state.Workspaces,
-		Items:          state.Items,
-		Audit:          state.Audit,
-		Navigation:     state.Navigation,
-		AISettings:     state.AISettings,
-		Canvas:         state.Canvas,
-		SessionRecords: state.SessionRecords,
-		Knowledge:      state.Knowledge,
+	if err := ImportLegacyFiles(paths, git, state); err != nil {
+		_ = sqlStore.Close()
+		return nil, err
 	}
-	switch config.Driver {
-	case StorageDriverFile:
-		state.Provider = &DataDirProvider{repositories: state.Repositories}
-	case StorageDriverSQLite:
-		sqlStore, err := openSQLStore(config)
-		if err != nil {
-			return nil, err
-		}
-		state.SQLStore = sqlStore
-		state.SQLiteStore = &SQLiteStore{SQLStore: state.SQLStore, path: config.SQLitePath}
-		state.Workspaces = newSQLiteWorkspaceRepository(sqlStore, paths, git)
-		state.Items = &SQLiteItemRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.ImportStatus = &SQLiteImportStatusRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.Audit = &SQLiteAuditRepository{db: sqlStore.db, driver: sqlStore.driver, now: time.Now}
-		state.Navigation = &SQLiteNavigationRepository{db: sqlStore.db, driver: sqlStore.driver, now: time.Now}
-		state.AISettings = &SQLiteAISettingsRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.Canvas = &SQLiteCanvasRepository{db: sqlStore.db, driver: sqlStore.driver, now: time.Now}
-		state.SessionRecords = &SQLiteSessionRecordRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.Repositories = RepositoryBundle{Workspaces: state.Workspaces, Items: state.Items, Audit: state.Audit, Navigation: state.Navigation, AISettings: state.AISettings, Canvas: state.Canvas, SessionRecords: state.SessionRecords, Knowledge: state.Knowledge}
-		state.Provider = &SQLiteProvider{store: state.SQLiteStore, repositories: state.Repositories}
-		state.Harness = newSQLHarnessRepository(sqlStore)
-		if err := ImportLegacyFiles(paths, git, state); err != nil {
-			_ = sqlStore.Close()
-			return nil, err
-		}
-	case StorageDriverPostgres:
-		sqlStore, err := openSQLStore(config)
-		if err != nil {
-			return nil, err
-		}
-		state.SQLStore = sqlStore
-		state.PostgresStore = &PostgresStore{SQLStore: state.SQLStore, url: config.DatabaseURL}
-		state.Workspaces = newSQLiteWorkspaceRepository(sqlStore, paths, git)
-		state.Items = &SQLiteItemRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.ImportStatus = &SQLiteImportStatusRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.Audit = &SQLiteAuditRepository{db: sqlStore.db, driver: sqlStore.driver, now: time.Now}
-		state.Navigation = &SQLiteNavigationRepository{db: sqlStore.db, driver: sqlStore.driver, now: time.Now}
-		state.AISettings = &SQLiteAISettingsRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.Canvas = &SQLiteCanvasRepository{db: sqlStore.db, driver: sqlStore.driver, now: time.Now}
-		state.SessionRecords = &SQLiteSessionRecordRepository{db: sqlStore.db, driver: sqlStore.driver}
-		state.Repositories = RepositoryBundle{Workspaces: state.Workspaces, Items: state.Items, Audit: state.Audit, Navigation: state.Navigation, AISettings: state.AISettings, Canvas: state.Canvas, SessionRecords: state.SessionRecords, Knowledge: state.Knowledge}
-		state.Provider = &PostgresProvider{store: state.PostgresStore, repositories: state.Repositories}
-		state.Harness = newSQLHarnessRepository(sqlStore)
-	}
-	state.StatusService = NewStorageStatusService(config, paths, runtime, state.SQLStore)
-	state.SyncService = NewStorageSyncService(config, paths, runtime, git)
+	state.StatusService = NewStorageStatusService(config, sqlStore)
 	return state, nil
 }
 
@@ -290,7 +131,7 @@ func (s *SQLStore) Health(ctx context.Context) DatabaseHealth {
 	if s == nil || s.db == nil {
 		return DatabaseHealth{}
 	}
-	health := DatabaseHealth{Driver: s.driver, Configured: true, OK: false, MigrationVersion: s.migrationVersion}
+	health := DatabaseHealth{Configured: true, OK: false, MigrationVersion: s.migrationVersion}
 	if err := s.db.PingContext(ctx); err != nil {
 		health.Error = err.Error()
 		return health
@@ -306,47 +147,27 @@ func (s *SQLStore) Health(ctx context.Context) DatabaseHealth {
 	return health
 }
 
-func openSQLStore(config Config) (*SQLStore, error) {
-	driverName, dataSourceName, migrations, err := sqlOpenConfig(config)
+func openSQLStore(path string) (*SQLStore, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", sqliteDataSource(path))
 	if err != nil {
 		return nil, err
 	}
-	db, err := sql.Open(driverName, dataSourceName)
-	if err != nil {
-		return nil, err
-	}
-	if config.Driver == StorageDriverSQLite {
-		db.SetMaxOpenConns(sqliteConnections)
-	}
+	db.SetMaxOpenConns(sqliteConnections)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("%s database unavailable: %w", config.Driver, err)
+		return nil, fmt.Errorf("the store at %s is unavailable: %w", path, err)
 	}
-	version, err := ensureMigrations(ctx, db, config.Driver, config.Migrations, migrations)
+	version, err := ensureMigrations(ctx, db, sqliteMigrations())
 	if err != nil {
 		_ = db.Close()
 		return nil, err
 	}
-	return &SQLStore{driver: config.Driver, db: db, migrationVersion: version}, nil
-}
-
-func sqlOpenConfig(config Config) (string, string, []Migration, error) {
-	switch config.Driver {
-	case StorageDriverSQLite:
-		if strings.TrimSpace(config.SQLitePath) == "" {
-			return "", "", nil, fmt.Errorf("%s=sqlite requires %s", EnvStorageDriver, EnvSQLitePath)
-		}
-		if err := os.MkdirAll(filepath.Dir(config.SQLitePath), 0o755); err != nil {
-			return "", "", nil, err
-		}
-		return "sqlite", sqliteDataSource(config.SQLitePath), sqliteMigrations(), nil
-	case StorageDriverPostgres:
-		return "pgx", config.DatabaseURL, postgresMigrations(), nil
-	default:
-		return "", "", nil, fmt.Errorf("%s does not support SQL migrations", config.Driver)
-	}
+	return &SQLStore{db: db, migrationVersion: version}, nil
 }
 
 // sqliteConnections is the size of the SQLite pool. Reads run beside one write. The measurement in

@@ -1,0 +1,15 @@
+- id: session-1
+  workspaceId: atlas-58ac6343
+  planRef:
+    itemId: atlas-58ac6343:main:plans/PM-1
+    itemPath: plans/PM-1
+    identifier: PM-1
+    branchKey: main
+  provider: codex
+  intent: implement
+  requestedBranch: main
+  state: exited
+  startedAt: 2026-11-02T09:30:00Z
+  endedAt: 2026-11-02T09:50:00Z
+  exitCode: 0
+  lastKnownAt: 2026-11-02T09:50:00Z

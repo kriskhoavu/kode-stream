@@ -35,7 +35,7 @@ Large surfaces may load lazily, but the production build still reports a large m
 <!-- chunkId: platform-application-reference-release -->
 <!-- keywords: GitHub release, darwin, linux, windows, checksum -->
 
-[live] A tagged release builds macOS arm64 and amd64, Linux amd64 and Windows amd64 artifacts and publishes checksums. Evidence: `.github/workflows/release.yml:132`.
+[live] A tagged release builds macOS arm64 and amd64, Linux amd64 and Windows amd64 artifacts and publishes checksums. Evidence: `.github/workflows/release.yml:107`.
 
 Each binary includes the frontend. Release CI checks the lockfile's registry origin and exercises the database paths of a server without sign-in and of a shared server before it packages.
 

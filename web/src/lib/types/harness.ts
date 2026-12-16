@@ -230,7 +230,6 @@ export interface HarnessStatus {
   autoStart?: boolean;
   askQuestions?: boolean;
   enabled: boolean;
-  storageSupported: boolean;
   running: boolean;
   waitingCount: number;
   lastEventSeq: number;

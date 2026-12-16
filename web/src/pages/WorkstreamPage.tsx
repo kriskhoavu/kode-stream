@@ -72,7 +72,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const { gitStatus: workspaceGitStatus, currentBranch: workspaceBranchCurrent, branches: workspaceBranchList } = useWorkspaceGitInfo(workspace?.id);
   const { byItem: itemAgents, reload: reloadItemAgents } = useItemSessions(workspace?.id, selectedBranch);
   const harness = useBoardHarness();
-  const harnessOn = Boolean(harness.state.loaded && harness.state.status?.enabled && harness.state.status.storageSupported);
+  const harnessOn = Boolean(harness.state.loaded && harness.state.status?.enabled);
   const { layout: shownLayout, setLayout, planScope, setPlanScope } = useBoardView();
   // With Headless off, the board holds plans only.
   const cards = useMemo(() => boardCards(items, harnessOn ? harness.state : { ...harness.state, loaded: false }, workspace?.id), [items, harnessOn, harness.state, workspace?.id]);
@@ -463,7 +463,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
         />
       )}
       {configureSection && workspace && (
-        <ConfigureWorkspaceDialog workspace={workspace} section={configureSection} initialDirectory={preferredSourceForConfiguration} harnessStatus={harness.state.status} onClose={() => { setConfigureSection(undefined); void harness.refresh(); }} onSaved={async (message, done) => {
+        <ConfigureWorkspaceDialog workspace={workspace} section={configureSection} initialDirectory={preferredSourceForConfiguration} onClose={() => { setConfigureSection(undefined); void harness.refresh(); }} onSaved={async (message, done) => {
           setScanState(message);
           if (done) setConfigureSection(undefined);
           await onWorkspacesChanged();

@@ -27,9 +27,6 @@ func IsUnreadableKey(err error) bool {
 // CreateTaskFromSource creates a task by key. The harness reads the ticket through the workspace's source, so the
 // caller sends no ticket text. A key that already has a task returns that task, and created is false.
 func (s *Service) CreateTaskFromSource(ctx context.Context, input CreateTaskInput, actor domain.Actor, channel domain.Channel) (task domain.Task, created bool, err error) {
-	if err := s.mutable(); err != nil {
-		return domain.Task{}, false, err
-	}
 	input.Key, input.WorkspaceID = strings.TrimSpace(input.Key), strings.TrimSpace(input.WorkspaceID)
 	if input.Key == "" || input.WorkspaceID == "" {
 		return domain.Task{}, false, domain.Invalid("a workspace and a Jira key are required")

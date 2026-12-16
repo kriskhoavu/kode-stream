@@ -48,10 +48,8 @@ func TestAServerWithoutSignInDeclaresItsWorkspacesBesideRegisteredOnes(t *testin
 	dataDir := t.TempDir()
 	paths := system.Paths{Dir: dataDir, RegistryFile: filepath.Join(dataDir, "workspaces.yaml"), PlanIndexFile: filepath.Join(dataDir, "item-index.yaml"), SQLiteDatabaseFile: filepath.Join(dataDir, "kode-stream.db"), KnowledgeIndexFile: filepath.Join(dataDir, "knowledge-index.yaml"), AuditLogFile: filepath.Join(dataDir, "audit-log.jsonl"), SavedFiltersFile: filepath.Join(dataDir, "saved-filters.yaml"), RecentItemsFile: filepath.Join(dataDir, "recent-items.yaml"), AISettingsFile: filepath.Join(dataDir, "ai-settings.yaml"), CanvasFile: filepath.Join(dataDir, "canvases.yaml"), AISessionRecordsFile: filepath.Join(dataDir, "ai-session-records.yaml")}
 	gitAdapter := appgit.New()
-	getenv := func(key string) string {
-		return map[string]string{storage.EnvStorageOption: storage.StorageOptionDatabase, storage.EnvStorageDriver: storage.StorageDriverSQLite}[key]
-	}
-	state, err := storage.OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, gitAdapter, getenv)
+	getenv := func(string) string { return "" }
+	state, err := storage.OpenAppOwnedState(paths, gitAdapter, getenv)
 	if err != nil {
 		t.Fatal(err)
 	}

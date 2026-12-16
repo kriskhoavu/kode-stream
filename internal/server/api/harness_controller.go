@@ -39,8 +39,6 @@ func writeHarnessError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "code": "invalid_request"})
 	case harness.IsNotFound(err):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error(), "code": "not_found"})
-	case harness.IsUnsupported(err):
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error(), "code": "unavailable", "recoveryHint": harness.StorageHint})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error(), "code": "internal"})
 	}

@@ -113,7 +113,7 @@ func (r *SQLHarnessRepository) ClaimAgentRun(ctx context.Context, roles []domain
 			skip += ` AND profile NOT IN ` + inClause(len(claim.SkipProfiles))
 			args = append(args, stringArgs(claim.SkipProfiles)...)
 		}
-		agentRun, err := scanAgentRun(tx.queryRow(ctx, `SELECT `+agentRunColumns+` FROM harness_agent_runs WHERE role IN `+inClause(len(roles))+` AND state = ?`+skip+` ORDER BY queued_at ASC, id ASC LIMIT 1`+tx.lockSuffix(), args...))
+		agentRun, err := scanAgentRun(tx.queryRow(ctx, `SELECT `+agentRunColumns+` FROM harness_agent_runs WHERE role IN `+inClause(len(roles))+` AND state = ?`+skip+` ORDER BY queued_at ASC, id ASC LIMIT 1`, args...))
 		if errors.Is(err, domain.ErrNotFound) {
 			return nil
 		}

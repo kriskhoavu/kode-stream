@@ -2,11 +2,7 @@ package storage
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"fmt"
-	"net/url"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -21,36 +17,6 @@ func TestSQLiteHarnessRepositoryContract(t *testing.T) {
 	}
 	defer closeStore()
 	exerciseHarnessRepository(t, repository)
-}
-
-func TestPostgresHarnessRepositoryContract(t *testing.T) {
-	databaseURL := os.Getenv(EnvDatabaseURL)
-	if databaseURL == "" {
-		t.Skip("set KODE_STREAM_DATABASE_URL to run the Postgres harness contract")
-	}
-	admin, err := sql.Open("pgx", databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	schema := fmt.Sprintf("kode_stream_harness_%d", time.Now().UnixNano())
-	if _, err := admin.Exec(`CREATE SCHEMA "` + schema + `"`); err != nil {
-		t.Fatalf("create isolated schema: %v", err)
-	}
-	defer admin.Exec(`DROP SCHEMA IF EXISTS "` + schema + `" CASCADE`)
-	parsed, err := url.Parse(databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	query := parsed.Query()
-	query.Set("search_path", schema)
-	parsed.RawQuery = query.Encode()
-	store, err := openSQLStore(Config{Driver: StorageDriverPostgres, DatabaseURL: parsed.String(), Migrations: "auto"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer store.Close()
-	exerciseHarnessRepository(t, newSQLHarnessRepository(store))
 }
 
 func exerciseHarnessRepository(t *testing.T, repository domain.Repository) {

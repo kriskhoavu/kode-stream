@@ -47,7 +47,6 @@ type SessionRecordRepository interface {
 	Upsert(SessionRecord) (SessionRecord, error)
 	Delete(id string) (bool, error)
 	Snapshot() ([]SessionRecord, error)
-	ReplaceAll([]SessionRecord) error
 }
 
 type FileSessionRecordRepository struct {
@@ -173,18 +172,6 @@ func (r *FileSessionRecordRepository) Snapshot() ([]SessionRecord, error) {
 	defer r.mu.Unlock()
 	records, err := r.load()
 	return append([]SessionRecord(nil), records...), err
-}
-
-func (r *FileSessionRecordRepository) ReplaceAll(records []SessionRecord) error {
-	if records == nil {
-		records = []SessionRecord{}
-	}
-	if err := validateSessionRecords(records); err != nil {
-		return err
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.save(records)
 }
 
 func validateSessionRecords(records []SessionRecord) error {

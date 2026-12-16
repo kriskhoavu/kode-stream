@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -15,10 +14,9 @@ import (
 )
 
 type SQLiteNavigationRepository struct {
-	db     *sql.DB
-	driver string
-	now    func() time.Time
-	mu     sync.Mutex
+	db  *sql.DB
+	now func() time.Time
+	mu  sync.Mutex
 }
 
 func (r *SQLiteNavigationRepository) Filters() ([]models.SavedFilter, error) {
@@ -37,7 +35,7 @@ func (r *SQLiteNavigationRepository) filtersForOwner(owner string) ([]models.Sav
 		args = append(args, owner)
 	}
 	query += ` ORDER BY updated_at DESC`
-	rows, err := querySQL(r.db, r.driver, query, args...)
+	rows, err := r.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +88,7 @@ func (r *SQLiteNavigationRepository) saveFilterForOwner(owner string, filter mod
 	if err != nil {
 		return models.SavedFilter{}, err
 	}
-	_, err = execSQL(r.db, r.driver, `INSERT INTO saved_filters (owner_user_id, id, name, route, workspace_id, filters_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	_, err = r.db.Exec(`INSERT INTO saved_filters (owner_user_id, id, name, route, workspace_id, filters_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(owner_user_id, id) DO UPDATE SET name = excluded.name, route = excluded.route, workspace_id = excluded.workspace_id, filters_json = excluded.filters_json, updated_at = excluded.updated_at`, owner, filter.ID, filter.Name, filter.Route, filter.WorkspaceID, filtersJSON, formatTime(filter.CreatedAt), formatTime(filter.UpdatedAt))
 	return filter, err
 }
@@ -110,7 +108,7 @@ func (r *SQLiteNavigationRepository) deleteFilterForOwner(owner, id string) (boo
 		query += ` AND owner_user_id = ?`
 		args = append(args, owner)
 	}
-	result, err := execSQL(r.db, r.driver, query, args...)
+	result, err := r.db.Exec(query, args...)
 	if err != nil {
 		return false, err
 	}
@@ -138,7 +136,7 @@ func (r *SQLiteNavigationRepository) recentsForOwner(owner string, limit int) ([
 		query += ` LIMIT ?`
 		args = append(args, limit)
 	}
-	rows, err := querySQL(r.db, r.driver, query, args...)
+	rows, err := r.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -175,36 +173,14 @@ func (r *SQLiteNavigationRepository) recordRecentForOwner(owner string, item mod
 		return err
 	}
 	defer tx.Rollback()
-	if _, err = execTx(tx, r.driver, `INSERT INTO recent_items (owner_user_id, item_id, workspace_id, title, subtitle, route, opened_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+	if _, err = tx.Exec(`INSERT INTO recent_items (owner_user_id, item_id, workspace_id, title, subtitle, route, opened_at) VALUES (?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(owner_user_id, item_id) DO UPDATE SET workspace_id = excluded.workspace_id, title = excluded.title, subtitle = excluded.subtitle, route = excluded.route, opened_at = excluded.opened_at`, owner, item.ItemID, item.WorkspaceID, item.Title, item.Subtitle, item.Route, formatTime(item.OpenedAt)); err != nil {
 		return err
 	}
-	if _, err = execTx(tx, r.driver, `DELETE FROM recent_items WHERE owner_user_id = ? AND item_id NOT IN (SELECT item_id FROM recent_items WHERE owner_user_id = ? ORDER BY opened_at DESC LIMIT 50)`, owner, owner); err != nil {
+	if _, err = tx.Exec(`DELETE FROM recent_items WHERE owner_user_id = ? AND item_id NOT IN (SELECT item_id FROM recent_items WHERE owner_user_id = ? ORDER BY opened_at DESC LIMIT 50)`, owner, owner); err != nil {
 		return err
 	}
 	return tx.Commit()
-}
-
-func (r *SQLiteNavigationRepository) RestoreFilter(filter models.SavedFilter) error {
-	owner := normalizeNavigationOwner(filter.OwnerUserID)
-	if filter.ID == "" {
-		return errors.New("saved filter snapshot id is required")
-	}
-	filtersJSON, err := encodeJSON(filter.Filters)
-	if err != nil {
-		return err
-	}
-	_, err = execSQL(r.db, r.driver, `INSERT INTO saved_filters (owner_user_id, id, name, route, workspace_id, filters_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, id) DO UPDATE SET name = excluded.name, route = excluded.route, workspace_id = excluded.workspace_id, filters_json = excluded.filters_json, created_at = excluded.created_at, updated_at = excluded.updated_at`, owner, filter.ID, filter.Name, filter.Route, filter.WorkspaceID, filtersJSON, formatTime(filter.CreatedAt), formatTime(filter.UpdatedAt))
-	return err
-}
-
-func (r *SQLiteNavigationRepository) RestoreRecent(item models.RecentItem) error {
-	owner := normalizeNavigationOwner(item.OwnerUserID)
-	if item.ItemID == "" {
-		return errors.New("recent item snapshot id is required")
-	}
-	_, err := execSQL(r.db, r.driver, `INSERT INTO recent_items (owner_user_id, item_id, workspace_id, title, subtitle, route, opened_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, item_id) DO UPDATE SET workspace_id = excluded.workspace_id, title = excluded.title, subtitle = excluded.subtitle, route = excluded.route, opened_at = excluded.opened_at`, owner, item.ItemID, item.WorkspaceID, item.Title, item.Subtitle, item.Route, formatTime(item.OpenedAt))
-	return err
 }
 
 func normalizeNavigationOwner(owner string) string {

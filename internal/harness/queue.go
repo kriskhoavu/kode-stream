@@ -34,9 +34,6 @@ func (s *Service) atomic(ctx context.Context, fn func(tx domain.Repository, reco
 }
 
 func (s *Service) Sort(ctx context.Context) error {
-	if !s.Supported() {
-		return domain.ErrUnsupported
-	}
 	settings := s.settingsNow(ctx)
 	tasks, err := s.repository.ListTasks(ctx, domain.TaskFilter{States: []domain.TaskState{domain.TaskDiscovered, domain.TaskRanked}, Limit: 1000})
 	if err != nil {
@@ -104,9 +101,6 @@ func (s *Service) Sort(ctx context.Context) error {
 }
 
 func (s *Service) updateTask(ctx context.Context, id string, expectedRevision int64, change func(*domain.Task) error, events func(domain.Task) []domain.Event) (domain.Task, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Task{}, err
-	}
 	var saved domain.Task
 	err := s.atomic(ctx, func(tx domain.Repository, record func(domain.Event) error) error {
 		task, err := tx.GetTask(ctx, id)
@@ -190,9 +184,6 @@ func (s *Service) SetTaskQuestions(ctx context.Context, id string, ask *bool, ex
 }
 
 func (s *Service) StartTask(ctx context.Context, id string, expectedRevision int64, idempotencyKey string, actor domain.Actor, channel domain.Channel) (domain.Task, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Task{}, err
-	}
 	idempotencyKey = strings.TrimSpace(idempotencyKey)
 	if len(idempotencyKey) > 200 {
 		return domain.Task{}, domain.Invalid("idempotencyKey is longer than 200 characters")
@@ -259,9 +250,6 @@ func (s *Service) StartTask(ctx context.Context, id string, expectedRevision int
 }
 
 func (s *Service) PollNow(ctx context.Context, workspaceID string) ([]SourceHealth, error) {
-	if err := s.mutable(); err != nil {
-		return nil, err
-	}
 	if s.poller == nil {
 		return []SourceHealth{}, nil
 	}
@@ -287,9 +275,6 @@ func (s *Service) PollNow(ctx context.Context, workspaceID string) ([]SourceHeal
 }
 
 func (s *Service) SetRolePaused(ctx context.Context, key domain.RoleKey, paused bool, actor domain.Actor) (RoleHealth, error) {
-	if err := s.mutable(); err != nil {
-		return RoleHealth{}, err
-	}
 	if !domain.ValidRoleKey(key) {
 		return RoleHealth{}, domain.ErrNotFound
 	}
@@ -355,9 +340,6 @@ func boundedText(value string, limit int) string {
 var _ queue.Ranker = queue.RuleRanker{}
 
 func (s *Service) MoveBefore(ctx context.Context, id, beforeID string, expectedRevision int64, actor domain.Actor) (domain.Task, error) {
-	if !s.Supported() {
-		return domain.Task{}, domain.ErrUnsupported
-	}
 	if beforeID == id {
 		return domain.Task{}, domain.Invalid("a task cannot move before itself")
 	}
@@ -385,9 +367,6 @@ type CreateTaskInput struct {
 }
 
 func (s *Service) CreateTask(ctx context.Context, input CreateTaskInput, actor domain.Actor, channel domain.Channel) (domain.Task, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Task{}, err
-	}
 	key := strings.TrimSpace(input.Key)
 	if key == "" {
 		return domain.Task{}, domain.Invalid("a Jira key is required")

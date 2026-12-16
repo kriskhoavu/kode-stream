@@ -26,18 +26,18 @@ One binary serves every deployment. Three settings describe a server:
 flowchart TD
   D[Choose the sign-in setting] --> N[A server nobody signs in to]
   D --> S[A shared server]
-  N --> ND[datadir, SQLite or Postgres storage]
   N --> Reg[Workspaces registered in the browser]
-  S --> SDB[SQLite or Postgres database storage]
   N --> Hosted[Hosted workspaces from the workspaces file]
   S --> Hosted
   Hosted --> Harness[Harness runs in worktrees]
 ```
 
-| Server                      | Runs on                                        | Workspaces                                                                       | Storage                       |
-|-----------------------------|------------------------------------------------|----------------------------------------------------------------------------------|-------------------------------|
-| A server nobody signs in to | User machine (Homebrew, local build or Docker) | Local paths, managed clones, and hosted workspaces when a workspaces file is set | `datadir` or `database`       |
-| A shared server             | A container behind OAuth2Proxy                 | Hosted workspaces from the workspaces file                                       | SQLite or Postgres `database` |
+| Server                      | Runs on                                        | Workspaces                                                                       |
+|-----------------------------|------------------------------------------------|----------------------------------------------------------------------------------|
+| A server nobody signs in to | User machine (Homebrew, local build or Docker) | Local paths, managed clones, and hosted workspaces when a workspaces file is set |
+| A shared server             | A container behind OAuth2Proxy                 | Hosted workspaces from the workspaces file                                       |
+
+Every server keeps its own state in one store, a SQLite file in its data directory.
 
 Capabilities decide what runs. `RuntimeConfig.Capabilities(role)` in `internal/system/runtime_config.go` turns every
 capability on, removes a shared server's fixed set, removes `KODE_STREAM_DISABLE`, then applies the person's role.
@@ -88,7 +88,7 @@ framework request objects, so their tests need no server.
 | `internal/server/api`   | Routes, middleware, request parsing and JSON responses                          |
 | `internal/common`       | Errors, HTTP helpers and shared DTOs                                            |
 | `internal/filesystem`   | Guarded path validation, bounded reads and writes                               |
-| `internal/storage`      | Storage option, providers, SQL migrations, status and sync                      |
+| `internal/storage`      | The store: SQLite repositories, migrations, the first-start import and status   |
 | `internal/workspace`    | Registration, import, hosted workspaces, scanning, source settings, files       |
 | `internal/workstream`   | Checkout board loading, commit-pinned branch review, filters                    |
 | `internal/item`         | Item detail, Markdown writes, metadata, status, creation, refresh               |
@@ -128,10 +128,10 @@ Shared modules never import pages. Pages compose feature and shared modules.
 
 ## Data Ownership
 
-| Owner      | Examples                                                                                 | Write policy                                      |
-|------------|------------------------------------------------------------------------------------------|---------------------------------------------------|
-| App state  | Workspace registry, indexes, audit, UI settings, Canvas placements, safe session records | Kode Stream writes to the selected storage option |
-| Repository | Markdown, metadata, wiki pages, Git history                                              | Written only through explicit user actions        |
+| Owner      | Examples                                                                                 | Write policy                               |
+|------------|------------------------------------------------------------------------------------------|--------------------------------------------|
+| App state  | Workspace registry, indexes, audit, UI settings, Canvas placements, safe session records | Kode Stream writes to the store            |
+| Repository | Markdown, metadata, wiki pages, Git history                                              | Written only through explicit user actions |
 
 Indexes are derived, and a scan rebuilds them. Canvas stores only layout. It resolves labels, Git state, verification
 and process availability from their owners on read.

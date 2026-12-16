@@ -10,10 +10,9 @@ import (
 )
 
 type SQLHarnessRepository struct {
-	db     *sql.DB
-	q      harnessQuerier
-	driver string
-	inTx   bool
+	db   *sql.DB
+	q    harnessQuerier
+	inTx bool
 }
 
 type harnessQuerier interface {
@@ -25,11 +24,11 @@ type harnessQuerier interface {
 const harnessTimeLayout = "2006-01-02T15:04:05.000000Z"
 
 func newSQLHarnessRepository(store *SQLStore) *SQLHarnessRepository {
-	return &SQLHarnessRepository{db: store.db, q: store.db, driver: store.driver}
+	return &SQLHarnessRepository{db: store.db, q: store.db}
 }
 
 func OpenSQLiteHarness(path string) (domain.Repository, func() error, error) {
-	store, err := openSQLStore(Config{Driver: StorageDriverSQLite, SQLitePath: path, Migrations: "auto"})
+	store, err := openSQLStore(path)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -50,18 +49,16 @@ func harnessTimePtr(value *time.Time) any {
 	return harnessTime(*value)
 }
 
-func (r *SQLHarnessRepository) bind(query string) string { return rebindSQL(r.driver, query) }
-
 func (r *SQLHarnessRepository) exec(ctx context.Context, query string, args ...any) (sql.Result, error) {
-	return r.q.ExecContext(ctx, r.bind(query), args...)
+	return r.q.ExecContext(ctx, query, args...)
 }
 
 func (r *SQLHarnessRepository) query(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
-	return r.q.QueryContext(ctx, r.bind(query), args...)
+	return r.q.QueryContext(ctx, query, args...)
 }
 
 func (r *SQLHarnessRepository) queryRow(ctx context.Context, query string, args ...any) *sql.Row {
-	return r.q.QueryRowContext(ctx, r.bind(query), args...)
+	return r.q.QueryRowContext(ctx, query, args...)
 }
 
 func (r *SQLHarnessRepository) Atomic(ctx context.Context, fn func(domain.Repository) error) error {
@@ -72,7 +69,7 @@ func (r *SQLHarnessRepository) Atomic(ctx context.Context, fn func(domain.Reposi
 	if err != nil {
 		return err
 	}
-	child := &SQLHarnessRepository{db: r.db, q: tx, driver: r.driver, inTx: true}
+	child := &SQLHarnessRepository{db: r.db, q: tx, inTx: true}
 	if err := fn(child); err != nil {
 		_ = tx.Rollback()
 		return err

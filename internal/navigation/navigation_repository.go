@@ -10,9 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"gopkg.in/yaml.v3"
 	"kode-stream/internal/common/models"
 	"kode-stream/internal/filesystem/atomicfile"
+
+	"gopkg.in/yaml.v3"
 )
 
 type NavigationRepository struct {
@@ -39,13 +40,6 @@ type OwnedRepository interface {
 	DeleteFilterForOwner(string, string) (bool, error)
 	RecentsForOwner(string, int) ([]models.RecentItem, error)
 	RecordRecentForOwner(string, models.RecentItem) error
-}
-
-// Restores records without user-mutation clocks, so IDs, ownership and timestamps round-trip unchanged.
-type SnapshotRepository interface {
-	OwnedRepository
-	RestoreFilter(models.SavedFilter) error
-	RestoreRecent(models.RecentItem) error
 }
 
 const LocalOwner = "local"
@@ -234,42 +228,6 @@ func (s *Store) recordRecentForOwner(owner string, item models.RecentItem) error
 	} else if len(next) > 50 {
 		next = next[:50]
 	}
-	return s.write(s.recentsPath, next)
-}
-
-func (s *Store) RestoreFilter(filter models.SavedFilter) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	filters := []models.SavedFilter{}
-	if err := readYAML(s.filtersPath, &filters); err != nil {
-		return err
-	}
-	for index := range filters {
-		if filters[index].ID == filter.ID && normalizeOwner(filters[index].OwnerUserID) == normalizeOwner(filter.OwnerUserID) {
-			filters[index] = filter
-			normalizeFilters(filters)
-			return s.write(s.filtersPath, filters)
-		}
-	}
-	filters = append(filters, filter)
-	normalizeFilters(filters)
-	return s.write(s.filtersPath, filters)
-}
-
-func (s *Store) RestoreRecent(item models.RecentItem) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	recents := []models.RecentItem{}
-	if err := readYAML(s.recentsPath, &recents); err != nil {
-		return err
-	}
-	next := []models.RecentItem{item}
-	for _, recent := range recents {
-		if recent.ItemID != item.ItemID || normalizeOwner(recent.OwnerUserID) != normalizeOwner(item.OwnerUserID) {
-			next = append(next, recent)
-		}
-	}
-	sortRecents(next)
 	return s.write(s.recentsPath, next)
 }
 

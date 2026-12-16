@@ -29,9 +29,6 @@ type RunFileDiff struct {
 const maxRunDiffBytes = 512 << 10
 
 func (s *Service) runSource(ctx context.Context, runID string) (domain.Run, models.WorkspaceConfig, string, bool, error) {
-	if !s.Supported() {
-		return domain.Run{}, models.WorkspaceConfig{}, "", false, domain.ErrNotFound
-	}
 	run, err := s.repository.GetRun(ctx, runID)
 	if err != nil {
 		return domain.Run{}, models.WorkspaceConfig{}, "", false, err
@@ -120,9 +117,6 @@ type ReviewTarget struct {
 }
 
 func (s *Service) ReviewSession(ctx context.Context, runID string) (ReviewTarget, error) {
-	if !s.Supported() {
-		return ReviewTarget{}, domain.ErrNotFound
-	}
 	run, err := s.repository.GetRun(ctx, runID)
 	if err != nil {
 		return ReviewTarget{}, err

@@ -38,9 +38,6 @@ func (e AlreadyDecidedError) Error() string { return domain.ErrAlreadyDecided.Er
 func (e AlreadyDecidedError) Unwrap() error { return domain.ErrAlreadyDecided }
 
 func (s *Service) Decide(ctx context.Context, approvalID string, input DecideInput) (domain.Approval, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Approval{}, err
-	}
 	input.IdempotencyKey = strings.TrimSpace(input.IdempotencyKey)
 	input.Reason = boundedText(strings.TrimSpace(input.Reason), domain.MaxSummaryChars)
 	if input.IdempotencyKey == "" || len(input.IdempotencyKey) > 200 {
@@ -222,9 +219,6 @@ func nonEmptyName(actor domain.Actor) string {
 }
 
 func (s *Service) DecideRun(ctx context.Context, runID string, input DecideInput) (domain.Approval, error) {
-	if !s.Supported() {
-		return domain.Approval{}, domain.ErrUnsupported
-	}
 	if recorded, found, err := s.repository.FindApprovalByIdempotencyKey(ctx, strings.TrimSpace(input.IdempotencyKey)); err == nil && found && recorded.RunID == runID {
 		return recorded, nil
 	}
@@ -253,9 +247,6 @@ func (s *Service) CostSummary(ctx context.Context, groupBy domain.CostGroup, fro
 	}
 	if !from.Before(to) {
 		return domain.CostSummary{}, domain.Invalid("from must be before to")
-	}
-	if !s.Supported() {
-		return domain.CostSummary{GroupBy: groupBy, From: from, To: to, Rows: []domain.CostRow{}}, nil
 	}
 	summary, err := s.repository.CostSummary(ctx, domain.CostQuery{GroupBy: groupBy, From: from, To: to})
 	if err != nil {

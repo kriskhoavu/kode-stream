@@ -9,9 +9,6 @@ import (
 )
 
 func (s *Service) CancelRun(ctx context.Context, runID, reason string, expectedRevision *int64, actor domain.Actor) (domain.Run, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Run{}, err
-	}
 	settings := s.settingsNow(ctx)
 	var cancelled domain.Run
 	err := s.atomic(ctx, func(tx domain.Repository, record func(domain.Event) error) error {

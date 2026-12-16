@@ -101,7 +101,7 @@ func (p *projector) resolveActions() {
 	if p.workspaceConfig.AccessMode == models.WorkspaceAccessModeHosted {
 		authorization = system.Hosted(authorization)
 	}
-	p.axes = workspace.ProviderAxes(p.s.sharedServer, p.s.datastore, p.workspaceConfig)
+	p.axes = workspace.ProviderAxes(p.s.sharedServer, p.workspaceConfig)
 	p.actions = workspace.ResolveActionCapabilities(workspace.ActionCapabilityInput{Axes: p.axes, Authorization: authorization, ContentAvailable: p.contentAvailable, ExecutionAvailable: true, Writable: true, CurrentBranch: p.currentBranch, TargetBranch: p.layout.BranchKey})
 	p.readForbidden = p.actions[models.WorkspaceActionRepositoryRead].State == models.ActionCapabilityForbidden
 }

@@ -159,16 +159,7 @@ func (s *Service) wakeWork() {
 	}
 }
 
-func (s *Service) Supported() bool { return s != nil && s.repository != nil }
-
 func (s *Service) Config() Config { return s.config }
-
-func (s *Service) mutable() error {
-	if !s.Supported() {
-		return domain.ErrUnsupported
-	}
-	return nil
-}
 
 func (s *Service) emit(ctx context.Context, event domain.Event) domain.Event {
 	if event.At.IsZero() {
@@ -210,16 +201,10 @@ func payload(value any) json.RawMessage {
 }
 
 func (s *Service) Settings(ctx context.Context) (domain.Settings, error) {
-	if !s.Supported() {
-		return domain.DefaultSettings(), nil
-	}
 	return s.repository.LoadSettings(ctx)
 }
 
 func (s *Service) SaveSettings(ctx context.Context, settings domain.Settings, expectedRevision int64, actor domain.Actor) (domain.Settings, error) {
-	if err := s.mutable(); err != nil {
-		return domain.Settings{}, err
-	}
 	normalized, err := settings.Normalize()
 	if err != nil {
 		return domain.Settings{}, err
@@ -287,16 +272,10 @@ func actorOrNil(actor domain.Actor) *domain.Actor {
 }
 
 func (s *Service) EventsAfter(ctx context.Context, after int64, limit int) ([]domain.Event, error) {
-	if !s.Supported() {
-		return []domain.Event{}, nil
-	}
 	return s.repository.EventsAfter(ctx, after, limit)
 }
 
 func (s *Service) LastEventSeq(ctx context.Context) (int64, error) {
-	if !s.Supported() {
-		return 0, nil
-	}
 	return s.repository.LastEventSeq(ctx)
 }
 
@@ -305,7 +284,6 @@ func (s *Service) Subscribe(buffer int) *feed.Subscription { return s.feed.Subsc
 func IsNotFound(err error) bool       { return errors.Is(err, domain.ErrNotFound) }
 func IsConflict(err error) bool       { return errors.Is(err, domain.ErrStateMoved) }
 func IsAlreadyDecided(err error) bool { return errors.Is(err, domain.ErrAlreadyDecided) }
-func IsUnsupported(err error) bool    { return errors.Is(err, domain.ErrUnsupported) }
 func IsDeclared(err error) bool {
 	var declared DeclaredError
 	return errors.As(err, &declared)

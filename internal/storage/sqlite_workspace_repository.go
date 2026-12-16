@@ -18,18 +18,17 @@ import (
 
 type SQLiteWorkspaceRepository struct {
 	db        *sql.DB
-	driver    string
 	path      string
 	validator *registry.Registry
 	mu        sync.Mutex
 }
 
 func newSQLiteWorkspaceRepository(store *SQLStore, paths system.Paths, git *appgit.GitAdapter) *SQLiteWorkspaceRepository {
-	return &SQLiteWorkspaceRepository{db: store.db, driver: store.driver, path: paths.RegistryFile, validator: registry.New(paths.RegistryFile, git)}
+	return &SQLiteWorkspaceRepository{db: store.db, path: paths.RegistryFile, validator: registry.New(paths.RegistryFile, git)}
 }
 
 func (r *SQLiteWorkspaceRepository) List() ([]models.WorkspaceConfig, error) {
-	rows, err := querySQL(r.db, r.driver, `SELECT workspace_json FROM workspaces ORDER BY created_at ASC, id ASC`)
+	rows, err := r.db.Query(`SELECT workspace_json FROM workspaces ORDER BY created_at ASC, id ASC`)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +56,7 @@ func (r *SQLiteWorkspaceRepository) List() ([]models.WorkspaceConfig, error) {
 
 func (r *SQLiteWorkspaceRepository) Get(id string) (models.WorkspaceConfig, bool, error) {
 	var raw string
-	err := queryRowSQL(r.db, r.driver, `SELECT workspace_json FROM workspaces WHERE id = ?`, id).Scan(&raw)
+	err := r.db.QueryRow(`SELECT workspace_json FROM workspaces WHERE id = ?`, id).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.WorkspaceConfig{}, false, nil
 	}
@@ -208,7 +207,7 @@ func (r *SQLiteWorkspaceRepository) Update(id string, input models.WorkspaceInpu
 }
 
 func (r *SQLiteWorkspaceRepository) Delete(id string) error {
-	result, err := execSQL(r.db, r.driver, `DELETE FROM workspaces WHERE id = ?`, id)
+	result, err := r.db.Exec(`DELETE FROM workspaces WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}
@@ -233,11 +232,11 @@ func (r *SQLiteWorkspaceRepository) DeleteWorkspaceState(id string) error {
 		`DELETE FROM canvas_layouts WHERE workspace_id = ?`,
 		`DELETE FROM ai_session_records WHERE workspace_id = ?`,
 	} {
-		if _, err := execTx(tx, r.driver, statement, id); err != nil {
+		if _, err := tx.Exec(statement, id); err != nil {
 			return err
 		}
 	}
-	result, err := execTx(tx, r.driver, `DELETE FROM workspaces WHERE id = ?`, id)
+	result, err := tx.Exec(`DELETE FROM workspaces WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}
@@ -297,10 +296,10 @@ func (r *SQLiteWorkspaceRepository) upsert(workspace models.WorkspaceConfig) err
 	if err != nil {
 		return err
 	}
-	_, err = execSQL(r.db, r.driver, `INSERT INTO workspaces (id, name, path_label, baseline_branch, registration_mode, remote_url, clone_path_managed, last_selected_branch, sources_json, runtime_json, workspace_json, created_at, last_scanned_at)
+	_, err = r.db.Exec(`INSERT INTO workspaces (id, name, path_label, baseline_branch, registration_mode, remote_url, clone_path_managed, last_selected_branch, sources_json, runtime_json, workspace_json, created_at, last_scanned_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET name = excluded.name, path_label = excluded.path_label, baseline_branch = excluded.baseline_branch, registration_mode = excluded.registration_mode, remote_url = excluded.remote_url, clone_path_managed = excluded.clone_path_managed, last_selected_branch = excluded.last_selected_branch, sources_json = excluded.sources_json, runtime_json = excluded.runtime_json, workspace_json = excluded.workspace_json, created_at = excluded.created_at, last_scanned_at = excluded.last_scanned_at`,
-		workspace.ID, workspace.Name, workspacePathLabel(workspace), workspace.BaselineBranch, workspace.RegistrationMode, workspace.RemoteURL, databaseBoolValue(r.driver, workspace.ClonePathManaged), workspace.LastSelectedBranch, sourcesJSON, runtimeJSON, workspaceJSON, formatTime(workspace.CreatedAt), formatTime(workspace.LastScannedAt))
+		workspace.ID, workspace.Name, workspacePathLabel(workspace), workspace.BaselineBranch, workspace.RegistrationMode, workspace.RemoteURL, boolInt(workspace.ClonePathManaged), workspace.LastSelectedBranch, sourcesJSON, runtimeJSON, workspaceJSON, formatTime(workspace.CreatedAt), formatTime(workspace.LastScannedAt))
 	return err
 }
 

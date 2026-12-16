@@ -2,10 +2,11 @@
 
 Kode Stream has no single `DeploymentMode` interface. Each deployment concern varies behind its own small abstraction.
 
-## Runtime And Storage
+## Runtime And Store
 
-`RuntimeConfig` holds the three settings that describe a server and resolves capabilities. It supplies policy to
-storage configuration. `StorageProvider` is the persistence seam.
+`RuntimeConfig` holds the three settings that describe a server and resolves capabilities. No server setting chooses
+the store: every server keeps its state in one SQLite file. `OpenAppOwnedState` opens that store and composes the
+repositories that services use.
 
 ```mermaid
 classDiagram
@@ -25,25 +26,22 @@ classDiagram
     none
     oauth2_proxy
   }
-  class StorageConfigResolver {
+  class OpenAppOwnedState {
     <<function>>
-    +ResolveConfig(runtime, paths, getenv) Config
+    +OpenAppOwnedState(paths, git, getenv) AppOwnedState
   }
-  class StorageProvider {
-    <<interface>>
-    +Name() string
-    +Repositories() RepositoryBundle
-    +SQLStore() *SQLStore
+  class AppOwnedState {
+    +Config Config
+    +SQLStore *SQLStore
+    +Harness Repository
+    +StatusService *StorageStatusService
+  }
+  class SQLStore {
+    +Health(ctx) DatabaseHealth
     +Close() error
   }
-  class DataDirProvider
-  class SQLiteProvider
-  class PostgresProvider
 
   RuntimeConfig --> AuthMode : AuthMode
-  StorageConfigResolver --> RuntimeConfig : reads
-  StorageConfigResolver --> StorageProvider : selects
-  DataDirProvider ..|> StorageProvider
-  SQLiteProvider ..|> StorageProvider
-  PostgresProvider ..|> StorageProvider
+  OpenAppOwnedState --> AppOwnedState : composes
+  AppOwnedState --> SQLStore : one store
 ```

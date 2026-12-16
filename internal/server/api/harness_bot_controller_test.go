@@ -58,10 +58,6 @@ func TestHarnessBotRoutesAuthenticateWithTheBotToken(t *testing.T) {
 			t.Fatalf("%s = %d %s", path, response.Code, response.Body.String())
 		}
 	}
-	unsupported := New(Dependencies{Harness: harness.New(harness.Dependencies{Config: harness.Config{BotToken: "s3cret"}})}).Routes()
-	if response := serveBot(unsupported, http.MethodGet, "/api/harness/bot/status", "s3cret", ""); response.Code != http.StatusServiceUnavailable {
-		t.Fatalf("unsupported = %d %s", response.Code, response.Body.String())
-	}
 }
 
 func TestHarnessBotDecisionsReplayConflictAndRecordWebex(t *testing.T) {

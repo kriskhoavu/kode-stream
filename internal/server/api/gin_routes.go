@@ -151,8 +151,6 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodGet, "/system/config-paths", "system", protectedRoute, ginHTTPHandler(a.system.ConfigPaths)},
 		{http.MethodPut, "/system/config-paths", "system", protectedRoute, ginHTTPHandler(a.system.UpdateConfigPaths)},
 		{http.MethodGet, "/storage/status", "storage", protectedRoute, ginHTTPHandler(a.storage.storageStatusRoute)},
-		{http.MethodPut, "/storage/option", "storage", protectedRoute, ginHTTPHandler(a.storage.storageOptionRoute)},
-		{http.MethodPost, "/storage/sync", "storage", protectedRoute, ginHTTPHandler(a.storage.storageSyncRoute)},
 		{http.MethodPost, "/canvas/default", "canvas", protectedRoute, ginHTTPHandler(a.canvas.resolveDefaultCanvas)},
 		{http.MethodGet, "/canvas/layouts/:id", "canvas", protectedRoute, ginHTTPHandler(a.canvas.canvasLayout)},
 		{http.MethodPatch, "/canvas/layouts/:id/placements", "canvas", protectedRoute, ginHTTPHandler(a.canvas.patchCanvasPlacements)},

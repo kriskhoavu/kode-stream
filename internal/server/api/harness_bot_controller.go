@@ -28,10 +28,6 @@ func (a *harnessBotController) route(handler http.HandlerFunc) gin.HandlerFunc {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a valid bot token is required", "code": "unauthorized"})
 			return
 		}
-		if !a.harness.Supported() {
-			writeHarnessError(w, domain.ErrUnsupported)
-			return
-		}
 		handler(w, r)
 	})
 }

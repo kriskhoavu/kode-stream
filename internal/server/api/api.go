@@ -12,8 +12,8 @@ import (
 	appgit "kode-stream/internal/git"
 	"kode-stream/internal/harness"
 	appitem "kode-stream/internal/item"
-	"kode-stream/internal/item/index"
-	"kode-stream/internal/item/writer"
+	itemindex "kode-stream/internal/item/index"
+	itemwriter "kode-stream/internal/item/writer"
 	appjira "kode-stream/internal/jira"
 	knowledgeindex "kode-stream/internal/knowledge"
 	"kode-stream/internal/navigation"
@@ -89,7 +89,6 @@ type Dependencies struct {
 	RuntimeConfig       system.RuntimeConfig
 	DatabaseHealth      databaseHealthChecker
 	StorageStatus       storageStatusService
-	StorageSync         storageSyncService
 	WorkspaceCloner     appworkspace.ClonePort
 	Harness             *harness.Service
 }
@@ -100,10 +99,6 @@ type databaseHealthChecker interface {
 
 type storageStatusService interface {
 	Status(context.Context) storage.StorageStatus
-}
-
-type storageSyncService interface {
-	Sync(context.Context, storage.StorageSyncRequest) (storage.StorageSyncResult, error)
 }
 
 func New(deps Dependencies) *API {
@@ -163,7 +158,7 @@ func New(deps Dependencies) *API {
 		knowledge:     knowledge,
 		verification:  &verificationController{workspaces: workspaceService, verification: verificationService},
 		runtimeConfig: runtimeConfig,
-		storage:       &storageController{status: deps.StorageStatus, sync: deps.StorageSync},
+		storage:       &storageController{status: deps.StorageStatus},
 		cloud:         cloud,
 		harness:       &harnessController{harness: deps.Harness, ai: aiSessionsController, workspaces: deps.WorkspaceRepository},
 		harnessBot:    &harnessBotController{harness: deps.Harness},

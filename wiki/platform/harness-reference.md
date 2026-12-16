@@ -10,28 +10,28 @@ sourceRef: |
   KS-005 (plan retired) | Implementation plan
   KS-006 (plan retired) | Implementation plan
   PM-044 (plan retired) | Model policy
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 ## Package And Ownership
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:119`, `internal/storage/storage.go:72`, `internal/canvas/agent_nodes.go:9`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:119`, `internal/storage/storage.go:54`, `internal/canvas/agent_nodes.go:9`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
 ## Storage And The Queue
 <!-- chunkId: platform-harness-reference-storage -->
-<!-- keywords: migration 12, conditional update, lease, skip locked -->
+<!-- keywords: migration 12, conditional update, lease, write lock -->
 
-[live] Migration 12 adds the core harness tables to SQLite and Postgres. Migrations 13, 14, 16, 17 and 18 add the review stage, the cost basis, tasks per workspace, `harness_sequences` and an agent run's profile. Evidence: `internal/storage/storage_migrations.go:258`.
+[live] Migration 12 adds the core harness tables. Migrations 13, 14, 16, 17 and 18 add the review stage, the cost basis, tasks per workspace, `harness_sequences` and an agent run's profile. Evidence: `internal/storage/storage_migrations.go:230`.
 
-[live] Every change is one conditional update on ID, state and revision. Zero rows means another writer won, and the API returns 409. Evidence: `internal/storage/sql_harness_repository.go:91`.
+[live] Every change is one conditional update on ID, state and revision. Zero rows means another writer won, and the API returns 409. Evidence: `internal/storage/sql_harness_repository.go:88`.
 
-[live] A role loop claims the oldest queued agent run of its roles in a transaction (`FOR UPDATE SKIP LOCKED` on Postgres, the write lock taken when the transaction begins on SQLite), under a lease it extends every 30 seconds. An expired lease interrupts the agent run and requeues it while attempts remain. Start-up interrupts every running agent run. Evidence: `internal/storage/sql_harness_agent_runs.go:98`, `internal/harness/lifecycle.go:13`.
+[live] A role loop claims the oldest queued agent run of its roles in a transaction that takes the store's write lock when it begins, under a lease it extends every 30 seconds. An expired lease interrupts the agent run and requeues it while attempts remain. Start-up interrupts every running agent run. Evidence: `internal/storage/sql_harness_agent_runs.go:98`, `internal/harness/lifecycle.go:13`.
 
-The harness runs as one replica. Code inside a transaction uses only that transaction's repository: on SQLite another connection waits for the transaction's write lock.
+The harness runs as one replica. Code inside a transaction uses only that transaction's repository: another connection waits for the transaction's write lock.
 
 ## Ranking And Sources
 <!-- chunkId: platform-harness-reference-ranking -->
@@ -45,13 +45,13 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - A workspace may read several local folders. Every folder but one has a name, and a named folder's keys read `<name>.<file key>`, so `ops/T-1.md` in the folder named `ops` is task `ops.T-1`. Evidence: `internal/harness/domain/settings.go:93`. Jira, GitHub and Bitbucket stay one source each per workspace.
 - A local task belongs to its workspace, so two workspaces may each hold task `T-1`. A tracker ticket is one task across every workspace that finds it. Evidence: `internal/harness/application/scout/poller.go:142`.
 - A workspace with a local folder hands off by pushing its branch to origin. It opens no pull request.
-- A request is not a source. Its task has kind `request`, which no scout polls, so no poll updates it or marks it stale. Its text is the task's body, and the digest of the caller's idempotency key is its request id. `harness_sequences` holds each workspace's next request number. Evidence: `internal/harness/requests.go:79`, `internal/storage/sql_harness_tasks.go:71`.
+- A request is not a source. Its task has kind `request`, which no scout polls, so no poll updates it or marks it stale. Its text is the task's body, and the digest of the caller's idempotency key is its request id. `harness_sequences` holds each workspace's next request number. Evidence: `internal/harness/requests.go:76`, `internal/storage/sql_harness_tasks.go:71`.
 - A request ends in a draft pull request when its workspace has a GitHub or Bitbucket repository, because the workspace chooses the provider, not the task. Evidence: `internal/harness/stages.go:159`.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 
-[live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:192`.
+[live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:186`.
 
-[live] `POST /api/harness/queue/clear` deletes every task no run has touched (discovered, ranked, stale or dismissed) in one workspace or all, and records `task.removed`. The next poll adds back what a source still returns. Evidence: `internal/harness/task_lifecycle.go:161`.
+[live] `POST /api/harness/queue/clear` deletes every task no run has touched (discovered, ranked, stale or dismissed) in one workspace or all, and records `task.removed`. The next poll adds back what a source still returns. Evidence: `internal/harness/task_lifecycle.go:155`.
 
 ## Settings API
 <!-- chunkId: platform-harness-reference-settings -->
@@ -94,14 +94,14 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 [live] QA runs the verification and the runtime smoke check twice. Both must pass, with at most two tester rounds. The draft PR stage pushes `harness/<key>-<run>` as `feature/<key>-<run>`, which matches hooks such as `feature/[A-Z0-9]+-\d+-.+`, and opens a draft pull request on GitHub or Bitbucket, retrying a minute apart. Evidence: `internal/harness/stages.go:73`, `internal/harness/adapters/worktree/gitworktree/gitworktree.go:21`.
 
-[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:304`, `internal/harness/pipeline.go:261`, `internal/harness/approvals.go:52`.
+[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:295`, `internal/harness/pipeline.go:261`, `internal/harness/approvals.go:49`.
 
 - Every decision first commits uncommitted worktree changes as `Apply the review of …`.
 - A hand-off goes straight to the draft PR when the commit is the one QA last verified (`lastGate.head`). Otherwise a QA stage marked `reviewed` runs first.
 - Back to Build or Plan starts that stage with the reason as a blocking finding.
 - `POST /api/harness/runs/{id}/review-session` starts the person's embedded session in the worktree, on the run's branch, with intent `harness_review`. Only a run at Review accepts it.
 
-[live] A request sent back at Review or plan approval reaches the next producer as a blocking finding, and every later checker as a request on top of the issue. Evidence: `internal/harness/approvals.go:332`.
+[live] A request sent back at Review or plan approval reaches the next producer as a blocking finding, and every later checker as a request on top of the issue. Evidence: `internal/harness/approvals.go:323`.
 
 [live] A run's worktree lives under `<data dir>/harness/worktrees/`, outside every workspace. `KODE_STREAM_HARNESS_WORKTREE_ROOT` moves it. Evidence: `internal/harness/harness.go:48`.
 
@@ -163,7 +163,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 | `GET /api/harness/agent-runs/{id}/transcript?limit=` | Last text turns of the CLI's own transcript. The harness stores only its path                                                                |
 | `GET /api/workspaces/{id}/jira/issues/{key}`         | The task's Ticket tab. `?refresh=1` refetches. A task stores only status, priority, assignee and labels                                      |
 
-Changes, diff and plan read the worktree while it exists, else the `harness/*` branch, else the pushed `feature/*` branch, and say which. Evidence: `internal/harness/task_lifecycle.go:31`, `internal/harness/run_inspection.go:73`, `internal/server/api/harness_sse.go:24`, `internal/harness/reads.go:95`, `internal/jira/jira_service.go:109`.
+Changes, diff and plan read the worktree while it exists, else the `harness/*` branch, else the pushed `feature/*` branch, and say which. Evidence: `internal/harness/task_lifecycle.go:31`, `internal/harness/run_inspection.go:70`, `internal/server/api/harness_sse.go:24`, `internal/harness/reads.go:83`, `internal/jira/jira_service.go:109`.
 
 ## Known conflicts
 <!-- chunkId: platform-harness-reference-known-conflicts -->

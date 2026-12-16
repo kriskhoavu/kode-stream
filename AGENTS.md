@@ -19,7 +19,7 @@ making implementation changes.
 - Capabilities decide what runs. `RuntimeConfig.Capabilities(role)` in `internal/system/runtime_config.go` resolves
   them, and the route policy in `internal/server/api/gin_routes.go` is the only gate. Do not branch feature code on
   whether people sign in.
-- The harness runs on every server with a SQLite or Postgres store. A shared server and a hosted workspace take no
+- The harness runs on every server. A shared server and a hosted workspace take no
   terminal, AI session, Git, write, host, verification or workspace registration action. See the
   [shared server reference](wiki/platform/cloud-runtime-reference.md).
 - Knowledge publication, retrieval, and the release registry belong to `context-cellar`. Tenancy, provider routing,
@@ -28,8 +28,8 @@ making implementation changes.
 ## Architecture
 
 - Go backend, React frontend. Keep Gin in inbound HTTP adapters and composition roots only.
-- Storage goes through the storage abstraction, never directly to a driver. `datadir`, SQLite, and Postgres are
-  selectable options, not parallel code paths.
+- App state lives in one store, a SQLite file in the data directory. Code reaches it through the repositories that
+  `internal/storage` composes, never through its own connection.
 - App-owned state and repository-owned state stay separate; see the
   [storage reference](wiki/platform/storage-reference.md).
 - Deployment differences live behind adapters, not behind branches in feature code; see
@@ -62,5 +62,5 @@ making implementation changes.
 - Run `npm run typecheck` and `npm test` for frontend changes.
 - Run `npm run build` before claiming the bundle is good.
 - Run `go test ./...` for backend changes.
-- Full command reference, including the suites that need a running Postgres, is in
+- The full command reference is in
   [docs/development.md](docs/development.md).

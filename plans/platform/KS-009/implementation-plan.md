@@ -23,7 +23,7 @@ No image for a cluster is built from P1 to P4.
 |-------|---------------------------|---------------------------------|---------|------------------------------------|
 | P1    | SQLite on a shared server | Kode Stream                     | Done    | `make verify`, the measurement     |
 | P2    | Three settings, no mode   | Kode Stream                     | Started | `make verify`, both local stacks   |
-| P3    | One store                 | Kode Stream                     | Pending | `make verify`, the upgrade test    |
+| P3    | One store                 | Kode Stream                     | Done    | `make verify`, the upgrade test    |
 | P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify |
 
 ## Terminology Lock
@@ -94,19 +94,19 @@ Starts only after P1's measurement passes its limit.
 
 ### Deliverables
 
-- [ ] The Postgres driver goes: `postgresMigrations`, `PostgresStore`, `PostgresProvider`, `rebindSQL` and each
+- [x] The Postgres driver goes: `postgresMigrations`, `PostgresStore`, `PostgresProvider`, `rebindSQL` and each
       statement that differs by driver, the `pgx` dependency and `make test-postgres`.
-- [ ] The `datadir` option goes: `DataDirProvider`, the sync between stores (`sync.go`, `sync_backup.go`,
+- [x] The `datadir` option goes: `DataDirProvider`, the sync between stores (`sync.go`, `sync_backup.go`,
       `sync_snapshot.go`), the persisted option override and the routes `/api/storage/option` and
       `/api/storage/sync`. A file repository stays only where the first-start import reads through it.
-- [ ] `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL` and
+- [x] `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL` and
       `KODE_STREAM_MIGRATIONS` fail start, each named. The error for `KODE_STREAM_DATABASE_URL` says that the store
       starts empty.
-- [ ] The Storage screen shows the store's path, its size and its migration version. It offers no choice and no
+- [x] The Storage screen shows the store's path, its size and its migration version. It offers no choice and no
       sync. The harness's "switch storage to SQLite" hint goes, with `StorageHint`.
-- [ ] The upgrade test: a data directory written under `datadir` by the release before this ticket starts on this
+- [x] The upgrade test: a data directory written under `datadir` by the release before this ticket starts on this
       build with its workspaces, saved filters, canvas and AI settings intact, and its files left in place.
-- [ ] `make smoke-storage` starts the server on the one store. The repositories named `SQLite…` that Postgres also
+- [x] `make smoke-storage` starts the server on the one store. The repositories named `SQLite…` that Postgres also
       used keep their names: no rename rides with the removal.
 
 ## Phase P4 — The chart, CI and CD

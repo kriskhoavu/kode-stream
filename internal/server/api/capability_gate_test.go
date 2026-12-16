@@ -76,13 +76,11 @@ func TestEveryRouteAnswers403WhenItsCapabilityIsOff(t *testing.T) {
 
 // A shared server takes no change on the server's machine or in a hosted checkout: no file, Git, AI session,
 // verification or host action. Every changing route answers 403 to an admin, except these, which change only
-// the harness, a person's own board, or the store's settings.
+// the harness or a person's own board.
 var sharedServerChanges = map[string]bool{
 	"POST /saved-filters":                       true,
 	"DELETE /saved-filters/:id":                 true,
 	"POST /recent-items":                        true,
-	"PUT /storage/option":                       true,
-	"POST /storage/sync":                        true,
 	"POST /workspaces/:id/workstream/branch":    true,
 	"POST /workspaces/:id/workstream/checkout":  true,
 	"POST /workspaces/:id/reviews/branch":       true,

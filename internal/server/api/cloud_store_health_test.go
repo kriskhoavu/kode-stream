@@ -28,7 +28,7 @@ func TestASharedServerStartOnAnEmptyDataDirectoryReportsTheSQLiteStoreReady(t *t
 		AISessionRecordsFile: filepath.Join(dir, "ai-session-records.yaml"),
 	}
 	runtime := testCloudRuntimeConfig()
-	state, err := storage.OpenAppOwnedState(paths, runtime, gitadapter.New(), func(string) string { return "" })
+	state, err := storage.OpenAppOwnedState(paths, gitadapter.New(), func(string) string { return "" })
 	if err != nil {
 		t.Fatalf("a Cloud start with no store setting: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestASharedServerStartOnAnEmptyDataDirectoryReportsTheSQLiteStoreReady(t *t
 	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if !payload.OK || !payload.Database.OK || payload.Database.Driver != storage.StorageDriverSQLite || payload.Database.MigrationVersion == 0 {
+	if !payload.OK || !payload.Database.OK || payload.Database.MigrationVersion == 0 {
 		t.Fatalf("health = %s", response.Body.String())
 	}
 }

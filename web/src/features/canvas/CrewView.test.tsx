@@ -14,7 +14,7 @@ vi.mock('../../shared/api', () => ({ api: {
 	claudeTranscripts: vi.fn(() => Promise.resolve(transcripts.value))
 } }));
 vi.mock('./CanvasSessionsView', () => ({
-	useHarnessSessions: () => ({ rows: harness.rows, controller: { state: { status: { enabled: true, storageSupported: true }, approvals: {}, decisions: {} }, approve: harness.approve, reject: harness.reject } })
+	useHarnessSessions: () => ({ rows: harness.rows, controller: { state: { status: { enabled: true }, approvals: {}, decisions: {} }, approve: harness.approve, reject: harness.reject } })
 }));
 
 afterEach(cleanup);

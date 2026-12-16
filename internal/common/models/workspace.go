@@ -178,19 +178,10 @@ const (
 	WorkspaceExecutionProviderLocalProcess WorkspaceExecutionProvider = "local_process"
 )
 
-type AppStateDatastore string
-
-const (
-	AppStateDatastoreDataDir  AppStateDatastore = "data_dir"
-	AppStateDatastoreSQLite   AppStateDatastore = "sqlite"
-	AppStateDatastorePostgres AppStateDatastore = "postgres"
-)
-
 type WorkspaceProviderAxes struct {
 	Topology          DeploymentTopology         `json:"topology"`
 	ContentProvider   WorkspaceContentProvider   `json:"contentProvider"`
 	ExecutionProvider WorkspaceExecutionProvider `json:"executionProvider"`
-	Datastore         AppStateDatastore          `json:"datastore,omitempty"`
 }
 
 type WorkspaceAction string

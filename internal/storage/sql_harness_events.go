@@ -30,10 +30,6 @@ func (r *SQLHarnessRepository) AppendEvent(ctx context.Context, event domain.Eve
 	if err != nil {
 		return event, err
 	}
-	if r.driver == StorageDriverPostgres {
-		err = r.queryRow(ctx, `INSERT INTO harness_events (kind, at, data_json) VALUES (?, ?, ?) RETURNING seq`, string(event.Kind), harnessTime(event.At), string(data)).Scan(&event.Seq)
-		return event, err
-	}
 	result, err := r.exec(ctx, `INSERT INTO harness_events (kind, at, data_json) VALUES (?, ?, ?)`, string(event.Kind), harnessTime(event.At), string(data))
 	if err != nil {
 		return event, err

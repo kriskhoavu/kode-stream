@@ -15,18 +15,13 @@ usage() {
 Usage: ./run.sh {start|stop|restart|status|smoke-storage}
 
   KODE_STREAM_PORT             default 4317
-  KODE_STREAM_STORAGE_OPTION   database or datadir, default datadir
-  KODE_STREAM_DATA_DIR         app-state directory
+  KODE_STREAM_DATA_DIR         app-state directory, which holds the store kode-stream.db
+
+smoke-storage starts the server on an empty data directory of its own, on port
+KODE_STREAM_SMOKE_PORT (default 4319), and stops only that server.
 
 Log: $LOG_FILE
 EOF
-}
-
-check_storage_option() {
-  case "${KODE_STREAM_STORAGE_OPTION:-datadir}" in
-    database|datadir) ;;
-    *) echo "KODE_STREAM_STORAGE_OPTION must be database or datadir; got '$KODE_STREAM_STORAGE_OPTION'." >&2; exit 2 ;;
-  esac
 }
 
 pid_value() {
@@ -82,7 +77,6 @@ stop_app() {
 }
 
 start_app() {
-  check_storage_option
   mkdir -p "$RUN_DIR" "$ROOT_DIR/bin"
   stop_app
 
@@ -96,7 +90,7 @@ start_app() {
     exit 1
   fi
 
-  echo "Starting Kode Stream on http://127.0.0.1:$PORT (storage: ${KODE_STREAM_STORAGE_OPTION:-datadir}) ..."
+  echo "Starting Kode Stream on http://127.0.0.1:$PORT ..."
   nohup "$BIN" serve -port "$PORT" >"$LOG_FILE" 2>&1 &
   echo "$!" >"$PID_FILE"
 
@@ -123,15 +117,28 @@ status_app() {
   echo "Kode Stream is running with PID $pid on http://127.0.0.1:$PORT. Log: $LOG_FILE"
 }
 
+# The smoke run keeps its own PID file and data directory, so it never stops or writes to a running server.
 smoke_storage() {
   PORT="${KODE_STREAM_SMOKE_PORT:-4319}"
-  for option in database datadir; do
-    export KODE_STREAM_STORAGE_OPTION="$option"
-    start_app
-    curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null
-    echo "Smoke health passed for $option."
+  SMOKE_DIR="$(mktemp -d)"
+  RUN_DIR="$SMOKE_DIR/run"
+  PID_FILE="$RUN_DIR/kode-stream.pid"
+  LOG_FILE="$RUN_DIR/kode-stream.log"
+  export KODE_STREAM_DATA_DIR="$SMOKE_DIR/data"
+  trap 'stop_app; rm -rf "$SMOKE_DIR"' EXIT
+  start_app
+  for _ in {1..60}; do
+    curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break
+    sleep 0.5
   done
-  stop_app
+  curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null
+  local status
+  status="$(curl -fsS "http://127.0.0.1:$PORT/api/storage/status")"
+  if [[ "$status" != *"\"path\":\"$KODE_STREAM_DATA_DIR/kode-stream.db\""* || "$status" != *'"ok":true'* ]]; then
+    echo "The store is not ready: $status" >&2
+    exit 1
+  fi
+  echo "Smoke passed: the server started on the store $KODE_STREAM_DATA_DIR/kode-stream.db."
 }
 
 case "${1:-}" in

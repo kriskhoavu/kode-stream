@@ -5,19 +5,17 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"kode-stream/internal/ai"
 )
 
 type SQLiteSessionRecordRepository struct {
-	db     *sql.DB
-	driver string
+	db *sql.DB
 }
 
 func (r *SQLiteSessionRecordRepository) Get(id string) (ai.SessionRecord, bool, error) {
-	record, err := scanSessionRecord(queryRowSQL(r.db, r.driver, sessionRecordSelect+` WHERE id = ?`, id))
+	record, err := scanSessionRecord(r.db.QueryRow(sessionRecordSelect+` WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return ai.SessionRecord{}, false, nil
 	}
@@ -28,7 +26,7 @@ func (r *SQLiteSessionRecordRepository) FindByIdempotency(workspaceID, key strin
 	if strings.TrimSpace(workspaceID) == "" || strings.TrimSpace(key) == "" {
 		return ai.SessionRecord{}, false, nil
 	}
-	record, err := scanSessionRecord(queryRowSQL(r.db, r.driver, sessionRecordSelect+` WHERE workspace_id = ? AND idempotency_key = ?`, workspaceID, key))
+	record, err := scanSessionRecord(r.db.QueryRow(sessionRecordSelect+` WHERE workspace_id = ? AND idempotency_key = ?`, workspaceID, key))
 	if errors.Is(err, sql.ErrNoRows) {
 		return ai.SessionRecord{}, false, nil
 	}
@@ -41,7 +39,7 @@ func (r *SQLiteSessionRecordRepository) List(workspaceID, branch string) ([]ai.S
 
 func (r *SQLiteSessionRecordRepository) ListContext(ctx context.Context, workspaceID, branch string) ([]ai.SessionRecord, error) {
 	query := sessionRecordSelect + ` WHERE (? = '' OR workspace_id = ?) AND (? = '' OR requested_branch = ?) ORDER BY started_at DESC, id`
-	rows, err := r.db.QueryContext(ctx, rebindSQL(r.driver, query), workspaceID, workspaceID, branch, branch)
+	rows, err := r.db.QueryContext(ctx, (query), workspaceID, workspaceID, branch, branch)
 	if err != nil {
 		return nil, err
 	}
@@ -69,12 +67,12 @@ func (r *SQLiteSessionRecordRepository) Upsert(record ai.SessionRecord) (ai.Sess
 		data, _ := json.Marshal(record.PlanRef)
 		planJSON = string(data)
 	}
-	_, err := execSQL(r.db, r.driver, `INSERT INTO ai_session_records (id, workspace_id, plan_ref_json, provider, intent, requested_branch, observed_commit, idempotency_key, state, started_at, ended_at, exit_code, last_known_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET plan_ref_json = excluded.plan_ref_json, provider = excluded.provider, intent = excluded.intent, requested_branch = excluded.requested_branch, observed_commit = excluded.observed_commit, idempotency_key = excluded.idempotency_key, state = excluded.state, started_at = excluded.started_at, ended_at = excluded.ended_at, exit_code = excluded.exit_code, last_known_at = excluded.last_known_at`, record.ID, record.WorkspaceID, planJSON, record.Provider, record.Intent, record.RequestedBranch, record.ObservedCommit, record.IdempotencyKey, record.State, formatTime(record.StartedAt), formatTime(record.EndedAt), record.ExitCode, formatTime(record.LastKnownAt))
+	_, err := r.db.Exec(`INSERT INTO ai_session_records (id, workspace_id, plan_ref_json, provider, intent, requested_branch, observed_commit, idempotency_key, state, started_at, ended_at, exit_code, last_known_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET plan_ref_json = excluded.plan_ref_json, provider = excluded.provider, intent = excluded.intent, requested_branch = excluded.requested_branch, observed_commit = excluded.observed_commit, idempotency_key = excluded.idempotency_key, state = excluded.state, started_at = excluded.started_at, ended_at = excluded.ended_at, exit_code = excluded.exit_code, last_known_at = excluded.last_known_at`, record.ID, record.WorkspaceID, planJSON, record.Provider, record.Intent, record.RequestedBranch, record.ObservedCommit, record.IdempotencyKey, record.State, formatTime(record.StartedAt), formatTime(record.EndedAt), record.ExitCode, formatTime(record.LastKnownAt))
 	return record, err
 }
 
 func (r *SQLiteSessionRecordRepository) Delete(id string) (bool, error) {
-	result, err := execSQL(r.db, r.driver, `DELETE FROM ai_session_records WHERE id = ?`, strings.TrimSpace(id))
+	result, err := r.db.Exec(`DELETE FROM ai_session_records WHERE id = ?`, strings.TrimSpace(id))
 	if err != nil {
 		return false, err
 	}
@@ -86,30 +84,8 @@ func (r *SQLiteSessionRecordRepository) Snapshot() ([]ai.SessionRecord, error) {
 	return r.List("", "")
 }
 
-func (r *SQLiteSessionRecordRepository) ReplaceAll(records []ai.SessionRecord) error {
-	seen := map[string]bool{}
-	for _, record := range records {
-		if err := ai.ValidateSessionRecord(record); err != nil {
-			return err
-		}
-		if seen[record.ID] {
-			return fmt.Errorf("duplicate session record ID %q", record.ID)
-		}
-		seen[record.ID] = true
-	}
-	tx, err := r.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := replaceSessionRecordsTx(tx, r.driver, records); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-func replaceSessionRecordsTx(tx *sql.Tx, driver string, records []ai.SessionRecord) error {
-	if _, err := execTx(tx, driver, `DELETE FROM ai_session_records`); err != nil {
+func replaceSessionRecordsTx(tx *sql.Tx, records []ai.SessionRecord) error {
+	if _, err := tx.Exec(`DELETE FROM ai_session_records`); err != nil {
 		return err
 	}
 	for _, record := range records {
@@ -122,7 +98,7 @@ func replaceSessionRecordsTx(tx *sql.Tx, driver string, records []ai.SessionReco
 		if record.ExitCode != nil {
 			exitCode = *record.ExitCode
 		}
-		if _, err := execTx(tx, driver, `INSERT INTO ai_session_records (id, workspace_id, plan_ref_json, provider, intent, requested_branch, observed_commit, idempotency_key, state, started_at, ended_at, exit_code, last_known_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, record.ID, record.WorkspaceID, planJSON, record.Provider, record.Intent, record.RequestedBranch, record.ObservedCommit, record.IdempotencyKey, record.State, formatTime(record.StartedAt), formatTime(record.EndedAt), exitCode, formatTime(record.LastKnownAt)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO ai_session_records (id, workspace_id, plan_ref_json, provider, intent, requested_branch, observed_commit, idempotency_key, state, started_at, ended_at, exit_code, last_known_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, record.ID, record.WorkspaceID, planJSON, record.Provider, record.Intent, record.RequestedBranch, record.ObservedCommit, record.IdempotencyKey, record.State, formatTime(record.StartedAt), formatTime(record.EndedAt), exitCode, formatTime(record.LastKnownAt)); err != nil {
 			return err
 		}
 	}

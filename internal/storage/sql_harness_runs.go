@@ -158,13 +158,6 @@ func (r *SQLHarnessRepository) SaveStage(ctx context.Context, stage domain.Stage
 	return stage, err
 }
 
-func (r *SQLHarnessRepository) lockSuffix() string {
-	if r.driver == StorageDriverPostgres {
-		return ` FOR UPDATE SKIP LOCKED`
-	}
-	return ``
-}
-
 func (r *SQLHarnessRepository) ClaimStage(ctx context.Context, kinds []domain.StageKind, claim domain.Claim) (domain.Stage, bool, error) {
 	if len(kinds) == 0 {
 		return domain.Stage{}, false, nil
@@ -174,7 +167,7 @@ func (r *SQLHarnessRepository) ClaimStage(ctx context.Context, kinds []domain.St
 	err := r.Atomic(ctx, func(repository domain.Repository) error {
 		tx := repository.(*SQLHarnessRepository)
 		args := append(stringArgs(kinds), string(domain.StagePending), harnessTime(claim.Now))
-		stage, err := scanStage(tx.queryRow(ctx, `SELECT `+stageColumns+` FROM harness_stages WHERE kind IN `+inClause(len(kinds))+` AND state = ? AND (retry_at IS NULL OR retry_at <= ?) ORDER BY created_at ASC, id ASC LIMIT 1`+tx.lockSuffix(), args...))
+		stage, err := scanStage(tx.queryRow(ctx, `SELECT `+stageColumns+` FROM harness_stages WHERE kind IN `+inClause(len(kinds))+` AND state = ? AND (retry_at IS NULL OR retry_at <= ?) ORDER BY created_at ASC, id ASC LIMIT 1`, args...))
 		if errors.Is(err, domain.ErrNotFound) {
 			return nil
 		}

@@ -72,13 +72,13 @@ func importLegacyAISettingsAtomic(path string, state *AppOwnedState) error {
 		return err
 	}
 	defer tx.Rollback()
-	if done, err := acquireImportTx(tx, repository.driver, "ai-settings.yaml", false); err != nil || done {
+	if done, err := acquireImportTx(tx, "ai-settings.yaml", false); err != nil || done {
 		return err
 	}
-	if _, err := execTx(tx, repository.driver, `INSERT INTO ai_settings (id, settings_json, updated_at) VALUES ('default', ?, ?) ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = excluded.updated_at`, raw, formatTime(time.Now().UTC())); err != nil {
+	if _, err := tx.Exec(`INSERT INTO ai_settings (id, settings_json, updated_at) VALUES ('default', ?, ?) ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = excluded.updated_at`, raw, formatTime(time.Now().UTC())); err != nil {
 		return err
 	}
-	return markImportCompletedTx(tx, repository.driver, "ai-settings.yaml")
+	return markImportCompletedTx(tx, "ai-settings.yaml")
 }
 
 func importLegacyCanvasAtomic(path string, state *AppOwnedState) error {
@@ -103,13 +103,13 @@ func importLegacyCanvasAtomic(path string, state *AppOwnedState) error {
 		return err
 	}
 	defer tx.Rollback()
-	if done, err := acquireImportTx(tx, repository.driver, "canvases.yaml", false); err != nil || done {
+	if done, err := acquireImportTx(tx, "canvases.yaml", false); err != nil || done {
 		return err
 	}
-	if err := replaceCanvasSnapshotTx(tx, repository.driver, snapshot); err != nil {
+	if err := replaceCanvasSnapshotTx(tx, snapshot); err != nil {
 		return err
 	}
-	return markImportCompletedTx(tx, repository.driver, "canvases.yaml")
+	return markImportCompletedTx(tx, "canvases.yaml")
 }
 
 func importLegacySessionRecordsAtomic(path string, state *AppOwnedState) error {
@@ -141,13 +141,13 @@ func importLegacySessionRecordsAtomic(path string, state *AppOwnedState) error {
 		return err
 	}
 	defer tx.Rollback()
-	if done, err := acquireImportTx(tx, repository.driver, "ai-session-records.yaml", false); err != nil || done {
+	if done, err := acquireImportTx(tx, "ai-session-records.yaml", false); err != nil || done {
 		return err
 	}
-	if err := replaceSessionRecordsTx(tx, repository.driver, records); err != nil {
+	if err := replaceSessionRecordsTx(tx, records); err != nil {
 		return err
 	}
-	return markImportCompletedTx(tx, repository.driver, "ai-session-records.yaml")
+	return markImportCompletedTx(tx, "ai-session-records.yaml")
 }
 
 func importLegacyWorkspacesAtomic(path string, git *appgit.GitAdapter, state *AppOwnedState) error {
@@ -169,7 +169,7 @@ func importLegacyWorkspacesAtomic(path string, git *appgit.GitAdapter, state *Ap
 		return err
 	}
 	defer tx.Rollback()
-	if done, err := acquireImportTx(tx, repository.driver, "workspaces.yaml", false); err != nil || done {
+	if done, err := acquireImportTx(tx, "workspaces.yaml", false); err != nil || done {
 		return err
 	}
 	for _, workspace := range workspaces {
@@ -186,11 +186,11 @@ func importLegacyWorkspacesAtomic(path string, git *appgit.GitAdapter, state *Ap
 		if err != nil {
 			return err
 		}
-		if _, err := execTx(tx, repository.driver, `INSERT INTO workspaces (id, name, path_label, baseline_branch, registration_mode, remote_url, clone_path_managed, last_selected_branch, sources_json, runtime_json, workspace_json, created_at, last_scanned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, path_label = excluded.path_label, baseline_branch = excluded.baseline_branch, registration_mode = excluded.registration_mode, remote_url = excluded.remote_url, clone_path_managed = excluded.clone_path_managed, last_selected_branch = excluded.last_selected_branch, sources_json = excluded.sources_json, runtime_json = excluded.runtime_json, workspace_json = excluded.workspace_json, created_at = excluded.created_at, last_scanned_at = excluded.last_scanned_at`, workspace.ID, workspace.Name, workspacePathLabel(workspace), workspace.BaselineBranch, workspace.RegistrationMode, workspace.RemoteURL, databaseBoolValue(repository.driver, workspace.ClonePathManaged), workspace.LastSelectedBranch, sourcesJSON, runtimeJSON, workspaceJSON, formatTime(workspace.CreatedAt), formatTime(workspace.LastScannedAt)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO workspaces (id, name, path_label, baseline_branch, registration_mode, remote_url, clone_path_managed, last_selected_branch, sources_json, runtime_json, workspace_json, created_at, last_scanned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, path_label = excluded.path_label, baseline_branch = excluded.baseline_branch, registration_mode = excluded.registration_mode, remote_url = excluded.remote_url, clone_path_managed = excluded.clone_path_managed, last_selected_branch = excluded.last_selected_branch, sources_json = excluded.sources_json, runtime_json = excluded.runtime_json, workspace_json = excluded.workspace_json, created_at = excluded.created_at, last_scanned_at = excluded.last_scanned_at`, workspace.ID, workspace.Name, workspacePathLabel(workspace), workspace.BaselineBranch, workspace.RegistrationMode, workspace.RemoteURL, boolInt(workspace.ClonePathManaged), workspace.LastSelectedBranch, sourcesJSON, runtimeJSON, workspaceJSON, formatTime(workspace.CreatedAt), formatTime(workspace.LastScannedAt)); err != nil {
 			return err
 		}
 	}
-	return markImportCompletedTx(tx, repository.driver, "workspaces.yaml")
+	return markImportCompletedTx(tx, "workspaces.yaml")
 }
 
 func importLegacyAuditAtomic(path string, state *AppOwnedState) error {
@@ -212,7 +212,7 @@ func importLegacyAuditAtomic(path string, state *AppOwnedState) error {
 		return err
 	}
 	defer tx.Rollback()
-	if done, err := acquireImportTx(tx, repository.driver, "audit-log.jsonl", false); err != nil || done {
+	if done, err := acquireImportTx(tx, "audit-log.jsonl", false); err != nil || done {
 		return err
 	}
 	for index := len(events) - 1; index >= 0; index-- {
@@ -221,11 +221,11 @@ func importLegacyAuditAtomic(path string, state *AppOwnedState) error {
 		if err != nil {
 			return err
 		}
-		if _, err := execTx(tx, repository.driver, `INSERT INTO audit_events (id, owner_user_id, actor_user_id, workspace_id, item_id, operation, status, message, paths_json, duration_ms, error, event_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`, event.ID, event.OwnerUserID, event.ActorUserID, event.WorkspaceID, event.ItemID, event.Operation, event.Status, event.Message, pathsJSON, event.DurationMS, event.Error, formatTime(event.Time)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO audit_events (id, owner_user_id, actor_user_id, workspace_id, item_id, operation, status, message, paths_json, duration_ms, error, event_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`, event.ID, event.OwnerUserID, event.ActorUserID, event.WorkspaceID, event.ItemID, event.Operation, event.Status, event.Message, pathsJSON, event.DurationMS, event.Error, formatTime(event.Time)); err != nil {
 			return err
 		}
 	}
-	return markImportCompletedTx(tx, repository.driver, "audit-log.jsonl")
+	return markImportCompletedTx(tx, "audit-log.jsonl")
 }
 
 func importLegacyNavigationAtomic(paths system.Paths, state *AppOwnedState) error {
@@ -252,7 +252,7 @@ func importLegacyNavigationAtomic(paths system.Paths, state *AppOwnedState) erro
 		return err
 	}
 	defer tx.Rollback()
-	if done, err := acquireImportTx(tx, repository.driver, "navigation", false); err != nil || done {
+	if done, err := acquireImportTx(tx, "navigation", false); err != nil || done {
 		return err
 	}
 	for _, filter := range filters {
@@ -261,38 +261,38 @@ func importLegacyNavigationAtomic(paths system.Paths, state *AppOwnedState) erro
 		if err != nil {
 			return err
 		}
-		if _, err := execTx(tx, repository.driver, `INSERT INTO saved_filters (owner_user_id, id, name, route, workspace_id, filters_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, id) DO UPDATE SET name = excluded.name, route = excluded.route, workspace_id = excluded.workspace_id, filters_json = excluded.filters_json, created_at = excluded.created_at, updated_at = excluded.updated_at`, owner, filter.ID, filter.Name, filter.Route, filter.WorkspaceID, filtersJSON, formatTime(filter.CreatedAt), formatTime(filter.UpdatedAt)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO saved_filters (owner_user_id, id, name, route, workspace_id, filters_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, id) DO UPDATE SET name = excluded.name, route = excluded.route, workspace_id = excluded.workspace_id, filters_json = excluded.filters_json, created_at = excluded.created_at, updated_at = excluded.updated_at`, owner, filter.ID, filter.Name, filter.Route, filter.WorkspaceID, filtersJSON, formatTime(filter.CreatedAt), formatTime(filter.UpdatedAt)); err != nil {
 			return err
 		}
 	}
 	for _, recent := range recents {
 		owner := normalizeNavigationOwner(recent.OwnerUserID)
-		if _, err := execTx(tx, repository.driver, `INSERT INTO recent_items (owner_user_id, item_id, workspace_id, title, subtitle, route, opened_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, item_id) DO UPDATE SET workspace_id = excluded.workspace_id, title = excluded.title, subtitle = excluded.subtitle, route = excluded.route, opened_at = excluded.opened_at`, owner, recent.ItemID, recent.WorkspaceID, recent.Title, recent.Subtitle, recent.Route, formatTime(recent.OpenedAt)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO recent_items (owner_user_id, item_id, workspace_id, title, subtitle, route, opened_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, item_id) DO UPDATE SET workspace_id = excluded.workspace_id, title = excluded.title, subtitle = excluded.subtitle, route = excluded.route, opened_at = excluded.opened_at`, owner, recent.ItemID, recent.WorkspaceID, recent.Title, recent.Subtitle, recent.Route, formatTime(recent.OpenedAt)); err != nil {
 			return err
 		}
 	}
-	return markImportCompletedTx(tx, repository.driver, "navigation")
+	return markImportCompletedTx(tx, "navigation")
 }
 
-func markImportCompletedTx(tx *sql.Tx, driver, source string) error {
-	if _, err := execTx(tx, driver, `INSERT INTO import_status (source_name, completed_at) VALUES (?, ?) ON CONFLICT(source_name) DO UPDATE SET completed_at = excluded.completed_at`, source, formatTime(time.Now().UTC())); err != nil {
+func markImportCompletedTx(tx *sql.Tx, source string) error {
+	if _, err := tx.Exec(`INSERT INTO import_status (source_name, completed_at) VALUES (?, ?) ON CONFLICT(source_name) DO UPDATE SET completed_at = excluded.completed_at`, source, formatTime(time.Now().UTC())); err != nil {
 		return err
 	}
-	if _, err := execTx(tx, driver, `DELETE FROM import_locks WHERE source_name = ?`, source); err != nil {
+	if _, err := tx.Exec(`DELETE FROM import_locks WHERE source_name = ?`, source); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func acquireImportTx(tx *sql.Tx, driver, source string, repair bool) (bool, error) {
-	if _, err := execTx(tx, driver, `INSERT INTO import_locks (source_name) VALUES (?) ON CONFLICT(source_name) DO NOTHING`, source); err != nil {
+func acquireImportTx(tx *sql.Tx, source string, repair bool) (bool, error) {
+	if _, err := tx.Exec(`INSERT INTO import_locks (source_name) VALUES (?) ON CONFLICT(source_name) DO NOTHING`, source); err != nil {
 		return false, err
 	}
 	if repair {
 		return false, nil
 	}
 	var count int
-	if err := tx.QueryRow(rebindSQL(driver, `SELECT COUNT(*) FROM import_status WHERE source_name = ?`), source).Scan(&count); err != nil {
+	if err := tx.QueryRow((`SELECT COUNT(*) FROM import_status WHERE source_name = ?`), source).Scan(&count); err != nil {
 		return false, err
 	}
 	return count > 0, nil
@@ -326,25 +326,33 @@ func importLegacyItemsAtomic(path string, state *AppOwnedState, repair bool) err
 		return err
 	}
 	defer tx.Rollback()
-	if done, err := acquireImportTx(tx, repository.driver, "item-index.yaml", repair); err != nil || done {
+	if done, err := acquireImportTx(tx, "item-index.yaml", repair); err != nil || done {
 		return err
 	}
 	if repair {
-		if _, err := execTx(tx, repository.driver, `DELETE FROM import_status WHERE source_name = ?`, "item-index.yaml"); err != nil {
+		if _, err := tx.Exec(`DELETE FROM import_status WHERE source_name = ?`, "item-index.yaml"); err != nil {
 			return err
 		}
 	}
-	workspaces, err := clearLegacyWorkspaces(tx, repository.driver, legacy)
+	workspaces, err := clearLegacyWorkspaces(tx, legacy)
 	if err != nil {
 		return err
 	}
-	if err := insertItemsRaw(tx, repository.driver, legacy.Items); err != nil {
+	if err := insertItemsRaw(tx, legacy.Items); err != nil {
 		return err
 	}
-	if err := insertLegacyScans(tx, repository.driver, legacy, workspaces); err != nil {
+	if err := insertLegacyScans(tx, legacy, workspaces); err != nil {
 		return err
 	}
-	return markImportCompletedTx(tx, repository.driver, "item-index.yaml")
+	return markImportCompletedTx(tx, "item-index.yaml")
+}
+
+// fileIndexState is item-index.yaml as the data directory holds it.
+type fileIndexState struct {
+	Items       []models.ItemDetail                             `yaml:"items"`
+	Warnings    []models.ScanWarning                            `yaml:"warnings"`
+	Scans       map[string]time.Time                            `yaml:"scans"`
+	BranchScans map[string]map[string]models.BranchScanMetadata `yaml:"branchScans"`
 }
 
 func readLegacyItemIndex(path string) (fileIndexState, bool, error) {
@@ -367,7 +375,7 @@ func readLegacyItemIndex(path string) (fileIndexState, bool, error) {
 	return legacy, true, nil
 }
 
-func clearLegacyWorkspaces(tx *sql.Tx, driver string, legacy fileIndexState) (map[string]bool, error) {
+func clearLegacyWorkspaces(tx *sql.Tx, legacy fileIndexState) (map[string]bool, error) {
 	workspaces := map[string]bool{}
 	for _, item := range legacy.Items {
 		workspaces[item.WorkspaceID] = true
@@ -377,7 +385,7 @@ func clearLegacyWorkspaces(tx *sql.Tx, driver string, legacy fileIndexState) (ma
 	}
 	for workspaceID := range workspaces {
 		for _, table := range []string{"indexed_items", "branch_scans", "scan_warnings"} {
-			if _, err := execTx(tx, driver, `DELETE FROM `+table+` WHERE workspace_id = ?`, workspaceID); err != nil {
+			if _, err := tx.Exec(`DELETE FROM `+table+` WHERE workspace_id = ?`, workspaceID); err != nil {
 				return nil, err
 			}
 		}
@@ -387,17 +395,17 @@ func clearLegacyWorkspaces(tx *sql.Tx, driver string, legacy fileIndexState) (ma
 
 const insertScanWarningSQL = `INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUES (?, ?, ?, ?, ?)`
 
-func insertLegacyScans(tx *sql.Tx, driver string, legacy fileIndexState, workspaces map[string]bool) error {
+func insertLegacyScans(tx *sql.Tx, legacy fileIndexState, workspaces map[string]bool) error {
 	warningKeys := map[string]bool{}
 	for workspaceID, branches := range legacy.BranchScans {
 		for branch, metadata := range branches {
 			metadata.WorkspaceID, metadata.Branch = workspaceID, branch
-			if err := insertBranchScan(tx, driver, metadata); err != nil {
+			if err := insertBranchScan(tx, metadata); err != nil {
 				return err
 			}
 			for _, warning := range metadata.Warnings {
 				warningKeys[workspaceID+"\x00"+branch+"\x00"+warning.ItemPath+"\x00"+warning.Message] = true
-				if _, err := execTx(tx, driver, insertScanWarningSQL, workspaceID, branch, warning.ItemPath, "", warning.Message); err != nil {
+				if _, err := tx.Exec(insertScanWarningSQL, workspaceID, branch, warning.ItemPath, "", warning.Message); err != nil {
 					return err
 				}
 			}
@@ -411,20 +419,20 @@ func insertLegacyScans(tx *sql.Tx, driver string, legacy fileIndexState, workspa
 		if warningKeys[identity[0]+"\x00"+identity[1]+"\x00"+identity[2]+"\x00"+warning.Message] {
 			continue
 		}
-		if _, err := execTx(tx, driver, insertScanWarningSQL, identity[0], identity[1], identity[2], "", warning.Message); err != nil {
+		if _, err := tx.Exec(insertScanWarningSQL, identity[0], identity[1], identity[2], "", warning.Message); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func insertItemsRaw(tx *sql.Tx, driverName string, items []models.ItemDetail) error {
+func insertItemsRaw(tx *sql.Tx, items []models.ItemDetail) error {
 	for _, item := range items {
 		raw, err := encodeJSON(item)
 		if err != nil {
 			return err
 		}
-		if _, err := execTx(tx, driverName, `INSERT INTO indexed_items (id, workspace_id, branch, scope, identifier, title, status, item_path, source_mode, editable, metadata_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, item.ID, item.WorkspaceID, item.Branch, item.Scope, item.Identifier, item.Title, item.Status, item.ItemPath, item.SourceMode, databaseBoolValue(driverName, item.Editable), raw, formatTime(item.UpdatedAt)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO indexed_items (id, workspace_id, branch, scope, identifier, title, status, item_path, source_mode, editable, metadata_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, item.ID, item.WorkspaceID, item.Branch, item.Scope, item.Identifier, item.Title, item.Status, item.ItemPath, item.SourceMode, boolInt(item.Editable), raw, formatTime(item.UpdatedAt)); err != nil {
 			return err
 		}
 	}

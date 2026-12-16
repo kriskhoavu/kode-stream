@@ -84,7 +84,7 @@ export function CanvasSessionsView({ workspace, workspaceId, workspaceName, chec
 export function useHarnessSessions(workspaceId: string, wanted: boolean): { rows?: HarnessSessionRow[]; controller: ReturnType<typeof useBoardHarness> } {
 	const controller = useBoardHarness();
 	const { state, loadRun } = controller;
-	const on = wanted && Boolean(state.status?.enabled && state.status.storageSupported);
+	const on = wanted && Boolean(state.status?.enabled);
 	const runs = useMemo(() => Object.values(state.runs)
 		.filter((run) => run.workspaceId === workspaceId)
 		.sort((a, b) => Number(b.state === 'running') - Number(a.state === 'running') || Date.parse(b.startedAt) - Date.parse(a.startedAt))

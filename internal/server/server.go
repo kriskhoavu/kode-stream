@@ -22,7 +22,7 @@ import (
 	"kode-stream/internal/audit"
 	"kode-stream/internal/canvas"
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/filesystem/content"
+	fileaccess "kode-stream/internal/filesystem/content"
 	appgit "kode-stream/internal/git"
 	"kode-stream/internal/harness"
 	harnessclaude "kode-stream/internal/harness/adapters/engine/claudecode"
@@ -41,7 +41,7 @@ import (
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
 	"kode-stream/internal/harness/profiles"
-	"kode-stream/internal/item/writer"
+	itemwriter "kode-stream/internal/item/writer"
 	appjira "kode-stream/internal/jira"
 	"kode-stream/internal/knowledge"
 	appruntime "kode-stream/internal/runtime"
@@ -88,7 +88,7 @@ func NewServer(port int) (*Server, error) {
 		port = envPort()
 	}
 	git := appgit.New()
-	state, err := storage.OpenAppOwnedState(paths, runtimeConfig, git, environ.Get)
+	state, err := storage.OpenAppOwnedState(paths, git, environ.Get)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.SignIn(), canvasDatastore(state.Config), runtimeConfig.Capabilities(models.CloudRoleAdmin)).ConfigureHarnessRuns(harnessService)
+	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.SignIn(), runtimeConfig.Capabilities(models.CloudRoleAdmin)).ConfigureHarnessRuns(harnessService)
 	apiHandler := api.New(api.Dependencies{
 		WorkspaceRepository: reg,
 		ItemRepository:      idx,
@@ -153,7 +153,6 @@ func NewServer(port int) (*Server, error) {
 		RuntimeConfig:       runtimeConfig,
 		DatabaseHealth:      state.SQLStore,
 		StorageStatus:       state.StatusService,
-		StorageSync:         state.SyncService,
 		WorkspaceCloner:     git,
 		Harness:             harnessService,
 	})
@@ -275,17 +274,6 @@ func harnessTranscripts(path string, limit int) ([]domain.TranscriptTurn, error)
 		out = append(out, domain.TranscriptTurn{Role: turn.Role, Text: turn.Text, At: turn.At})
 	}
 	return out, nil
-}
-
-func canvasDatastore(config storage.Config) models.AppStateDatastore {
-	switch config.Driver {
-	case storage.StorageDriverPostgres:
-		return models.AppStateDatastorePostgres
-	case storage.StorageDriverSQLite:
-		return models.AppStateDatastoreSQLite
-	default:
-		return models.AppStateDatastoreDataDir
-	}
 }
 
 func (s *Server) Close() error {

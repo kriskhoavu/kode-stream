@@ -43,7 +43,7 @@ func (s *Service) Declare(ctx context.Context, workspaces []DeclaredWorkspace) e
 	s.mu.Lock()
 	s.declared, s.hosted = declared, health
 	s.mu.Unlock()
-	if !s.Supported() || len(declared) == 0 {
+	if len(declared) == 0 {
 		return nil
 	}
 	settings := s.settingsNow(ctx)

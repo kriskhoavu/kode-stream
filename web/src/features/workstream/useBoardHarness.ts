@@ -12,7 +12,7 @@ export function useBoardHarness(): HarnessController {
 		if (wantsHarnessFixture()) void loadHarnessClient().then(setClient);
 	}, []);
 	const harness = useHarness(client);
-	const active = Boolean(harness.state.status?.enabled && harness.state.status.storageSupported);
+	const active = Boolean(harness.state.status?.enabled);
 	useHarnessEvents(harness, active);
 	return harness;
 }

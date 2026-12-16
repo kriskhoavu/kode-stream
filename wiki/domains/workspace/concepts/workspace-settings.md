@@ -17,7 +17,7 @@ lastVerified: 2026-12-15
 
 - A workspace's switches follow the defaults until it sets them. Each switch shows **On** and **Off**, with the default selected until the workspace chooses. Evidence: `web/src/features/harness/settingsFields.tsx:8`.
 - A workspace with no provider starts with Claude while Claude is enabled, else with the default provider.
-- Models belong to each workspace outright. On first start each workspace copies every role's engine or provider profile, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:230`, `internal/harness/teamfile.go:155`.
+- Models belong to each workspace outright. On first start each workspace copies every role's engine or provider profile, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:230`, `internal/harness/teamfile.go:152`.
 - The harness resolves a run's settings as the defaults with the workspace's choices on top. Evidence: `internal/harness/domain/settings.go:189`.
 
 ## What A Workspace Sets
@@ -33,7 +33,7 @@ lastVerified: 2026-12-15
 
 [live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings_repository.go:54`.
 
-[live] Role skills name the repository's own skill, and its track, that a role follows. If a repository still holds `.kode-stream/harness.yaml`, Kode Stream moves its role skills into the workspace's settings once, on start, and never reads the file again. Evidence: `internal/harness/teamfile.go:109`.
+[live] Role skills name the repository's own skill, and its track, that a role follows. If a repository still holds `.kode-stream/harness.yaml`, Kode Stream moves its role skills into the workspace's settings once, on start, and never reads the file again. Evidence: `internal/harness/teamfile.go:106`.
 
 ## The Settings File
 <!-- chunkId: workspace-settings-file -->

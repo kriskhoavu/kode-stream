@@ -15,14 +15,14 @@ sourceRef: |
   KS-006 (plan retired) | Overview
   KS-008 (plan retired) | Provider profiles
   KS-009 | A shared server keeps its limits
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 ## What It Does
 <!-- chunkId: platform-harness-what-it-does -->
 <!-- keywords: planner, builder, reviewer, draft pull request -->
 
-[live] The harness turns issues into draft pull requests. Scouts fill a ranked queue. A person starts a task. An orchestrator moves its run through plan, plan approval, build, test, review and draft pull request. Evidence: `internal/harness/domain/transitions.go:111`, `internal/harness/work.go:67`.
+[live] The harness turns issues into draft pull requests. Scouts fill a ranked queue. A person starts a task. An orchestrator moves its run through plan, plan approval, build, test, review and draft pull request. Evidence: `internal/harness/domain/transitions.go:110`, `internal/harness/work.go:67`.
 
 [live] A task comes from a source the workspace declares, or as a **request**: text a chat bot sends, which the harness keeps in the task. Every workspace takes requests, with no setting. A request's key is `REQ-<n>`, the workspace's next number. Evidence: `internal/harness/requests.go:42`, `internal/storage/sql_harness_tasks.go:96`.
 
@@ -74,9 +74,9 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 <!-- chunkId: platform-harness-where-it-runs -->
 <!-- keywords: shared server, hosted workspace, service identity, provider profile, providers file -->
 
-[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs on every server with a SQLite or Postgres store, with or without sign-in. Evidence: `internal/harness/lifecycle.go:14`, `internal/server/server.go:199`.
+[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs on every server, with or without sign-in. Evidence: `internal/harness/lifecycle.go:13`, `internal/server/server.go:198`.
 
-[live] A shared server runs the harness as one service identity. Its workspaces are hosted: `KODE_STREAM_WORKSPACES_FILE` declares them, and the server clones each one into its data directory at start, or fetches it. A server without sign-in clones the declared workspaces beside the ones people register in the browser. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:41`, `internal/server/server.go:233`.
+[live] A shared server runs the harness as one service identity. Its workspaces are hosted: `KODE_STREAM_WORKSPACES_FILE` declares them, and the server clones each one into its data directory at start, or fetches it. A server without sign-in clones the declared workspaces beside the ones people register in the browser. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:41`, `internal/server/server.go:232`.
 
 - The file's harness settings apply at every start. The board shows them, and saving a change to one returns 409 `declared`.
 - Each run fetches the workspace's default branch before it cuts its worktree.
@@ -87,7 +87,7 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 [live] A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A role that names an engine runs on that engine's one configured profile. Evidence: `internal/harness/credentials.go:42`, `internal/harness/profiles/set.go:128`.
 
 - On a server nobody signs in to, an engine with no configured profile runs on the CLI's own sign-in. An engine with several stops, and **Needs you** names the profiles to choose from, never a value.
-- On a shared server, an engine with no configured profile also stops. A role of the workspaces file on an unknown, not configured or stopped profile, or on an engine with none or several, stops start. Evidence: `internal/harness/credentials.go:48`, `internal/server/server.go:246`, `internal/workspace/hosted/providers.go:33`.
+- On a shared server, an engine with no configured profile also stops. A role of the workspaces file on an unknown, not configured or stopped profile, or on an engine with none or several, stops start. Evidence: `internal/harness/credentials.go:48`, `internal/server/server.go:245`, `internal/workspace/hosted/providers.go:33`.
 - `kode-stream workspaces check <file> --providers <file>` applies the shared server's start rule before an install.
 
 [live] A server reads the providers file once, at start. A shared server reads it before it seals its environment, and refuses to start while a profile's variable, such as `ANTHROPIC_API_KEY`, is in its own environment. An engine's process receives the variables of its run's profile and of no other profile. Evidence: `internal/server/profiles.go:20`, `internal/harness/work_execute.go:112`.
@@ -100,15 +100,13 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 
 ## What It Will Not Do
 <!-- chunkId: platform-harness-boundaries -->
-<!-- keywords: never commit, transcript, budget, datadir -->
+<!-- keywords: never commit, transcript, budget -->
 
 [live] Agents never commit, push or switch branches. The harness commits on `harness/*` branches only, after an approved plan, an approved build, passing tests and a Review decision. Evidence: `internal/harness/adapters/worktree/gitworktree/gitworktree.go:66`.
 
 [live] A run starts its worktree from the baseline. When the key's plan is on a branch other than the checkout, such as `feature/<KEY>`, the run starts from that plan's commit instead, after a fetch of `origin`. The Planner's brief then names the plan folder and asks it to continue the plan in place. The run still cuts and pushes its own branch and never pushes to the branch it started from. Evidence: `internal/harness/work.go:207`, `internal/workstream/plan_branches.go:327`.
 
 [live] No prompt, brief or transcript is stored. An agent run keeps its usage, cost, bounded report and the path of the CLI's transcript. Evidence: `internal/harness/domain/agent_run.go:61`.
-
-[live] The harness needs SQLite or Postgres. Under `datadir` it reports itself unsupported. Evidence: `internal/harness/harness.go:162`.
 
 [live] Cost is recorded per agent run and summed per day, run, role and model. Each agent run records whether its cost is billed, when its profile is `billed`, or estimated, on a subscription profile or the CLI's own sign-in. `KODE_STREAM_HARNESS_DAILY_BUDGET_USD` stops new agent runs once the day's billed cost reaches it. Running agents finish, and **Needs you** says why nothing starts. Each CLI's own spending limit stays the limit per agent run. Evidence: `internal/harness/credentials.go:128`, `internal/harness/work.go:238`.
 
@@ -142,7 +140,7 @@ The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/f
 **Configure workspace**, in the board's toolbar, holds two sections. **Configure source items** beside To do opens it on Sources. Evidence: `web/src/features/workstream/ConfigureWorkspaceDialog.tsx:23`.
 
 - **Sources**: each source's plan branches and how its folders split into board items.
-- **AI & Headless**: the workspace's own provider, harness switches, models and role skills. Under `datadir` it says the harness needs SQLite and offers the copy into SQLite.
+- **AI & Headless**: the workspace's own provider, harness switches, models and role skills.
 - A hosted workspace's sources and declared harness settings are read only.
 
 Task actions:

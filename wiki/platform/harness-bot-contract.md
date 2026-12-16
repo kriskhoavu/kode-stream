@@ -22,7 +22,7 @@ lastVerified: 2026-12-15
 <!-- chunkId: platform-harness-bot-contract-decisions -->
 <!-- keywords: idempotency key, already decided, stale revision, webex channel -->
 
-[live] `POST /runs/{id}/decision` and `POST /approvals/{id}/decide` take a decision, a reason, a request ID, an idempotency key and the person. Evidence: `internal/server/api/harness_bot_controller.go:81`.
+[live] `POST /runs/{id}/decision` and `POST /approvals/{id}/decide` take a decision, a reason, a request ID, an idempotency key and the person. Evidence: `internal/server/api/harness_bot_controller.go:77`.
 
 - The same key returns the recorded approval.
 - Another key on a decided approval returns 409 `already_decided`.
@@ -35,7 +35,7 @@ lastVerified: 2026-12-15
 <!-- chunkId: platform-harness-bot-contract-creating-a-task -->
 <!-- keywords: bot tasks, jira key, 404, 422, task.created -->
 
-[live] `POST /tasks` takes `workspaceId`, a Jira `key`, `startNow`, `idempotencyKey` and the `person`. The harness reads the ticket itself through the workspace's Jira source, so the bot sends no ticket text. Evidence: `internal/server/api/harness_bot_controller.go:142`, `internal/harness/bot_tasks.go:29`.
+[live] `POST /tasks` takes `workspaceId`, a Jira `key`, `startNow`, `idempotencyKey` and the `person`. The harness reads the ticket itself through the workspace's Jira source, so the bot sends no ticket text. Evidence: `internal/server/api/harness_bot_controller.go:138`, `internal/harness/bot_tasks.go:29`.
 
 | Answer | When                                                                                           |
 |--------|------------------------------------------------------------------------------------------------|
@@ -51,7 +51,7 @@ The task records channel `webex` and actor `webex:<personId>`. With `startNow`, 
 <!-- chunkId: platform-harness-bot-contract-sending-a-request -->
 <!-- keywords: bot requests, text, REQ key, text_too_long, request id -->
 
-[live] `POST /requests` takes a task as text. The harness keeps the text in the task, so the workspace needs no source. Evidence: `internal/server/api/harness_bot_controller.go:194`, `internal/harness/requests.go:42`.
+[live] `POST /requests` takes a task as text. The harness keeps the text in the task, so the workspace needs no source. Evidence: `internal/server/api/harness_bot_controller.go:190`, `internal/harness/requests.go:42`.
 
 | Field            | Rule                                                                              |
 |------------------|-----------------------------------------------------------------------------------|

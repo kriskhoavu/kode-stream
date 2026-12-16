@@ -16,18 +16,17 @@ import (
 	gitadapter "kode-stream/internal/git"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/navigation"
-	"kode-stream/internal/system"
 )
 
 // openCloudSQLiteState opens the store a shared server opens when no database URL is set: SQLite in its data directory.
 func openCloudSQLiteState(t testing.TB, dataDir string) *AppOwnedState {
 	t.Helper()
-	state, err := OpenAppOwnedState(testPaths(dataDir), system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}, gitadapter.New(), emptyEnv)
+	state, err := OpenAppOwnedState(testPaths(dataDir), gitadapter.New(), emptyEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState on a shared server: %v", err)
 	}
 	t.Cleanup(func() { _ = state.SQLStore.Close() })
-	if state.Config.Driver != StorageDriverSQLite || state.Harness == nil {
+	if state.Config.SQLitePath == "" || state.Harness == nil {
 		t.Fatalf("shared server state = %#v, want SQLite with a harness repository", state.Config)
 	}
 	return state
@@ -217,7 +216,7 @@ func TestCloudStartOnAnEmptyDataDirectoryImportsNothing(t *testing.T) {
 	dataDir := t.TempDir()
 	state := openCloudSQLiteState(t, dataDir)
 	health := state.SQLStore.Health(context.Background())
-	if !health.OK || health.Driver != StorageDriverSQLite || health.MigrationVersion != len(sqliteMigrations()) {
+	if !health.OK || health.MigrationVersion != len(sqliteMigrations()) {
 		t.Fatalf("health = %#v", health)
 	}
 	// The tables that hold a person's or the harness's data. The bookkeeping tables record that each legacy file

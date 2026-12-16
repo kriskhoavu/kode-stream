@@ -2,7 +2,7 @@
 
 A shared server runs the engineering harness for a team. No person has a shell on it. It clones the team's
 repositories, runs the coding CLIs as one service identity, and takes decisions from the board and the chat bot.
-[Shared server deployment](cloud-deployment.md) covers OAuth2Proxy, Postgres and the network. This page covers the
+[Shared server deployment](cloud-deployment.md) covers OAuth2Proxy, the store and the network. This page covers the
 image, the workspaces file and the harness settings.
 
 ## The Image

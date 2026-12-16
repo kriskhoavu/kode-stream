@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
-import { ArrowLeftRight, Save, SlidersHorizontal, X } from 'lucide-react';
+import { Save, SlidersHorizontal, X } from 'lucide-react';
 import { ModalLayer } from '../../components/ModalLayer';
 import { useModalDialog } from '../../components/overlay';
 import { useBodyScrollLock } from '../../components/useBodyScrollLock';
 import { sourcesShownIn, workspaceSources } from '../../lib/sources';
 import { api } from '../../shared/api';
-import type { HarnessStatus, SourceStructureSettings, StorageStatus, WorkspaceConfig } from '../../lib/types';
+import type { SourceStructureSettings, WorkspaceConfig } from '../../lib/types';
 import { notifyReliabilityChanged } from '../reliability/hooks';
 import { canonicalSourceSettingsCard } from '../workspaces/sourceSettingsEditor';
 import { applySourceItemsProposal, clearSourceItemsProposal, sourceItemsEditorFromResult, SourceStructurePreviewTable, SourceStructureProposalList, UNSORTED_SELECTION_ID, updateSourceItemsPreviewField, type SourceItemsEditorState } from '../workspaces/sourceStructureEditor';
@@ -20,11 +20,10 @@ const defaultPlanBranches = ['harness/*', 'feature/*'];
 const sections: { id: ConfigureSection; label: string }[] = [{ id: 'sources', label: 'Sources' }, { id: 'harness', label: 'AI & Headless' }];
 
 // One dialog configures a workspace: its plan sources and plan branches, and its AI tools and harness.
-export function ConfigureWorkspaceDialog({ workspace, section: initialSection, initialDirectory, harnessStatus, onClose, onSaved }: {
+export function ConfigureWorkspaceDialog({ workspace, section: initialSection, initialDirectory, onClose, onSaved }: {
 	workspace: WorkspaceConfig;
 	section: ConfigureSection;
 	initialDirectory: string;
-	harnessStatus?: HarnessStatus;
 	onClose: () => void;
 	onSaved: (message: string, done: boolean) => Promise<void> | void;
 }) {
@@ -62,10 +61,7 @@ export function ConfigureWorkspaceDialog({ workspace, section: initialSection, i
 				{section === 'sources' && (hosted
 					? <HostedSources workspace={workspace} />
 					: <SourcesSection workspace={workspace} initialDirectory={initialDirectory} saving={saving} setSaving={setSaving} onClose={onClose} onSaved={onSaved} />)}
-				{section === 'harness' && <>
-					{harnessStatus && !harnessStatus.storageSupported && <HarnessStorageNotice />}
-					<WorkspaceOwnSettings workspace={workspace} />
-				</>}
+				{section === 'harness' && <WorkspaceOwnSettings workspace={workspace} />}
 			</div>
 		</div></ModalLayer>
 	);
@@ -280,47 +276,6 @@ function PlanBranchesField({ workspace, directory, saving, setSaving, onSaved }:
 			<button className="secondary" type="button" onClick={() => void save()} disabled={saving || text.trim() === initial}>
 				<Save size={15} /> Save plan branches
 			</button>
-		</div>
-	);
-}
-
-// Headless keeps tickets and runs in SQLite or Postgres. Under a data directory it offers the copy into SQLite.
-function HarnessStorageNotice() {
-	const [status, setStatus] = useState<StorageStatus | null>(null);
-	const [pending, setPending] = useState(false);
-	const [message, setMessage] = useState('');
-	const [error, setError] = useState('');
-	useEffect(() => {
-		const controller = new AbortController();
-		api.storageStatus(controller.signal).then(setStatus).catch((caught) => { if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : 'Storage status failed to load'); });
-		return () => controller.abort();
-	}, []);
-	const switchToSQLite = async () => {
-		if (!window.confirm('Copy the data directory into SQLite and use SQLite after a restart? Kode Stream backs up SQLite first.')) return;
-		setPending(true);
-		setError('');
-		try {
-			await api.syncStorage('datadir_to_database');
-			await api.saveStorageOption('database');
-			setMessage('Copied into SQLite. Restart Kode Stream to use Headless.');
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : 'The copy into SQLite failed');
-		} finally {
-			setPending(false);
-		}
-	};
-	const offer = status?.storageOption === 'datadir' && status.storageDriver !== 'postgres';
-	return (
-		<div className="metadata-callout configure-storage-notice" role="note">
-			<strong>Headless needs SQLite</strong>
-			<span>Headless keeps tickets and runs in SQLite or Postgres. This Kode Stream stores its state in a data directory, so the board shows plans only. SQLite is one file in the data directory and needs no server.</span>
-			{offer && !message && (
-				<button className="secondary" type="button" onClick={() => void switchToSQLite()} disabled={pending}>
-					<ArrowLeftRight size={15} /> {pending ? 'Copying…' : 'Copy into SQLite'}
-				</button>
-			)}
-			{message && <span role="status">{message}</span>}
-			{error && <span className="error" role="alert">{error}</span>}
 		</div>
 	);
 }

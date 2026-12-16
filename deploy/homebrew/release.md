@@ -107,11 +107,10 @@ it first. Otherwise the tap may carry checksums from the losing build.
 
 ## Container Image
 
-1. Build and deploy the image as in [Shared server deployment](../cloud-deployment.md#upgrade-and-rollback), steps 3
-   to 5.
-2. Confirm that a shared server rejects `KODE_STREAM_STORAGE_OPTION=datadir` at start.
-3. Run `make smoke-storage`. On a server without sign-in, run Settings sync in both directions. A backup must appear
-   under `backups/storage-sync/`.
+1. Build and deploy the image as in [Shared server deployment](../cloud-deployment.md#upgrade-and-rollback), steps 2
+   to 4.
+2. Confirm that a server rejects `KODE_STREAM_DATABASE_URL` at start, and that the error names it.
+3. Run `make smoke-storage`.
 
 ## Related Files
 

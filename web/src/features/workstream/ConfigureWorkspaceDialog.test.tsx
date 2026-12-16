@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { HarnessStatus, WorkspaceConfig } from '../../lib/types';
+import type { WorkspaceConfig } from '../../lib/types';
 import { api } from '../../shared/api';
 import { ConfigureWorkspaceDialog } from './ConfigureWorkspaceDialog';
 
 vi.mock('../workspaces/WorkspaceOwnSettings', () => ({ WorkspaceOwnSettings: ({ workspace }: { workspace: WorkspaceConfig }) => <section aria-label={`Own settings for ${workspace.id}`} /> }));
 vi.mock('../../shared/api', async (importOriginal) => {
 	const original = await importOriginal<typeof import('../../shared/api')>();
-	return { ...original, api: { ...original.api, sourceStructure: vi.fn(), updateWorkspace: vi.fn(), storageStatus: vi.fn(), syncStorage: vi.fn(), saveStorageOption: vi.fn() } };
+	return { ...original, api: { ...original.api, sourceStructure: vi.fn(), updateWorkspace: vi.fn() } };
 });
 
 const workspace: WorkspaceConfig = {
@@ -48,20 +48,6 @@ describe('ConfigureWorkspaceDialog', () => {
 		fireEvent.click(screen.getByRole('button', { name: /Save plan branches/ }));
 		await waitFor(() => expect(onSaved).toHaveBeenCalled());
 		expect(vi.mocked(api.updateWorkspace).mock.calls[0][1].sources[0]).toEqual({ path: 'plans', shownIn: ['workstream'], planBranches: [] });
-	});
-
-	it('explains under a data directory that Headless needs SQLite and offers the copy', async () => {
-		vi.mocked(api.storageStatus).mockResolvedValue({ storageOption: 'datadir', storageDriver: 'sqlite' } as Awaited<ReturnType<typeof api.storageStatus>>);
-		vi.mocked(api.syncStorage).mockResolvedValue({} as Awaited<ReturnType<typeof api.syncStorage>>);
-		vi.mocked(api.saveStorageOption).mockResolvedValue({ storageOption: 'database', restartRequired: true });
-		vi.spyOn(window, 'confirm').mockReturnValue(true);
-		renderDialog({ section: 'harness', harnessStatus: { storageSupported: false, enabled: false } as HarnessStatus });
-		expect(screen.getByText('Headless needs SQLite')).toBeInTheDocument();
-		expect(screen.getByRole('region', { name: 'Own settings for ws' })).toBeInTheDocument();
-		fireEvent.click(await screen.findByRole('button', { name: /Copy into SQLite/ }));
-		await screen.findByText('Copied into SQLite. Restart Kode Stream to use Headless.');
-		expect(api.syncStorage).toHaveBeenCalledWith('datadir_to_database');
-		expect(api.saveStorageOption).toHaveBeenCalledWith('database');
 	});
 
 	it('keeps a hosted workspace’s declared sources read only', () => {

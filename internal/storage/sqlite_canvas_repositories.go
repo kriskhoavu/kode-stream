@@ -12,9 +12,8 @@ import (
 )
 
 type SQLiteCanvasRepository struct {
-	db     *sql.DB
-	driver string
-	now    func() time.Time
+	db  *sql.DB
+	now func() time.Time
 }
 
 func (r *SQLiteCanvasRepository) ResolveDefault(ownerUserID, workspaceID, branchKey string) (canvas.Layout, bool, error) {
@@ -23,7 +22,7 @@ func (r *SQLiteCanvasRepository) ResolveDefault(ownerUserID, workspaceID, branch
 		return canvas.Layout{}, false, err
 	}
 	viewportJSON, _ := json.Marshal(created.Viewport)
-	result, err := execSQL(r.db, r.driver, `INSERT INTO canvas_layouts (id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, workspace_id, branch_key) DO NOTHING`, created.ID, created.OwnerUserID, created.WorkspaceID, created.BranchKey, string(viewportJSON), created.Version, formatTime(created.CreatedAt), formatTime(created.UpdatedAt))
+	result, err := r.db.Exec(`INSERT INTO canvas_layouts (id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, workspace_id, branch_key) DO NOTHING`, created.ID, created.OwnerUserID, created.WorkspaceID, created.BranchKey, string(viewportJSON), created.Version, formatTime(created.CreatedAt), formatTime(created.UpdatedAt))
 	if err != nil {
 		return canvas.Layout{}, false, err
 	}
@@ -62,7 +61,7 @@ func (r *SQLiteCanvasRepository) InitializeDefaultContext(ctx context.Context, o
 	}
 	defer tx.Rollback()
 	viewportJSON, _ := json.Marshal(created.Viewport)
-	result, err := tx.ExecContext(ctx, rebindSQL(r.driver, `INSERT INTO canvas_layouts (id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, workspace_id, branch_key) DO NOTHING`), created.ID, created.OwnerUserID, created.WorkspaceID, created.BranchKey, string(viewportJSON), created.Version, formatTime(created.CreatedAt), formatTime(created.UpdatedAt))
+	result, err := tx.ExecContext(ctx, (`INSERT INTO canvas_layouts (id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_user_id, workspace_id, branch_key) DO NOTHING`), created.ID, created.OwnerUserID, created.WorkspaceID, created.BranchKey, string(viewportJSON), created.Version, formatTime(created.CreatedAt), formatTime(created.UpdatedAt))
 	if err != nil {
 		return canvas.Layout{}, false, err
 	}
@@ -71,7 +70,7 @@ func (r *SQLiteCanvasRepository) InitializeDefaultContext(ctx context.Context, o
 		return canvas.Layout{}, false, err
 	}
 	if affected == 0 {
-		layout, err := getDefaultTx(tx, r.driver, ownerUserID, workspaceID, branchKey)
+		layout, err := getDefaultTx(tx, ownerUserID, workspaceID, branchKey)
 		if err != nil {
 			return canvas.Layout{}, false, err
 		}
@@ -89,7 +88,7 @@ func (r *SQLiteCanvasRepository) InitializeDefaultContext(ctx context.Context, o
 			return canvas.Layout{}, false, err
 		}
 		refJSON, _ := json.Marshal(placement.EntityRef)
-		if _, err := tx.ExecContext(ctx, rebindSQL(r.driver, `INSERT INTO canvas_placements (layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), placement.LayoutID, placement.NodeID, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), databaseBoolValue(r.driver, placement.Collapsed), databaseBoolValue(r.driver, placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt)); err != nil {
+		if _, err := tx.ExecContext(ctx, (`INSERT INTO canvas_placements (layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), placement.LayoutID, placement.NodeID, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), boolInt(placement.Collapsed), boolInt(placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt)); err != nil {
 			return canvas.Layout{}, false, err
 		}
 	}
@@ -99,8 +98,8 @@ func (r *SQLiteCanvasRepository) InitializeDefaultContext(ctx context.Context, o
 	return created, true, nil
 }
 
-func getDefaultTx(tx *sql.Tx, driver, ownerUserID, workspaceID, branchKey string) (canvas.Layout, error) {
-	layout, err := scanCanvasLayout(tx.QueryRow(rebindSQL(driver, `SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE owner_user_id = ? AND workspace_id = ? AND branch_key = ?`), ownerUserID, workspaceID, branchKey))
+func getDefaultTx(tx *sql.Tx, ownerUserID, workspaceID, branchKey string) (canvas.Layout, error) {
+	layout, err := scanCanvasLayout(tx.QueryRow((`SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE owner_user_id = ? AND workspace_id = ? AND branch_key = ?`), ownerUserID, workspaceID, branchKey))
 	if errors.Is(err, sql.ErrNoRows) {
 		return canvas.Layout{}, canvas.ErrNotFound
 	}
@@ -108,7 +107,7 @@ func getDefaultTx(tx *sql.Tx, driver, ownerUserID, workspaceID, branchKey string
 }
 
 func (r *SQLiteCanvasRepository) getDefault(ownerUserID, workspaceID, branchKey string) (canvas.Layout, error) {
-	row := queryRowSQL(r.db, r.driver, `SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE owner_user_id = ? AND workspace_id = ? AND branch_key = ?`, ownerUserID, workspaceID, branchKey)
+	row := r.db.QueryRow(`SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE owner_user_id = ? AND workspace_id = ? AND branch_key = ?`, ownerUserID, workspaceID, branchKey)
 	layout, err := scanCanvasLayout(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return canvas.Layout{}, canvas.ErrNotFound
@@ -117,7 +116,7 @@ func (r *SQLiteCanvasRepository) getDefault(ownerUserID, workspaceID, branchKey 
 }
 
 func (r *SQLiteCanvasRepository) GetLayout(id string) (canvas.Layout, bool, error) {
-	row := queryRowSQL(r.db, r.driver, `SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE id = ?`, id)
+	row := r.db.QueryRow(`SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE id = ?`, id)
 	layout, err := scanCanvasLayout(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return canvas.Layout{}, false, nil
@@ -125,7 +124,7 @@ func (r *SQLiteCanvasRepository) GetLayout(id string) (canvas.Layout, bool, erro
 	return layout, err == nil, err
 }
 func (r *SQLiteCanvasRepository) GetLayoutContext(ctx context.Context, id string) (canvas.Layout, bool, error) {
-	row := r.db.QueryRowContext(ctx, rebindSQL(r.driver, `SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE id = ?`), id)
+	row := r.db.QueryRowContext(ctx, (`SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts WHERE id = ?`), id)
 	layout, err := scanCanvasLayout(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return canvas.Layout{}, false, nil
@@ -134,7 +133,7 @@ func (r *SQLiteCanvasRepository) GetLayoutContext(ctx context.Context, id string
 }
 
 func (r *SQLiteCanvasRepository) Layouts() ([]canvas.Layout, error) {
-	rows, err := querySQL(r.db, r.driver, `SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts ORDER BY id`)
+	rows, err := r.db.Query(`SELECT id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at FROM canvas_layouts ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +155,7 @@ func (r *SQLiteCanvasRepository) Placements(layoutID string) ([]canvas.Placement
 	} else if !ok {
 		return nil, canvas.ErrNotFound
 	}
-	rows, err := querySQL(r.db, r.driver, `SELECT layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at FROM canvas_placements WHERE layout_id = ? ORDER BY node_id`, layoutID)
+	rows, err := r.db.Query(`SELECT layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at FROM canvas_placements WHERE layout_id = ? ORDER BY node_id`, layoutID)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +176,7 @@ func (r *SQLiteCanvasRepository) PlacementsContext(ctx context.Context, layoutID
 	} else if !found {
 		return nil, canvas.ErrNotFound
 	}
-	rows, err := r.db.QueryContext(ctx, rebindSQL(r.driver, `SELECT layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at FROM canvas_placements WHERE layout_id = ? ORDER BY node_id`), layoutID)
+	rows, err := r.db.QueryContext(ctx, (`SELECT layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at FROM canvas_placements WHERE layout_id = ? ORDER BY node_id`), layoutID)
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +231,7 @@ func (r *SQLiteCanvasRepository) PatchPlacements(layoutID string, patches []canv
 	}
 	defer tx.Rollback()
 	var count int
-	if err := tx.QueryRow(rebindSQL(r.driver, `SELECT COUNT(*) FROM canvas_placements WHERE layout_id = ?`), layoutID).Scan(&count); err != nil {
+	if err := tx.QueryRow((`SELECT COUNT(*) FROM canvas_placements WHERE layout_id = ?`), layoutID).Scan(&count); err != nil {
 		return nil, err
 	}
 	seen := map[string]bool{}
@@ -242,7 +241,7 @@ func (r *SQLiteCanvasRepository) PatchPlacements(layoutID string, patches []canv
 			return nil, errors.New("canvas placement batch contains an invalid or duplicate node ID")
 		}
 		seen[patch.NodeID] = true
-		current, exists, err := getPlacementTx(tx, r.driver, layoutID, patch.NodeID)
+		current, exists, err := getPlacementTx(tx, layoutID, patch.NodeID)
 		if err != nil {
 			return nil, err
 		}
@@ -268,7 +267,7 @@ func (r *SQLiteCanvasRepository) PatchPlacements(layoutID string, patches []canv
 		}
 		refJSON, _ := json.Marshal(placement.EntityRef)
 		if exists {
-			result, err := execTx(tx, r.driver, `UPDATE canvas_placements SET entity_ref_json = ?, x = ?, y = ?, width = ?, height = ?, collapsed = ?, hidden = ?, revision = ?, updated_at = ? WHERE layout_id = ? AND node_id = ? AND revision = ?`, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), databaseBoolValue(r.driver, placement.Collapsed), databaseBoolValue(r.driver, placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt), layoutID, patch.NodeID, patch.ExpectedRevision)
+			result, err := tx.Exec(`UPDATE canvas_placements SET entity_ref_json = ?, x = ?, y = ?, width = ?, height = ?, collapsed = ?, hidden = ?, revision = ?, updated_at = ? WHERE layout_id = ? AND node_id = ? AND revision = ?`, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), boolInt(placement.Collapsed), boolInt(placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt), layoutID, patch.NodeID, patch.ExpectedRevision)
 			if err != nil {
 				return nil, err
 			}
@@ -276,14 +275,14 @@ func (r *SQLiteCanvasRepository) PatchPlacements(layoutID string, patches []canv
 				return nil, &canvas.PlacementConflictError{NodeIDs: []string{patch.NodeID}}
 			}
 		} else {
-			_, err := execTx(tx, r.driver, `INSERT INTO canvas_placements (layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, layoutID, patch.NodeID, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), databaseBoolValue(r.driver, placement.Collapsed), databaseBoolValue(r.driver, placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt))
+			_, err := tx.Exec(`INSERT INTO canvas_placements (layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, layoutID, patch.NodeID, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), boolInt(placement.Collapsed), boolInt(placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt))
 			if err != nil {
 				return nil, err
 			}
 		}
 		updated = append(updated, placement)
 	}
-	if _, err := execTx(tx, r.driver, `UPDATE canvas_layouts SET updated_at = ? WHERE id = ?`, formatTime(r.now().UTC()), layoutID); err != nil {
+	if _, err := tx.Exec(`UPDATE canvas_layouts SET updated_at = ? WHERE id = ?`, formatTime(r.now().UTC()), layoutID); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -293,7 +292,7 @@ func (r *SQLiteCanvasRepository) PatchPlacements(layoutID string, patches []canv
 }
 
 func (r *SQLiteCanvasRepository) RemovePlacement(layoutID, nodeID string, expectedRevision int64) error {
-	result, err := execSQL(r.db, r.driver, `UPDATE canvas_placements SET hidden = ?, revision = revision + 1, updated_at = ? WHERE layout_id = ? AND node_id = ? AND revision = ?`, databaseBoolValue(r.driver, true), formatTime(r.now().UTC()), layoutID, nodeID, expectedRevision)
+	result, err := r.db.Exec(`UPDATE canvas_placements SET hidden = ?, revision = revision + 1, updated_at = ? WHERE layout_id = ? AND node_id = ? AND revision = ?`, boolInt(true), formatTime(r.now().UTC()), layoutID, nodeID, expectedRevision)
 	if err != nil {
 		return err
 	}
@@ -318,7 +317,7 @@ func (r *SQLiteCanvasRepository) SaveViewport(layoutID string, expectedVersion i
 		return canvas.Layout{}, err
 	}
 	viewportJSON, _ := json.Marshal(viewport)
-	result, err := execSQL(r.db, r.driver, `UPDATE canvas_layouts SET viewport_json = ?, version = ?, updated_at = ? WHERE id = ? AND version = ?`, string(viewportJSON), layout.Version, formatTime(layout.UpdatedAt), layoutID, expectedVersion)
+	result, err := r.db.Exec(`UPDATE canvas_layouts SET viewport_json = ?, version = ?, updated_at = ? WHERE id = ? AND version = ?`, string(viewportJSON), layout.Version, formatTime(layout.UpdatedAt), layoutID, expectedVersion)
 	if err != nil {
 		return canvas.Layout{}, err
 	}
@@ -328,52 +327,21 @@ func (r *SQLiteCanvasRepository) SaveViewport(layoutID string, expectedVersion i
 	return layout, nil
 }
 
-func (r *SQLiteCanvasRepository) Snapshot() (canvas.Snapshot, error) {
-	layouts, err := r.Layouts()
-	if err != nil {
-		return canvas.Snapshot{}, err
-	}
-	placements := []canvas.Placement{}
-	for _, layout := range layouts {
-		items, err := r.Placements(layout.ID)
-		if err != nil {
-			return canvas.Snapshot{}, err
-		}
-		placements = append(placements, items...)
-	}
-	return canvas.Snapshot{Version: canvas.CurrentSnapshotVersion, Layouts: layouts, Placements: placements}, nil
-}
-
-func (r *SQLiteCanvasRepository) ReplaceAll(snapshot canvas.Snapshot) error {
-	if err := canvas.ValidateSnapshot(snapshot); err != nil {
-		return err
-	}
-	tx, err := r.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := replaceCanvasSnapshotTx(tx, r.driver, snapshot); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-func replaceCanvasSnapshotTx(tx *sql.Tx, driver string, snapshot canvas.Snapshot) error {
+func replaceCanvasSnapshotTx(tx *sql.Tx, snapshot canvas.Snapshot) error {
 	for _, table := range []string{"canvas_placements", "canvas_layouts"} {
-		if _, err := execTx(tx, driver, "DELETE FROM "+table); err != nil {
+		if _, err := tx.Exec("DELETE FROM " + table); err != nil {
 			return err
 		}
 	}
 	for _, layout := range snapshot.Layouts {
 		viewportJSON, _ := json.Marshal(layout.Viewport)
-		if _, err := execTx(tx, driver, `INSERT INTO canvas_layouts (id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, layout.ID, layout.OwnerUserID, layout.WorkspaceID, layout.BranchKey, string(viewportJSON), layout.Version, formatTime(layout.CreatedAt), formatTime(layout.UpdatedAt)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO canvas_layouts (id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, layout.ID, layout.OwnerUserID, layout.WorkspaceID, layout.BranchKey, string(viewportJSON), layout.Version, formatTime(layout.CreatedAt), formatTime(layout.UpdatedAt)); err != nil {
 			return err
 		}
 	}
 	for _, placement := range snapshot.Placements {
 		refJSON, _ := json.Marshal(placement.EntityRef)
-		if _, err := execTx(tx, driver, `INSERT INTO canvas_placements (layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, placement.LayoutID, placement.NodeID, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), databaseBoolValue(driver, placement.Collapsed), databaseBoolValue(driver, placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO canvas_placements (layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, placement.LayoutID, placement.NodeID, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), boolInt(placement.Collapsed), boolInt(placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt)); err != nil {
 			return err
 		}
 	}
@@ -415,8 +383,8 @@ func scanCanvasPlacement(row sqlRow) (canvas.Placement, error) {
 	return placement, nil
 }
 
-func getPlacementTx(tx *sql.Tx, driver, layoutID, nodeID string) (canvas.Placement, bool, error) {
-	row := tx.QueryRow(rebindSQL(driver, `SELECT layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at FROM canvas_placements WHERE layout_id = ? AND node_id = ?`), layoutID, nodeID)
+func getPlacementTx(tx *sql.Tx, layoutID, nodeID string) (canvas.Placement, bool, error) {
+	row := tx.QueryRow((`SELECT layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at FROM canvas_placements WHERE layout_id = ? AND node_id = ?`), layoutID, nodeID)
 	placement, err := scanCanvasPlacement(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return canvas.Placement{}, false, nil

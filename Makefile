@@ -15,9 +15,8 @@ STACK ?= no-sign-in
 DIR_no-sign-in := deploy/docker/local/no-sign-in
 FILE_no-sign-in := compose.yaml
 URL_no-sign-in := http://127.0.0.1:$(or $(KODE_STREAM_LOCAL_PORT),4317)
-# /api/health reports database status only, so it answers 503 under datadir storage.
-PROBE_no-sign-in := $(URL_no-sign-in)/
-# The script checks the storage option and the workspace mount before compose up.
+PROBE_no-sign-in := $(URL_no-sign-in)/api/health
+# The script checks the workspace mount before compose up.
 UP_no-sign-in := deploy/docker/local/no-sign-in/run.sh
 
 # A shared server: people sign in through OAuth2Proxy and Keycloak.
@@ -46,7 +45,7 @@ include dev-local.mk
 
 # Verification
 
-.PHONY: build binary typecheck test race verify smoke-storage test-postgres image-check measure-store help
+.PHONY: build binary typecheck test race verify smoke-storage image-check measure-store help
 
 build:
 	$(NPM) run build
@@ -77,11 +76,6 @@ image-check:
 measure-store:
 	scripts/measure-shared-store.sh
 
-# The Postgres suites skip without a database. Each runs in a schema of its own and drops it.
-test-postgres:
-	@test -n "$$KODE_STREAM_DATABASE_URL" || { echo 'Set KODE_STREAM_DATABASE_URL to a running Postgres.' >&2; exit 2; }
-	$(GO) test -count=1 ./internal/storage/... ./internal/server/...
-
 help: docker-help
 	@printf '\n'
 	@$(MAKE) --no-print-directory dev-help
@@ -90,8 +84,7 @@ help: docker-help
 	@printf '  make build            frontend bundle\n'
 	@printf '  make binary           go build ./cmd/kode-stream\n'
 	@printf '  make test             vitest and go test\n'
-	@printf '  make smoke-storage    native start under both storage options\n'
-	@printf '  make test-postgres    the Postgres suites, against KODE_STREAM_DATABASE_URL\n'
+	@printf '  make smoke-storage    native start on an empty data directory, store health checked\n'
 	@printf '  make measure-store    claim loops and board reads on one SQLite store, against their limits\n'
 	@printf '  make image-check      build the image on both runtime bases, probe it on the native platform\n'
 	@printf '\n'

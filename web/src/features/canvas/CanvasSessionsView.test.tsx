@@ -13,7 +13,7 @@ vi.mock('../sessions/SessionBrowser', () => ({
 		{harness?.map((row) => <p key={row.key} data-testid="harness-row">{`${row.key} ${row.runs.map((detail) => `${detail.run.id}:${detail.agentRuns.length}`).join(' ')}`}</p>)}
 	</div>
 }));
-const harnessState = vi.hoisted(() => ({ current: { status: { enabled: false, storageSupported: true }, runs: {}, details: {}, tasks: {} } as Record<string, unknown> }));
+const harnessState = vi.hoisted(() => ({ current: { status: { enabled: false }, runs: {}, details: {}, tasks: {} } as Record<string, unknown> }));
 const loadRun = vi.hoisted(() => vi.fn());
 vi.mock('../workstream/useBoardHarness', () => ({ useBoardHarness: () => ({ state: harnessState.current, loadRun, cancelRun: vi.fn(), client: {} }) }));
 
@@ -53,7 +53,7 @@ describe('CanvasSessionsView', () => {
 		const stage = { id: 'stage-plan', kind: 'plan', ordinal: 1, state: 'passed' };
 		const agentRun = (id: string, runId: string, round: number) => ({ id, runId, stageId: 'stage-plan', role: 'planner', round, state: 'succeeded', startedAt: `2026-01-01T00:0${round}:00Z` });
 		harnessState.current = {
-			status: { enabled: true, storageSupported: true },
+			status: { enabled: true },
 			runs: { 'run-a': run('run-a', 'workspace-1', 'task-a'), 'run-b': run('run-b', 'workspace-2', 'task-b'), 'run-c': run('run-c', 'workspace-1', 'task-c'), 'run-d': run('run-d', 'workspace-1', 'task-a', '2026-01-02T00:00:00Z') },
 			details: {
 				'run-a': { run: run('run-a', 'workspace-1', 'task-a'), stages: [stage], agentRuns: [agentRun('agent-1', 'run-a', 1), agentRun('agent-2', 'run-a', 2)] },
@@ -67,7 +67,7 @@ describe('CanvasSessionsView', () => {
 		expect(loadRun).toHaveBeenCalledWith('run-c');
 		expect(loadRun).not.toHaveBeenCalledWith('run-b');
 		expect(loadRun).not.toHaveBeenCalledWith('run-a');
-		harnessState.current = { status: { enabled: false, storageSupported: true }, runs: {}, details: {}, tasks: {} };
+		harnessState.current = { status: { enabled: false }, runs: {}, details: {}, tasks: {} };
 	});
 
 	it('lists interactive sessions alone while Headless is off', async () => {

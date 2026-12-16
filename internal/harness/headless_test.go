@@ -73,7 +73,7 @@ func TestTheHarnessRunsOnEveryServerWithAStore(t *testing.T) {
 			t.Fatalf("shared server %v: create err = %v", shared, err)
 		}
 		status, err := service.Status(context.Background())
-		if err != nil || !status.StorageSupported {
+		if err != nil {
 			t.Fatalf("shared server %v: status = %#v err=%v", shared, status, err)
 		}
 	}

@@ -45,8 +45,6 @@ type Repository interface {
 	PatchPlacements(layoutID string, patches []PlacementPatch) ([]Placement, error)
 	RemovePlacement(layoutID, nodeID string, expectedRevision int64) error
 	SaveViewport(layoutID string, expectedVersion int64, viewport Viewport) (Layout, error)
-	Snapshot() (Snapshot, error)
-	ReplaceAll(Snapshot) error
 }
 
 // HTTP cancellation reaches database and file work instead of waiting for an unbounded operation.

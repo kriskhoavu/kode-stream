@@ -35,7 +35,7 @@ lastVerified: 2026-12-15
 <!-- chunkId: workspace-workstream-explorer-reference-search -->
 <!-- keywords: search endpoint, saved filter, recent item, result budget -->
 
-[live] The API provides global item search, workspace and item content search, saved filters and recent items. Evidence: `internal/server/api/gin_routes.go:145`, `internal/server/api/gin_routes.go:175`.
+[live] The API provides global item search, workspace and item content search, saved filters and recent items. Evidence: `internal/server/api/gin_routes.go:145`, `internal/server/api/gin_routes.go:173`.
 
 - Global search excludes reviewed snapshot rows and can filter by workspace.
 - Explorer content search resolves configured sources apart from all-files mode and shares one bounded result budget across workspaces.

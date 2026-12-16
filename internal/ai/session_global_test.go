@@ -62,11 +62,6 @@ func (f *fakeSessionRecordRepository) Delete(id string) (bool, error) {
 func (f *fakeSessionRecordRepository) Snapshot() ([]SessionRecord, error) {
 	return append([]SessionRecord(nil), f.records...), nil
 }
-func (f *fakeSessionRecordRepository) ReplaceAll(records []SessionRecord) error {
-	f.records = records
-	return nil
-}
-
 func globalTestService(t *testing.T, workspaces map[string]models.WorkspaceConfig, records *fakeSessionRecordRepository, index *fakeItemIndex, git *fakeChangeGit) *Service {
 	t.Helper()
 	dataDir := t.TempDir()

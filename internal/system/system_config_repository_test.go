@@ -36,7 +36,7 @@ func TestBootstrapUpdatePreservesUnknownFieldsAndComments(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(defaultDir, "bootstrap.yaml")
-	if err := os.WriteFile(path, []byte("# keep this comment\nfutureSetting: enabled\nstorageOption: datadir\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("# keep this comment\nfutureSetting: enabled\nretiredSetting: kept\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := SetDataDir(filepath.Join(home, "custom")); err != nil {
@@ -47,7 +47,7 @@ func TestBootstrapUpdatePreservesUnknownFieldsAndComments(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(data)
-	if !strings.Contains(text, "# keep this comment") || !strings.Contains(text, "futureSetting: enabled") || !strings.Contains(text, "storageOption: datadir") {
+	if !strings.Contains(text, "# keep this comment") || !strings.Contains(text, "futureSetting: enabled") || !strings.Contains(text, "retiredSetting: kept") {
 		t.Fatalf("bootstrap fields/comments were lost: %s", text)
 	}
 }
@@ -58,7 +58,7 @@ func TestBootstrapUpdateRejectsMalformedFileWithoutChangingIt(t *testing.T) {
 	if err := os.WriteFile(path, original, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := updateBootstrapSetting(path, "storageOption", "database"); err == nil || !strings.Contains(err.Error(), "invalid bootstrap settings") {
+	if err := updateBootstrapSetting(path, "dataDir", "/elsewhere"); err == nil || !strings.Contains(err.Error(), "invalid bootstrap settings") {
 		t.Fatalf("error = %v", err)
 	}
 	got, err := os.ReadFile(path)
@@ -69,11 +69,11 @@ func TestBootstrapUpdateRejectsMalformedFileWithoutChangingIt(t *testing.T) {
 
 func TestAtomicBootstrapRenameFailureLeavesPreviousFileReadable(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "bootstrap.yaml")
-	original := []byte("storageOption: datadir\n")
+	original := []byte("retiredSetting: kept\n")
 	if err := os.WriteFile(path, original, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	err := atomicWriteFileWithRename(path, []byte("storageOption: database\n"), 0o600, func(string, string) error {
+	err := atomicWriteFileWithRename(path, []byte("retiredSetting: changed\n"), 0o600, func(string, string) error {
 		return errors.New("injected rename failure")
 	})
 	if err == nil {

@@ -128,8 +128,7 @@ func SetDataDir(path string) (Paths, error) {
 }
 
 type bootstrapSettings struct {
-	DataDir       string `yaml:"dataDir,omitempty"`
-	StorageOption string `yaml:"storageOption,omitempty"`
+	DataDir string `yaml:"dataDir,omitempty"`
 }
 
 func resolveDataDirOverride(defaultDir string) (string, error) {
@@ -153,32 +152,6 @@ func resolveDataDirOverride(defaultDir string) (string, error) {
 		return "", err
 	}
 	return resolved, nil
-}
-
-func ResolveStorageOptionOverride(defaultDir string) (string, error) {
-	if env := strings.TrimSpace(environ.Get("KODE_STREAM_STORAGE_OPTION")); env != "" {
-		return env, nil
-	}
-	settings, err := readBootstrapSettings(filepath.Join(defaultDir, "bootstrap.yaml"))
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(settings.StorageOption), nil
-}
-
-func SetStorageOption(option string) error {
-	if strings.TrimSpace(environ.Get("KODE_STREAM_STORAGE_OPTION")) != "" || strings.TrimSpace(environ.Get("KODE_STREAM_STORAGE_DRIVER")) != "" {
-		return errors.New("storage option is controlled by environment variables")
-	}
-	defaultDir, err := DefaultDataDir()
-	if err != nil {
-		return err
-	}
-	settingsPath := filepath.Join(defaultDir, "bootstrap.yaml")
-	if err := os.MkdirAll(defaultDir, 0o755); err != nil {
-		return err
-	}
-	return updateBootstrapSetting(settingsPath, "storageOption", strings.TrimSpace(option))
 }
 
 func DataDirEnvironmentLocked() bool {

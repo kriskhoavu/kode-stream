@@ -152,7 +152,7 @@ Kode Stream keeps its own state outside your repositories:
 | Linux   | `~/.config/kode-stream/`                     |
 | Windows | `%AppData%\kode-stream\`                     |
 
-`KODE_STREAM_DATA_DIR` moves it. The [storage reference](wiki/platform/storage-reference.md) lists every option.
+`KODE_STREAM_DATA_DIR` moves it. The [storage reference](wiki/platform/storage-reference.md) describes the store in it.
 
 ## Safety
 

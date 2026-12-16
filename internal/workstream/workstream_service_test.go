@@ -258,7 +258,7 @@ func TestLoadBranchKeepsSameIdentifierContentSeparateInSQLite(t *testing.T) {
 	dir := t.TempDir()
 	git := gitadapter.New()
 	paths := workstreamStoragePaths(dir)
-	state, err := storage.OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, git, func(string) string { return "" })
+	state, err := storage.OpenAppOwnedState(paths, git, func(string) string { return "" })
 	if err != nil {
 		t.Fatal(err)
 	}

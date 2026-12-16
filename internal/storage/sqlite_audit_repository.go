@@ -14,10 +14,9 @@ import (
 )
 
 type SQLiteAuditRepository struct {
-	db     *sql.DB
-	driver string
-	now    func() time.Time
-	mu     sync.Mutex
+	db  *sql.DB
+	now func() time.Time
+	mu  sync.Mutex
 }
 
 func (r *SQLiteAuditRepository) Append(event models.AuditEvent) (models.AuditEvent, error) {
@@ -34,7 +33,7 @@ func (r *SQLiteAuditRepository) Append(event models.AuditEvent) (models.AuditEve
 	if err != nil {
 		return models.AuditEvent{}, err
 	}
-	_, err = execSQL(r.db, r.driver, `INSERT INTO audit_events (id, owner_user_id, actor_user_id, workspace_id, item_id, operation, status, message, paths_json, duration_ms, error, event_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, event.ID, event.OwnerUserID, event.ActorUserID, event.WorkspaceID, event.ItemID, event.Operation, event.Status, event.Message, pathsJSON, event.DurationMS, event.Error, formatTime(event.Time))
+	_, err = r.db.Exec(`INSERT INTO audit_events (id, owner_user_id, actor_user_id, workspace_id, item_id, operation, status, message, paths_json, duration_ms, error, event_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, event.ID, event.OwnerUserID, event.ActorUserID, event.WorkspaceID, event.ItemID, event.Operation, event.Status, event.Message, pathsJSON, event.DurationMS, event.Error, formatTime(event.Time))
 	return event, err
 }
 
@@ -62,7 +61,7 @@ func (r *SQLiteAuditRepository) QueryContext(ctx context.Context, q audit.Query)
 		query += ` LIMIT ?`
 		args = append(args, q.Limit)
 	}
-	rows, err := querySQL(r.db, r.driver, query, args...)
+	rows, err := r.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}

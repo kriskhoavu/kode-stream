@@ -34,7 +34,7 @@ A URL with credentials is never persisted. Deleting a managed clone requires the
 <!-- chunkId: workspace-lifecycle-reference-import -->
 <!-- keywords: preview, candidate key, registry yaml, scan failed -->
 
-[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:181`.
+[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:179`.
 
 | Method | Path                             | Purpose                                      |
 |--------|----------------------------------|----------------------------------------------|

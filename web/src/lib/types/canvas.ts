@@ -8,7 +8,7 @@ export type WorkspaceAction = 'layout.move' | 'repo.read' | 'git.status' | 'term
 export type ActionCapabilityState = 'available' | 'unavailable' | 'unsupported' | 'forbidden' | 'conflicted';
 export interface CapabilityRecoveryAction { action: string; label: string; }
 export interface ActionCapability { action: WorkspaceAction; state: ActionCapabilityState; reasonCode?: string; message?: string; recoveryActions: CapabilityRecoveryAction[]; }
-export interface WorkspaceProviderAxes { topology: string; contentProvider: string; executionProvider: string; datastore?: string; }
+export interface WorkspaceProviderAxes { topology: string; contentProvider: string; executionProvider: string; }
 
 /** Conversations and headless runs are drawn from their sources and never placed. */
 export type CanvasEntityKind = 'workspace' | 'plan' | 'session' | 'transcript' | 'harness_run';

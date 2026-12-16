@@ -8,7 +8,7 @@ import (
 
 	"kode-stream/internal/ai"
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/item/index"
+	itemindex "kode-stream/internal/item/index"
 	"kode-stream/internal/verification"
 	"kode-stream/internal/workspace/registry"
 )
@@ -113,12 +113,11 @@ type Service struct {
 	harnessRuns   HarnessRunReader
 	verification  verificationReader
 	sharedServer  bool
-	datastore     models.AppStateDatastore
 	authorization map[models.Capability]bool
 }
 
-func NewService(repository Repository, workspaces registry.Repository, items itemindex.Repository, git gitReader, sessions sessionReader, verification verificationReader, sharedServer bool, datastore models.AppStateDatastore, authorization map[models.Capability]bool) *Service {
-	return &Service{repository: repository, workspaces: workspaces, items: items, git: git, sessions: sessions, verification: verification, sharedServer: sharedServer, datastore: datastore, authorization: authorization}
+func NewService(repository Repository, workspaces registry.Repository, items itemindex.Repository, git gitReader, sessions sessionReader, verification verificationReader, sharedServer bool, authorization map[models.Capability]bool) *Service {
+	return &Service{repository: repository, workspaces: workspaces, items: items, git: git, sessions: sessions, verification: verification, sharedServer: sharedServer, authorization: authorization}
 }
 
 func (s *Service) ResolveDefault(ownerUserID, workspaceID, branchKey string) (Projection, error) {

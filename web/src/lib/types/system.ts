@@ -8,36 +8,15 @@ export interface SystemConfigPaths {
   restartRequired?: boolean;
 }
 
-export type StorageOption = 'database' | 'datadir';
-export type StorageDriver = 'file' | 'sqlite' | 'postgres';
-export type StorageSyncDirection = 'datadir_to_database' | 'database_to_datadir';
-
 export interface DatabaseHealth {
-  driver: StorageDriver;
   ok: boolean;
   migrationVersion: number;
   error?: string;
 }
 
+// StorageStatus describes the store: where its file is, how large it is and which migration it holds.
 export interface StorageStatus {
-  // signIn is a shared server, which keeps its state in a database and syncs nothing.
-  signIn: boolean;
-  storageOption: StorageOption;
-  storageDriver: StorageDriver;
-  environmentLocked: boolean;
-  storageOptionEnv: string;
-  storageDriverEnv: string;
-  dataDir: string;
-  databasePath?: string;
-  databaseUrlConfigured: boolean;
+  path: string;
+  bytes: number;
   database?: DatabaseHealth;
-}
-
-export interface StorageSyncResult {
-  ok: boolean;
-  direction: StorageSyncDirection;
-  backupPath: string;
-  summary: Record<string, number>;
-  warnings: string[];
-  skippedStores: string[];
 }

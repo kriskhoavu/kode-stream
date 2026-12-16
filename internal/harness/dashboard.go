@@ -198,9 +198,6 @@ type DashboardRunDetail struct {
 }
 
 func (s *Service) DashboardRunDetail(ctx context.Context, id string) (DashboardRunDetail, error) {
-	if !s.Supported() {
-		return DashboardRunDetail{}, domain.ErrNotFound
-	}
 	run, err := s.repository.GetRun(ctx, id)
 	if err != nil {
 		return DashboardRunDetail{}, err

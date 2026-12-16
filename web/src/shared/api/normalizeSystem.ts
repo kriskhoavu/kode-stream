@@ -1,4 +1,4 @@
-import type { AISettings, AILaunchTemplate, SystemConfigPaths, StorageStatus, StorageSyncResult, HarnessRunDetail, HarnessSettings, HarnessTask } from '../../lib/types';
+import type { AISettings, AILaunchTemplate, SystemConfigPaths, StorageStatus, HarnessRunDetail, HarnessSettings, HarnessTask } from '../../lib/types';
 
 export function normalizeHarnessTask(task: HarnessTask): HarnessTask {
   return { ...task, scoreReasons: task.scoreReasons ?? [], dependsOn: task.dependsOn ?? [], source: { ...task.source, labels: task.source?.labels ?? [] } };
@@ -52,33 +52,12 @@ export function normalizeAILaunchTemplates(input: Record<string, AILaunchTemplat
 
 export function normalizeStorageStatus(input: StorageStatus): StorageStatus {
   return {
-    ...input,
-    signIn: Boolean(input.signIn),
-    storageOption: input.storageOption === 'datadir' ? 'datadir' : 'database',
-    storageDriver: input.storageDriver === 'file' || input.storageDriver === 'postgres' ? input.storageDriver : 'sqlite',
-    environmentLocked: Boolean(input.environmentLocked),
-    storageOptionEnv: input.storageOptionEnv ?? 'KODE_STREAM_STORAGE_OPTION',
-    storageDriverEnv: input.storageDriverEnv ?? 'KODE_STREAM_STORAGE_DRIVER',
-    dataDir: input.dataDir ?? '',
-    databasePath: input.databasePath ?? '',
-    databaseUrlConfigured: Boolean(input.databaseUrlConfigured),
+    path: input.path ?? '',
+    bytes: Number(input.bytes) || 0,
     database: input.database ? {
       ...input.database,
-      driver: input.database.driver === 'postgres' || input.database.driver === 'file' ? input.database.driver : 'sqlite',
       ok: Boolean(input.database.ok),
       migrationVersion: Number(input.database.migrationVersion) || 0
     } : undefined
-  };
-}
-
-export function normalizeStorageSyncResult(input: StorageSyncResult): StorageSyncResult {
-  return {
-    ...input,
-    ok: Boolean(input.ok),
-    direction: input.direction === 'database_to_datadir' ? 'database_to_datadir' : 'datadir_to_database',
-    backupPath: input.backupPath ?? '',
-    summary: input.summary ?? {},
-    warnings: Array.isArray(input.warnings) ? input.warnings : [],
-    skippedStores: Array.isArray(input.skippedStores) ? input.skippedStores : []
   };
 }

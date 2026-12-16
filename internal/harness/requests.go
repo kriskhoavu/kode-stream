@@ -40,9 +40,6 @@ type CreateRequestInput struct {
 // CreateRequest creates a task from text the caller sends. The text lives in the task, and no source lists it. A
 // repeat of an idempotency key returns the first task, and created is false.
 func (s *Service) CreateRequest(ctx context.Context, input CreateRequestInput, actor domain.Actor, channel domain.Channel) (task domain.Task, created bool, err error) {
-	if err := s.mutable(); err != nil {
-		return domain.Task{}, false, err
-	}
 	workspaceID, text, idempotencyKey := strings.TrimSpace(input.WorkspaceID), strings.TrimSpace(input.Text), strings.TrimSpace(input.IdempotencyKey)
 	switch {
 	case workspaceID == "":

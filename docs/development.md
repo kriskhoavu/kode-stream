@@ -22,11 +22,8 @@ make verify   # npm run typecheck, npm test, go test ./..., go test -race ./...,
 
 CI (`.github/workflows/release.yml`) runs the same checks except the race pass.
 
-`go test ./...` skips suites it cannot reach. To test the Postgres driver, point its suites at a running Postgres:
-
-```bash
-KODE_STREAM_DATABASE_URL='postgres://kode_stream:kode_stream@127.0.0.1:5432/kode_stream?sslmode=disable' make test-postgres
-```
+`make smoke-storage` starts the server natively on an empty data directory, on its own port, and checks the store's
+health and path through `/api/health` and `/api/storage/status`.
 
 `make measure-store` runs the harness's claim loops and ten people's board reads together on one SQLite store. It
 fails below 52 claims per second or above a one-second board read, and takes about a minute. See the
