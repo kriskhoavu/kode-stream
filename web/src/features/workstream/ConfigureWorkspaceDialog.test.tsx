@@ -55,7 +55,7 @@ describe('ConfigureWorkspaceDialog', () => {
 		vi.mocked(api.syncStorage).mockResolvedValue({} as Awaited<ReturnType<typeof api.syncStorage>>);
 		vi.mocked(api.saveStorageOption).mockResolvedValue({ storageOption: 'database', restartRequired: true });
 		vi.spyOn(window, 'confirm').mockReturnValue(true);
-		renderDialog({ section: 'harness', harnessStatus: { mode: 'local', storageSupported: false, enabled: false } as HarnessStatus });
+		renderDialog({ section: 'harness', harnessStatus: { storageSupported: false, enabled: false } as HarnessStatus });
 		expect(screen.getByText('Headless needs SQLite')).toBeInTheDocument();
 		expect(screen.getByRole('region', { name: 'Own settings for ws' })).toBeInTheDocument();
 		fireEvent.click(await screen.findByRole('button', { name: /Copy into SQLite/ }));

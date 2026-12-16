@@ -14,7 +14,7 @@ import (
 )
 
 func TestHarnessSettingsRefuseADeclaredFieldAndKeepTheRest(t *testing.T) {
-	service, _ := newHarnessTestService(t, true)
+	service, _ := newHarnessTestService(t)
 	declared := &settingsfile.Harness{
 		Tests:     []string{"make verify"},
 		Sources:   []settingsfile.Source{{Kind: "local", Enabled: true, Query: "tasks"}},

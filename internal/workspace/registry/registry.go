@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	apperrors "kode-stream/internal/common"
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
 	appruntime "kode-stream/internal/runtime"
@@ -101,6 +102,9 @@ func (r *Registry) Create(input models.WorkspaceInput) (models.WorkspaceConfig, 
 			return models.WorkspaceConfig{}, fmt.Errorf("workspace already registered")
 		}
 	}
+	if err := outsideHosted(r.records, workspace, ""); err != nil {
+		return models.WorkspaceConfig{}, err
+	}
 	next := append(append([]models.WorkspaceConfig(nil), r.records...), workspace)
 	if err := r.commitLocked(next); err != nil {
 		return models.WorkspaceConfig{}, err
@@ -148,6 +152,10 @@ func (r *Registry) BatchCreate(inputs []models.WorkspaceInput) ([]BatchCreateRes
 		}
 		if duplicate {
 			results[i].Err = errors.New("workspace already registered")
+			continue
+		}
+		if err := outsideHosted(r.records, workspace, ""); err != nil {
+			results[i].Err = err
 			continue
 		}
 		accepted = append(accepted, workspace)
@@ -204,6 +212,9 @@ func (r *Registry) Update(id string, input models.WorkspaceInput) (models.Worksp
 		if existing.ID != id && samePath(existing.Path, workspace.Path) {
 			return models.WorkspaceConfig{}, fmt.Errorf("workspace already registered")
 		}
+	}
+	if err := outsideHosted(r.records, workspace, id); err != nil {
+		return models.WorkspaceConfig{}, err
 	}
 	for i, existing := range r.records {
 		if existing.ID == id {
@@ -357,6 +368,38 @@ func expandHome(path string) string {
 		}
 	}
 	return path
+}
+
+// outsideHosted refuses a registered workspace whose folder lies inside a hosted workspace's checkout or holds one:
+// only the server changes a hosted checkout.
+func outsideHosted(records []models.WorkspaceConfig, workspace models.WorkspaceConfig, skipID string) error {
+	path := resolvedPath(workspace.Path)
+	for _, existing := range records {
+		if existing.ID == skipID || existing.AccessMode != models.WorkspaceAccessModeHosted {
+			continue
+		}
+		hosted := resolvedPath(existing.Path)
+		if within(path, hosted) || within(hosted, path) {
+			return fmt.Errorf("%w: %s overlaps the checkout of hosted workspace %s", apperrors.ErrHostedWorkspace, workspace.Path, existing.ID)
+		}
+	}
+	return nil
+}
+
+func resolvedPath(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	if absolute, err := filepath.Abs(path); err == nil {
+		return filepath.Clean(absolute)
+	}
+	return filepath.Clean(path)
+}
+
+// within reports whether path is root or lies below it.
+func within(path, root string) bool {
+	relative, err := filepath.Rel(root, path)
+	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 
 func samePath(a, b string) bool {

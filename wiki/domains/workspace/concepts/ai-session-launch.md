@@ -35,7 +35,7 @@ An external launch hands the process to the terminal adapter. An embedded launch
 
 [live] An AI provider of Claude, Codex or OpenCode may name a provider profile of its engine. Its terminal then holds that profile's variables and no other profile's. Evidence: `internal/ai/ai_launch_profile.go:60`, `internal/ai/ai_launch_command.go:17`.
 
-Settings, under **AI tools**, offers the available profiles of each provider's engine. Empty keeps the CLI's own sign-in, and the terminal inherits the server's environment. A profile that is not configured or stopped refuses the launch and names its fields, never a value. An external terminal's wrapper script exports the profile's variables and clears the catalog's others. The script deletes itself when it starts. An embedded terminal gets the same environment directly. Cloud mode serves no terminal. See [[platform-harness]] for the catalog and the providers file.
+Settings, under **AI tools**, offers the available profiles of each provider's engine. Empty keeps the CLI's own sign-in, and the terminal inherits the server's environment. A profile that is not configured or stopped refuses the launch and names its fields, never a value. An external terminal's wrapper script exports the profile's variables and clears the catalog's others. The script deletes itself when it starts. An embedded terminal gets the same environment directly. A shared server serves no terminal, and `KODE_STREAM_DISABLE=terminal` turns terminals off on any server. See [[platform-harness]] for the catalog and the providers file.
 
 ## Embedded Presentation
 <!-- chunkId: workspace-ai-session-launch-layout -->

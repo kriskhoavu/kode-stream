@@ -9,11 +9,11 @@ describe('useAppState runtime context', () => {
 		window.history.replaceState(null, '', '/workstream');
   });
 
-  it('normalizes Cloud runtime state from the API', async () => {
+  it('normalizes the signed-in person and capabilities from the API', async () => {
     vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({
       ok: true,
       json: async () => path === '/api/state'
-        ? { mode: 'cloud', role: 'editor', user: { id: 'u1', role: 'editor' }, capabilities: { terminal: true, system: false } }
+        ? { role: 'editor', user: { id: 'u1', role: 'editor' }, capabilities: { terminal: true, system: false } }
         : []
     })));
 
@@ -27,7 +27,7 @@ describe('useAppState runtime context', () => {
     });
   });
 
-  it('fails closed instead of granting a Local administrator context when state fetch fails', async () => {
+  it('fails closed instead of granting an administrator context when state fetch fails', async () => {
     vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve(path === '/api/state'
       ? { ok: false, status: 500, json: async () => ({ error: 'failed' }) }
       : { ok: true, json: async () => [] }
@@ -36,14 +36,14 @@ describe('useAppState runtime context', () => {
     const { result } = renderHook(() => useAppState());
 
     await waitFor(() => expect(result.current.dataStatus).toBe('unavailable'));
-    expect(result.current.runtimeContext).toMatchObject({ mode: 'cloud', role: 'viewer', capabilities: { write: false, workspace_registration: false } });
+    expect(result.current.runtimeContext).toMatchObject({ role: 'viewer', capabilities: { write: false, workspace_registration: false } });
   });
 
-  it('keeps confirmed Local mode and refreshes only accepted snapshots', async () => {
-    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? { mode: 'local' } : [{ id: 'first', name: 'First', path: '/repo', baselineBranch: 'main', createdAt: '' }] })));
+  it('keeps a confirmed server without sign-in and refreshes only accepted snapshots', async () => {
+    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [{ id: 'first', name: 'First', path: '/repo', baselineBranch: 'main', createdAt: '' }] })));
     const { result } = renderHook(() => useAppState());
     await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
-    expect(result.current.runtimeContext).toMatchObject({ mode: 'local', role: 'admin', capabilities: { write: true } });
+    expect(result.current.runtimeContext).toMatchObject({ role: 'admin', capabilities: { write: true } });
     const before = result.current.contentRefreshKey;
     await act(async () => { await result.current.refreshAppStateOnly(); });
     expect(result.current.contentRefreshKey).toBe(before);
@@ -53,7 +53,7 @@ describe('useAppState runtime context', () => {
 	it('keeps the saved workspace while data loads and lets a valid workspace URL take precedence', async () => {
 		localStorage.setItem('kodeStream.activeWorkspaceId', 'first');
 		window.history.replaceState(null, '', '/canvas?workspaceId=second');
-		vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? { mode: 'local' } : [
+		vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [
 			{ id: 'first', name: 'First', path: '/first', baselineBranch: 'main', createdAt: '' },
 			{ id: 'second', name: 'Second', path: '/second', baselineBranch: 'main', createdAt: '' }
 		] })));
@@ -64,13 +64,13 @@ describe('useAppState runtime context', () => {
 		expect(localStorage.getItem('kodeStream.activeWorkspaceId')).toBe('second');
 	});
 
-  it('ignores an obsolete refresh success after a newer Cloud snapshot is accepted', async () => {
+  it('ignores an obsolete refresh success after a newer snapshot is accepted', async () => {
     const pending: Array<(response: unknown) => void> = [];
     vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => {
       pending.push((payload) => resolve({ ok: true, json: async () => payload }));
     })));
     const { result } = renderHook(() => useAppState());
-    await act(async () => { pending.shift()?.({ mode: 'cloud', role: 'viewer', capabilities: {} }); pending.shift()?.([]); });
+    await act(async () => { pending.shift()?.({ role: 'viewer', user: { id: 'v', role: 'viewer' }, capabilities: {} }); pending.shift()?.([]); });
     await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
     let older: Promise<boolean> = Promise.resolve(false);
     let newer: Promise<boolean> = Promise.resolve(false);
@@ -78,14 +78,14 @@ describe('useAppState runtime context', () => {
     const olderResolvers = pending.splice(0, 2);
     const newerResolvers = pending.splice(0, 2);
     await act(async () => {
-      newerResolvers[0]({ mode: 'cloud', role: 'editor', capabilities: { write: true } });
+      newerResolvers[0]({ role: 'editor', user: { id: 'e', role: 'editor' }, capabilities: { write: true } });
       newerResolvers[1]([{ id: 'new', name: 'New', path: '/new', baselineBranch: 'main', createdAt: '' }]);
     });
     await newer;
     const acceptedKey = result.current.contentRefreshKey;
     expect(result.current).toMatchObject({ runtimeContext: { role: 'editor' }, activeRepo: { id: 'new' }, dataStatus: 'ready' });
     await act(async () => {
-      olderResolvers[0]({ mode: 'cloud', role: 'admin', capabilities: { write: false } });
+      olderResolvers[0]({ role: 'admin', user: { id: 'a', role: 'admin' }, capabilities: { write: false } });
       olderResolvers[1]([{ id: 'old', name: 'Old', path: '/old', baselineBranch: 'main', createdAt: '' }]);
       await older;
     });
@@ -93,16 +93,16 @@ describe('useAppState runtime context', () => {
     expect(result.current.contentRefreshKey).toBe(acceptedKey);
   });
 
-  it('ignores an obsolete refresh failure after a newer Cloud snapshot is accepted', async () => {
+  it('ignores an obsolete refresh failure after a newer snapshot is accepted', async () => {
     const pending: Array<{ resolve: (payload: unknown) => void; reject: (error: Error) => void }> = [];
     vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve, reject) => pending.push({ resolve: (payload) => resolve({ ok: true, json: async () => payload }), reject }))));
     const { result } = renderHook(() => useAppState());
-    await act(async () => { pending.shift()?.resolve({ mode: 'cloud', role: 'viewer', capabilities: {} }); pending.shift()?.resolve([]); });
+    await act(async () => { pending.shift()?.resolve({ role: 'viewer', user: { id: 'v', role: 'viewer' }, capabilities: {} }); pending.shift()?.resolve([]); });
     await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
     let old: Promise<boolean> = Promise.resolve(false); let current: Promise<boolean> = Promise.resolve(false);
     await act(async () => { old = result.current.refreshAppData(); current = result.current.refreshAppData(); });
     const oldPair = pending.splice(0, 2); const currentPair = pending.splice(0, 2);
-    await act(async () => { currentPair[0].resolve({ mode: 'cloud', role: 'editor', capabilities: { write: true } }); currentPair[1].resolve([{ id: 'new', name: 'New', path: '/new', baselineBranch: 'main', createdAt: '' }]); });
+    await act(async () => { currentPair[0].resolve({ role: 'editor', user: { id: 'e', role: 'editor' }, capabilities: { write: true } }); currentPair[1].resolve([{ id: 'new', name: 'New', path: '/new', baselineBranch: 'main', createdAt: '' }]); });
     await current;
     const acceptedKey = result.current.contentRefreshKey;
     await act(async () => { oldPair[0].reject(new Error('old state failed')); oldPair[1].reject(new Error('old workspaces failed')); await old; });
@@ -111,7 +111,7 @@ describe('useAppState runtime context', () => {
   });
 
   it.each(['focus', 'visibilitychange'])('refreshes a visible application on %s', async (event) => {
-    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? { mode: 'local' } : [{ id: 'ws', name: 'Workspace', path: '/repo', baselineBranch: 'main', createdAt: '' }] })));
+    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [{ id: 'ws', name: 'Workspace', path: '/repo', baselineBranch: 'main', createdAt: '' }] })));
     const { result } = renderHook(() => useAppState());
     await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
     const key = result.current.contentRefreshKey;
@@ -126,7 +126,7 @@ describe('useAppState runtime context', () => {
   it('continues in memory when preference storage throws', async () => {
     const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } };
     vi.stubGlobal('localStorage', broken);
-    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? { mode: 'local' } : [] })));
+    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [] })));
     const { result } = renderHook(() => useAppState());
     await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
     act(() => result.current.setTheme('dark'));
@@ -135,7 +135,7 @@ describe('useAppState runtime context', () => {
 
   it('publishes route title, focus, and a typed navigation transition', async () => {
     const main = document.createElement('main'); main.id = 'app-main'; main.tabIndex = -1; document.body.append(main);
-    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? { mode: 'local' } : [] })));
+    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [] })));
     const { result } = renderHook(() => useAppState());
     await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
     act(() => result.current.navigate({ name: 'settings' }));
@@ -146,7 +146,7 @@ describe('useAppState runtime context', () => {
 
 	it('sends an old harness link to the board and keeps the board when a workspace is chosen', async () => {
 		window.history.replaceState(null, '', '/harness/queue');
-		vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? { mode: 'local' } : [
+		vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [
 			{ id: 'first', name: 'First', path: '/first', baselineBranch: 'main', createdAt: '' }
 		] })));
 		const { result } = renderHook(() => useAppState());

@@ -315,7 +315,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS harness_tasks_source ON harness_tasks (workspa
 // A request's key takes the next number of its workspace. A removed request never gives its number back.
 const harnessSequencesSQL = `CREATE TABLE IF NOT EXISTS harness_sequences (name TEXT PRIMARY KEY, value BIGINT NOT NULL);`
 
-// A Cloud server serves only its hosted workspaces. It keeps no per-person workspaces, agents or provider tokens.
+// The store keeps no per-person workspaces, agents or provider tokens, so these tables go.
 const dropCloudAccessStateSQL = `DROP TABLE IF EXISTS cloud_workspaces;
 DROP TABLE IF EXISTS cloud_agents;
 DROP TABLE IF EXISTS cloud_agent_enrollment_tokens;

@@ -26,7 +26,7 @@ type sessionsTestFixture struct {
 	workspace  models.WorkspaceConfig
 }
 
-func newSessionsTestFixture(t *testing.T, mode models.RuntimeMode) sessionsTestFixture {
+func newSessionsTestFixture(t *testing.T, authMode string) sessionsTestFixture {
 	t.Helper()
 	root := t.TempDir()
 	gitCmd := func(args ...string) {
@@ -86,7 +86,7 @@ func newSessionsTestFixture(t *testing.T, mode models.RuntimeMode) sessionsTestF
 	service.ConfigureLaunch(reg, itemindex.New(filepath.Join(dataDir, "items.yaml")), nil, t.TempDir())
 	service.ConfigureSessionRecords(records, gitadapter.New())
 
-	runtimeConfig := system.RuntimeConfig{Mode: mode}
+	runtimeConfig := system.RuntimeConfig{AuthMode: authMode}
 	aiCtrl := &aiController{aiSessions: service, runtimeConfig: runtimeConfig, workspaces: reg}
 	return sessionsTestFixture{
 		controller: &sessionsController{aiController: aiCtrl},
@@ -101,7 +101,7 @@ func withCloudSession(r *http.Request, userID string) *http.Request {
 }
 
 func TestSessionChangesReturnsAvailableChanges(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	req := httptest.NewRequest(http.MethodGet, "/api/sessions/session-1/changes", nil)
 	req.SetPathValue("id", "session-1")
 	recorder := httptest.NewRecorder()
@@ -119,7 +119,7 @@ func TestSessionChangesReturnsAvailableChanges(t *testing.T) {
 }
 
 func TestSessionChangesReturns404ForUnknownSession(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	req := httptest.NewRequest(http.MethodGet, "/api/sessions/does-not-exist/changes", nil)
 	req.SetPathValue("id", "does-not-exist")
 	recorder := httptest.NewRecorder()
@@ -129,8 +129,8 @@ func TestSessionChangesReturns404ForUnknownSession(t *testing.T) {
 	}
 }
 
-// A Cloud server shows its hosted workspaces to everyone, so any signed-in person reads a session's changes.
-func TestSessionChangesCloudServesEveryPerson(t *testing.T) {
+// A shared server shows its hosted workspaces to everyone, so any signed-in person reads a session's changes.
+func TestSessionChangesOnASharedServerServeEveryPerson(t *testing.T) {
 	for _, tc := range []struct {
 		caller string
 		want   int
@@ -139,7 +139,7 @@ func TestSessionChangesCloudServesEveryPerson(t *testing.T) {
 		{"second", http.StatusOK},
 	} {
 		t.Run(tc.caller, func(t *testing.T) {
-			fixture := newSessionsTestFixture(t, models.RuntimeModeCloud)
+			fixture := newSessionsTestFixture(t, system.AuthModeOAuth2Proxy)
 			req := httptest.NewRequest(http.MethodGet, "/api/sessions/session-1/changes", nil)
 			req.SetPathValue("id", "session-1")
 			req = withCloudSession(req, tc.caller)
@@ -153,7 +153,7 @@ func TestSessionChangesCloudServesEveryPerson(t *testing.T) {
 }
 
 func TestSessionDiffValidatesPath(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	for _, path := range []string{"", ":stage", "-oops"} {
 		req := httptest.NewRequest(http.MethodGet, "/api/sessions/session-1/diff?path="+path, nil)
 		req.SetPathValue("id", "session-1")
@@ -166,7 +166,7 @@ func TestSessionDiffValidatesPath(t *testing.T) {
 }
 
 func TestSessionDiffReturnsDiffForAvailableChanges(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	req := httptest.NewRequest(http.MethodGet, "/api/sessions/session-1/diff?path=seed.txt", nil)
 	req.SetPathValue("id", "session-1")
 	recorder := httptest.NewRecorder()
@@ -184,7 +184,7 @@ func TestSessionDiffReturnsDiffForAvailableChanges(t *testing.T) {
 }
 
 func TestSessionDiffReturnsConflictWhenChangesUnavailable(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	record, found, err := fixture.records.Get("session-1")
 	if err != nil || !found {
 		t.Fatalf("found=%v err=%v", found, err)
@@ -203,7 +203,7 @@ func TestSessionDiffReturnsConflictWhenChangesUnavailable(t *testing.T) {
 }
 
 func TestGlobalSessionsRejectsInvalidScope(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	req := httptest.NewRequest(http.MethodGet, "/api/sessions?scope=bogus", nil)
 	recorder := httptest.NewRecorder()
 	fixture.controller.globalSessions(recorder, req)
@@ -213,7 +213,7 @@ func TestGlobalSessionsRejectsInvalidScope(t *testing.T) {
 }
 
 func TestGlobalSessionsDefaultsToActiveScope(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	payload := fetchGlobalSessions(t, fixture, "/api/sessions", "")
 	if len(payload.Rows) != 0 {
 		t.Fatalf("rows=%#v", payload.Rows)
@@ -221,7 +221,7 @@ func TestGlobalSessionsDefaultsToActiveScope(t *testing.T) {
 }
 
 func TestGlobalSessionsScopeAllListsExitedSession(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	payload := fetchGlobalSessions(t, fixture, "/api/sessions?scope=all", "")
 	if len(payload.Rows) != 1 || payload.Rows[0].Record.ID != "session-1" || payload.Rows[0].WorkspaceName != "Test" {
 		t.Fatalf("rows=%#v", payload.Rows)
@@ -229,7 +229,7 @@ func TestGlobalSessionsScopeAllListsExitedSession(t *testing.T) {
 }
 
 func TestDeleteSessionRemovesFinishedRecord(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeLocal)
+	fixture := newSessionsTestFixture(t, system.AuthModeNone)
 	req := httptest.NewRequest(http.MethodDelete, "/api/sessions/session-1", nil)
 	req.SetPathValue("id", "session-1")
 	recorder := httptest.NewRecorder()
@@ -242,8 +242,8 @@ func TestDeleteSessionRemovesFinishedRecord(t *testing.T) {
 	}
 }
 
-func TestGlobalSessionsShowsHostedWorkspacesToEveryCloudPerson(t *testing.T) {
-	fixture := newSessionsTestFixture(t, models.RuntimeModeCloud)
+func TestGlobalSessionsShowsHostedWorkspacesToEveryoneWhoSignsIn(t *testing.T) {
+	fixture := newSessionsTestFixture(t, system.AuthModeOAuth2Proxy)
 	payload := fetchGlobalSessions(t, fixture, "/api/sessions?scope=all", "anyone")
 	if len(payload.Rows) != 1 || payload.Rows[0].Record.ID != "session-1" {
 		t.Fatalf("rows=%#v", payload.Rows)

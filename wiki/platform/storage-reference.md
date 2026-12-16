@@ -18,29 +18,29 @@ lastVerified: 2026-12-15
 <!-- chunkId: platform-storage-reference-backend-selection -->
 <!-- keywords: storage option, driver override, sqlite, postgres -->
 
-[live] App-owned state lives outside managed repositories. `KODE_STREAM_STORAGE_OPTION` picks the backend at startup. Local defaults to `datadir`. Cloud accepts only `database`: SQLite by default, Postgres when `KODE_STREAM_DATABASE_URL` is set. A Cloud start on `datadir` fails. Evidence: `internal/storage/storage.go:133`, `internal/storage/storage.go:147`, `internal/storage/storage.go:153`.
+[live] App-owned state lives outside managed repositories. `KODE_STREAM_STORAGE_OPTION` picks the backend at startup. A server nobody signs in to defaults to `datadir`. A shared server accepts only `database`: SQLite by default, Postgres when `KODE_STREAM_DATABASE_URL` is set. A shared server's start on `datadir` fails. Evidence: `internal/storage/storage.go:133`, `internal/storage/storage.go:145`, `internal/storage/storage.go:150`.
 
-| Runtime | Option     | Driver     | Location                             |
-|---------|------------|------------|--------------------------------------|
-| Local   | `datadir`  | `file`     | YAML and JSONL files in the data dir |
-| Local   | `database` | `sqlite`   | `<data dir>/kode-stream.db`          |
-| Cloud   | `database` | `sqlite`   | `<data dir>/kode-stream.db`          |
-| Cloud   | `database` | `postgres` | `KODE_STREAM_DATABASE_URL`           |
+| Server          | Option     | Driver     | Location                             |
+|-----------------|------------|------------|--------------------------------------|
+| Without sign-in | `datadir`  | `file`     | YAML and JSONL files in the data dir |
+| Without sign-in | `database` | `sqlite`   | `<data dir>/kode-stream.db`          |
+| Shared server   | `database` | `sqlite`   | `<data dir>/kode-stream.db`          |
+| Shared server   | `database` | `postgres` | `KODE_STREAM_DATABASE_URL`           |
 
-| Variable                     | Local                                   | Cloud                                            |
-|------------------------------|-----------------------------------------|--------------------------------------------------|
-| `KODE_STREAM_STORAGE_OPTION` | `datadir` (default) or `database`       | Must be `database`                               |
-| `KODE_STREAM_STORAGE_DRIVER` | Optional override that locks the option | `sqlite` (default) or `postgres`                 |
-| `KODE_STREAM_SQLITE_PATH`    | Optional SQLite file path               | Optional SQLite file path                        |
-| `KODE_STREAM_DATABASE_URL`   | Unused                                  | Optional, secret-managed. Selects Postgres       |
-| `KODE_STREAM_MIGRATIONS`     | `auto` (default) or `manual`            | `auto` or operator-run `manual`                  |
-| `KODE_STREAM_DATA_DIR`       | App-state files, SQLite and backups     | The SQLite store, diagnostics and rollback files |
+| Variable                     | Without sign-in                                      | Shared server                                    |
+|------------------------------|------------------------------------------------------|--------------------------------------------------|
+| `KODE_STREAM_STORAGE_OPTION` | `datadir` (default) or `database`                    | Must be `database`                               |
+| `KODE_STREAM_STORAGE_DRIVER` | Optional override that locks the option              | `sqlite` (default) or `postgres`                 |
+| `KODE_STREAM_SQLITE_PATH`    | Optional SQLite file path                            | Optional SQLite file path                        |
+| `KODE_STREAM_DATABASE_URL`   | Used only with `KODE_STREAM_STORAGE_DRIVER=postgres` | Optional, secret-managed. Selects Postgres       |
+| `KODE_STREAM_MIGRATIONS`     | `auto` (default) or `manual`                         | `auto` or operator-run `manual`                  |
+| `KODE_STREAM_DATA_DIR`       | App-state files, SQLite and backups                  | The SQLite store, diagnostics and rollback files |
 
-[live] SQLite opens a pool of four connections with write-ahead logging and a busy timeout of five seconds. Reads run beside one write. Every transaction takes the write lock when it begins, so two claims never take one row. The SQLite file needs a local disk or block storage: its locks are not reliable on a network file system. Evidence: `internal/storage/storage.go:320`, `internal/storage/storage.go:360`.
+[live] SQLite opens a pool of four connections with write-ahead logging and a busy timeout of five seconds. Reads run beside one write. Every transaction takes the write lock when it begins, so two claims never take one row. The SQLite file needs a local disk or block storage: its locks are not reliable on a network file system. Evidence: `internal/storage/storage.go:319`, `internal/storage/storage.go:359`.
 
 [live] `make measure-store` runs the harness's claim loops and ten people's board reads together on one SQLite store, seeded past the largest workspace preset, and fails below 52 claims per second or above a one-second board read. Evidence: `scripts/measure-shared-store.sh:12`, `internal/storage/shared_server_measure_test.go:36`.
 
-A set driver overrides the option. Settings then shows the option but cannot change it. A Local Postgres driver works when a database URL is given, but Settings offers only `datadir` and SQLite.
+A set driver overrides the option. Settings then shows the option but cannot change it. On a server without sign-in, the Postgres driver works when a database URL is given, but Settings offers only `datadir` and SQLite.
 
 The data dir resolves in this order: `KODE_STREAM_DATA_DIR`, then `bootstrap.yaml` in the default OS directory, then the default OS directory. Changing `dataDir` or `storageOption` needs a restart.
 
@@ -48,7 +48,7 @@ The data dir resolves in this order: `KODE_STREAM_DATA_DIR`, then `bootstrap.yam
 <!-- chunkId: platform-storage-reference-repository-composition -->
 <!-- keywords: repository bundle, canvas, session records, knowledge index -->
 
-[live] With SQL storage, the workspace, item, audit, navigation, AI settings, Canvas and session-record repositories all use the SQL bundle. The knowledge index stays file-backed. Evidence: `internal/storage/storage.go:224`, `internal/storage/storage.go:252`.
+[live] With SQL storage, the workspace, item, audit, navigation, AI settings, Canvas and session-record repositories all use the SQL bundle. The knowledge index stays file-backed. Evidence: `internal/storage/storage.go:223`, `internal/storage/storage.go:251`.
 
 | Data                          | `datadir` file                            | SQLite / Postgres      |
 |-------------------------------|-------------------------------------------|------------------------|
@@ -70,9 +70,9 @@ Repository source and Git history never enter app-owned storage. Canvas storage 
 
 ## Manual Synchronization
 <!-- chunkId: platform-storage-reference-manual-synchronization -->
-<!-- keywords: local sync, confirmation, inactive target, backup -->
+<!-- keywords: storage sync, confirmation, inactive target, backup -->
 
-[live] Settings can copy `datadir_to_database` or `database_to_datadir`. Sync is Local-only and confirmed. It rejects concurrent runs and Local Postgres, and writes only from the active backend to the inactive one. Evidence: `internal/storage/sync.go:21`, `internal/storage/sync.go:67`, `internal/storage/sync.go:99`.
+[live] Settings can copy `datadir_to_database` or `database_to_datadir`. Sync runs only on a server nobody signs in to, after a confirmation. It rejects concurrent runs and the Postgres driver, and writes only from the active backend to the inactive one. Evidence: `internal/storage/sync.go:18`, `internal/storage/sync.go:66`, `internal/storage/sync.go:98`, `internal/storage/sync.go:104`.
 
 The service stages a full snapshot, backs up the target under `<data dir>/backups/storage-sync/`, then replaces it. Canvas and session records take part. The knowledge store is skipped. After a sync, restart with the intended option. Routes: `/api/storage/status`, `/api/storage/option`, `/api/storage/sync`.
 
@@ -89,15 +89,15 @@ The service stages a full snapshot, backs up the target under `<data dir>/backup
 
 ## Not supported
 <!-- chunkId: platform-storage-reference-not-supported -->
-<!-- keywords: dual write, cloud sync, cloud datadir -->
+<!-- keywords: dual write, shared server sync, shared server datadir -->
 
-[live] Dual writes, Cloud sync, Local Postgres sync, knowledge-index migration and Cloud `datadir`. Evidence: `internal/storage/sync.go:102`, `internal/storage/sync.go:105`.
+[live] Dual writes, sync on a shared server, Postgres sync, knowledge-index migration and `datadir` on a shared server. Evidence: `internal/storage/sync.go:98`, `internal/storage/sync.go:101`, `internal/storage/storage.go:145`.
 
 ## Known conflicts
 <!-- chunkId: platform-storage-reference-known-conflicts -->
 <!-- keywords: postgres canvas, deferred claim, harness datadir -->
 
-- "Postgres Canvas and session persistence is deferred." Both use the SQL repositories. Evidence: `internal/storage/storage.go:274`.
+- "Postgres Canvas and session persistence is deferred." Both use the SQL repositories. Evidence: `internal/storage/storage.go:273`.
 
 ## Related pages
 

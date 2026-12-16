@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { Capability, RuntimeContext } from '../lib/types';
 
-export const localRuntimeContext: RuntimeContext = {
-  mode: 'local',
+// A server nobody signs in to: everyone is an admin and every capability is on.
+export const openRuntimeContext: RuntimeContext = {
   role: 'admin',
   capabilities: {
     read: true,
@@ -12,13 +12,13 @@ export const localRuntimeContext: RuntimeContext = {
     system: true,
     terminal: true,
     ai: true,
-    runtime: true,
+    host: true,
     verification: true,
     harness: true
   }
 };
 
-const RuntimeContextValue = createContext<RuntimeContext>(localRuntimeContext);
+const RuntimeContextValue = createContext<RuntimeContext>(openRuntimeContext);
 
 export const RuntimeContextProvider = RuntimeContextValue.Provider;
 

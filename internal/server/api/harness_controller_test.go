@@ -27,14 +27,14 @@ func (f harnessTestWorkspaces) Get(id string) (models.WorkspaceConfig, bool, err
 
 func (f harnessTestWorkspaces) List() ([]models.WorkspaceConfig, error) { return nil, nil }
 
-func newHarnessTestService(t *testing.T, local bool) (*harness.Service, domain.Repository) {
+func newHarnessTestService(t *testing.T) (*harness.Service, domain.Repository) {
 	t.Helper()
 	repository, closeStore, err := storage.OpenSQLiteHarness(filepath.Join(t.TempDir(), "harness.sqlite"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = closeStore() })
-	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Config: harness.Config{LocalMode: local}})
+	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Config: harness.Config{}})
 	return service, repository
 }
 
@@ -51,7 +51,7 @@ func serveHarness(handler http.Handler, method, path, body string) *httptest.Res
 }
 
 func TestHarnessUnsupportedStorageReadsEmptyAndRefusesWrites(t *testing.T) {
-	handler := New(Dependencies{Harness: harness.New(harness.Dependencies{Config: harness.Config{LocalMode: true}})}).Routes()
+	handler := New(Dependencies{Harness: harness.New(harness.Dependencies{Config: harness.Config{}})}).Routes()
 	status := serveHarness(handler, http.MethodGet, "/api/harness/status", "")
 	var payload harness.Status
 	if status.Code != http.StatusOK || json.Unmarshal(status.Body.Bytes(), &payload) != nil || payload.StorageSupported {
@@ -68,7 +68,7 @@ func TestHarnessUnsupportedStorageReadsEmptyAndRefusesWrites(t *testing.T) {
 }
 
 func TestHarnessSettingsAndReadRoutes(t *testing.T) {
-	service, repository := newHarnessTestService(t, true)
+	service, repository := newHarnessTestService(t)
 	handler := New(Dependencies{Harness: service}).Routes()
 
 	get := serveHarness(handler, http.MethodGet, "/api/harness/settings", "")
@@ -145,14 +145,15 @@ func TestHarnessRoutesNeedTheHarnessCapabilityToChange(t *testing.T) {
 			t.Fatalf("%s %s has no policy", route.method, route.path)
 		}
 		if strings.HasSuffix(route.path, "/review-session") {
-			if policy.capability != models.CapabilityTerminal || !policy.csrf {
+			if policy.capability != models.CapabilityTerminal {
 				t.Fatalf("%s %s policy = %#v", route.method, route.path, policy)
 			}
 		} else if isMutatingMethod(route.method) {
-			if policy.capability != models.CapabilityHarness || !policy.csrf {
+			if policy.capability != models.CapabilityHarness {
 				t.Fatalf("%s %s policy = %#v", route.method, route.path, policy)
 			}
-			if roleCanAccess(models.CloudRoleViewer, policy) || !roleCanAccess(models.CloudRoleEditor, policy) {
+			shared := testCloudRuntimeConfig()
+			if shared.Capabilities(models.CloudRoleViewer)[policy.capability] || !shared.Capabilities(models.CloudRoleEditor)[policy.capability] {
 				t.Fatalf("%s %s role matrix is wrong", route.method, route.path)
 			}
 		} else if policy.capability != models.CapabilityRead {
@@ -162,7 +163,7 @@ func TestHarnessRoutesNeedTheHarnessCapabilityToChange(t *testing.T) {
 }
 
 func TestHarnessEventStreamCatchesUpThenStreamsLive(t *testing.T) {
-	service, repository := newHarnessTestService(t, true)
+	service, repository := newHarnessTestService(t)
 	ctx := context.Background()
 	now := time.Now().UTC()
 	if err := repository.InsertTask(ctx, domain.Task{ID: "tsk-1", WorkspaceID: "ws", Source: domain.Source{Kind: domain.SourceJira, Key: "PM-1"}, Title: "One", State: domain.TaskRanked, DiscoveredAt: now, UpdatedAt: now}); err != nil {
@@ -243,7 +244,7 @@ func itoa(value int64) string {
 }
 
 func TestHarnessQueueOperationRoutes(t *testing.T) {
-	service, repository := newHarnessTestService(t, true)
+	service, repository := newHarnessTestService(t)
 	handler := New(Dependencies{Harness: service}).Routes()
 	ctx := context.Background()
 	now := time.Now().UTC()
@@ -330,13 +331,6 @@ func TestHarnessQueueOperationRoutes(t *testing.T) {
 	if missing.Code != http.StatusNotFound {
 		t.Fatalf("missing = %d %s", missing.Code, missing.Body.String())
 	}
-
-	cloud, _ := newHarnessTestService(t, false)
-	cloudHandler := New(Dependencies{Harness: cloud}).Routes()
-	refused := serveHarness(cloudHandler, http.MethodPost, "/api/harness/scout/poll", "")
-	if refused.Code != http.StatusServiceUnavailable || !strings.Contains(refused.Body.String(), "Local mode") {
-		t.Fatalf("cloud poll = %d %s", refused.Code, refused.Body.String())
-	}
 }
 
 func seedWaitingPlanApproval(t *testing.T, repository domain.Repository) domain.Approval {
@@ -357,7 +351,7 @@ func seedWaitingPlanApproval(t *testing.T, repository domain.Repository) domain.
 }
 
 func TestHarnessDecideCancelCostAndRoleRoutes(t *testing.T) {
-	service, repository := newHarnessTestService(t, true)
+	service, repository := newHarnessTestService(t)
 	handler := New(Dependencies{Harness: service}).Routes()
 	seedWaitingPlanApproval(t, repository)
 
@@ -423,17 +417,8 @@ func TestHarnessDecideCancelCostAndRoleRoutes(t *testing.T) {
 	}
 }
 
-func TestCloudServerRunsTheHarnessButNoOtherHostedExecution(t *testing.T) {
-	if cloudHostedExecutionRoute(http.MethodPost, "/api/harness/approvals/:id/decide") {
-		t.Fatal("a Cloud server runs the harness itself")
-	}
-	if !cloudHostedExecutionRoute(http.MethodPost, "/api/workspaces/:id/git/push") {
-		t.Fatal("a Cloud server still refuses other hosted execution")
-	}
-}
-
 func TestHarnessRunPlanRoute(t *testing.T) {
-	service, repository := newHarnessTestService(t, true)
+	service, repository := newHarnessTestService(t)
 	handler := New(Dependencies{Harness: service}).Routes()
 	if missing := serveHarness(handler, http.MethodGet, "/api/harness/runs/missing/plan", ""); missing.Code != http.StatusNotFound {
 		t.Fatalf("missing = %d %s", missing.Code, missing.Body.String())

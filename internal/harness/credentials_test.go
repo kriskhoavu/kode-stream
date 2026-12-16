@@ -31,7 +31,7 @@ func withProfiles(t *testing.T, service *Service, providers string) *profiles.Se
 	return service.profiles
 }
 
-func TestAHeadlessEngineNeedsOneConfiguredProfile(t *testing.T) {
+func TestAnEngineOnASharedServerNeedsOneConfiguredProfile(t *testing.T) {
 	cases := []struct {
 		name      string
 		providers string
@@ -45,7 +45,7 @@ func TestAHeadlessEngineNeedsOneConfiguredProfile(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newPipeline(t, happyScript)
-			fixture.service.config = Config{Headless: true}
+			fixture.service.config = Config{SharedServer: true}
 			withProfiles(t, fixture.service, tc.providers)
 			status, err := fixture.service.Status(context.Background())
 			if err != nil {
@@ -65,12 +65,12 @@ func TestAHeadlessEngineNeedsOneConfiguredProfile(t *testing.T) {
 	}
 	local := newPipeline(t, happyScript)
 	if problem := local.service.engineProblem("claudecode"); problem != "" {
-		t.Fatalf("local mode without a providers file runs on the CLI's own sign-in, problem = %q", problem)
+		t.Fatalf("a server without sign-in and without a providers file runs on the CLI's own sign-in, problem = %q", problem)
 	}
 }
 
 func TestTheCostBasisFollowsTheProfile(t *testing.T) {
-	service := New(Dependencies{Config: Config{Headless: true}})
+	service := New(Dependencies{Config: Config{SharedServer: true}})
 	withProfiles(t, service, "")
 	for profile, want := range map[string]domain.CostBasis{
 		"claude-subscription": domain.CostEstimated,
@@ -87,7 +87,7 @@ func TestTheCostBasisFollowsTheProfile(t *testing.T) {
 func TestAChildOfARunHoldsItsProfileAndNoOtherCredential(t *testing.T) {
 	ctx := context.Background()
 	fixture := newPipeline(t, happyScript)
-	fixture.service.config = Config{Headless: true}
+	fixture.service.config = Config{SharedServer: true}
 	withProfiles(t, fixture.service, "claude-api: {apiKey: made-up-claude}\ncodex-api: {apiKey: made-up-codex}\n")
 	if err := fixture.service.dispatchCycle(ctx); err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestAnAuthFailureStopsTheProfileUntilRestart(t *testing.T) {
 	fixture := newPipeline(t, authFailureScript)
 	notifier := &fakeNotifier{}
 	fixture.service.notifier = notifier
-	fixture.service.config = Config{Headless: true}
+	fixture.service.config = Config{SharedServer: true}
 	withProfiles(t, fixture.service, "claude-subscription: {token: made-up}\n")
 	if err := fixture.service.dispatchCycle(ctx); err != nil {
 		t.Fatal(err)
@@ -230,7 +230,7 @@ func waitAgentRun(t *testing.T, fixture *pipelineFixture, state domain.AgentRunS
 
 func TestARoleRunsOnTheProfileItNames(t *testing.T) {
 	fixture := newPipeline(t, happyScript)
-	fixture.service.config = Config{Headless: true}
+	fixture.service.config = Config{SharedServer: true}
 	withProfiles(t, fixture.service, "claude-api: {apiKey: made-up-api}\nclaude-subscription: {token: made-up-token}\n")
 	ctx := context.Background()
 	settings, err := fixture.service.Settings(ctx)
@@ -285,7 +285,7 @@ func TestARoleRunsOnTheProfileItNames(t *testing.T) {
 func TestAStoppedProfileLeavesTheOtherProfilesOfItsEngineRunning(t *testing.T) {
 	ctx := context.Background()
 	fixture := newPipeline(t, happyScript)
-	fixture.service.config = Config{Headless: true}
+	fixture.service.config = Config{SharedServer: true}
 	set := withProfiles(t, fixture.service, "claude-api: {apiKey: made-up-api}\nclaude-subscription: {token: made-up-token}\n")
 	set.Stop("claude-subscription")
 	now := time.Now().UTC()

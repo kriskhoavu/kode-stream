@@ -1,7 +1,7 @@
 flowchart TB
   browser[Authenticated browser] --> gateway[OAuth2Proxy / identity provider]
   bot[Chat bot] -->|Bearer token| api
-  gateway --> api[Kode Stream Cloud API]
+  gateway --> api[Kode Stream API]
   api --> store[(SQLite or Postgres\napp-owned state)]
   file[Workspaces file] --> hosted[Hosted workspaces\ncloned and owned by the server]
   api --> hosted

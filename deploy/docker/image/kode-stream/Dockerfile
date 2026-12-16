@@ -1,5 +1,5 @@
-# One image for every mode: the server, Git, bash, Node and the coding CLIs. KODE_STREAM_MODE picks the mode at run
-# time. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image.
+# One image for every server: the server, Git, bash, Node and the coding CLIs. It starts as a shared server and needs
+# its sign-in settings. KODE_STREAM_AUTH_MODE=none runs it without sign-in. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image.
 ARG RUNTIME_BASE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 FROM golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437 AS go-build
@@ -40,7 +40,7 @@ RUN groupadd --gid 10001 kode-stream \
  && mkdir -p /var/lib/kode-stream \
  && chown kode-stream:kode-stream /var/lib/kode-stream
 COPY --from=go-build /out/kode-stream /app/kode-stream
-ENV KODE_STREAM_MODE=cloud
+ENV KODE_STREAM_AUTH_MODE=oauth2_proxy
 ENV KODE_STREAM_PORT=4317
 ENV KODE_STREAM_BIND_ADDR=0.0.0.0
 EXPOSE 4317

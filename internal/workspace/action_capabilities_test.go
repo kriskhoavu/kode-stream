@@ -7,20 +7,20 @@ import (
 )
 
 func TestProviderAxesSeparateRuntimeWorkspaceAndDatastore(t *testing.T) {
-	local := ProviderAxes(models.RuntimeModeLocal, models.AppStateDatastoreSQLite, models.WorkspaceConfig{})
+	local := ProviderAxes(false, models.AppStateDatastoreSQLite, models.WorkspaceConfig{})
 	if local.Topology != models.DeploymentTopologyLocalApplication || local.ContentProvider != models.WorkspaceContentProviderLocalCheckout || local.ExecutionProvider != models.WorkspaceExecutionProviderLocalProcess || local.Datastore != models.AppStateDatastoreSQLite {
 		t.Fatalf("local axes = %#v", local)
 	}
 
-	hosted := ProviderAxes(models.RuntimeModeCloud, models.AppStateDatastorePostgres, models.WorkspaceConfig{AccessMode: models.WorkspaceAccessModeHosted})
-	if hosted.Topology != models.DeploymentTopologyCloudControlPlane || hosted.ContentProvider != models.WorkspaceContentProviderLocalCheckout || hosted.ExecutionProvider != models.WorkspaceExecutionProviderLocalProcess || hosted.Datastore != models.AppStateDatastorePostgres {
+	hosted := ProviderAxes(true, models.AppStateDatastorePostgres, models.WorkspaceConfig{AccessMode: models.WorkspaceAccessModeHosted})
+	if hosted.Topology != models.DeploymentTopologySharedServer || hosted.ContentProvider != models.WorkspaceContentProviderLocalCheckout || hosted.ExecutionProvider != models.WorkspaceExecutionProviderLocalProcess || hosted.Datastore != models.AppStateDatastorePostgres {
 		t.Fatalf("hosted axes = %#v", hosted)
 	}
 }
 
 func TestResolveActionCapabilitiesAvailableForWritableLocalCheckout(t *testing.T) {
 	capabilities := ResolveActionCapabilities(ActionCapabilityInput{
-		Axes:               ProviderAxes(models.RuntimeModeLocal, models.AppStateDatastoreDataDir, models.WorkspaceConfig{}),
+		Axes:               ProviderAxes(false, models.AppStateDatastoreDataDir, models.WorkspaceConfig{}),
 		ContentAvailable:   true,
 		ExecutionAvailable: true,
 		Writable:           true,
@@ -57,7 +57,7 @@ func TestResolveActionCapabilitiesDistinguishesBlockedStates(t *testing.T) {
 		{
 			name: "unavailable execution",
 			input: ActionCapabilityInput{
-				Axes:               ProviderAxes(models.RuntimeModeCloud, models.AppStateDatastorePostgres, models.WorkspaceConfig{AccessMode: models.WorkspaceAccessModeHosted}),
+				Axes:               ProviderAxes(true, models.AppStateDatastorePostgres, models.WorkspaceConfig{AccessMode: models.WorkspaceAccessModeHosted}),
 				ContentAvailable:   true,
 				ExecutionAvailable: false,
 				Writable:           true,
@@ -69,7 +69,7 @@ func TestResolveActionCapabilitiesDistinguishesBlockedStates(t *testing.T) {
 		{
 			name: "forbidden viewer",
 			input: ActionCapabilityInput{
-				Axes:               ProviderAxes(models.RuntimeModeLocal, models.AppStateDatastoreDataDir, models.WorkspaceConfig{}),
+				Axes:               ProviderAxes(false, models.AppStateDatastoreDataDir, models.WorkspaceConfig{}),
 				Authorization:      map[models.Capability]bool{models.CapabilityRead: true},
 				ContentAvailable:   true,
 				ExecutionAvailable: true,
@@ -82,7 +82,7 @@ func TestResolveActionCapabilitiesDistinguishesBlockedStates(t *testing.T) {
 		{
 			name: "branch conflict",
 			input: ActionCapabilityInput{
-				Axes:               ProviderAxes(models.RuntimeModeLocal, models.AppStateDatastoreDataDir, models.WorkspaceConfig{}),
+				Axes:               ProviderAxes(false, models.AppStateDatastoreDataDir, models.WorkspaceConfig{}),
 				ContentAvailable:   true,
 				ExecutionAvailable: true,
 				Writable:           true,

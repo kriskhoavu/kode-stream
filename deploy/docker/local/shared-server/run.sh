@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-COMPOSE_FILE="${KODE_STREAM_CLOUD_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/cloud-mode/compose.yaml}"
+COMPOSE_FILE="${KODE_STREAM_CLOUD_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/shared-server/compose.yaml}"
 CLOUD_URL="${KODE_STREAM_CLOUD_URL:-http://kode-stream.localhost:4318}"
 ADMIN_SUBJECT="${KODE_STREAM_CLOUD_ADMIN_SUBJECT:-admin}"
 ADMIN_EMAIL="${KODE_STREAM_CLOUD_ADMIN_EMAIL:-admin@example.com}"
@@ -15,7 +15,7 @@ PROVIDERS="${KODE_STREAM_CLOUD_PROVIDERS:-$ROOT_DIR/.run/cloud-providers.yaml}"
 # A gitignored Compose file adds your own workspaces: their mounts, a workspaces file and the variables they name.
 OVERRIDE="${KODE_STREAM_CLOUD_OVERRIDE:-$ROOT_DIR/.run/cloud.override.yaml}"
 
-log() { printf '[kode-stream-cloud] %s\n' "$*"; }
+log() { printf '[kode-stream-shared-server] %s\n' "$*"; }
 die() {
   local code="$1"
   shift
@@ -27,15 +27,15 @@ wait_for_health() {
   local url="$1/api/health"
   local attempts="${KODE_STREAM_CLOUD_HEALTH_ATTEMPTS:-90}"
   local delay="${KODE_STREAM_CLOUD_HEALTH_DELAY_SECONDS:-2}"
-  log "Waiting for Cloud health at $url"
+  log "Waiting for health at $url"
   for ((i = 1; i <= attempts; i++)); do
     if curl -fsS "$url" >/dev/null 2>&1; then
-      log "Cloud health check passed"
+      log "Health check passed"
       return 0
     fi
     sleep "$delay"
   done
-  printf 'Cloud health check did not pass after %s attempts.\n' "$attempts" >&2
+  printf 'The health check did not pass after %s attempts.\n' "$attempts" >&2
   "${compose[@]}" ps >&2 || true
   exit 1
 }
@@ -70,7 +70,7 @@ export KODE_STREAM_CLOUD_SANDBOX="$SANDBOX"
 [[ -d "$SANDBOX/remote.git" ]] || "$ROOT_DIR/scripts/harness-sandbox.sh" init "$SANDBOX" >/dev/null
 
 if [[ -f "$OVERRIDE" ]]; then log "Adding $OVERRIDE"; fi
-log "Starting the Cloud stack (engine: $ENGINE, sandbox: $SANDBOX)"
+log "Starting the shared server stack (engine: $ENGINE, sandbox: $SANDBOX)"
 "${compose[@]}" up -d --build
 wait_for_health "$CLOUD_URL"
 

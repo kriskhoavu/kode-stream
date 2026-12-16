@@ -4,6 +4,7 @@ import type { HarnessAgentRun, HarnessApproval, HarnessRun, HarnessRunDetail, Ha
 import type { HarnessClient } from '../harness/harnessClient';
 import type { HarnessSessionRow } from './agentSessions';
 import { HarnessSessionDetail } from './HarnessSessionDetail';
+import { openRuntimeContext, RuntimeContextProvider } from '../../app/runtimeCapabilities';
 
 vi.mock('./SessionChangesPanel', () => ({ SessionChangesPanel: () => <div data-testid="mock-changes" /> }));
 vi.mock('./SessionBrowserTerminal', () => ({ SessionBrowserTerminal: ({ record }: { record: { id: string } }) => <div data-testid="mock-terminal">{record.id}</div> }));
@@ -110,6 +111,21 @@ describe('HarnessSessionDetail at Review', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Hand off' }));
 		expect(decide.approve).toHaveBeenCalledWith(waiting, undefined);
+	});
+
+	it('shows no session control when the server turns terminal off', async () => {
+		const reviewStage = { ...stage('s-review', 'review', 5, 'awaiting_approval') } as HarnessStage;
+		const waiting = { id: 'ap-review', runId: 'run-1', taskId: 'task-1', stageId: 's-review', gate: 'review', state: 'requested', requestedAt: minute(9), revision: 1 } as HarnessApproval;
+		const atReview = { ...detail, run: { ...run, currentStage: reviewStage }, stages: [...detail.stages, reviewStage], approvals: [waiting] } as unknown as HarnessRunDetail;
+		apiMock.aiSessionRecords.mockResolvedValue([]);
+		const decide = { approve: vi.fn(), reject: vi.fn(), decisions: {} };
+		const client = { agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }) } as unknown as HarnessClient;
+		const noTerminal = { ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, terminal: false } };
+		render(<RuntimeContextProvider value={noTerminal}><HarnessSessionDetail row={{ key: 'DI-7', task, runs: [atReview] }} client={client} decide={decide} /></RuntimeContextProvider>);
+
+		await waitFor(() => expect(apiMock.aiSessionRecords).toHaveBeenCalled());
+		expect(screen.queryByRole('button', { name: /in a session/ })).not.toBeInTheDocument();
+		expect(screen.getByText(/Sessions are off on this server/)).toBeInTheDocument();
 	});
 });
 

@@ -289,6 +289,9 @@ func (s *Service) Create(input models.NewItemInput) (models.WriteResult, error) 
 	if !ok {
 		return models.WriteResult{}, apperrors.ErrWorkspaceNotFound
 	}
+	if workspace.AccessMode == models.WorkspaceAccessModeHosted {
+		return models.WriteResult{}, apperrors.ErrHostedWorkspace
+	}
 	var result models.WriteResult
 	err = s.git.WithWorkspaceMutation(workspace.Path, func() error { var e error; result, e = s.writer.CreateItem(workspace, input); return e })
 	return result, err
@@ -296,6 +299,9 @@ func (s *Service) Create(input models.NewItemInput) (models.WriteResult, error) 
 
 // One lock covers validation, write and refresh, so no branch switch lands between them.
 func (s *Service) withItemMutation(workspace models.WorkspaceConfig, item models.ItemDetail, operation func(models.ItemDetail) error) error {
+	if workspace.AccessMode == models.WorkspaceAccessModeHosted {
+		return apperrors.ErrHostedWorkspace
+	}
 	if item.SourceMode == "snapshot" {
 		return ErrSnapshotReadOnly
 	}

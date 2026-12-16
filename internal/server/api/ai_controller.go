@@ -23,7 +23,7 @@ const maxTerminalInputBytesPerSecond = 64 << 10
 type aiController struct {
 	aiSessions    *appaisession.Service
 	runtimeConfig system.RuntimeConfig
-	// A Cloud server shows every hosted workspace to everyone, so a request may name any workspace it holds.
+	// A shared server shows every workspace to everyone, so a request may name any workspace it holds.
 	workspaces registry.Repository
 }
 
@@ -99,7 +99,7 @@ func (a *aiController) aiSessionRecords(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	workspaceID := strings.TrimSpace(r.URL.Query().Get("workspaceId"))
-	if a.runtimeConfig.Mode == models.RuntimeModeCloud {
+	if a.runtimeConfig.SignIn() {
 		if workspaceID == "" {
 			writeError(w, http.StatusBadRequest, "workspaceId is required")
 			return
@@ -112,7 +112,7 @@ func (a *aiController) aiSessionRecords(w http.ResponseWriter, r *http.Request) 
 	respond(w, records, err)
 }
 
-// Transcripts live in the user's home, so only Local mode has any.
+// Transcripts live in the home of whoever runs the server, so only a server nobody signs in to reads them.
 func (a *aiController) claudeTranscripts(w http.ResponseWriter, r *http.Request) {
 	if !a.claudeTranscriptsAvailable(w, r) {
 		return
@@ -135,8 +135,8 @@ func (a *aiController) claudeTranscriptsAvailable(w http.ResponseWriter, r *http
 		writeError(w, http.StatusServiceUnavailable, "AI sessions are unavailable")
 		return false
 	}
-	if a.runtimeConfig.Mode == models.RuntimeModeCloud {
-		writeError(w, http.StatusNotFound, "Claude transcripts are read in Local mode only")
+	if a.runtimeConfig.SignIn() {
+		writeError(w, http.StatusNotFound, "Claude transcripts are read only on a server nobody signs in to")
 		return false
 	}
 	return a.authorizeWorkspace(w, r, r.PathValue("id"))
@@ -183,6 +183,11 @@ func (a *aiController) embeddedAISessionGrant(w http.ResponseWriter, r *http.Req
 		if err != nil {
 			writeError(w, http.StatusNotFound, "session not found")
 		}
+		return
+	}
+	// A session never starts in a hosted workspace. This keeps one from attaching there all the same.
+	if a.hostedWorkspace(session.WorkspaceID) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "a hosted workspace takes no ai action", "code": "forbidden"})
 		return
 	}
 	grant, err := manager.IssueGrant(r.PathValue("sessionId"))
@@ -437,13 +442,22 @@ func (a *aiController) saveAISettings(w http.ResponseWriter, r *http.Request) {
 	respond(w, saved, err)
 }
 
-// Cloud denials answer like a missing resource, so a session ID is not an oracle.
+// Where people sign in, a session is authorized by its workspace. A denial answers like a missing resource, so a
+// session ID is not an oracle.
+func (a *aiController) hostedWorkspace(id string) bool {
+	if a.workspaces == nil {
+		return false
+	}
+	workspace, found, err := a.workspaces.Get(strings.TrimSpace(id))
+	return err == nil && found && workspace.AccessMode == models.WorkspaceAccessModeHosted
+}
+
 func (a *aiController) authorizeWorkspace(w http.ResponseWriter, r *http.Request, workspaceID string) bool {
-	if a.runtimeConfig.Mode != models.RuntimeModeCloud {
+	if !a.runtimeConfig.SignIn() {
 		return true
 	}
 	if _, ok := cloudSessionFromContext(r.Context()); !ok {
-		writeError(w, http.StatusUnauthorized, "Cloud session is required")
+		writeError(w, http.StatusUnauthorized, "sign-in is required")
 		return false
 	}
 	if a.workspaces == nil {
@@ -458,7 +472,7 @@ func (a *aiController) authorizeWorkspace(w http.ResponseWriter, r *http.Request
 }
 
 func (a *aiController) authorizeItemWorkspace(w http.ResponseWriter, r *http.Request, itemID string) bool {
-	if a.runtimeConfig.Mode != models.RuntimeModeCloud {
+	if !a.runtimeConfig.SignIn() {
 		return true
 	}
 	workspaceID, err := a.aiSessions.ItemWorkspace(itemID)

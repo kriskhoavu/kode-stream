@@ -67,7 +67,7 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 <!-- chunkId: workspace-card-agent-sessions-not-supported -->
 <!-- keywords: cloud, other agents, external terminal, worktree -->
 
-[live] Conversation discovery runs in Local mode only. Agents other than Claude Code, and sessions in Terminal.app, iTerm2 or WezTerm, do not show on the card. Every session shares the checkout. Evidence: `internal/ai/claude_transcripts.go:111`.
+[live] Conversation discovery runs only on a server nobody signs in to, because the transcripts live in the home of whoever runs it. Agents other than Claude Code, and sessions in Terminal.app, iTerm2 or WezTerm, do not show on the card. Every session shares the checkout. Evidence: `internal/ai/claude_transcripts.go:111`.
 
 ## Known conflicts
 <!-- chunkId: workspace-card-agent-sessions-known-conflicts -->

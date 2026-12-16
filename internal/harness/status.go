@@ -64,7 +64,6 @@ type StatusCounts struct {
 type Status struct {
 	Enabled          bool           `json:"enabled"`
 	StorageSupported bool           `json:"storageSupported"`
-	Mode             string         `json:"mode"`
 	Running          bool           `json:"running"`
 	AutoStart        bool           `json:"autoStart"`
 	AskQuestions     bool           `json:"askQuestions"`
@@ -84,16 +83,8 @@ type Status struct {
 
 const StorageHint = "Switch Storage to SQLite in Settings and restart Kode Stream."
 
-const CloudHint = "Headless runs coding CLIs on this machine, so it is available in Local mode only."
-
 func (s *Service) Status(ctx context.Context) (Status, error) {
-	status := Status{Mode: "local", Engines: []EngineStatus{}, Profiles: s.profileStatus(nil), Roles: []RoleHealth{}, Sources: []SourceHealth{}}
-	if !s.config.LocalMode {
-		status.Mode = "cloud"
-		if !s.config.Headless {
-			status.Hint = CloudHint
-		}
-	}
+	status := Status{Engines: []EngineStatus{}, Profiles: s.profileStatus(nil), Roles: []RoleHealth{}, Sources: []SourceHealth{}}
 	if !s.Supported() {
 		status.Hint = StorageHint
 		return status, nil

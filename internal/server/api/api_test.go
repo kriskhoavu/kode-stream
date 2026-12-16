@@ -916,7 +916,7 @@ func TestStateRoutePreservesCountsAndVersionContract(t *testing.T) {
 	if emptyState["version"] == "" || emptyState["workspaceCount"].(float64) != 1 || emptyState["itemCount"].(float64) != 0 || emptyState["updatedAt"] == "" {
 		t.Fatalf("unexpected empty state: %#v", emptyState)
 	}
-	if emptyState["mode"] != "local" || emptyState["role"] != "admin" {
+	if _, named := emptyState["mode"]; named || emptyState["role"] != "admin" || emptyState["user"] != nil {
 		t.Fatalf("unexpected runtime state: %#v", emptyState)
 	}
 	capabilities := emptyState["capabilities"].(map[string]any)
@@ -1150,6 +1150,16 @@ func TestWorkspaceImportPreviewEndpointReturnsCandidatesWithoutWriting(t *testin
 	handler.ServeHTTP(invalid, httptest.NewRequest(http.MethodPost, "/api/workspaces/import-preview", strings.NewReader(`{"sourcePath":"relative.yaml"}`)))
 	if invalid.Code != http.StatusBadRequest {
 		t.Fatalf("invalid status = %d body = %s", invalid.Code, invalid.Body.String())
+	}
+
+	// The import registers workspaces, so it needs workspace_registration.
+	closed := withTestRuntime(New(Dependencies{WorkspaceRepository: reg, ItemRepository: itemindex.New(filepath.Join(dataDir, "items.yaml")), Git: git}), system.RuntimeConfig{AuthMode: system.AuthModeNone, Disabled: []models.Capability{models.CapabilityWorkspaceRegistration}}).Routes()
+	for _, path := range []string{"/api/workspaces/import-preview", "/api/workspaces/import"} {
+		refused := httptest.NewRecorder()
+		closed.ServeHTTP(refused, httptest.NewRequest(http.MethodPost, path, strings.NewReader(string(importBody))))
+		if refused.Code != http.StatusForbidden {
+			t.Fatalf("%s with workspace_registration off = %d %s", path, refused.Code, refused.Body.String())
+		}
 	}
 }
 

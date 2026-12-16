@@ -10,7 +10,6 @@ var (
 	ErrStateMoved     = errors.New("harness record changed since it was loaded")
 	ErrAlreadyDecided = errors.New("approval was already decided")
 	ErrUnsupported    = errors.New("Headless needs SQLite or Postgres storage")
-	ErrUnavailable    = errors.New("Headless runs in Local mode only")
 	ErrDuplicate      = errors.New("harness record already exists")
 )
 

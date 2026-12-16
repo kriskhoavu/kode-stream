@@ -37,7 +37,7 @@ func DailyBudget(getenv func(string) string) (float64, error) {
 	return budget, nil
 }
 
-// profileOf finds the profile an engine runs on. "" is the CLI's own sign-in, which only Local mode allows. The
+// profileOf finds the profile an engine runs on. "" is the CLI's own sign-in, which only a server nobody signs in to allows. The
 // problem says why a run on the engine does not start, and names fields, never a value.
 func (s *Service) profileOf(engineID string) (string, string) {
 	id, err := s.profiles.Resolve("", engineID)
@@ -45,7 +45,7 @@ func (s *Service) profileOf(engineID string) (string, string) {
 		return "", fmt.Sprintf("Engine %s: %s.", engineID, err.Error())
 	}
 	if id == "" {
-		if s.config.Headless {
+		if s.config.SharedServer {
 			return "", s.profiles.NoProfile(engineID)
 		}
 		return "", ""
@@ -145,7 +145,7 @@ func authFailure(result ports.Result) bool {
 // stopProfile stops dispatch on a profile whose credential the provider refused, until restart, and tells the
 // webhook once. The CLI's own sign-in has no profile to stop.
 func (s *Service) stopProfile(ctx context.Context, engineID, profileID string) {
-	if !s.config.Headless || profileID == "" || !s.profiles.Stop(profileID) {
+	if !s.config.SharedServer || profileID == "" || !s.profiles.Stop(profileID) {
 		return
 	}
 	s.emit(ctx, domain.Event{Kind: domain.EventEngineUnavailable, Payload: payload(map[string]any{"engine": engineID, "profile": profileID, "fields": s.profiles.Found(profileID), "reason": s.profiles.Problem(profileID)})})

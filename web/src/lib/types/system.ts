@@ -1,4 +1,3 @@
-import { type RuntimeMode } from './workspace';
 
 export interface SystemConfigPaths {
   dataDir: string;
@@ -21,7 +20,8 @@ export interface DatabaseHealth {
 }
 
 export interface StorageStatus {
-  mode: RuntimeMode;
+  // signIn is a shared server, which keeps its state in a database and syncs nothing.
+  signIn: boolean;
   storageOption: StorageOption;
   storageDriver: StorageDriver;
   environmentLocked: boolean;

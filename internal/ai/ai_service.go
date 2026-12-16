@@ -9,8 +9,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-
-	"kode-stream/internal/common/models"
 )
 
 type Capability struct {
@@ -23,15 +21,16 @@ type Capability struct {
 }
 
 type AIService struct {
-	store            SettingsStore
-	lookPath         func(string) (string, error)
-	stat             func(string) (os.FileInfo, error)
-	goos             string
-	launch           *launchDependencies
-	embedded         *Manager
-	records          SessionRecordRepository
-	branches         sessionBranchResolver
-	runtimeMode      models.RuntimeMode
+	store    SettingsStore
+	lookPath func(string) (string, error)
+	stat     func(string) (os.FileInfo, error)
+	goos     string
+	launch   *launchDependencies
+	embedded *Manager
+	records  SessionRecordRepository
+	branches sessionBranchResolver
+	// readsHome is a server nobody signs in to: it runs as its owner, so their home holds Claude's transcripts.
+	readsHome        bool
 	profiles         ProfileSource
 	embeddedLaunchMu sync.Mutex
 	sessionRecordMu  sync.Mutex
@@ -47,14 +46,15 @@ func (s *Service) ConfigureEmbedded(manager *Manager) *Service {
 
 func (s *Service) EmbeddedManager() *Manager { return s.embedded }
 
-// A Service that never gets this call keeps Cloud, the conservative default.
-func (s *Service) SetRuntimeMode(mode models.RuntimeMode) *Service {
-	s.runtimeMode = mode
+// ReadHome lets the service read Claude's transcripts from the home directory, which only a server nobody signs in to
+// does. A Service that never gets this call reads none, the conservative default.
+func (s *Service) ReadHome(readsHome bool) *Service {
+	s.readsHome = readsHome
 	return s
 }
 
 func New(store SettingsStore) *AIService {
-	return &AIService{store: store, lookPath: exec.LookPath, stat: os.Stat, goos: runtime.GOOS, runtimeMode: models.RuntimeModeCloud}
+	return &AIService{store: store, lookPath: exec.LookPath, stat: os.Stat, goos: runtime.GOOS}
 }
 
 func (s *Service) Settings() (Settings, error) {

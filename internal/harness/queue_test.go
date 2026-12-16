@@ -35,7 +35,7 @@ func enabledSettings(t *testing.T, service *Service) domain.Settings {
 func newQueueService(t *testing.T, candidates ...domain.Candidate) (*Service, domain.Repository) {
 	t.Helper()
 	repository := newTestRepository(t)
-	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{&staticScout{candidates: candidates}}, Now: func() time.Time { return testNow }, Config: Config{LocalMode: true}})
+	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{&staticScout{candidates: candidates}}, Now: func() time.Time { return testNow }, Config: Config{}})
 	enabledSettings(t, service)
 	return service, repository
 }
@@ -175,7 +175,7 @@ func TestPausingARoleIsRecordedAndReported(t *testing.T) {
 func TestStartRunsTheScoutAndSorterLoopsUntilStop(t *testing.T) {
 	ctx := context.Background()
 	repository := newTestRepository(t)
-	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{&staticScout{candidates: []domain.Candidate{jiraCandidate("PM-7", "High")}}}, Config: Config{LocalMode: true}})
+	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{&staticScout{candidates: []domain.Candidate{jiraCandidate("PM-7", "High")}}}, Config: Config{}})
 	enabledSettings(t, service)
 	if err := service.Start(ctx); err != nil {
 		t.Fatal(err)

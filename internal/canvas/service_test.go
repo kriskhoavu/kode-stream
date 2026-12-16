@@ -18,7 +18,7 @@ import (
 
 func TestCanvasServiceCancelledResolveDoesNotPublishLayout(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, _, _ := canvasServiceFixture(t)
-	service := NewService(repository, reg, items, git, nil, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, nil, nil, false, models.AppStateDatastoreDataDir, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := service.ResolveDefaultContext(ctx, "owner", workspaceConfig.ID, "main"); !errors.Is(err, context.Canceled) {
@@ -31,7 +31,7 @@ func TestCanvasServiceCancelledResolveDoesNotPublishLayout(t *testing.T) {
 
 func TestCanvasServiceCancelledOwnershipReadPreventsMutation(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, _, _ := canvasServiceFixture(t)
-	service := NewService(repository, reg, items, git, nil, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, nil, nil, false, models.AppStateDatastoreDataDir, nil)
 	projection, err := service.ResolveDefault("owner", workspaceConfig.ID, "main")
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func (reader canvasSessionReader) SessionRecords(workspaceID, branch string) ([]
 
 func TestCanvasServiceSeedsProjectsAndKeepsPlacementIndependent(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, initialItems, session := canvasServiceFixture(t)
-	service := NewService(repository, reg, items, git, canvasSessionReader{records: []ai.SessionRecordView{session}}, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, canvasSessionReader{records: []ai.SessionRecordView{session}}, nil, false, models.AppStateDatastoreDataDir, nil)
 	projection, err := service.ResolveDefault("", workspaceConfig.ID, "main")
 	if err != nil {
 		t.Fatal(err)
@@ -147,7 +147,7 @@ func TestCanvasServiceOnlyProjectsPlanTicketRoots(t *testing.T) {
 	if err := items.ReplaceWorkspace(workspaceConfig.ID, append(initialItems, wiki, nested), nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	service := NewService(repository, reg, items, git, nil, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, nil, nil, false, models.AppStateDatastoreDataDir, nil)
 	projection, err := service.ResolveDefault("", workspaceConfig.ID, "main")
 	if err != nil {
 		t.Fatal(err)
@@ -167,12 +167,12 @@ func TestCanvasServiceOnlyProjectsPlanTicketRoots(t *testing.T) {
 
 func TestCanvasServiceReturnsForbiddenReferencesWithoutEntityDetails(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, _, session := canvasServiceFixture(t)
-	allowed := NewService(repository, reg, items, git, canvasSessionReader{records: []ai.SessionRecordView{session}}, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	allowed := NewService(repository, reg, items, git, canvasSessionReader{records: []ai.SessionRecordView{session}}, nil, false, models.AppStateDatastoreDataDir, nil)
 	projection, err := allowed.ResolveDefault("owner", workspaceConfig.ID, "main")
 	if err != nil {
 		t.Fatal(err)
 	}
-	forbidden := NewService(repository, reg, items, git, canvasSessionReader{records: []ai.SessionRecordView{session}}, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, map[models.Capability]bool{models.CapabilityWrite: true})
+	forbidden := NewService(repository, reg, items, git, canvasSessionReader{records: []ai.SessionRecordView{session}}, nil, false, models.AppStateDatastoreDataDir, map[models.Capability]bool{models.CapabilityWrite: true})
 	projection, err = forbidden.Project("owner", projection.Layout.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +186,7 @@ func TestCanvasServiceReturnsForbiddenReferencesWithoutEntityDetails(t *testing.
 
 func TestCanvasServiceRebindsPlacementsAfterItemIDMigration(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, initialItems, _ := canvasServiceFixture(t)
-	service := NewService(repository, reg, items, git, nil, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, nil, nil, false, models.AppStateDatastoreDataDir, nil)
 	projection, err := service.ResolveDefault("", workspaceConfig.ID, "main")
 	if err != nil {
 		t.Fatal(err)
@@ -232,7 +232,7 @@ func TestCanvasServiceRebindsPlacementsAfterItemIDMigration(t *testing.T) {
 // A placement whose path is gone must still show as stale, so it can be recovered or removed.
 func TestCanvasServiceKeepsDeletedPlanPlacementsStale(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, initialItems, _ := canvasServiceFixture(t)
-	service := NewService(repository, reg, items, git, nil, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, nil, nil, false, models.AppStateDatastoreDataDir, nil)
 	projection, err := service.ResolveDefault("", workspaceConfig.ID, "main")
 	if err != nil {
 		t.Fatal(err)
@@ -322,7 +322,7 @@ func stringsTrim(value string) string {
 
 func TestCanvasServiceKeepsPlanNodesResolvedAcrossCommitDrift(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, initialItems, _ := canvasServiceFixture(t)
-	service := NewService(repository, reg, items, git, nil, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, nil, nil, false, models.AppStateDatastoreDataDir, nil)
 	projection, err := service.ResolveDefault("", workspaceConfig.ID, "main")
 	if err != nil {
 		t.Fatal(err)
@@ -352,7 +352,7 @@ func TestCanvasServiceKeepsPlanNodesResolvedAcrossCommitDrift(t *testing.T) {
 func TestLiveUnplacedSessionIsDrawnBesideItsPlanUntilItStops(t *testing.T) {
 	repository, reg, items, git, workspaceConfig, initialItems, session := canvasServiceFixture(t)
 	reader := &canvasSessionReader{records: []ai.SessionRecordView{session}}
-	service := NewService(repository, reg, items, git, reader, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil)
+	service := NewService(repository, reg, items, git, reader, nil, false, models.AppStateDatastoreDataDir, nil)
 	if _, err := service.ResolveDefault("", workspaceConfig.ID, "main"); err != nil {
 		t.Fatal(err)
 	}

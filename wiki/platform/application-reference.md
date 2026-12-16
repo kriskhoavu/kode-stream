@@ -35,21 +35,21 @@ Large surfaces may load lazily, but the production build still reports a large m
 <!-- chunkId: platform-application-reference-release -->
 <!-- keywords: GitHub release, darwin, linux, windows, checksum -->
 
-[live] A tagged release builds macOS arm64 and amd64, Linux amd64 and Windows amd64 artifacts and publishes checksums. Evidence: `.github/workflows/release.yml:133`.
+[live] A tagged release builds macOS arm64 and amd64, Linux amd64 and Windows amd64 artifacts and publishes checksums. Evidence: `.github/workflows/release.yml:132`.
 
-Each binary includes the frontend. Release CI checks the lockfile's registry origin and exercises the local and cloud database paths before it packages.
+Each binary includes the frontend. Release CI checks the lockfile's registry origin and exercises the database paths of a server without sign-in and of a shared server before it packages.
 
 ## Container Image
 <!-- chunkId: platform-application-reference-container-image -->
 <!-- keywords: dockerfile, coding clis, runtime base, image check -->
 
-[live] One image serves every mode: `deploy/docker/image/kode-stream/Dockerfile`. It holds Kode Stream, Git, bash, Node 24, Claude Code and Codex, each CLI pinned by version, and no credential or workspace. It runs as uid 10001 with home `/home/kode-stream`. `RUNTIME_BASE` swaps the base image to add a workspace's toolchain, and `make image-check` runs each tool in the built image. `deploy/headless-harness.md` is the procedure. Evidence: `deploy/docker/image/kode-stream/Dockerfile:3`, `deploy/docker/image/kode-stream/Dockerfile:16`, `deploy/docker/image/kode-stream/Dockerfile:39`, `Makefile:71`.
+[live] One image serves every server: `deploy/docker/image/kode-stream/Dockerfile`. It sets `KODE_STREAM_AUTH_MODE=oauth2_proxy`, so a bare image starts as a shared server, and `KODE_STREAM_AUTH_MODE=none` runs it without sign-in. It holds Kode Stream, Git, bash, Node 24, Claude Code and Codex, each CLI pinned by version, and no credential or workspace. It runs as uid 10001 with home `/home/kode-stream`. `RUNTIME_BASE` swaps the base image to add a workspace's toolchain, and `make image-check` runs each tool in the built image. `deploy/headless-harness.md` is the procedure. Evidence: `deploy/docker/image/kode-stream/Dockerfile:3`, `deploy/docker/image/kode-stream/Dockerfile:16`, `deploy/docker/image/kode-stream/Dockerfile:43`, `deploy/docker/image/kode-stream/Dockerfile:39`, `Makefile:73`.
 
 ## Installation And Diagnosis
 <!-- chunkId: platform-application-reference-installation -->
 <!-- keywords: Homebrew, formula, doctor -->
 
-[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. `kode-stream workspaces check` checks a Cloud workspaces file, and `kode-stream storage repair-legacy-items` replaces the SQL item index with a legacy `item-index.yaml`. Evidence: `cmd/kode-stream/main.go:44`.
+[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. `kode-stream workspaces check` checks a workspaces file, and `kode-stream storage repair-legacy-items` replaces the SQL item index with a legacy `item-index.yaml`. Evidence: `cmd/kode-stream/main.go:44`.
 
 The formula updater moves every release URL and checksum together, so a formula never mixes versions.
 
@@ -63,7 +63,7 @@ The formula updater moves every release URL and checksum together, so a formula 
 <!-- chunkId: platform-application-reference-known-conflicts -->
 <!-- keywords: local only premise, package topology, performance review -->
 
-- "Kode Stream is local-only." It also runs as a Cloud control plane. See [[platform-cloud-runtime-reference]].
+- "Kode Stream is local-only." It also runs as a shared server that people sign in to. See [[platform-cloud-runtime-reference]].
 
 ## Related pages
 

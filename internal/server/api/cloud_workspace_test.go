@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestCloudRefusesWorkspaceRegistration(t *testing.T) {
+func TestSharedServerRefusesWorkspaceRegistration(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
 	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
 

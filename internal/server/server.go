@@ -77,7 +77,7 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := system.ValidateCloudRuntimeConfig(runtimeConfig); err != nil {
+	if err := system.ValidateSignInConfig(runtimeConfig); err != nil {
 		return nil, err
 	}
 	profileSet, err := loadProfiles(runtimeConfig, paths, environ.Get)
@@ -92,8 +92,9 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A Cloud server runs agents and a repository's own commands. They inherit no setting and read none from here.
-	if runtimeConfig.Mode == models.RuntimeModeCloud {
+	// A shared server runs agents and a repository's own commands for everyone who signs in. They inherit no setting and
+	// read none from here.
+	if runtimeConfig.SignIn() {
 		if err := system.HideProcessMemory(); err != nil {
 			return nil, fmt.Errorf("cannot hide the server's memory from its child processes: %w", err)
 		}
@@ -109,7 +110,7 @@ func NewServer(port int) (*Server, error) {
 	searchService := appsearch.New(idx)
 	navigationStore := state.Navigation
 	sessionManager := ai.NewTerminalManager(ai.Config{})
-	aiSessionService := ai.New(state.AISettings).ConfigureLaunch(reg, idx, auditStore, os.TempDir()).ConfigureEmbedded(sessionManager).ConfigureSessionRecords(state.SessionRecords, git).SetRuntimeMode(runtimeConfig.Mode)
+	aiSessionService := ai.New(state.AISettings).ConfigureLaunch(reg, idx, auditStore, os.TempDir()).ConfigureEmbedded(sessionManager).ConfigureSessionRecords(state.SessionRecords, git).ReadHome(!runtimeConfig.SignIn())
 	if profileSet != nil {
 		aiSessionService.ConfigureProfiles(profileSet)
 	}
@@ -131,7 +132,7 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.Mode, canvasDatastore(state.Config), runtimeConfig.Capabilities).ConfigureHarnessRuns(harnessService)
+	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.SignIn(), canvasDatastore(state.Config), runtimeConfig.Capabilities(models.CloudRoleAdmin)).ConfigureHarnessRuns(harnessService)
 	apiHandler := api.New(api.Dependencies{
 		WorkspaceRepository: reg,
 		ItemRepository:      idx,
@@ -195,8 +196,7 @@ func (l planLocator) PlanOnBranch(ctx context.Context, workspaceID, key string) 
 }
 
 func newHarnessService(w harnessWiring) (*harness.Service, error) {
-	harnessConfig := harness.ResolveConfig(environ.Get, w.paths.Dir, w.runtime.Mode == models.RuntimeModeLocal)
-	harnessConfig.Headless = w.runtime.Mode == models.RuntimeModeCloud
+	harnessConfig := harness.ResolveConfig(environ.Get, w.paths.Dir, w.runtime.SignIn())
 	budget, err := harness.DailyBudget(environ.Get)
 	if err != nil {
 		return nil, err
@@ -230,18 +230,22 @@ func newHarnessService(w harnessWiring) (*harness.Service, error) {
 	}), nil
 }
 
-// A Cloud server clones the workspaces its file declares. One that fails is reported unready, and the rest start. A
-// role without an available profile stops start, as `kode-stream workspaces check --providers` does before an install.
+// A server with a workspaces file clones the workspaces it declares, beside any registered in the browser. One that
+// fails is reported unready, and the rest start. On a shared server a role without an available profile stops start, as
+// `kode-stream workspaces check --providers` does before an install. Where nobody signs in, a role with no profile runs
+// on the CLI's own sign-in.
 func declareHostedWorkspaces(ctx context.Context, runtimeConfig system.RuntimeConfig, paths system.Paths, state *storage.AppOwnedState, harnessService *harness.Service, profileSet *profiles.Set) error {
-	if runtimeConfig.Mode != models.RuntimeModeCloud {
+	if runtimeConfig.WorkspacesFile == "" {
 		return nil
 	}
 	file, err := hosted.Load(runtimeConfig.WorkspacesFile)
 	if err != nil {
 		return err
 	}
-	if _, err := hosted.RoleProfiles(file, profileSet); err != nil {
-		return err
+	if runtimeConfig.SignIn() {
+		if _, err := hosted.RoleProfiles(file, profileSet); err != nil {
+			return err
+		}
 	}
 	registry, ok := state.Workspaces.(hosted.Registry)
 	if !ok {

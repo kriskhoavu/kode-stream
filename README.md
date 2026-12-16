@@ -27,15 +27,15 @@ change in Git, so your work stays reviewable, portable and yours.
 
 ## Features
 
-| Area             | What you get                                                                                              |
-|------------------|-----------------------------------------------------------------------------------------------------------|
-| **Workstream**   | A board with one card per plan or ticket, filters, saved views and quick search.                          |
-| **Item page**    | The plan's files, a Markdown editor with preview and diff, metadata, Jira context and Git tools.          |
+| Area             | What you get                                                                                                |
+|------------------|-------------------------------------------------------------------------------------------------------------|
+| **Workstream**   | A board with one card per plan or ticket, filters, saved views and quick search.                            |
+| **Item page**    | The plan's files, a Markdown editor with preview and diff, metadata, Jira context and Git tools.            |
 | **Agent Space**  | Every agent session of a workspace: terminals a person drives and headless runs of the engineering harness. |
-| **Canvas**       | Workspace, plan and session nodes arranged on a board per branch.                                         |
-| **Knowledge**    | A browsable wiki with a relationship graph built from front matter and `[[links]]`.                       |
-| **Verification** | Test and browser checks per workspace, with status and artifacts.                                         |
-| **Jira**         | Read-only ticket context that seeds a plan. Kode Stream never writes to Jira.                             |
+| **Canvas**       | Workspace, plan and session nodes arranged on a board per branch.                                           |
+| **Knowledge**    | A browsable wiki with a relationship graph built from front matter and `[[links]]`.                         |
+| **Verification** | Test and browser checks per workspace, with status and artifacts.                                           |
+| **Jira**         | Read-only ticket context that seeds a plan. Kode Stream never writes to Jira.                               |
 
 
 ## Install
@@ -54,8 +54,8 @@ brew install kode-stream
 
 Download the archive for your platform, unpack it, and put `kode-stream` on your `PATH`.
 
-| Platform              | Archive                                |
-|-----------------------|----------------------------------------|
+| Platform              | Archive                                     |
+|-----------------------|---------------------------------------------|
 | macOS (Apple silicon) | `kode-stream_<version>_darwin_arm64.tar.gz` |
 | macOS (Intel)         | `kode-stream_<version>_darwin_amd64.tar.gz` |
 | Linux (x86-64)        | `kode-stream_<version>_linux_amd64.tar.gz`  |
@@ -80,7 +80,7 @@ KODE_STREAM_LOCAL_WORKSPACE=/absolute/path/to/your/repository make up
 ```
 
 The container mounts your repository at `/workspace`. `make logs` shows the output and `make down` stops it. See the
-[Local Docker stack](deploy/docker/local/local-mode/README.md).
+[Docker stack without sign-in](deploy/docker/local/no-sign-in/README.md).
 
 ### From source
 
@@ -146,11 +146,11 @@ embedded terminal or your system terminal. It never bypasses a provider's sign-i
 
 Kode Stream keeps its own state outside your repositories:
 
-| OS      | Data directory                                |
-|---------|-----------------------------------------------|
-| macOS   | `~/Library/Application Support/kode-stream/`  |
-| Linux   | `~/.config/kode-stream/`                      |
-| Windows | `%AppData%\kode-stream\`                      |
+| OS      | Data directory                               |
+|---------|----------------------------------------------|
+| macOS   | `~/Library/Application Support/kode-stream/` |
+| Linux   | `~/.config/kode-stream/`                     |
+| Windows | `%AppData%\kode-stream\`                     |
 
 `KODE_STREAM_DATA_DIR` moves it. The [storage reference](wiki/platform/storage-reference.md) lists every option.
 
@@ -173,20 +173,20 @@ kode-stream storage repair-legacy-items --confirm [--source <item-index.yaml>]
 kode-stream workspaces check <workspaces.yaml> [--providers <providers.yaml>]
 ```
 
-## Cloud mode
+## Shared server
 
-Kode Stream also runs as a headless server that runs the engineering harness for a team. See
-[Cloud deployment](deploy/cloud-deployment.md) and the [headless harness](deploy/headless-harness.md).
+Kode Stream also runs as a shared server that people sign in to. It runs the engineering harness for a team. See
+[shared server deployment](deploy/cloud-deployment.md) and the [harness server](deploy/headless-harness.md).
 
 ## Documentation
 
-| Topic                       | Where                                                        |
-|-----------------------------|--------------------------------------------------------------|
-| Architecture and modes      | [docs/architecture/overview.md](docs/architecture/overview.md) |
-| Development and tests       | [docs/development.md](docs/development.md)                   |
-| Product behavior            | [wiki/index.md](wiki/index.md)                               |
-| Operator procedures         | [deploy/README.md](deploy/README.md)                         |
-| Guide for AI coding agents  | [AGENTS.md](AGENTS.md)                                       |
+| Topic                      | Where                                                          |
+|----------------------------|----------------------------------------------------------------|
+| Architecture and settings  | [docs/architecture/overview.md](docs/architecture/overview.md) |
+| Development and tests      | [docs/development.md](docs/development.md)                     |
+| Product behavior           | [wiki/index.md](wiki/index.md)                                 |
+| Operator procedures        | [deploy/README.md](deploy/README.md)                           |
+| Guide for AI coding agents | [AGENTS.md](AGENTS.md)                                         |
 
 ## Contributing
 

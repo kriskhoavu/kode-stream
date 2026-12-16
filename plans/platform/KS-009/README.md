@@ -65,10 +65,14 @@ claim is followed by minutes of agent work, and a person's board reads again onl
 
 **The limits.** They come from what the harness and a person need, not from a result.
 
-| Measure            | Limit       | How it was chosen                                                                                                                                                          |
-|--------------------|-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Claims per second  | At least 52 | The most the harness asks for in one second: every slot of its four pools at the maximum (4 × 8) and a full stage cycle (20 claims), at the shortest worker interval (1 s) |
-| Slowest board read | 1,000 ms    | A board that takes longer than a second to refresh reads as a stall                                                                                                        |
+| Measure            | Limit       |
+|--------------------|-------------|
+| Claims per second  | At least 52 |
+| Slowest board read | 1,000 ms    |
+
+The claim limit is the most the harness asks for in one second. Every slot of its four pools runs at the maximum
+(4 × 8), and a full stage cycle adds 20 claims, at the shortest worker interval (1 s). The read limit is one second,
+because a board that takes longer to refresh reads as a stall.
 
 **The result.** Three rounds of 200 reads by the measured person, on an Apple M1 Pro:
 
@@ -98,9 +102,11 @@ The data claim needs block storage. SQLite's locks are not reliable on a network
 
 `KODE_STREAM_MODE` is removed, and a server that still has it fails start and names the three settings.
 
-`KODE_STREAM_DISABLE` names capabilities: `terminal`, `ai`, `git`, `write`, `runtime`, `verification`,
+`KODE_STREAM_DISABLE` names capabilities: `terminal`, `ai`, `git`, `write`, `host`, `verification`,
 `workspace_registration`, `harness`. An unknown name fails start. A capability that is off answers 403 on its routes,
 and the UI hides its controls, as it does today.
+`host` covers the routes that act on the server's own machine: the folder and file pickers, opening a path, and
+the data directory setting.
 
 ### A shared server keeps its limits
 
@@ -109,7 +115,7 @@ so these stay fixed and are not toggles:
 
 - Its child processes get a sealed environment, and its memory is hidden from them.
 - An engine's credential comes from the providers file only.
-- `terminal`, `ai`, `git`, `write`, `runtime`, `verification` and `workspace_registration` are off for every role.
+- `terminal`, `ai`, `git`, `write`, `host`, `verification` and `workspace_registration` are off for every role.
   The roles (`viewer`, `editor`, `admin`) grant `read`, `harness` and `system` as they do now.
 
 `KODE_STREAM_DISABLE` turns more off on any server. It never turns one of these on.

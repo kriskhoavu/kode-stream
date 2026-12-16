@@ -49,15 +49,13 @@ func (a *healthController) health(w http.ResponseWriter, r *http.Request) {
 
 func (a *stateController) state(w http.ResponseWriter, r *http.Request) {
 	state, err := a.workspaces.State()
-	state.Mode = a.runtimeConfig.Mode
-	state.User = a.runtimeConfig.User
-	state.Role = a.runtimeConfig.Role
-	state.Capabilities = a.runtimeConfig.Capabilities
+	// Where nobody signs in, there is no person and whoever reaches the server is an admin.
+	state.Role = models.CloudRoleAdmin
 	if session, ok := cloudSessionFromContext(r.Context()); ok {
 		state.User = &session.User
 		state.Role = session.User.Role
-		state.Capabilities = roleCapabilities(session.User.Role)
 	}
+	state.Capabilities = a.runtimeConfig.Capabilities(state.Role)
 	respond(w, state, err)
 }
 

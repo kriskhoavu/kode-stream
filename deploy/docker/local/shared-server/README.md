@@ -1,16 +1,16 @@
-# Local Cloud Stack
+# Shared Server Stack
 
-This stack mirrors the [Cloud deployment](../../../cloud-deployment.md) on one machine. OAuth2Proxy is the browser
-entry, Keycloak serves the login page, and SQLite holds the state. Kode Stream runs in Cloud mode, the headless
-server, on a private Docker network port. It runs the harness on one hosted workspace, the harness sandbox.
+This stack runs a [shared server](../../../cloud-deployment.md) on one machine. OAuth2Proxy is the browser entry,
+Keycloak serves the login page, and SQLite holds the state. Kode Stream takes `KODE_STREAM_AUTH_MODE=oauth2_proxy`
+and listens on a private Docker network port. It runs the harness on one hosted workspace, the harness sandbox.
 
 ## Run
 
 ```bash
-make up STACK=cloud
+make up STACK=shared-server
 ```
 
-`make up STACK=cloud` runs `run.sh`, which:
+`make up STACK=shared-server` runs `run.sh`, which:
 
 1. Builds the sandbox in `.run/cloud-sandbox` with `scripts/harness-sandbox.sh init`, unless it exists.
    `KODE_STREAM_CLOUD_SANDBOX` names another folder.
@@ -48,7 +48,8 @@ curl -s -H "Authorization: Bearer local-cloud-bot-token" -H "Content-Type: appli
 **Refresh** on the board fetches the sandbox and shows the new plan. The run starts from that branch and continues the
 plan in place.
 
-`KODE_STREAM_KEYCLOAK_PORT` moves Keycloak off port 8081 when another stack holds it. The browser sign-in then fails,
+`KODE_STREAM_KEYCLOAK_PORT` moves Keycloak off port 8081 and `KODE_STREAM_PROXY_PORT` moves OAuth2Proxy off port 4318
+when another stack holds them. Set `KODE_STREAM_CLOUD_URL` to the new proxy address. The browser sign-in then fails,
 and the bot routes still work.
 
 ## Run With Claude Code
@@ -59,10 +60,10 @@ plan, inside the harness's daily budget.
 1. Run `claude setup-token` and copy the token it prints.
 2. Write the providers file `.run/cloud-providers.yaml` with one entry, `claude-subscription: {token: <token>}`.
    `.run/` is gitignored. `KODE_STREAM_CLOUD_PROVIDERS` names another file.
-3. Run `make up STACK=cloud ENGINE=claude`.
+3. Run `make up STACK=shared-server ENGINE=claude`.
 
 `compose.claude.yaml` drops the fake engine's mount and mounts your providers file in place of
-`sandbox/providers.yaml`. `make up STACK=cloud` without `ENGINE` runs the fake engine again.
+`sandbox/providers.yaml`. `make up STACK=shared-server` without `ENGINE` runs the fake engine again.
 
 A subscription token is for one person's own use. The stack is yours alone, so it may run on `claude-subscription`.
 
@@ -86,7 +87,7 @@ services:
       - /absolute/path/to/shop:/repos/shop:ro
 ```
 
-3. Run `make up STACK=cloud`.
+3. Run `make up STACK=shared-server`.
 
 A read-only mount lets the server clone and fetch the repository. Hand off cannot push to it. Compose reads a
 variable such as `JIRA_API_TOKEN` from the shell that runs `make up`, so no token is in a file.
@@ -111,8 +112,8 @@ Use `kode-stream.localhost`, not `127.0.0.1`. The OAuth2Proxy redirect URL uses 
 ## Stop Or Reset
 
 ```bash
-make down STACK=cloud
-make clean STACK=cloud FORCE=1   # also deletes the volumes
+make down STACK=shared-server
+make clean STACK=shared-server FORCE=1   # also deletes the volumes
 ```
 
 Keycloak imports `keycloak/kode-stream-realm.json` only on first start. Reset after you change it.

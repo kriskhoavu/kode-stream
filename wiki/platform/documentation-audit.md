@@ -15,13 +15,13 @@ lastVerified: never
 <!-- chunkId: platform-documentation-audit-boundary -->
 <!-- keywords: wiki authority, architecture diagrams, operator procedures -->
 
-| Folder               | Owns                                                       |
-|----------------------|------------------------------------------------------------|
-| `wiki/`              | Product behavior and its code evidence                     |
-| `docs/architecture/` | System overview, mode diagrams and adapter class diagrams  |
-| `docs/development.md`| Build and test guide for contributors                      |
-| `deploy/`            | Operator procedures beside the assets they drive           |
-| `README.md`          | The human entry point                                      |
+| Folder                | Owns                                                      |
+|-----------------------|-----------------------------------------------------------|
+| `wiki/`               | Product behavior and its code evidence                    |
+| `docs/architecture/`  | System overview, mode diagrams and adapter class diagrams |
+| `docs/development.md` | Build and test guide for contributors                     |
+| `deploy/`             | Operator procedures beside the assets they drive          |
+| `README.md`           | The human entry point                                     |
 
 A fact lives in one folder. Other folders link to it.
 
@@ -29,7 +29,7 @@ A fact lives in one folder. Other folders link to it.
 <!-- chunkId: platform-documentation-audit-not-supported -->
 <!-- keywords: duplicate authority, docs domain, second corpus -->
 
-`docs/` holds no product behavior. Storage, Cloud, Canvas sessions, session changes and workspace import live in [[platform-storage-reference]], [[platform-cloud-runtime-reference]], [[workspace-terminal-canvas-reference]], [[workspace-session-focus-reference]] and [[workspace-lifecycle-reference]].
+`docs/` holds no product behavior. Storage, the shared server, Canvas sessions, session changes and workspace import live in [[platform-storage-reference]], [[platform-cloud-runtime-reference]], [[workspace-terminal-canvas-reference]], [[workspace-session-focus-reference]] and [[workspace-lifecycle-reference]].
 
 ## Shared Lint Follow-up
 <!-- chunkId: platform-documentation-audit-shared-lint-follow-up -->

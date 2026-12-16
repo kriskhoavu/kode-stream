@@ -19,16 +19,16 @@ import (
 	"kode-stream/internal/system"
 )
 
-// openCloudSQLiteState opens the store a Cloud server opens when no database URL is set: SQLite in its data directory.
+// openCloudSQLiteState opens the store a shared server opens when no database URL is set: SQLite in its data directory.
 func openCloudSQLiteState(t testing.TB, dataDir string) *AppOwnedState {
 	t.Helper()
-	state, err := OpenAppOwnedState(testPaths(dataDir), system.RuntimeConfig{Mode: models.RuntimeModeCloud}, gitadapter.New(), emptyEnv)
+	state, err := OpenAppOwnedState(testPaths(dataDir), system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}, gitadapter.New(), emptyEnv)
 	if err != nil {
-		t.Fatalf("OpenAppOwnedState in Cloud mode: %v", err)
+		t.Fatalf("OpenAppOwnedState on a shared server: %v", err)
 	}
 	t.Cleanup(func() { _ = state.SQLStore.Close() })
 	if state.Config.Driver != StorageDriverSQLite || state.Harness == nil {
-		t.Fatalf("Cloud state = %#v, want SQLite with a harness repository", state.Config)
+		t.Fatalf("shared server state = %#v, want SQLite with a harness repository", state.Config)
 	}
 	return state
 }

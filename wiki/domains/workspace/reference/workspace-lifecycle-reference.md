@@ -22,11 +22,11 @@ lastVerified: 2026-12-15
 
 [live] Existing-local registration and `remote_clone` are separate modes. Streamed creation reports clone progress. Evidence: `internal/common/models/workspace.go:119`, `internal/workspace/workspace_lifecycle_service.go:46`.
 
-| Mode           | Input                                          | Ownership boundary                                               |
-|----------------|------------------------------------------------|------------------------------------------------------------------|
-| Existing local | Absolute local repository path                 | Kode Stream records configuration but does not own the checkout  |
-| Remote clone   | Credential-free Git URL and managed clone root | Kode Stream owns only a verified managed clone path              |
-| Import         | Registry file plus selected candidate keys     | Each candidate passes normal registration                        |
+| Mode           | Input                                          | Ownership boundary                                              |
+|----------------|------------------------------------------------|-----------------------------------------------------------------|
+| Existing local | Absolute local repository path                 | Kode Stream records configuration but does not own the checkout |
+| Remote clone   | Credential-free Git URL and managed clone root | Kode Stream owns only a verified managed clone path             |
+| Import         | Registry file plus selected candidate keys     | Each candidate passes normal registration                       |
 
 A URL with credentials is never persisted. Deleting a managed clone requires the recorded root and its markers to agree. A local workspace is never treated as disposable clone data.
 
@@ -34,7 +34,7 @@ A URL with credentials is never persisted. Deleting a managed clone requires the
 <!-- chunkId: workspace-lifecycle-reference-import -->
 <!-- keywords: preview, candidate key, registry yaml, scan failed -->
 
-[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:154`.
+[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:181`.
 
 | Method | Path                             | Purpose                                      |
 |--------|----------------------------------|----------------------------------------------|
@@ -48,12 +48,12 @@ A URL with credentials is never persisted. Deleting a managed clone requires the
 - Import rereads and revalidates the file. It never takes workspace configuration from the browser.
 - Valid candidates are written in one atomic registry replacement (mode `0600`), with new IDs, mode `existing_workspace` and `clonePathManaged: false`.
 
-| Status        | Meaning                                                        |
-|---------------|----------------------------------------------------------------|
-| `indexed`     | Registered and scanned                                         |
-| `scan_failed` | Registered. Run the normal Scan action again                   |
-| `skipped`     | Candidate changed, became invalid or duplicate, or exists      |
-| `failed`      | The registry write failed and nothing was registered           |
+| Status        | Meaning                                                   |
+|---------------|-----------------------------------------------------------|
+| `indexed`     | Registered and scanned                                    |
+| `scan_failed` | Registered. Run the normal Scan action again              |
+| `skipped`     | Candidate changed, became invalid or duplicate, or exists |
+| `failed`      | The registry write failed and nothing was registered      |
 
 A scan failure does not roll back a registration or stop the other scans. Messages exclude credentials and raw local errors.
 
@@ -71,11 +71,11 @@ A proposal stays a preview until saved. Item creation uses the saved path patter
 
 [live] Item save and revert, and guarded fetch, pull, push, commit and branch switch, record an audit status of `success`, `blocked` or `failed`. A Git result reports `ok` or `partial`, and may require a refresh or carry a recovery hint. Evidence: `internal/item/item_service.go:165`, `internal/common/models/git.go:95`, `internal/common/models/audit.go:7`.
 
-| Outcome   | Meaning                                            |
-|-----------|----------------------------------------------------|
-| `success` | The action completed                               |
-| `blocked` | A safety precondition stopped the action           |
-| `failed`  | Execution failed, possibly with recovery guidance  |
+| Outcome   | Meaning                                           |
+|-----------|---------------------------------------------------|
+| `success` | The action completed                              |
+| `blocked` | A safety precondition stopped the action          |
+| `failed`  | Execution failed, possibly with recovery guidance |
 
 Audit records keep workspace, item, path, operation, duration, status, message, error and recovery context. A failed audit append is reported on its own, so a completed change never looks undone.
 

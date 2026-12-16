@@ -42,9 +42,8 @@ export interface WorkspaceInput {
 export type WorkspaceRegistrationMode = 'local_path' | 'remote_clone' | 'existing_workspace';
 export type WorkspaceLocation = 'local_path';
 export type WorkspaceAccessMode = 'hosted';
-export type RuntimeMode = 'local' | 'cloud';
 export type CloudRole = 'admin' | 'editor' | 'viewer';
-export type Capability = 'read' | 'write' | 'workspace_registration' | 'git' | 'system' | 'terminal' | 'ai' | 'runtime' | 'verification' | 'harness';
+export type Capability = 'read' | 'write' | 'workspace_registration' | 'git' | 'system' | 'terminal' | 'ai' | 'host' | 'verification' | 'harness';
 
 export interface CloudUser {
   id: string;
@@ -54,8 +53,8 @@ export interface CloudUser {
   subject?: string;
 }
 
+// What the server lets this person do. A server nobody signs in to names no user.
 export interface RuntimeContext {
-  mode: RuntimeMode;
   user?: CloudUser;
   role?: CloudRole;
   capabilities: Record<Capability, boolean>;

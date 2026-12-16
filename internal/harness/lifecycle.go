@@ -11,7 +11,7 @@ import (
 
 // A restart means every CLI process is gone, so agent runs left running are interrupted first.
 func (s *Service) Start(ctx context.Context) error {
-	if !s.Supported() || !s.runsHere() {
+	if !s.Supported() {
 		return nil
 	}
 	s.mu.Lock()

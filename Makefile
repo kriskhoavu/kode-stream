@@ -8,26 +8,28 @@ NPM ?= npm
 
 # Docker lane
 
-STACKS := local cloud
-STACK ?= local
+STACKS := no-sign-in shared-server
+STACK ?= no-sign-in
 
-DIR_local := deploy/docker/local/local-mode
-FILE_local := compose.yaml
-URL_local := http://127.0.0.1:$(or $(KODE_STREAM_LOCAL_PORT),4317)
+# One person's server: nobody signs in, and every capability is on unless KODE_STREAM_DISABLE turns it off.
+DIR_no-sign-in := deploy/docker/local/no-sign-in
+FILE_no-sign-in := compose.yaml
+URL_no-sign-in := http://127.0.0.1:$(or $(KODE_STREAM_LOCAL_PORT),4317)
 # /api/health reports database status only, so it answers 503 under datadir storage.
-PROBE_local := $(URL_local)/
+PROBE_no-sign-in := $(URL_no-sign-in)/
 # The script checks the storage option and the workspace mount before compose up.
-UP_local := deploy/docker/local/local-mode/run.sh
+UP_no-sign-in := deploy/docker/local/no-sign-in/run.sh
 
-DIR_cloud := deploy/docker/local/cloud-mode
-FILE_cloud := compose.yaml
-URL_cloud := $(or $(KODE_STREAM_CLOUD_URL),http://kode-stream.localhost:4318)
-PROBE_cloud := $(URL_cloud)/api/health
+# A shared server: people sign in through OAuth2Proxy and Keycloak.
+DIR_shared-server := deploy/docker/local/shared-server
+FILE_shared-server := compose.yaml
+URL_shared-server := $(or $(KODE_STREAM_CLOUD_URL),http://kode-stream.localhost:4318)
+PROBE_shared-server := $(URL_shared-server)/api/health
 # The script starts the stack, waits for health and turns the harness on.
-UP_cloud := deploy/docker/local/cloud-mode/run.sh
+UP_shared-server := deploy/docker/local/shared-server/run.sh
 
-# Both stacks are the same product, so `up-all` starts Local mode only.
-ALL_STACKS := local
+# Both stacks are the same product, so `up-all` starts the server without sign-in only.
+ALL_STACKS := no-sign-in
 
 include docker-local.mk
 

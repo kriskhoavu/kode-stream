@@ -30,9 +30,9 @@ const (
 
 // Secrets live in Config and the process only, never in the database.
 type Config struct {
-	LocalMode bool
-	// Headless is a Cloud server. It runs the harness as a service identity.
-	Headless      bool
+	// SharedServer is a server people sign in to. It runs every engine on a provider profile, never on a CLI's own
+	// sign-in, because the CLI's sign-in would belong to whoever runs the server.
+	SharedServer  bool
 	BotToken      string
 	WebhookURL    string
 	WebhookSecret string
@@ -42,14 +42,14 @@ type Config struct {
 	DailyBudgetUSD float64
 }
 
-func ResolveConfig(getenv func(string) string, dataDir string, localMode bool) Config {
+func ResolveConfig(getenv func(string) string, dataDir string, sharedServer bool) Config {
 	root := strings.TrimSpace(getenv(EnvWorktreeRoot))
 	if root == "" && dataDir != "" {
 		root = filepath.Join(dataDir, "harness", "worktrees")
 	}
 	dashboard := strings.TrimRight(strings.TrimSpace(getenv(EnvDashboardURL)), "/")
 	return Config{
-		LocalMode:     localMode,
+		SharedServer:  sharedServer,
 		BotToken:      strings.TrimSpace(getenv(EnvBotToken)),
 		WebhookURL:    strings.TrimSpace(getenv(EnvWebhookURL)),
 		WebhookSecret: getenv(EnvWebhookSecret),
@@ -73,7 +73,7 @@ type Dependencies struct {
 	Transcripts          ports.TranscriptReader
 	Sessions             ports.SessionCloser
 	// Profiles are the ways each engine reaches a model, with the deployment's values. Nil is an empty catalog: every
-	// engine runs on the CLI's own sign-in, which only Local mode allows.
+	// engine runs on the CLI's own sign-in, which only a server nobody signs in to allows.
 	Profiles *profiles.Set
 	Now      func() time.Time
 	Config   Config
@@ -167,14 +167,8 @@ func (s *Service) mutable() error {
 	if !s.Supported() {
 		return domain.ErrUnsupported
 	}
-	if !s.runsHere() {
-		return domain.ErrUnavailable
-	}
 	return nil
 }
-
-// The harness runs coding CLIs on this machine: in Local mode, or on a headless Cloud server.
-func (s *Service) runsHere() bool { return s.config.LocalMode || s.config.Headless }
 
 func (s *Service) emit(ctx context.Context, event domain.Event) domain.Event {
 	if event.At.IsZero() {
@@ -312,7 +306,6 @@ func IsNotFound(err error) bool       { return errors.Is(err, domain.ErrNotFound
 func IsConflict(err error) bool       { return errors.Is(err, domain.ErrStateMoved) }
 func IsAlreadyDecided(err error) bool { return errors.Is(err, domain.ErrAlreadyDecided) }
 func IsUnsupported(err error) bool    { return errors.Is(err, domain.ErrUnsupported) }
-func IsUnavailable(err error) bool    { return errors.Is(err, domain.ErrUnavailable) }
 func IsDeclared(err error) bool {
 	var declared DeclaredError
 	return errors.As(err, &declared)

@@ -1,6 +1,7 @@
-# Local Docker Stack
+# Stack Without Sign-In
 
-Runs Kode Stream in Local mode inside Docker on `127.0.0.1:4317`. A host directory is mounted at `/workspace`.
+Runs Kode Stream inside Docker on `127.0.0.1:4317`. Nobody signs in, so everyone is an admin and every capability is on.
+A host directory is mounted at `/workspace`.
 
 | Storage             | Command                                       | App state                                             |
 |---------------------|-----------------------------------------------|-------------------------------------------------------|
@@ -12,7 +13,7 @@ state. To keep it, run the app's storage sync first. See the
 [storage reference](../../../../wiki/platform/storage-reference.md).
 
 Under `datadir` the board shows plan cards only, because tickets and runs come from the harness, which needs SQLite.
-The board's Configure workspace, under AI & Harness, offers the copy into SQLite. Restart the stack with
+The board's Configure workspace, under AI & Headless, offers the copy into SQLite. Restart the stack with
 `KODE_STREAM_STORAGE_OPTION=database make up` afterwards.
 
 ## Workspace Mount
@@ -32,6 +33,8 @@ Register `/workspace` or a subdirectory in the app. The container needs write ac
 - The image holds Claude Code and Codex, signed in to nothing. The stack mounts no CLI home and passes no token, so an
   AI session or a harness run fails at the provider. See [the image](../../../README.md#the-image).
 - The host terminal, native file dialogs and path reveal are not available.
+- `KODE_STREAM_DISABLE` turns capabilities off. `KODE_STREAM_DISABLE=terminal make up` serves no terminal route and
+  shows no terminal control.
 - `/api/health` reports database status only. A `datadir` container answers 503 there and never reports healthy,
   although it serves normally. `make health` probes the app root instead.
 

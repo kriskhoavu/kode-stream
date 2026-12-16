@@ -12,7 +12,7 @@ import (
 	"kode-stream/internal/system"
 )
 
-func TestACloudStartOnAnEmptyDataDirectoryReportsTheSQLiteStoreReady(t *testing.T) {
+func TestASharedServerStartOnAnEmptyDataDirectoryReportsTheSQLiteStoreReady(t *testing.T) {
 	dir := t.TempDir()
 	paths := system.Paths{
 		Dir:                  dir,

@@ -32,7 +32,6 @@ type DashboardEngine struct {
 type DashboardStatus struct {
 	Enabled          bool              `json:"enabled"`
 	StorageSupported bool              `json:"storageSupported"`
-	Mode             string            `json:"mode"`
 	Running          bool              `json:"running"`
 	AutoStart        bool              `json:"autoStart"`
 	AskQuestions     bool              `json:"askQuestions"`
@@ -57,7 +56,7 @@ var rolePolicyOf = map[domain.RoleKey]domain.Role{
 
 func (s *Service) DashboardStatus(ctx context.Context) (DashboardStatus, error) {
 	status, err := s.Status(ctx)
-	view := DashboardStatus{Enabled: status.Enabled, StorageSupported: status.StorageSupported, Mode: status.Mode, Running: status.Running, AutoStart: status.AutoStart, AskQuestions: status.AskQuestions, WaitingCount: status.Counts.WaitingApprovals, LastEventSeq: status.LastEventSeq, Roles: []DashboardRole{}, Engines: []DashboardEngine{}, Sources: status.Sources, Workspaces: status.Workspaces, Counts: status.Counts, CostTodayUSD: status.CostTodayUSD, Budget: status.Budget, Hint: status.Hint}
+	view := DashboardStatus{Enabled: status.Enabled, StorageSupported: status.StorageSupported, Running: status.Running, AutoStart: status.AutoStart, AskQuestions: status.AskQuestions, WaitingCount: status.Counts.WaitingApprovals, LastEventSeq: status.LastEventSeq, Roles: []DashboardRole{}, Engines: []DashboardEngine{}, Sources: status.Sources, Workspaces: status.Workspaces, Counts: status.Counts, CostTodayUSD: status.CostTodayUSD, Budget: status.Budget, Hint: status.Hint}
 	if err != nil {
 		return view, err
 	}

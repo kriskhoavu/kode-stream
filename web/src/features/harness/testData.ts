@@ -20,5 +20,5 @@ export function approval(id: string, taskId: string, patch: Partial<HarnessAppro
 }
 
 export function status(patch: Partial<HarnessStatus> = {}): HarnessStatus {
-	return { enabled: true, storageSupported: true, mode: 'local', running: true, waitingCount: 0, lastEventSeq: 0, roles: [], engines: [], ...patch };
+	return { enabled: true, storageSupported: true, running: true, waitingCount: 0, lastEventSeq: 0, roles: [], engines: [], ...patch };
 }

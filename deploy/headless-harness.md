@@ -1,13 +1,13 @@
-# Headless Harness Server
+# Harness Server
 
-Cloud mode is the headless server. It runs the engineering harness for a team. No person has a shell on it. It clones the team's
+A shared server runs the engineering harness for a team. No person has a shell on it. It clones the team's
 repositories, runs the coding CLIs as one service identity, and takes decisions from the board and the chat bot.
-[Cloud deployment](cloud-deployment.md) covers OAuth2Proxy, Postgres and the network. This page covers the
+[Shared server deployment](cloud-deployment.md) covers OAuth2Proxy, Postgres and the network. This page covers the
 image, the workspaces file and the harness settings.
 
 ## The Image
 
-The image is `deploy/docker/image/kode-stream/Dockerfile`, one image for every mode. It holds Kode Stream, Git, curl,
+The image is `deploy/docker/image/kode-stream/Dockerfile`, one image for every server. It holds Kode Stream, Git, curl,
 bash, Node 24, Claude Code (`claude`) and Codex (`codex`). Each CLI is pinned by version in an `ARG`
 (`CLAUDE_CODE_VERSION`, `CODEX_VERSION`). OpenCode is not in it.
 
@@ -24,6 +24,9 @@ docker build --file deploy/docker/image/kode-stream/Dockerfile \
 
 `make image-check` builds both bases and runs each tool as uid 10001. It probes the host's native platform only.
 
+The image sets `KODE_STREAM_AUTH_MODE=oauth2_proxy` and `KODE_STREAM_BIND_ADDR=0.0.0.0`, so a bare image starts as a
+shared server and needs its sign-in settings. `KODE_STREAM_AUTH_MODE=none` runs it without sign-in.
+
 The image holds no credential and no workspace. The deployment gives each engine credential in the providers file.
 Codex's sandbox needs unprivileged user namespaces, which a container runtime may refuse.
 
@@ -31,8 +34,8 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 
 | Variable                                 | Value                                                                |
 |------------------------------------------|----------------------------------------------------------------------|
-| `KODE_STREAM_MODE`                       | `cloud`                                                              |
-| `KODE_STREAM_WORKSPACES_FILE`            | Required. The path of the workspaces file                            |
+| `KODE_STREAM_AUTH_MODE`                  | `oauth2_proxy`, which the image sets                                 |
+| `KODE_STREAM_WORKSPACES_FILE`            | Required on a shared server. The path of the workspaces file         |
 | `KODE_STREAM_HARNESS_BOT_TOKEN`          | The bearer token of the chat bot's routes                            |
 | `KODE_STREAM_HARNESS_BOT_WEBHOOK_URL`    | Where the harness posts its events                                   |
 | `KODE_STREAM_HARNESS_BOT_WEBHOOK_SECRET` | The key of each post's HMAC signature                                |
@@ -43,8 +46,10 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 | `KODE_STREAM_CHILD_ENV`                  | Optional. More variable names a child process keeps, comma-separated |
 
 The workspaces file declares each workspace: its id, name, remote URL, default branch, folders, Jira connection,
-Knowledge setting and harness settings. The harness settings take the shape of `.kode-stream/settings.yaml`. An unknown
-key fails start. A remote URL never holds a token.
+Knowledge setting and harness settings. It works on every server. A server without sign-in clones the declared
+workspaces beside the ones people register in the browser. A declared workspace is hosted: it takes no terminal, AI
+session, Git, write, runtime or verification action on any server. The harness settings take the shape of
+`.kode-stream/settings.yaml`. An unknown key fails start. A remote URL never holds a token.
 
 `kode-stream workspaces check <file>` loads a workspaces file with the server's loader and prints what each workspace
 declares. It contacts no remote. It exits non-zero on a file the server would stop on, and on a `jira` source in a
@@ -97,16 +102,16 @@ plan.
 A provider profile is one way for one engine to reach a model. The catalog is built into the server, one file per
 profile under `internal/harness/profiles/`. A profile names its engine, its billing, and the fields it needs.
 
-| Profile               | Engine      | Fields                       | What the engine receives                                         | Billing      |
-|-----------------------|-------------|------------------------------|------------------------------------------------------------------|--------------|
-| `claude-subscription` | Claude Code | `token`                      | `CLAUDE_CODE_OAUTH_TOKEN`                                        | subscription |
-| `claude-api`          | Claude Code | `apiKey`                     | `ANTHROPIC_API_KEY`                                              | billed       |
-| `claude-gateway`      | Claude Code | `token`, `baseUrl`           | `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`                     | billed       |
-| `codex-api`           | Codex       | `apiKey`                     | `OPENAI_API_KEY`                                                 | billed       |
-| `codex-gateway`       | Codex       | `apiKey`, `baseUrl`          | `OPENAI_API_KEY`, `OPENAI_BASE_URL`                              | billed       |
-| `opencode-anthropic`  | OpenCode    | `apiKey`                     | `ANTHROPIC_API_KEY`                                              | billed       |
-| `opencode-openai`     | OpenCode    | `apiKey`                     | `OPENAI_API_KEY`                                                 | billed       |
-| `opencode-compatible` | OpenCode    | `apiKey`, `baseUrl`, `model` | `OPENCODE_COMPATIBLE_API_KEY`, `OPENCODE_CONFIG` and its file    | billed       |
+| Profile               | Engine      | Fields                       | What the engine receives                                      | Billing      |
+|-----------------------|-------------|------------------------------|---------------------------------------------------------------|--------------|
+| `claude-subscription` | Claude Code | `token`                      | `CLAUDE_CODE_OAUTH_TOKEN`                                     | subscription |
+| `claude-api`          | Claude Code | `apiKey`                     | `ANTHROPIC_API_KEY`                                           | billed       |
+| `claude-gateway`      | Claude Code | `token`, `baseUrl`           | `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`                  | billed       |
+| `codex-api`           | Codex       | `apiKey`                     | `OPENAI_API_KEY`                                              | billed       |
+| `codex-gateway`       | Codex       | `apiKey`, `baseUrl`          | `OPENAI_API_KEY`, `OPENAI_BASE_URL`                           | billed       |
+| `opencode-anthropic`  | OpenCode    | `apiKey`                     | `ANTHROPIC_API_KEY`                                           | billed       |
+| `opencode-openai`     | OpenCode    | `apiKey`                     | `OPENAI_API_KEY`                                              | billed       |
+| `opencode-compatible` | OpenCode    | `apiKey`, `baseUrl`, `model` | `OPENCODE_COMPATIBLE_API_KEY`, `OPENCODE_CONFIG` and its file | billed       |
 
 `claude-subscription` takes the token `claude setup-token` prints. A subscription is for one person's own use: a server
 that several people use runs on an API key profile, such as `claude-api`.
@@ -136,16 +141,17 @@ A profile is in one of three states:
 | not configured | The providers file has no entry for the profile, or lacks a field    |
 | stopped        | The provider refused the credential. The profile waits for a restart |
 
-A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A Cloud server stops at start when a role
-of its workspaces file has no available profile, or names only an engine with several. The server reads the providers file once, at start, and a Cloud
-server stops while a profile's variable, such as `ANTHROPIC_API_KEY`, is in its own environment. The wiki's
+A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A shared server stops at start
+when a role of its workspaces file has no available profile, or names only an engine with several. The server reads
+the providers file once, at start. A shared server stops while a profile's variable, such as `ANTHROPIC_API_KEY`, is in
+its own environment. On a server without sign-in, a role with no profile runs on the CLI's own sign-in. The wiki's
 [harness page](../wiki/platform/harness.md#where-it-runs) explains how a role resolves its profile, what a refused
 credential stops and how the daily budget counts a profile.
 
 ## What A Child Process Can Reach
 
 The server starts three kinds of child process: an engine CLI, a workspace's verification commands, and Git. The first
-two run the repository's code, so the server treats every child as untrusted.
+two run the repository's code, so a shared server treats every child as untrusted.
 
 | Protection            | Rule                                                                        |
 |-----------------------|-----------------------------------------------------------------------------|
@@ -184,5 +190,5 @@ profile and the fields found, and starts no run on that profile until a restart.
 
 ## Try It On One Machine
 
-`make up STACK=cloud` runs Cloud mode with the harness sandbox and a fake engine. See
-[the local Cloud stack](docker/local/cloud-mode/README.md).
+`make up STACK=shared-server` runs a shared server with the harness sandbox and a fake engine. See
+[the shared server stack](docker/local/shared-server/README.md).

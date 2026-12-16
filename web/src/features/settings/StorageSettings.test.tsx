@@ -81,7 +81,7 @@ describe('StorageSettings', () => {
     expect(screen.getByText(/1 workspaces, 2 items/)).toBeInTheDocument();
   });
 
-  it('exposes only the active-source sync direction and disables Local Postgres sync', async () => {
+  it('exposes only the active-source sync direction and disables Postgres sync', async () => {
     vi.mocked(api.systemConfigPaths).mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
     vi.mocked(api.storageStatus).mockResolvedValue(storageStatus({ storageOption: 'datadir', storageDriver: 'postgres' }));
     render(<StorageSettings />);
@@ -89,7 +89,7 @@ describe('StorageSettings', () => {
     const validDirection = await screen.findByRole('button', { name: 'Data-dir to database' });
     expect(validDirection).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Database to data-dir' })).not.toBeInTheDocument();
-    expect(screen.getByText(/not supported with Local Postgres/)).toBeInTheDocument();
+    expect(screen.getByText(/not supported with Postgres/)).toBeInTheDocument();
   });
 
   it('disables data-directory editing when the environment owns the setting', async () => {
@@ -105,7 +105,7 @@ describe('StorageSettings', () => {
 
 function storageStatus(overrides: Partial<Awaited<ReturnType<typeof api.storageStatus>>> = {}) {
   return {
-    mode: 'local',
+    signIn: false,
     storageOption: 'database',
     storageDriver: 'sqlite',
     environmentLocked: false,

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"kode-stream/internal/common/models"
 	"kode-stream/internal/storage"
 	"kode-stream/internal/system"
 )
@@ -64,8 +63,8 @@ func (a *storageController) storageOptionRoute(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusBadRequest, "storage option is controlled by environment variables")
 		return
 	}
-	if status.Mode == models.RuntimeModeCloud {
-		writeError(w, http.StatusBadRequest, "cloud mode requires database storage")
+	if status.SignIn {
+		writeError(w, http.StatusBadRequest, "a shared server requires database storage")
 		return
 	}
 	var input struct {

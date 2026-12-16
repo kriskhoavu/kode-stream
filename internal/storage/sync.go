@@ -10,7 +10,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"kode-stream/internal/common/models"
 	appgit "kode-stream/internal/git"
 	"kode-stream/internal/system"
 )
@@ -96,8 +95,8 @@ func (s *StorageSyncService) validateSync(request StorageSyncRequest) (string, e
 	if !request.Confirm {
 		return "", &SyncError{Kind: SyncErrorValidation, Err: errors.New("storage sync requires confirmation")}
 	}
-	if s.runtime.Mode == models.RuntimeModeCloud {
-		return "", &SyncError{Kind: SyncErrorValidation, Err: errors.New("storage sync is only available in local mode")}
+	if s.runtime.SignIn() {
+		return "", &SyncError{Kind: SyncErrorValidation, Err: errors.New("storage sync is not available on a shared server")}
 	}
 	if s.config.Driver == StorageDriverPostgres {
 		return "", &SyncError{Kind: SyncErrorValidation, Err: errors.New("manual synchronization with Local Postgres is not supported")}

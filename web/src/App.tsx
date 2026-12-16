@@ -51,8 +51,10 @@ export function App() {
   const quickSwitcher = useQuickSwitcher();
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
-  const cloudUserLabel = runtimeContext.user?.name || runtimeContext.user?.email || runtimeContext.user?.id || 'Cloud user';
-  const modeLabel = dataStatus === 'unavailable' ? 'Runtime unavailable' : runtimeContext.mode === 'cloud' ? `Cloud · ${runtimeContext.role ?? 'viewer'}` : 'Local';
+  // A server people sign in to names the person. One nobody signs in to has no person to name.
+  const person = runtimeContext.user;
+  const personLabel = person?.name || person?.email || person?.id || '';
+  const accessLabel = dataStatus === 'unavailable' ? 'Runtime unavailable' : person ? runtimeContext.role ?? 'viewer' : '';
 
   // A run's link opens its key's item page on the Run tab.
   const runLinkId = route.name === 'harness-run' ? route.runId : '';
@@ -144,11 +146,11 @@ export function App() {
             </button>
             {profileMenuOpen && (
               <div className="profile-menu" role="menu" aria-label="User menu">
-                <div className="profile-menu-header">
-                  <strong>{runtimeContext.mode === 'cloud' ? cloudUserLabel[0]?.toUpperCase() ?? 'C' : 'K'}</strong>
-                  <span>{runtimeContext.mode === 'cloud' ? cloudUserLabel : 'Signed in locally'}</span>
-                  {modeLabel !== 'Local' && <span className={runtimeContext.mode === 'cloud' ? 'profile-menu-mode is-cloud' : 'profile-menu-mode'}>{modeLabel}</span>}
-                </div>
+                {(person || accessLabel) && <div className="profile-menu-header">
+                  {person && <strong>{personLabel[0]?.toUpperCase()}</strong>}
+                  {person && <span>{personLabel}</span>}
+                  {accessLabel && <span className={person ? 'profile-menu-mode is-cloud' : 'profile-menu-mode'}>{accessLabel}</span>}
+                </div>}
                 <button
                   className={route.name === 'settings' ? 'profile-menu-item active' : 'profile-menu-item'}
                   type="button"
@@ -161,7 +163,7 @@ export function App() {
                   <Settings size={15} />
                   <span>Settings</span>
                 </button>
-                {runtimeContext.mode === 'cloud' && <button
+                {person && <button
                   className="profile-menu-item"
                   type="button"
                   role="menuitem"

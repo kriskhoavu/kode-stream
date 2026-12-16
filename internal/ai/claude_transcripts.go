@@ -28,7 +28,7 @@ const (
 	ClaudeTranscriptMaxTail  = 50
 )
 
-var ErrClaudeTranscriptsUnavailable = errors.New("claude transcripts are read in Local mode only")
+var ErrClaudeTranscriptsUnavailable = errors.New("claude transcripts are read only on a server nobody signs in to")
 
 type ClaudeTranscript struct {
 	SessionID    string    `json:"sessionId"`
@@ -108,7 +108,7 @@ func ClaudeTranscriptPath(workingDir, sessionID string) (string, error) {
 }
 
 func (s *Service) claudeProject(workspaceID string) (models.WorkspaceConfig, string, error) {
-	if s.runtimeMode != models.RuntimeModeLocal {
+	if !s.readsHome {
 		return models.WorkspaceConfig{}, "", ErrClaudeTranscriptsUnavailable
 	}
 	if s.launch == nil || s.launch.registry == nil {

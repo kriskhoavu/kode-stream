@@ -11,7 +11,6 @@ describe('NeedsYouStrip', () => {
 		const state = {
 			...initialHarnessState,
 			status: status({
-				mode: 'cloud',
 				budget: { dailyUsd: 20, billedTodayUsd: 21.5, reached: true },
 				engines: [{ id: 'claudecode', available: true, problem: 'Engine claudecode has no configured profile. Give one of claude-api, claude-subscription in the providers file.' }]
 			})
@@ -27,7 +26,6 @@ describe('NeedsYouStrip', () => {
 		const state = {
 			...initialHarnessState,
 			status: status({
-				mode: 'cloud',
 				profiles: [
 					{ id: 'claude-api', engine: 'claudecode', title: 'Claude Code on an Anthropic API key', billing: 'billed', state: 'stopped', fields: field(true), used: true, problem: 'Profile claude-api failed authentication with apiKey. Replace them in the providers file and restart Kode Stream.' },
 					{ id: 'codex-api', engine: 'codex', title: 'Codex on an OpenAI API key', billing: 'billed', state: 'not_configured', fields: field(false), used: true, problem: 'Profile codex-api is not configured: the providers file has no apiKey.' },

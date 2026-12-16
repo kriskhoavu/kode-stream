@@ -16,7 +16,7 @@ lastVerified: 2026-12-15
 <!-- chunkId: platform-harness-bot-contract-authentication -->
 <!-- keywords: bearer token, constant time, 503, 401 -->
 
-[live] Routes under `/api/harness/bot` carry no Cloud session. Each request sends `KODE_STREAM_HARNESS_BOT_TOKEN` as a bearer token, compared in constant time. An unset token returns 503. A wrong token returns 401. Evidence: `internal/server/api/harness_bot_controller.go:19`.
+[live] Routes under `/api/harness/bot` carry no signed-in session. Each request sends `KODE_STREAM_HARNESS_BOT_TOKEN` as a bearer token, compared in constant time. An unset token returns 503. A wrong token returns 401. Evidence: `internal/server/api/harness_bot_controller.go:19`.
 
 ## Decisions
 <!-- chunkId: platform-harness-bot-contract-decisions -->
@@ -83,6 +83,6 @@ The answer carries the task without its text. Its key is `REQ-<n>`, the workspac
 
 [live] With `KODE_STREAM_HARNESS_DASHBOARD_URL` set, each post's `links.dashboard` points at the run's page, or at the board when the event names no run. Evidence: `internal/harness/notify.go:87`.
 
-[live] Only a Cloud server sends `engine.unavailable`. It names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:147`.
+[live] Only a shared server sends `engine.unavailable`. It names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:147`.
 
 The harness these routes serve is [[platform-harness]].

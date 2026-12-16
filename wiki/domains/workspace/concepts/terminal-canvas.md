@@ -22,9 +22,9 @@ Canvas supports the daily workspace → plan → session loop. It stores only la
 <!-- chunkId: workspace-terminal-canvas-runtime-concerns -->
 <!-- keywords: content provider, execution provider, datastore, authorization -->
 
-Deployment topology, content provider, execution provider, app-state store and authorization are separate axes. Each action carries a resolved capability state: available, unavailable, unsupported, forbidden or conflicted. The owning service revalidates it. The UI never branches on Local, Cloud, Agentless, `datadir` or database names.
+Deployment topology, content provider, execution provider, app-state store and authorization are separate axes. Each action carries a resolved capability state: available, unavailable, unsupported, forbidden or conflicted. The owning service revalidates it. The UI decides from these capability states, never from a mode name, Agentless, or `datadir` or database names.
 
-Canvas works with a Local checkout and Local process execution.
+Canvas works with a local checkout and local process execution.
 
 ## Movement And Relationships
 <!-- chunkId: workspace-terminal-canvas-movement -->

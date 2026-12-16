@@ -1,8 +1,10 @@
-# Local Mode Architecture
+# Server Without Sign-In Architecture
 
-Local mode is the single-user runtime. The Go server binds to loopback by default and reads and writes registered
-repositories on the same machine. Use it for direct work with files, Git, terminals, AI, runtime commands and
-verification. It needs no sign-in and no Postgres.
+A server nobody signs in to runs with `KODE_STREAM_AUTH_MODE=none`, the default. Whoever reaches it acts as an admin.
+The Go server binds to `127.0.0.1` by default and reads and writes registered repositories on the same machine. The
+capability model decides what runs: every capability is on, minus what `KODE_STREAM_DISABLE` turns off. Use it for
+direct work with files, Git, terminals, AI, runtime commands and verification. It needs no Postgres. A workspaces file
+adds hosted workspaces beside the registered ones, and a hosted workspace takes what a shared server takes.
 
 ```mermaid
 flowchart LR
@@ -26,4 +28,4 @@ KODE_STREAM_STORAGE_OPTION=database kode-stream serve -port 4317 # SQLite
 ```
 
 The Docker variant runs the server and tools in a container and mounts the host repository at `/workspace`. See
-[Local Docker Stack](../../../deploy/docker/local/local-mode/README.md).
+the [stack without sign-in](../../../deploy/docker/local/no-sign-in/README.md).

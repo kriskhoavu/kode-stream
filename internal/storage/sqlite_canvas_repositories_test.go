@@ -7,13 +7,12 @@ import (
 
 	"kode-stream/internal/ai"
 	"kode-stream/internal/canvas"
-	"kode-stream/internal/common/models"
 	"kode-stream/internal/system"
 )
 
 func TestSQLiteCanvasAndSessionRepositoryContract(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +66,7 @@ func TestSQLiteCanvasAndSessionRepositoryContract(t *testing.T) {
 
 func TestSQLiteCanvasRepositoryPersistsTerminalDimensions(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -26,7 +26,6 @@ type routeSpec struct {
 
 type routePolicy struct {
 	capability models.Capability
-	csrf       bool
 }
 
 func (a *API) registerGinRoutes(api *gin.RouterGroup) {
@@ -54,9 +53,37 @@ var readOnlyWorkspacePosts = map[string]bool{
 	"/workspaces/:id/reviews/branch":      true,
 }
 
-// A route family fails registration until its policy is declared here, even for GET.
+// These routes add a workspace to the registry or take one out of it.
+var registrationRoutes = map[string]bool{
+	http.MethodPost + " /workspaces":                true,
+	http.MethodPost + " /workspaces/import-preview": true,
+	http.MethodPost + " /workspaces/import":         true,
+	http.MethodPost + " /workspaces/stream-create":  true,
+	http.MethodDelete + " /workspaces/:id":          true,
+}
+
+// These routes act on the machine the server runs on: a native file dialog, a path opened in its file manager, the
+// data directory it starts from. Only the person at that machine uses them.
+var hostRoutes = map[string]bool{
+	http.MethodPost + " /system/select-directory": true,
+	http.MethodPost + " /system/select-file":      true,
+	http.MethodPost + " /system/open-path":        true,
+	http.MethodPut + " /system/config-paths":      true,
+}
+
+// policyForRoute declares the capability of every protected route. It is the only gate: a route answers 403 when its
+// capability is off for the person on this server. A route family fails registration until its policy is declared
+// here, even for GET.
 func policyForRoute(route routeSpec) (routePolicy, bool) {
-	policy := routePolicy{capability: models.CapabilityRead, csrf: isMutatingMethod(route.method)}
+	policy := routePolicy{capability: models.CapabilityRead}
+	if registrationRoutes[route.method+" "+route.path] {
+		policy.capability = models.CapabilityWorkspaceRegistration
+		return policy, true
+	}
+	if hostRoutes[route.method+" "+route.path] {
+		policy.capability = models.CapabilityHost
+		return policy, true
+	}
 	switch route.owner {
 	case "system", "storage":
 		policy.capability = models.CapabilitySystem
@@ -309,7 +336,7 @@ func (a *gitController) route(handler http.HandlerFunc) gin.HandlerFunc {
 }
 
 func (a *cloudController) route(handler http.HandlerFunc) gin.HandlerFunc {
-	return guardedHTTPHandler(a.available, "Cloud transport is unavailable", handler)
+	return guardedHTTPHandler(a.available, "sign-in is unavailable", handler)
 }
 
 func (a *stateController) route(handler http.HandlerFunc) gin.HandlerFunc {

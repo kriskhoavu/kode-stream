@@ -22,7 +22,7 @@ const (
 func transcriptTestService(t *testing.T) (*Service, models.ItemDetail, models.WorkspaceConfig, string) {
 	t.Helper()
 	service, item, workspace, _, _, _ := launchTestService(t, true)
-	service.SetRuntimeMode(models.RuntimeModeLocal)
+	service.ReadHome(true)
 	configDir := t.TempDir()
 	t.Setenv("CLAUDE_CONFIG_DIR", configDir)
 	projectDir := filepath.Join(configDir, "projects", claudeProjectDirName(workspace.Path))
@@ -140,9 +140,9 @@ func TestClaudeTranscriptTailRefusesForeignOrInvalidConversations(t *testing.T) 
 	}
 }
 
-func TestClaudeTranscriptsAreLocalOnly(t *testing.T) {
+func TestClaudeTranscriptsAreReadOnlyWhereNobodySignsIn(t *testing.T) {
 	service, item, workspace, _ := transcriptTestService(t)
-	service.SetRuntimeMode(models.RuntimeModeCloud)
+	service.ReadHome(false)
 	if _, err := service.ClaudeTranscripts(workspace.ID, item.Branch); !errors.Is(err, ErrClaudeTranscriptsUnavailable) {
 		t.Fatalf("err = %v", err)
 	}

@@ -53,7 +53,7 @@ export function normalizeAILaunchTemplates(input: Record<string, AILaunchTemplat
 export function normalizeStorageStatus(input: StorageStatus): StorageStatus {
   return {
     ...input,
-    mode: input.mode === 'cloud' ? 'cloud' : 'local',
+    signIn: Boolean(input.signIn),
     storageOption: input.storageOption === 'datadir' ? 'datadir' : 'database',
     storageDriver: input.storageDriver === 'file' || input.storageDriver === 'postgres' ? input.storageDriver : 'sqlite',
     environmentLocked: Boolean(input.environmentLocked),

@@ -1,3 +1,0 @@
-# The providers file of the Cloud stack. The fake engine runs on claude-api and never reads the value.
-claude-api:
-  apiKey: fake-engine-placeholder

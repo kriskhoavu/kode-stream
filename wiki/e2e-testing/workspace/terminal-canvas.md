@@ -18,7 +18,7 @@ lastVerified: never
 
 [open] Can the current build complete this journey? It has not run against a supplied runtime.
 
-This journey checks [[workspace-terminal-canvas-workflows]] in a non-production Local environment. Supply a base URL, an authentication reference, a writable Git workspace with an indexed plan, matching and mismatching branch fixtures, a test-safe terminal provider, a deterministic smoke verification and a reversible change that alters the fingerprint. Follow the [[e2e-testing-index]] execution policy. Never record terminal content.
+This journey checks [[workspace-terminal-canvas-workflows]] on a non-production server where the terminal, Git, write and verification capabilities are on, in a registered workspace. Supply a base URL, an authentication reference, a writable Git workspace with an indexed plan, matching and mismatching branch fixtures, a test-safe terminal provider, a deterministic smoke verification and a reversible change that alters the fingerprint. Follow the [[e2e-testing-index]] execution policy. Never record terminal content.
 
 ## Arrange And Restore
 <!-- chunkId: e2e-testing-workspace-terminal-canvas-arrange -->
@@ -72,4 +72,4 @@ Stop at the first failed assertion and clean up.
 
 Cancel created processes, revert the reversible change and restore the original branch through guarded controls. Record passed, failed, blocked and not-run sections with safe evidence references in the ticket-local result.
 
-The journey covers Local content and execution only. See [[workspace-terminal-canvas]] and [[workspace-session-focus]].
+The journey covers local checkout content and local process execution only. See [[workspace-terminal-canvas]] and [[workspace-session-focus]].

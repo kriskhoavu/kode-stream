@@ -23,6 +23,8 @@ lastVerified: 2026-12-15
 
 [live] A workspace is registered from an existing local path, cloned from a Git URL into a managed root, or imported from another Kode Stream registry file. Evidence: `internal/workspace/workspace_lifecycle_service.go:46`, `internal/workspace/workspace_import_service.go:26`.
 
+Registering, importing and removing a workspace need the `workspace_registration` capability. A shared server turns it off, so its workspaces come from the workspaces file. See [[platform-cloud-runtime-reference]].
+
 A managed clone records its origin and managed root, so removal can tell Kode Stream's clone from a user's checkout. Import starts with a preview of candidates, duplicates and invalid records. A person then picks which to register.
 
 ## Source Structure Becomes Workspace Policy

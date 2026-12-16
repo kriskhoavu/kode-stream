@@ -26,9 +26,9 @@ import (
 	"kode-stream/internal/workspace/registry"
 )
 
-func TestResolveConfigDefaultsLocalModeToDataDir(t *testing.T) {
+func TestResolveConfigDefaultsAServerWithoutSignInToDataDir(t *testing.T) {
 	paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
-	config, err := ResolveConfig(system.RuntimeConfig{Mode: models.RuntimeModeLocal}, paths, emptyEnv)
+	config, err := ResolveConfig(system.RuntimeConfig{AuthMode: system.AuthModeNone}, paths, emptyEnv)
 	if err != nil {
 		t.Fatalf("ResolveConfig returned error: %v", err)
 	}
@@ -43,9 +43,9 @@ func TestResolveConfigDefaultsLocalModeToDataDir(t *testing.T) {
 	}
 }
 
-func TestResolveConfigByModeAndOption(t *testing.T) {
-	local := system.RuntimeConfig{Mode: models.RuntimeModeLocal}
-	cloud := system.RuntimeConfig{Mode: models.RuntimeModeCloud}
+func TestResolveConfigBySignInAndOption(t *testing.T) {
+	local := system.RuntimeConfig{AuthMode: system.AuthModeNone}
+	shared := system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}
 	for _, tc := range []struct {
 		name       string
 		runtime    system.RuntimeConfig
@@ -54,13 +54,13 @@ func TestResolveConfigByModeAndOption(t *testing.T) {
 		wantDriver string
 		wantErr    bool
 	}{
-		{"local database option uses SQLite", local, map[string]string{EnvStorageOption: StorageOptionDatabase}, StorageOptionDatabase, StorageDriverSQLite, false},
-		{"local data directory option uses files", local, map[string]string{EnvStorageOption: StorageOptionDataDir}, StorageOptionDataDir, StorageDriverFile, false},
-		{"cloud defaults to SQLite", cloud, map[string]string{}, StorageOptionDatabase, StorageDriverSQLite, false},
-		{"cloud accepts the SQLite driver", cloud, map[string]string{EnvStorageDriver: StorageDriverSQLite}, StorageOptionDatabase, StorageDriverSQLite, false},
-		{"cloud accepts a Postgres URL", cloud, map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}, "", StorageDriverPostgres, false},
-		{"cloud refuses the data directory", cloud, map[string]string{EnvStorageOption: StorageOptionDataDir}, "", "", true},
-		{"cloud refuses the file driver", cloud, map[string]string{EnvStorageDriver: StorageDriverFile}, "", "", true},
+		{"without sign-in the database option uses SQLite", local, map[string]string{EnvStorageOption: StorageOptionDatabase}, StorageOptionDatabase, StorageDriverSQLite, false},
+		{"without sign-in the data directory option uses files", local, map[string]string{EnvStorageOption: StorageOptionDataDir}, StorageOptionDataDir, StorageDriverFile, false},
+		{"a shared server defaults to SQLite", shared, map[string]string{}, StorageOptionDatabase, StorageDriverSQLite, false},
+		{"a shared server accepts the SQLite driver", shared, map[string]string{EnvStorageDriver: StorageDriverSQLite}, StorageOptionDatabase, StorageDriverSQLite, false},
+		{"a shared server accepts a Postgres URL", shared, map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}, "", StorageDriverPostgres, false},
+		{"a shared server refuses the data directory", shared, map[string]string{EnvStorageOption: StorageOptionDataDir}, "", "", true},
+		{"a shared server refuses the file driver", shared, map[string]string{EnvStorageDriver: StorageDriverFile}, "", "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
@@ -81,18 +81,18 @@ func TestResolveConfigByModeAndOption(t *testing.T) {
 	}
 }
 
-func TestResolveConfigCloudDefaultsToTheSQLiteFile(t *testing.T) {
-	cloud := system.RuntimeConfig{Mode: models.RuntimeModeCloud}
+func TestResolveConfigOnASharedServerDefaultsToTheSQLiteFile(t *testing.T) {
+	shared := system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}
 	paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
-	config, err := ResolveConfig(cloud, paths, emptyEnv)
+	config, err := ResolveConfig(shared, paths, emptyEnv)
 	if err != nil || config.Driver != StorageDriverSQLite || config.SQLitePath != paths.SQLiteDatabaseFile {
 		t.Fatalf("config = %#v err = %v", config, err)
 	}
-	_, err = ResolveConfig(cloud, paths, mapEnv(map[string]string{EnvStorageOption: StorageOptionDataDir}))
-	if err == nil || !strings.Contains(err.Error(), "cloud mode requires "+EnvStorageOption+"=database with "+EnvStorageDriver+"=sqlite or postgres") {
+	_, err = ResolveConfig(shared, paths, mapEnv(map[string]string{EnvStorageOption: StorageOptionDataDir}))
+	if err == nil || !strings.Contains(err.Error(), "a shared server requires "+EnvStorageOption+"=database with "+EnvStorageDriver+"=sqlite or postgres") {
 		t.Fatalf("err = %v", err)
 	}
-	config, err = ResolveConfig(cloud, paths, mapEnv(map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}))
+	config, err = ResolveConfig(shared, paths, mapEnv(map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}))
 	if err != nil || config.Driver != StorageDriverPostgres {
 		t.Fatalf("config = %#v err = %v", config, err)
 	}
@@ -111,7 +111,7 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 		RecentItemsFile:    filepath.Join(dataDir, "recent-items.yaml"),
 		AISettingsFile:     filepath.Join(dataDir, "ai-settings.yaml"),
 	}
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -266,7 +266,7 @@ func TestOpenAppOwnedStateRequiresManualMigrationsToExist(t *testing.T) {
 		AISettingsFile:     filepath.Join(dataDir, "ai-settings.yaml"),
 		KnowledgeIndexFile: filepath.Join(dataDir, "knowledge-index.yaml"),
 	}
-	_, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, mapEnv(map[string]string{
+	_, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{
 		EnvStorageOption: StorageOptionDatabase,
 		EnvMigrations:    "manual",
 	}))
@@ -315,7 +315,7 @@ func TestOpenAppOwnedStateImportsLegacyAppOwnedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, git, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, git, databaseEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -352,7 +352,7 @@ func TestOpenAppOwnedStateImportsLegacyAppOwnedFiles(t *testing.T) {
 func TestOpenAppOwnedStateUsesDataDirProvider(t *testing.T) {
 	dataDir := t.TempDir()
 	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, mapEnv(map[string]string{
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{
 		EnvStorageOption: StorageOptionDataDir,
 	}))
 	if err != nil {
@@ -392,7 +392,7 @@ func TestStorageSyncDataDirToDatabaseCreatesBackupAndCopiesState(t *testing.T) {
 	if _, err := ai.NewFileSessionRecordRepository(paths.AISessionRecordsFile).Upsert(ai.SessionRecord{ID: "session-1", WorkspaceID: workspace.ID, Provider: "codex", Intent: "implement", RequestedBranch: "main", State: ai.StateInterrupted, StartedAt: now, LastKnownAt: now}); err != nil {
 		t.Fatal(err)
 	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil)
+	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
 	result, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDataDirToDatabase, Confirm: true})
 	if err != nil {
 		t.Fatalf("Sync returned error: %v", err)
@@ -400,7 +400,7 @@ func TestStorageSyncDataDirToDatabaseCreatesBackupAndCopiesState(t *testing.T) {
 	if !result.OK || result.BackupPath == "" || result.Summary["workspaces"] != 1 || result.Summary["items"] != 1 || result.Summary["canvasPlacements"] != 1 || result.Summary["sessionRecords"] != 1 {
 		t.Fatalf("result = %#v", result)
 	}
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -429,7 +429,7 @@ func TestStorageSyncDataDirToDatabaseCreatesBackupAndCopiesState(t *testing.T) {
 func TestStorageSyncDatabaseToDataDirCreatesBackupAndCopiesState(t *testing.T) {
 	dataDir := t.TempDir()
 	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -459,7 +459,7 @@ func TestStorageSyncDatabaseToDataDirCreatesBackupAndCopiesState(t *testing.T) {
 	if err := writeYAMLFile(paths.RegistryFile, []models.WorkspaceConfig{{ID: "old-workspace", Name: "Old", Path: t.TempDir(), BaselineBranch: "main", Sources: models.SourceList("plans"), CreatedAt: time.Now().UTC()}}); err != nil {
 		t.Fatal(err)
 	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDatabase, Driver: StorageDriverSQLite, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil)
+	service := NewStorageSyncService(Config{StorageOption: StorageOptionDatabase, Driver: StorageDriverSQLite, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
 	result, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDatabaseToDataDir, Confirm: true})
 	if err != nil {
 		t.Fatalf("Sync returned error: %v", err)
@@ -491,7 +491,7 @@ func TestStorageSyncDatabaseToDataDirCreatesBackupAndCopiesState(t *testing.T) {
 func TestSQLiteItemRepositoryDefaultsMissingUpdatedAt(t *testing.T) {
 	dataDir := t.TempDir()
 	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -540,7 +540,7 @@ func TestSQLiteItemRepositoryDefaultsMissingUpdatedAt(t *testing.T) {
 }
 
 func TestSQLiteWorkspaceRepositoryDeclaresUnderTheGivenID(t *testing.T) {
-	state, err := OpenAppOwnedState(testPaths(t.TempDir()), system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(testPaths(t.TempDir()), system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -596,7 +596,7 @@ func TestOpenAppOwnedStatePostgresIntegration(t *testing.T) {
 	isolatedURL := parsed.String()
 	dataDir := t.TempDir()
 	paths := testPaths(dataDir)
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeCloud}, gitadapter.New(), mapEnv(map[string]string{
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}, gitadapter.New(), mapEnv(map[string]string{
 		EnvStorageDriver: StorageDriverPostgres,
 		EnvDatabaseURL:   isolatedURL,
 	}))
@@ -694,7 +694,7 @@ INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUE
 	if err := legacyDB.Close(); err != nil {
 		t.Fatal(err)
 	}
-	legacyState, err := OpenAppOwnedState(testPaths(t.TempDir()), system.RuntimeConfig{Mode: models.RuntimeModeCloud}, gitadapter.New(), mapEnv(map[string]string{EnvStorageDriver: StorageDriverPostgres, EnvDatabaseURL: legacyParsed.String()}))
+	legacyState, err := OpenAppOwnedState(testPaths(t.TempDir()), system.RuntimeConfig{AuthMode: system.AuthModeOAuth2Proxy}, gitadapter.New(), mapEnv(map[string]string{EnvStorageDriver: StorageDriverPostgres, EnvDatabaseURL: legacyParsed.String()}))
 	if err != nil {
 		t.Fatalf("integer Boolean schema upgrade: %v", err)
 	}
@@ -726,7 +726,7 @@ INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUE
 
 func TestSQLiteSharedAppOwnedRepositoryContract(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, databaseEnv)
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, databaseEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -946,7 +946,7 @@ func TestLegacyItemImportPreservesSameIDAcrossBranchesWarningsAndTimestamps(t *t
 			t.Fatal(err)
 		}
 	}
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -968,7 +968,7 @@ func TestLegacyItemImportPreservesSameIDAcrossBranchesWarningsAndTimestamps(t *t
 
 func TestLegacyItemRepairRollsBackPartialReplacementAndRetrySucceeds(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -978,7 +978,7 @@ func TestLegacyItemRepairRollsBackPartialReplacementAndRetrySucceeds(t *testing.
 
 func TestConcurrentLegacyItemImportPublishesOneIdempotentSnapshot(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
+	state, err := OpenAppOwnedState(paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil, mapEnv(map[string]string{EnvStorageOption: StorageOptionDatabase, EnvStorageDriver: StorageDriverSQLite, EnvSQLitePath: paths.SQLiteDatabaseFile}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1048,7 +1048,7 @@ func runLegacyRepairRollbackContract(t *testing.T, state *AppOwnedState, path, w
 
 func TestStorageSyncRejectsActiveTargetAndConcurrentOperation(t *testing.T) {
 	paths := testPaths(t.TempDir())
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDatabase, Driver: StorageDriverSQLite, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil)
+	service := NewStorageSyncService(Config{StorageOption: StorageOptionDatabase, Driver: StorageDriverSQLite, SQLitePath: paths.SQLiteDatabaseFile, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
 	_, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDataDirToDatabase, Confirm: true})
 	var syncErr *SyncError
 	if !errors.As(err, &syncErr) || syncErr.Kind != SyncErrorConflict {
@@ -1067,7 +1067,7 @@ func TestStorageSyncUsesConfiguredSQLiteTargetPath(t *testing.T) {
 	if err := writeYAMLFile(paths.RegistryFile, []models.WorkspaceConfig{}); err != nil {
 		t.Fatal(err)
 	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: custom, Migrations: "auto"}, paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil)
+	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: custom, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
 	if _, err := service.Sync(context.Background(), StorageSyncRequest{Direction: SyncDataDirToDatabase, Confirm: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -1118,7 +1118,7 @@ func TestStorageSyncFailureBeforePublishLeavesTargetAndBackupRecoverable(t *test
 	if err := writeYAMLFile(paths.RegistryFile, []models.WorkspaceConfig{}); err != nil {
 		t.Fatal(err)
 	}
-	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: custom, Migrations: "auto"}, paths, system.RuntimeConfig{Mode: models.RuntimeModeLocal}, nil)
+	service := NewStorageSyncService(Config{StorageOption: StorageOptionDataDir, Driver: StorageDriverFile, SQLitePath: custom, Migrations: "auto"}, paths, system.RuntimeConfig{AuthMode: system.AuthModeNone}, nil)
 	service.beforePhase = func(phase string) error {
 		if phase == "before_publish" {
 			return errors.New("injected publish failure")

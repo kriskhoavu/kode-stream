@@ -11,7 +11,7 @@ import (
 	"kode-stream/internal/harness/domain"
 )
 
-// Bot routes carry no Cloud session. The bearer token is compared in constant time.
+// Bot routes carry no signed-in session. The bearer token is compared in constant time.
 type harnessBotController struct {
 	harness *harness.Service
 }

@@ -51,6 +51,10 @@ func validateGitPaths(workspace models.WorkspaceConfig, paths []string) error {
 }
 
 func respond(w http.ResponseWriter, data any, err error) {
+	if errors.Is(err, apperrors.ErrHostedWorkspace) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": err.Error(), "code": "forbidden"})
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

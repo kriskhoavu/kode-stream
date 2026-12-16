@@ -7,6 +7,7 @@ import (
 
 	"kode-stream/internal/ai"
 	"kode-stream/internal/common/models"
+	"kode-stream/internal/system"
 	"kode-stream/internal/workspace"
 )
 
@@ -97,7 +98,10 @@ func (p *projector) resolveActions() {
 	if authorization == nil {
 		authorization = map[models.Capability]bool{models.CapabilityRead: true, models.CapabilityWrite: true, models.CapabilityGit: true, models.CapabilityTerminal: true, models.CapabilityVerification: true}
 	}
-	p.axes = workspace.ProviderAxes(p.s.mode, p.s.datastore, p.workspaceConfig)
+	if p.workspaceConfig.AccessMode == models.WorkspaceAccessModeHosted {
+		authorization = system.Hosted(authorization)
+	}
+	p.axes = workspace.ProviderAxes(p.s.sharedServer, p.s.datastore, p.workspaceConfig)
 	p.actions = workspace.ResolveActionCapabilities(workspace.ActionCapabilityInput{Axes: p.axes, Authorization: authorization, ContentAvailable: p.contentAvailable, ExecutionAvailable: true, Writable: true, CurrentBranch: p.currentBranch, TargetBranch: p.layout.BranchKey})
 	p.readForbidden = p.actions[models.WorkspaceActionRepositoryRead].State == models.ActionCapabilityForbidden
 }

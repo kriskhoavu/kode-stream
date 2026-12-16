@@ -24,7 +24,7 @@ describe('App route transitions', () => {
   it('navigates from quick search, focuses the page, and omits redundant route announcements', async () => {
     vi.stubGlobal('fetch', vi.fn((path: string) => {
       const payload = path.includes('/api/state')
-        ? { mode: 'local' }
+        ? {}
         : path.includes('/api/navigation/recent')
           ? [{ itemId: 'settings', route: '/settings', title: 'Settings', subtitle: 'Configure Kode Stream' }]
           : [];
@@ -55,7 +55,7 @@ describe('App route transitions', () => {
 
 describe('App workspace routing', () => {
 	it('restores the URL-selected workspace in the page and header after reload', async () => {
-		vi.spyOn(api, 'state').mockResolvedValue({ mode: 'local' } as never);
+		vi.spyOn(api, 'state').mockResolvedValue({} as never);
 		vi.spyOn(api, 'workspaces').mockResolvedValue([workspace('workspace-a', 'Workspace A'), workspace('workspace-b', 'Workspace B')]);
 		localStorage.setItem('kodeStream.activeWorkspaceId', 'workspace-a');
 		window.history.replaceState(null, '', '/canvas?workspaceId=workspace-b');
@@ -68,7 +68,7 @@ describe('App workspace routing', () => {
 	});
 
   it('opens the legacy Sessions URL as the active workspace Sessions view', async () => {
-    vi.spyOn(api, 'state').mockResolvedValue({ mode: 'local' } as never);
+    vi.spyOn(api, 'state').mockResolvedValue({} as never);
     vi.spyOn(api, 'workspaces').mockResolvedValue([workspace('workspace-a', 'Workspace A'), workspace('workspace-b', 'Workspace B')]);
     localStorage.setItem('kodeStream.activeWorkspaceId', 'workspace-a');
     window.history.replaceState(null, '', '/sessions');

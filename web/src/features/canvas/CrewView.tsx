@@ -194,7 +194,7 @@ function useSessionRecords(workspaceId: string, branch?: string): SafeSessionRec
 	return records;
 }
 
-// Claude Code conversations are read in Local mode only. Elsewhere there are none, and the board shows the rest.
+// Claude Code conversations are read only on a server nobody signs in to. Elsewhere there are none, and the board shows the rest.
 function useTranscripts(workspaceId: string, branch?: string): ClaudeTranscript[] | undefined {
 	const [transcripts, setTranscripts] = useState<ClaudeTranscript[]>();
 	useEffect(() => {

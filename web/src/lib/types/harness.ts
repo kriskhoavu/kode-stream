@@ -231,7 +231,6 @@ export interface HarnessStatus {
   askQuestions?: boolean;
   enabled: boolean;
   storageSupported: boolean;
-  mode: 'local' | 'cloud';
   running: boolean;
   waitingCount: number;
   lastEventSeq: number;

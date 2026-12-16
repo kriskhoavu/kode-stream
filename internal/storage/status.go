@@ -3,21 +3,21 @@ package storage
 import (
 	"context"
 
-	"kode-stream/internal/common/models"
 	"kode-stream/internal/system"
 )
 
 type StorageStatus struct {
-	Mode                  models.RuntimeMode `json:"mode"`
-	StorageOption         string             `json:"storageOption"`
-	StorageDriver         string             `json:"storageDriver"`
-	EnvironmentLocked     bool               `json:"environmentLocked"`
-	StorageOptionEnv      string             `json:"storageOptionEnv"`
-	StorageDriverEnv      string             `json:"storageDriverEnv"`
-	DataDir               string             `json:"dataDir"`
-	DatabasePath          string             `json:"databasePath,omitempty"`
-	DatabaseURLConfigured bool               `json:"databaseUrlConfigured"`
-	Database              *DatabaseHealth    `json:"database,omitempty"`
+	// SignIn is a shared server, which keeps its state in a database and syncs nothing.
+	SignIn                bool            `json:"signIn"`
+	StorageOption         string          `json:"storageOption"`
+	StorageDriver         string          `json:"storageDriver"`
+	EnvironmentLocked     bool            `json:"environmentLocked"`
+	StorageOptionEnv      string          `json:"storageOptionEnv"`
+	StorageDriverEnv      string          `json:"storageDriverEnv"`
+	DataDir               string          `json:"dataDir"`
+	DatabasePath          string          `json:"databasePath,omitempty"`
+	DatabaseURLConfigured bool            `json:"databaseUrlConfigured"`
+	Database              *DatabaseHealth `json:"database,omitempty"`
 }
 
 type StorageStatusService struct {
@@ -33,7 +33,7 @@ func NewStorageStatusService(config Config, paths system.Paths, runtime system.R
 
 func (s *StorageStatusService) Status(ctx context.Context) StorageStatus {
 	status := StorageStatus{
-		Mode:                  s.runtime.Mode,
+		SignIn:                s.runtime.SignIn(),
 		StorageOption:         s.config.StorageOption,
 		StorageDriver:         s.config.Driver,
 		EnvironmentLocked:     s.config.EnvironmentLock,

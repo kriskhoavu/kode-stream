@@ -4,21 +4,26 @@ Kode Stream has no single `DeploymentMode` interface. Each deployment concern va
 
 ## Runtime And Storage
 
-`RuntimeConfig` supplies policy to storage configuration. `StorageProvider` is the persistence seam.
+`RuntimeConfig` holds the three settings that describe a server and resolves capabilities. It supplies policy to
+storage configuration. `StorageProvider` is the persistence seam.
 
 ```mermaid
 classDiagram
   direction LR
 
   class RuntimeConfig {
-    +RuntimeMode Mode
+    +string AuthMode
+    +[]Capability Disabled
+    +string WorkspacesFile
     +string BindAddress
-    +map~Capability,bool~ Capabilities
+    +SignIn() bool
+    +Capabilities(role) map~Capability,bool~
+    +HostedCapabilities(role) map~Capability,bool~
   }
-  class RuntimeMode {
+  class AuthMode {
     <<enumeration>>
-    local
-    cloud
+    none
+    oauth2_proxy
   }
   class StorageConfigResolver {
     <<function>>
@@ -35,7 +40,7 @@ classDiagram
   class SQLiteProvider
   class PostgresProvider
 
-  RuntimeConfig --> RuntimeMode : Mode
+  RuntimeConfig --> AuthMode : AuthMode
   StorageConfigResolver --> RuntimeConfig : reads
   StorageConfigResolver --> StorageProvider : selects
   DataDirProvider ..|> StorageProvider

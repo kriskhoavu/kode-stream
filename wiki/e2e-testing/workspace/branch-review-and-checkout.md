@@ -15,7 +15,7 @@ lastVerified: never
 
 [open] Can the current build complete this journey? It has not run against a supplied runtime.
 
-This journey checks [[workspace-branch-review-workflows]] in a non-production Local environment. Supply a base URL, an authentication reference and a disposable Git workspace:
+This journey checks [[workspace-branch-review-workflows]] on a non-production server where the Git and write capabilities are on, in a registered workspace. Supply a base URL, an authentication reference and a disposable Git workspace:
 
 - Branch A is the checkout and holds a known, reversible uncommitted marker.
 - Branch B holds a unique committed structured plan.

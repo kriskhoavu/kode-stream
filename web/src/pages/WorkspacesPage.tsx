@@ -26,12 +26,11 @@ import { type WorkspaceDetailTab, detailTabs, detailTabLabels, type OverviewSect
 
 
 const maxRegistrationLogChars = 256 * 1024;
-const localRuntimeContext: RuntimeContext = {
-  mode: 'local',
+const openRuntimeContext: RuntimeContext = {
   role: 'admin',
-  capabilities: { read: true, write: true, workspace_registration: true, git: true, system: true, terminal: true, ai: true, runtime: true, verification: true, harness: true }
+  capabilities: { read: true, write: true, workspace_registration: true, git: true, system: true, terminal: true, ai: true, host: true, verification: true, harness: true }
 };
-export function WorkspacesPage({ workspaces, runtimeContext = localRuntimeContext, onChanged }: { workspaces: WorkspaceConfig[]; runtimeContext?: RuntimeContext; onChanged: () => void | Promise<void> }) {
+export function WorkspacesPage({ workspaces, runtimeContext = openRuntimeContext, onChanged }: { workspaces: WorkspaceConfig[]; runtimeContext?: RuntimeContext; onChanged: () => void | Promise<void> }) {
   const [systemConfig, setSystemConfig] = useState<SystemConfigPaths | null>(null);
   const [notice, setNotice] = useState<WorkspaceNotice | null>(null);
   const [settingsFile, setSettingsFile] = useState<SettingsFileMode | null>(null);
@@ -59,13 +58,18 @@ export function WorkspacesPage({ workspaces, runtimeContext = localRuntimeContex
   const selectedWorkspaces = workspaces.filter((workspace) => selectedWorkspaceIds.includes(workspace.id));
   const allSelected = workspaces.length > 0 && selectedWorkspaces.length === workspaces.length;
 const busy = pendingOperations.length > 0;
-  const cloudMode = runtimeContext.mode === 'cloud';
   const registrationLocationReady = registrationMode === 'local_path' ? Boolean(path.trim()) : registrationMode === 'remote_clone' ? Boolean(remoteUrl.trim()) : Boolean(importSourcePath.trim());
   const operationBusy = (operation: string) => pendingOperations.includes(operation);
-  const canRunWorkspaceCommands = !cloudMode;
-  const canScan = canRunWorkspaceCommands && runtimeContext.capabilities.verification;
-  const canWrite = !cloudMode || runtimeContext.capabilities.write;
-  const canRegisterWorkspace = !cloudMode || runtimeContext.capabilities.workspace_registration;
+  // Each control follows the capability of the route it calls. A hosted workspace takes no write and is not removed
+  // from the browser: its workspaces file declares it.
+  const { capabilities } = runtimeContext;
+  const canScan = capabilities.write;
+  const canWrite = capabilities.write;
+  const canRegisterWorkspace = capabilities.workspace_registration;
+  const canUseHost = capabilities.host;
+  const hosted = (repo: WorkspaceConfig) => repo.accessMode === 'hosted';
+  const canWriteIn = (repo: WorkspaceConfig) => canWrite && !hosted(repo);
+  const canRemove = (repo: WorkspaceConfig) => canRegisterWorkspace && !hosted(repo);
   const setBusy = (pending: boolean, operation = 'workspace-form') => {
     setPendingOperations((current) => pending
       ? current.includes(operation) ? current : [...current, operation]
@@ -163,13 +167,14 @@ const busy = pendingOperations.length > 0;
   };
 
   const scanAll = async () => {
-    if (workspaces.length === 0) return;
+    const scannable = workspaces.filter((repo) => !hosted(repo));
+    if (scannable.length === 0) return;
     setBusy(true, 'scan-all');
-    setNotice({ tone: 'info', title: `Scanning ${workspaces.length} workspace${workspaces.length === 1 ? '' : 's'}` });
+    setNotice({ tone: 'info', title: `Scanning ${scannable.length} workspace${scannable.length === 1 ? '' : 's'}` });
     const details: string[] = [];
     let failures = 0;
     try {
-      for (const repo of workspaces) {
+      for (const repo of scannable) {
         try {
           const result = await api.scan(repo.id);
           details.push(scanSummary(repo, result));
@@ -404,7 +409,7 @@ const busy = pendingOperations.length > 0;
           <span>Browse, configure, and scan registered workspaces.</span>
         </div>
         <div className="workspace-manager-page-actions">
-          <button className="secondary" type="button" onClick={() => void scanAll()} disabled={operationBusy('scan-all') || workspaces.length === 0 || !canScan}>
+          <button className="secondary" type="button" onClick={() => void scanAll()} disabled={operationBusy('scan-all') || !workspaces.some((repo) => !hosted(repo)) || !canScan}>
             <RotateCw size={16} /> Scan all
           </button>
           <button className="primary" type="button" onClick={() => setRegistrationOpen(true)} disabled={!canRegisterWorkspace}>
@@ -441,7 +446,7 @@ const busy = pendingOperations.length > 0;
               />
               Select all ({selectedWorkspaces.length} selected)
             </label>
-            <button className="secondary danger" type="button" onClick={() => setWorkspacesToRemove(selectedWorkspaces)} disabled={busy || selectedWorkspaces.length === 0 || !canWrite}>
+            <button className="secondary danger" type="button" onClick={() => setWorkspacesToRemove(selectedWorkspaces)} disabled={busy || selectedWorkspaces.length === 0 || !selectedWorkspaces.every(canRemove)}>
               <Trash2 size={16} /> Remove selected
             </button>
           </div>}
@@ -485,18 +490,18 @@ const busy = pendingOperations.length > 0;
                   <div className="workspace-detail-heading-actions">
                     <button className="secondary" type="button" onClick={() => setSettingsFile('export')} title="Write this workspace's settings into .kode-stream/settings.yaml"><Upload size={16} /> Export settings</button>
                     <button className="secondary" type="button" onClick={() => setSettingsFile('import')} title="Take settings from .kode-stream/settings.yaml"><Download size={16} /> Import settings</button>
-                    <button className="secondary" type="button" onClick={() => scan(repo)} disabled={operationBusy(`scan:${repo.id}`) || operationBusy('scan-all') || !canScan} title="Scan this workspace"><RotateCw size={16} /> Scan</button>
-                    <button className="secondary danger" type="button" onClick={() => setWorkspacesToRemove([repo])} disabled={!canWrite}><Trash2 size={16} /> Remove</button>
+                    <button className="secondary" type="button" onClick={() => scan(repo)} disabled={operationBusy(`scan:${repo.id}`) || operationBusy('scan-all') || !canScan || hosted(repo)} title="Scan this workspace"><RotateCw size={16} /> Scan</button>
+                    <button className="secondary danger" type="button" onClick={() => setWorkspacesToRemove([repo])} disabled={!canRemove(repo)}><Trash2 size={16} /> Remove</button>
                   </div>
                 </header>}
 
                 {activeDetailTab === 'overview' && <section className="workspace-overview-sections">
-                  <OverviewSection title="General" collapsed={collapsedOverviewSections.general} onToggle={() => toggleOverviewSection('general')} actions={<GeneralSectionActions repo={repo} edit={edit} cloudMode={cloudMode} onReveal={(path) => void revealPath(path)} />}>
-                    <WorkspaceGeneralSection repo={repo} edit={edit} busy={busy} cloudMode={cloudMode} onReveal={(path) => void revealPath(path)} />
+                  <OverviewSection title="General" collapsed={collapsedOverviewSections.general} onToggle={() => toggleOverviewSection('general')} actions={<GeneralSectionActions repo={repo} edit={edit} canReveal={canUseHost && !hosted(repo)} canWrite={canWriteIn(repo)} onReveal={(path) => void revealPath(path)} />}>
+                    <WorkspaceGeneralSection repo={repo} edit={edit} busy={busy} canReveal={canUseHost && !hosted(repo)} onReveal={(path) => void revealPath(path)} />
                   </OverviewSection>
 
-                  <OverviewSection title="Sources" collapsed={collapsedOverviewSections.sources} onToggle={() => toggleOverviewSection('sources')} actions={<SourcesSectionActions repo={repo} edit={edit} canWrite={canWrite} />}>
-                    <WorkspaceSourcesSection repo={repo} edit={edit} busy={busy} canWrite={canWrite} onShownIn={(path, surface) => void saveShownIn(repo, path, surface)} onConfigure={(path) => void openSourceSettings(repo, path)} />
+                  <OverviewSection title="Sources" collapsed={collapsedOverviewSections.sources} onToggle={() => toggleOverviewSection('sources')} actions={<SourcesSectionActions repo={repo} edit={edit} canWrite={canWriteIn(repo)} />}>
+                    <WorkspaceSourcesSection repo={repo} edit={edit} busy={busy} canWrite={canWriteIn(repo)} onShownIn={(path, surface) => void saveShownIn(repo, path, surface)} onConfigure={(path) => void openSourceSettings(repo, path)} />
                   </OverviewSection>
                 </section>}
 

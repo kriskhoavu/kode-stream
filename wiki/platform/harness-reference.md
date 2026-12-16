@@ -17,7 +17,7 @@ lastVerified: 2026-12-15
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:118`, `internal/storage/storage.go:73`, `internal/canvas/agent_nodes.go:9`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:119`, `internal/storage/storage.go:72`, `internal/canvas/agent_nodes.go:9`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
@@ -149,7 +149,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 <!-- chunkId: platform-harness-reference-api -->
 <!-- keywords: capability, event stream, last-event-id, transcript -->
 
-[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability and, in Cloud mode, the CSRF header. Evidence: `internal/server/api/gin_routes.go:71`.
+[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability, and the review session needs `terminal`. Evidence: `internal/server/api/gin_routes.go:98`, `internal/server/api/gin_routes.go:103`.
 
 | Route                                                | Behavior                                                                                                                                     |
 |------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|

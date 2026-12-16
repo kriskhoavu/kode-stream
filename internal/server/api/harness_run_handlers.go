@@ -77,6 +77,10 @@ func (a *harnessController) reviewSession(w http.ResponseWriter, r *http.Request
 	if !a.ai.authorizeWorkspace(w, r, target.WorkspaceID) {
 		return
 	}
+	if a.hostedWorkspace(target.WorkspaceID) {
+		writeError(w, http.StatusForbidden, "a hosted workspace takes no terminal action")
+		return
+	}
 	result, err := a.ai.aiSessions.StartEmbeddedReview(appaisession.ReviewInput{WorkspaceID: target.WorkspaceID, Dir: target.Dir, Branch: target.Branch, Prompt: target.Prompt, Provider: request.Provider, IdempotencyKey: request.IdempotencyKey, Columns: request.Columns, Rows: request.Rows})
 	if err != nil {
 		writeEmbeddedLaunchError(w, err)

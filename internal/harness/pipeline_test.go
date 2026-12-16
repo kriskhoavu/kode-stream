@@ -120,7 +120,7 @@ func newPipeline(t *testing.T, s script, adjust ...func(*domain.Settings)) *pipe
 		}
 		return []domain.TranscriptTurn{{Role: "user", Text: "brief"}, {Role: "assistant", Text: "Reading the code."}}, nil
 	}
-	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": workspace}, Engines: []ports.Engine{engine}, Worktrees: gitworktree.New(filepath.Join(t.TempDir(), "worktrees"), appgit.New()), Transcripts: transcripts, Config: Config{LocalMode: true}})
+	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": workspace}, Engines: []ports.Engine{engine}, Worktrees: gitworktree.New(filepath.Join(t.TempDir(), "worktrees"), appgit.New()), Transcripts: transcripts, Config: Config{}})
 	settings := domain.DefaultSettings()
 	settings.Enabled = true
 	settings.RequireReview = false

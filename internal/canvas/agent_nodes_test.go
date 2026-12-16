@@ -45,7 +45,7 @@ func TestConversationsAndHarnessRunsAreDrawnBelowTheCanvasAndJoinTheirPlans(t *t
 		{ID: "run-1", WorkspaceID: workspaceConfig.ID, SourceKey: initialItems[0].Identifier, StartedAt: now},
 		{ID: "run-other", WorkspaceID: "another-workspace", SourceKey: initialItems[0].Identifier, StartedAt: now},
 	}
-	service := NewService(repository, reg, items, git, reader, nil, models.RuntimeModeLocal, models.AppStateDatastoreDataDir, nil).ConfigureHarnessRuns(runs)
+	service := NewService(repository, reg, items, git, reader, nil, false, models.AppStateDatastoreDataDir, nil).ConfigureHarnessRuns(runs)
 
 	projection, err := service.ResolveDefault("", workspaceConfig.ID, "main")
 	if err != nil {

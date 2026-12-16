@@ -26,7 +26,7 @@ func TestTheSorterAppliesTheRerankerOnlyWhenEnabled(t *testing.T) {
 	ctx := context.Background()
 	repository := newTestRepository(t)
 	reranker := &reverseReranker{}
-	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{&staticScout{candidates: []domain.Candidate{jiraCandidate("PM-1", "Highest"), jiraCandidate("PM-2", "Low")}}}, Reranker: reranker, Now: func() time.Time { return testNow }, Config: Config{LocalMode: true}})
+	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{&staticScout{candidates: []domain.Candidate{jiraCandidate("PM-1", "Highest"), jiraCandidate("PM-2", "Low")}}}, Reranker: reranker, Now: func() time.Time { return testNow }, Config: Config{}})
 	settings := enabledSettings(t, service)
 	if _, err := service.PollNow(ctx, ""); err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestTheSorterAppliesTheRerankerOnlyWhenEnabled(t *testing.T) {
 func TestSettingsRefuseEnginesTheServerDoesNotRun(t *testing.T) {
 	ctx := context.Background()
 	repository := newTestRepository(t)
-	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Engines: []ports.Engine{newFakeEngine(happyScript), namedEngine{"opencode"}}, Config: Config{LocalMode: true}})
+	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Engines: []ports.Engine{newFakeEngine(happyScript), namedEngine{"opencode"}}, Config: Config{}})
 	settings := domain.DefaultSettings()
 	settings.ModelPolicy.Roles[domain.RoleCoder] = domain.RolePolicy{Engine: "codex", Model: "gpt-5"}
 	if _, err := service.SaveSettings(ctx, settings, 0, domain.Actor{}); !IsInvalid(err) {

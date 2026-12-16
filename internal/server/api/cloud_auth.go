@@ -31,36 +31,56 @@ type cloudSession struct {
 
 type cloudSessionContextKey struct{}
 
+// The gate on every protected route, with and without sign-in: the route's capability must be on for this person on
+// this server, and in a hosted workspace it must be one a hosted workspace takes.
 func (a *cloudController) cloudAuthMiddleware(policy routePolicy) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if a.runtimeConfig.Mode != models.RuntimeModeCloud {
-			c.Next()
-			return
+		role := models.CloudRoleAdmin
+		if a.runtimeConfig.SignIn() {
+			session, ok := a.readCloudSession(c.Request)
+			if !ok {
+				ginJSON(c, http.StatusUnauthorized, map[string]string{"error": "sign-in is required", "code": "unauthorized"})
+				c.Abort()
+				return
+			}
+			role = session.User.Role
+			c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), cloudSessionContextKey{}, session))
 		}
-		session, ok := a.readCloudSession(c.Request)
-		if !ok {
-			ginJSON(c, http.StatusUnauthorized, map[string]string{"error": "Cloud session is required", "code": "unauthorized"})
+		if !a.runtimeConfig.Capabilities(role)[policy.capability] {
+			ginJSON(c, http.StatusForbidden, map[string]string{"error": string(policy.capability) + " is off for you on this server", "code": "forbidden"})
 			c.Abort()
 			return
 		}
-		if a.runtimeConfig.AuthMode != "oauth2_proxy" && policy.csrf && c.GetHeader(csrfHeader) != session.CSRFToken {
-			ginJSON(c, http.StatusForbidden, map[string]string{"error": "CSRF token is required", "code": "forbidden"})
+		if !a.runtimeConfig.HostedCapabilities(role)[policy.capability] && a.hostedRouteWorkspace(c) {
+			ginJSON(c, http.StatusForbidden, map[string]string{"error": "a hosted workspace takes no " + string(policy.capability) + " action", "code": "forbidden"})
 			c.Abort()
 			return
 		}
-		if !roleCanAccess(session.User.Role, policy) {
-			ginJSON(c, http.StatusForbidden, map[string]string{"error": "role cannot access this route", "code": "forbidden"})
-			c.Abort()
-			return
-		}
-		if cloudHostedExecutionRoute(c.Request.Method, c.FullPath()) {
-			ginJSON(c, http.StatusServiceUnavailable, map[string]string{"error": "a Cloud server runs only Headless in its hosted workspaces", "code": "unavailable"})
-			c.Abort()
-			return
-		}
-		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), cloudSessionContextKey{}, session))
 		c.Next()
 	}
+}
+
+// hostedRouteWorkspace reports whether the route acts on a hosted workspace, named in its path or through an item.
+func (a *cloudController) hostedRouteWorkspace(c *gin.Context) bool {
+	path := c.FullPath()
+	switch {
+	case strings.HasPrefix(path, "/api/workspaces/:id"):
+		return a.hostedWorkspace(c.Param("id"))
+	case strings.HasPrefix(path, "/api/knowledge/") && c.Param("workspaceID") != "":
+		return a.hostedWorkspace(c.Param("workspaceID"))
+	case strings.HasPrefix(path, "/api/items/:id") && a.items != nil:
+		item, found, err := a.items.Get(c.Param("id"))
+		return err == nil && found && a.hostedWorkspace(item.WorkspaceID)
+	}
+	return false
+}
+
+func (a *cloudController) hostedWorkspace(id string) bool {
+	if a.workspaces == nil {
+		return false
+	}
+	workspace, found, err := a.workspaces.Get(strings.TrimSpace(id))
+	return err == nil && found && workspace.AccessMode == models.WorkspaceAccessModeHosted
 }
 
 func (a *cloudController) cloudLogin(w http.ResponseWriter, r *http.Request) {
@@ -68,13 +88,13 @@ func (a *cloudController) cloudLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "login is handled by oauth2-proxy")
 		return
 	}
-	writeError(w, http.StatusUnauthorized, "Cloud login is unavailable")
+	writeError(w, http.StatusUnauthorized, "sign-in is unavailable")
 }
 
 func (a *cloudController) cloudCallback(w http.ResponseWriter, r *http.Request) {
 	session, ok := a.sessionFromTrustedHeaders(r)
 	if !ok {
-		writeError(w, http.StatusUnauthorized, "Cloud identity headers are required")
+		writeError(w, http.StatusUnauthorized, "identity headers are required")
 		return
 	}
 	a.writeCloudSession(w, session)
@@ -215,48 +235,4 @@ func stableCloudUserID(input string) string {
 
 func isMutatingMethod(method string) bool {
 	return method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions
-}
-
-func roleCanAccess(role models.CloudRole, policy routePolicy) bool {
-	return roleCapabilities(role)[policy.capability]
-}
-
-// The server enforces these grants on every route; hiding a control in the UI is not the check.
-// A Cloud server holds a model credential and a push token, so nobody gets a shell, a session, Git or a file write.
-func roleCapabilities(role models.CloudRole) map[models.Capability]bool {
-	admin := role == models.CloudRoleAdmin
-	editor := admin || role == models.CloudRoleEditor
-	return map[models.Capability]bool{
-		models.CapabilityRead:                  true,
-		models.CapabilityHarness:               editor,
-		models.CapabilitySystem:                admin,
-		models.CapabilityGit:                   false,
-		models.CapabilityWorkspaceRegistration: false,
-		models.CapabilityWrite:                 false,
-		models.CapabilityTerminal:              false,
-		models.CapabilityAI:                    false,
-		models.CapabilityRuntime:               false,
-		models.CapabilityVerification:          false,
-	}
-}
-
-func cloudHostedExecutionRoute(method, path string) bool {
-	if method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions {
-		return false
-	}
-	// A Cloud server runs the harness itself, in the hosted workspaces it cloned.
-	if strings.HasPrefix(path, "/api/harness/") {
-		return false
-	}
-	if strings.Contains(path, "/auth/") {
-		return false
-	}
-	return strings.Contains(path, "/git/") ||
-		strings.Contains(path, "/files") ||
-		strings.Contains(path, "/ai-sessions") ||
-		strings.Contains(path, "/verification-") ||
-		strings.Contains(path, "/runtime") ||
-		strings.HasSuffix(path, "/scan") ||
-		strings.Contains(path, "/harness/") ||
-		strings.Contains(path, "/system/")
 }

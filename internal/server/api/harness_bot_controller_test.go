@@ -36,7 +36,7 @@ func newBotHandler(t *testing.T, token string) (http.Handler, *harness.Service) 
 	}
 	t.Cleanup(func() { _ = closeStore() })
 	seedWaitingPlanApproval(t, repository)
-	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Config: harness.Config{LocalMode: true, BotToken: token}})
+	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Config: harness.Config{BotToken: token}})
 	return New(Dependencies{Harness: service}).Routes(), service
 }
 
@@ -58,7 +58,7 @@ func TestHarnessBotRoutesAuthenticateWithTheBotToken(t *testing.T) {
 			t.Fatalf("%s = %d %s", path, response.Code, response.Body.String())
 		}
 	}
-	unsupported := New(Dependencies{Harness: harness.New(harness.Dependencies{Config: harness.Config{LocalMode: true, BotToken: "s3cret"}})}).Routes()
+	unsupported := New(Dependencies{Harness: harness.New(harness.Dependencies{Config: harness.Config{BotToken: "s3cret"}})}).Routes()
 	if response := serveBot(unsupported, http.MethodGet, "/api/harness/bot/status", "s3cret", ""); response.Code != http.StatusServiceUnavailable {
 		t.Fatalf("unsupported = %d %s", response.Code, response.Body.String())
 	}
@@ -128,7 +128,7 @@ func TestHarnessBotCreatesATaskByKey(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = closeStore() })
 	scout := &botKeyScout{}
-	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{scout}, Notifier: &recordingNotifier{}, Config: harness.Config{LocalMode: true, BotToken: "s3cret"}})
+	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Scouts: []ports.Scout{scout}, Notifier: &recordingNotifier{}, Config: harness.Config{BotToken: "s3cret"}})
 	settings := domain.DefaultSettings()
 	settings.Workspaces = []domain.WorkspaceSettings{{WorkspaceID: "ws"}}
 	if _, err := service.SaveSettings(context.Background(), settings, 0, domain.Actor{}); err != nil {
@@ -196,7 +196,7 @@ func TestHarnessBotCreatesARequestFromText(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = closeStore() })
-	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Notifier: &recordingNotifier{}, Config: harness.Config{LocalMode: true, BotToken: "s3cret"}})
+	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Notifier: &recordingNotifier{}, Config: harness.Config{BotToken: "s3cret"}})
 	settings := domain.DefaultSettings()
 	settings.Workspaces = []domain.WorkspaceSettings{{WorkspaceID: "ws"}}
 	if _, err := service.SaveSettings(context.Background(), settings, 0, domain.Actor{}); err != nil {

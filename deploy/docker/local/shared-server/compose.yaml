@@ -1,4 +1,4 @@
-# The Cloud server runs the harness on one hosted workspace, the harness sandbox, with a fake engine and the bot routes.
+# A shared server that runs the harness on one hosted workspace, the sandbox, with a fake engine and the bot routes.
 name: kode-stream-cloud-local
 
 services:
@@ -10,13 +10,15 @@ services:
     expose:
       - "4317"
     environment:
-      KODE_STREAM_MODE: cloud
+      # People sign in through OAuth2Proxy.
       KODE_STREAM_AUTH_MODE: oauth2_proxy
+      KODE_STREAM_DISABLE: ${KODE_STREAM_DISABLE:-}
       # Docker's default address pools. The app trusts identity headers only from these.
       KODE_STREAM_TRUSTED_PROXY_CIDRS: ${KODE_STREAM_TRUSTED_PROXY_CIDRS:-172.16.0.0/12,192.168.0.0/16}
       # The proxy signs what it forwards with this key. An agent shares the app's address and does not hold it.
       KODE_STREAM_PROXY_SIGNATURE_KEY: ${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}
       KODE_STREAM_PORT: "4317"
+      # The server listens on loopback unless told otherwise. The proxy reaches it on the private network.
       KODE_STREAM_BIND_ADDR: 0.0.0.0
       # The store is SQLite, kode-stream.db in the data directory.
       KODE_STREAM_DATA_DIR: /var/lib/kode-stream
@@ -76,7 +78,7 @@ services:
       - kode-stream
       - keycloak
     ports:
-      - "4318:4180"
+      - "${KODE_STREAM_PROXY_PORT:-4318}:4180"
     environment:
       OAUTH2_PROXY_PROVIDER: keycloak-oidc
       OAUTH2_PROXY_PROVIDER_DISPLAY_NAME: Keycloak
@@ -99,7 +101,7 @@ services:
       OAUTH2_PROXY_PASS_ACCESS_TOKEN: "true"
       OAUTH2_PROXY_REDEEM_REFRESH: "true"
       OAUTH2_PROXY_UPSTREAMS: http://kode-stream:4317/
-      OAUTH2_PROXY_REDIRECT_URL: http://kode-stream.localhost:4318/oauth2/callback
+      OAUTH2_PROXY_REDIRECT_URL: ${KODE_STREAM_PUBLIC_URL:-http://kode-stream.localhost:4318}/oauth2/callback
       OAUTH2_PROXY_WHITELIST_DOMAINS: .localhost
     networks:
       default:

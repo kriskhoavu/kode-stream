@@ -2,6 +2,7 @@ import { ArrowLeftRight, Database, ExternalLink, FileText, FolderOpen, Save } fr
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../shared/api';
 import { useToast } from '../../components/Toasts';
+import { useCapability } from '../../app/runtimeCapabilities';
 import type { StorageOption, StorageStatus, StorageSyncDirection, StorageSyncResult, SystemConfigPaths } from '../../lib/types';
 
 export function StorageSettings() {
@@ -12,6 +13,7 @@ export function StorageSettings() {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const toast = useToast();
+  const canUseHost = useCapability('host');
   const [error, setError] = useState('');
   const [syncResult, setSyncResult] = useState<StorageSyncResult | null>(null);
 
@@ -29,7 +31,7 @@ export function StorageSettings() {
 
   const optionChanged = Boolean(status && selectedOption !== status.storageOption);
   const dataDirChanged = Boolean(config && dataDir.trim() !== config.dataDir);
-  const syncDisabled = pending || !status || status.mode === 'cloud' || status.storageDriver === 'postgres';
+  const syncDisabled = pending || !status || status.signIn || status.storageDriver === 'postgres';
   const databaseLabel = useMemo(() => status?.storageDriver === 'postgres' ? 'Postgres' : 'SQLite', [status?.storageDriver]);
 
   const browse = async () => {
@@ -97,17 +99,17 @@ export function StorageSettings() {
         <h2>Storage</h2>
         <p>Choose the local app-state backend, inspect paths, and manually copy state between supported stores.</p>
       </div>
-      {status && <span className="settings-count">{status.mode === 'cloud' ? 'Cloud' : 'Local'} {status.storageOption}</span>}
+      {status && <span className="settings-count">{status.storageOption}</span>}
     </header>
     {config && status ? <div className="storage-settings-fields">
       <div className="storage-option-group" role="radiogroup" aria-label="Storage option">
         <label className={selectedOption === 'database' ? 'selected' : ''}>
-          <input type="radio" name="storageOption" value="database" checked={selectedOption === 'database'} disabled={pending || status.environmentLocked || status.mode === 'cloud'} onChange={() => setSelectedOption('database')} />
+          <input type="radio" name="storageOption" value="database" checked={selectedOption === 'database'} disabled={pending || status.environmentLocked || status.signIn} onChange={() => setSelectedOption('database')} />
           <Database size={16} />
-          <span><strong>Database</strong><small>{status.mode === 'cloud' ? 'Postgres' : 'SQLite'}</small></span>
+          <span><strong>Database</strong><small>{databaseLabel}</small></span>
         </label>
         <label className={selectedOption === 'datadir' ? 'selected' : ''}>
-          <input type="radio" name="storageOption" value="datadir" checked={selectedOption === 'datadir'} disabled={pending || status.environmentLocked || status.mode === 'cloud'} onChange={() => setSelectedOption('datadir')} />
+          <input type="radio" name="storageOption" value="datadir" checked={selectedOption === 'datadir'} disabled={pending || status.environmentLocked || status.signIn} onChange={() => setSelectedOption('datadir')} />
           <FileText size={16} />
           <span><strong>Data-dir</strong><small>YAML and JSONL</small></span>
         </label>
@@ -117,20 +119,20 @@ export function StorageSettings() {
       <label>Data directory
         <div className="storage-settings-path-row">
           <input value={dataDir} disabled={pending || config.dataDirEnvironmentLocked} onChange={(event) => { setDataDir(event.target.value); setMessage(''); }} />
-          <button className="secondary" type="button" onClick={() => void browse()} disabled={pending || config.dataDirEnvironmentLocked}><FolderOpen size={15} /> Browse</button>
-          <button className="secondary" type="button" onClick={() => void reveal(dataDir)} disabled={pending || !dataDir.trim()}><ExternalLink size={15} /> Reveal</button>
+          {canUseHost && <button className="secondary" type="button" onClick={() => void browse()} disabled={pending || config.dataDirEnvironmentLocked}><FolderOpen size={15} /> Browse</button>}
+          {canUseHost && <button className="secondary" type="button" onClick={() => void reveal(dataDir)} disabled={pending || !dataDir.trim()}><ExternalLink size={15} /> Reveal</button>}
         </div>
       </label>
       {config.dataDirEnvironmentLocked && <p className="storage-settings-warning">Data directory is controlled by KODE_STREAM_DATA_DIR.</p>}
       <div className="storage-settings-derived">
         <span>{databaseLabel} store</span>
         <code>{status.databasePath || (status.databaseUrlConfigured ? 'Configured with database URL' : 'Not configured')}</code>
-        {status.databasePath && <button className="secondary" type="button" onClick={() => void reveal(status.databasePath ?? '')} disabled={pending}><ExternalLink size={15} /> Reveal</button>}
+        {canUseHost && status.databasePath && <button className="secondary" type="button" onClick={() => void reveal(status.databasePath ?? '')} disabled={pending}><ExternalLink size={15} /> Reveal</button>}
       </div>
       <div className="storage-settings-derived">
         <span>Managed clone directory</span>
         <code>{config.cloneRootDir}</code>
-        <button className="secondary" type="button" onClick={() => void reveal(config.cloneRootDir)} disabled={pending}><ExternalLink size={15} /> Reveal</button>
+        {canUseHost && <button className="secondary" type="button" onClick={() => void reveal(config.cloneRootDir)} disabled={pending}><ExternalLink size={15} /> Reveal</button>}
       </div>
       {status.database && <p className={status.database.ok ? 'settings-inline-status storage-ok' : 'settings-error'}>{databaseLabel} migration version {status.database.migrationVersion}{status.database.error ? `: ${status.database.error}` : ''}</p>}
       <div className="storage-sync-panel">
@@ -142,8 +144,8 @@ export function StorageSettings() {
           {status.storageOption === 'datadir' && <button className="secondary" type="button" onClick={() => void sync('datadir_to_database')} disabled={syncDisabled}><ArrowLeftRight size={15} /> Data-dir to database</button>}
           {status.storageOption === 'database' && <button className="secondary" type="button" onClick={() => void sync('database_to_datadir')} disabled={syncDisabled}><ArrowLeftRight size={15} /> Database to data-dir</button>}
         </div>
-        {status.mode === 'cloud' && <p className="storage-settings-warning">Manual storage sync is only available in local mode.</p>}
-        {status.mode !== 'cloud' && status.storageDriver === 'postgres' && <p className="storage-settings-warning">Manual storage sync is not supported with Local Postgres.</p>}
+        {status.signIn && <p className="storage-settings-warning">Manual storage sync is not available on a shared server.</p>}
+        {!status.signIn && status.storageDriver === 'postgres' && <p className="storage-settings-warning">Manual storage sync is not supported with Postgres.</p>}
         {syncResult && <SyncSummary result={syncResult} />}
       </div>
     </div> : !error && <p className="settings-inline-status" role="status">Loading storage settings...</p>}

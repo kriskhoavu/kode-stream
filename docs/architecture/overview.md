@@ -12,30 +12,43 @@ boundaries, packages, data ownership and the main flows. Behavior details live i
 - Workspace content is untrusted input.
 - Integrations are optional and isolated from core workflows.
 
-## Deployment Model
+## Server Settings
+
+One binary serves every deployment. Three settings describe a server:
+
+| Setting                       | Values                                                                                  |
+|-------------------------------|-----------------------------------------------------------------------------------------|
+| `KODE_STREAM_AUTH_MODE`       | `none` (the default): nobody signs in. `oauth2_proxy`: a shared server                  |
+| `KODE_STREAM_DISABLE`         | Comma-separated capabilities to turn off. `read` and `system` stay on                   |
+| `KODE_STREAM_WORKSPACES_FILE` | Hosted workspaces the server clones. Works on every server. A shared server requires it |
 
 ```mermaid
 flowchart TD
-  D[Choose deployment model] --> L[Local application]
-  D --> C[Cloud: the headless server]
-  L --> LD[datadir storage]
-  L --> LDB[SQLite database storage]
-  C --> CDB[SQLite or Postgres database storage]
-  C --> Hosted[Hosted workspaces from the workspaces file]
+  D[Choose the sign-in setting] --> N[A server nobody signs in to]
+  D --> S[A shared server]
+  N --> ND[datadir, SQLite or Postgres storage]
+  N --> Reg[Workspaces registered in the browser]
+  S --> SDB[SQLite or Postgres database storage]
+  N --> Hosted[Hosted workspaces from the workspaces file]
+  S --> Hosted
   Hosted --> Harness[Harness runs in worktrees]
 ```
 
-| Model             | Runs on                                        | Workspace boundary                                                                  | Storage                        |
-|-------------------|------------------------------------------------|-------------------------------------------------------------------------------------|--------------------------------|
-| Local application | User machine (Homebrew, local build or Docker) | Local paths and managed clones. Git, writes, terminal, AI and verification run here | `datadir` or SQLite `database` |
-| Cloud             | A container behind OAuth2Proxy                 | Hosted workspaces the server clones. Only the harness runs in them                  | SQLite or Postgres `database`  |
+| Server                      | Runs on                                        | Workspaces                                                                       | Storage                       |
+|-----------------------------|------------------------------------------------|----------------------------------------------------------------------------------|-------------------------------|
+| A server nobody signs in to | User machine (Homebrew, local build or Docker) | Local paths, managed clones, and hosted workspaces when a workspaces file is set | `datadir` or `database`       |
+| A shared server             | A container behind OAuth2Proxy                 | Hosted workspaces from the workspaces file                                       | SQLite or Postgres `database` |
 
-See the [Cloud runtime reference](../../wiki/platform/cloud-runtime-reference.md) and the
+Capabilities decide what runs. `RuntimeConfig.Capabilities(role)` in `internal/system/runtime_config.go` turns every
+capability on, removes a shared server's fixed set, removes `KODE_STREAM_DISABLE`, then applies the person's role.
+Where nobody signs in, everyone is an admin. A hosted workspace takes what a shared server takes, on every server. The
+route policy in `internal/server/api/gin_routes.go` is the only gate. See the
+[shared server reference](../../wiki/platform/cloud-runtime-reference.md) and the
 [storage reference](../../wiki/platform/storage-reference.md).
 
-Mode diagrams: [Local mode](local-mode/README.md), [Cloud mode](cloud-mode/README.md). The runtime mode is configuration
-and policy, not one `DeploymentMode` interface. `StorageProvider` carries what varies in storage. See
-[deployment adapters](deployment-adapters.md).
+Server diagrams: [without sign-in](local-mode/README.md), [shared server](cloud-mode/README.md). The server's
+settings are configuration and policy, not one `DeploymentMode` interface. `StorageProvider` carries what varies in
+storage. See [deployment adapters](deployment-adapters.md).
 
 ## Code Layout
 

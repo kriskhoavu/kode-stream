@@ -77,7 +77,7 @@ func (a *workspaceController) workspaceHealth(w http.ResponseWriter, r *http.Req
 }
 
 func (a *workspaceController) listWorkspaces(w http.ResponseWriter, r *http.Request) {
-	// A Cloud server shows the workspaces it hosts to everyone. Nobody registers one there.
+	// Everyone sees every workspace: the hosted ones a workspaces file declares and any registered in the browser.
 	workspaces, err := a.workspaces.List()
 	respond(w, workspaces, err)
 }
@@ -90,6 +90,10 @@ func (a *workspaceController) createWorkspace(w http.ResponseWriter, r *http.Req
 	}
 	result, err := a.workspaces.CreateWithResult(input)
 	if err != nil {
+		if errors.Is(err, apperrors.ErrHostedWorkspace) {
+			respond(w, nil, err)
+			return
+		}
 		if strings.TrimSpace(result.OperationLog) != "" {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error(), "operationLog": result.OperationLog})
 			return
@@ -144,6 +148,10 @@ func (a *workspaceController) updateWorkspace(w http.ResponseWriter, r *http.Req
 	}
 	workspace, err := a.workspaces.Update(r.PathValue("id"), input)
 	if err != nil {
+		if errors.Is(err, apperrors.ErrHostedWorkspace) {
+			respond(w, nil, err)
+			return
+		}
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}

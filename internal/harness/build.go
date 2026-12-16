@@ -110,7 +110,7 @@ func runGate(ctx context.Context, dir string, commands []string, timeout time.Du
 	return gate
 }
 
-// Verification commands need the developer's toolchains, but never the harness's secrets. A Cloud server has
+// Verification commands need the developer's toolchains, but never the harness's secrets. A shared server has
 // sealed its environment by now, so its commands inherit no setting and no credential at all.
 func gateEnvironment() []string {
 	var env []string

@@ -124,3 +124,29 @@ workspaces:
 		t.Error("ran with --providers and no file")
 	}
 }
+
+// A preset is checked the same way for any server: a settings file's harness block, set under a workspace, passes.
+func TestWorkspacesCheckTakesASettingsFilesHarnessBlock(t *testing.T) {
+	path := workspacesFile(t, `version: 1
+workspaces:
+  - id: preset
+    remoteUrl: /srv/git/preset.git
+    harness:
+      review: true
+      tests: [make verify]
+      scope: [internal/]
+      models:
+        planner: {engine: claudecode, model: sonnet, maxTurns: 30}
+      procedure:
+        planner: {skill: feature-planning}
+      sources:
+        - {kind: local, enabled: true, query: tasks}
+`)
+	var out bytes.Buffer
+	if err := runWorkspaces([]string{"check", path}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(out.String()); !strings.HasPrefix(got, "preset branch=main") {
+		t.Fatalf("output = %q", got)
+	}
+}

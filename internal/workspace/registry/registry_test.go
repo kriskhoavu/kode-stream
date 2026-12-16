@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	apperrors "kode-stream/internal/common"
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
 )
@@ -364,7 +365,11 @@ func TestConcurrentBatchCreateRechecksDuplicateUnderLock(t *testing.T) {
 
 func newRegistryGitRepo(t *testing.T) string {
 	t.Helper()
-	root := t.TempDir()
+	return initRegistryGitRepo(t, t.TempDir())
+}
+
+func initRegistryGitRepo(t *testing.T, root string) string {
+	t.Helper()
 	if output, err := exec.Command("git", "init", "-b", "main", root).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, output)
 	}
@@ -380,4 +385,34 @@ func newRegistryGitRepo(t *testing.T) string {
 		t.Fatalf("git commit: %v: %s", err, output)
 	}
 	return root
+}
+
+// Only the server changes a hosted checkout, so no registered workspace lies inside one or holds one.
+func TestNoRegisteredWorkspaceLiesInsideOrAroundAHostedCheckout(t *testing.T) {
+	around := initRegistryGitRepo(t, t.TempDir())
+	hostedPath := initRegistryGitRepo(t, filepath.Join(around, "checkout"))
+	inside := initRegistryGitRepo(t, filepath.Join(hostedPath, "nested"))
+	elsewhere := newRegistryGitRepo(t)
+	registry := New(filepath.Join(t.TempDir(), "workspaces.yaml"), gitadapter.New())
+	if _, err := registry.Declare(models.WorkspaceConfig{ID: "hosted", Name: "Hosted", Path: hostedPath, BaselineBranch: "main", Sources: models.SourceList("plans"), AccessMode: models.WorkspaceAccessModeHosted}); err != nil {
+		t.Fatal(err)
+	}
+	input := func(path string) models.WorkspaceInput {
+		return models.WorkspaceInput{Name: "Mine", Path: path, BaselineBranch: "main", Sources: models.SourceList("plans")}
+	}
+	for _, path := range []string{inside, around} {
+		if _, err := registry.Create(input(path)); !errors.Is(err, apperrors.ErrHostedWorkspace) {
+			t.Fatalf("Create(%s) error = %v, want ErrHostedWorkspace", path, err)
+		}
+	}
+	results, err := registry.BatchCreate([]models.WorkspaceInput{input(inside), input(elsewhere)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(results[0].Err, apperrors.ErrHostedWorkspace) || results[1].Err != nil {
+		t.Fatalf("BatchCreate errors = %v, %v, want the hosted refusal and none", results[0].Err, results[1].Err)
+	}
+	if _, err := registry.Update(results[1].Workspace.ID, input(inside)); !errors.Is(err, apperrors.ErrHostedWorkspace) {
+		t.Fatalf("Update into the checkout error = %v, want ErrHostedWorkspace", err)
+	}
 }

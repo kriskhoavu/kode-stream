@@ -130,15 +130,9 @@ const (
 type WorkspaceAccessMode string
 
 const (
-	// A hosted workspace is declared in a file and cloned by a headless server into its data directory.
+	// A hosted workspace is declared in the workspaces file and cloned by the server into its data directory. On every
+	// server it takes only what a shared server takes.
 	WorkspaceAccessModeHosted WorkspaceAccessMode = "hosted"
-)
-
-type RuntimeMode string
-
-const (
-	RuntimeModeLocal RuntimeMode = "local"
-	RuntimeModeCloud RuntimeMode = "cloud"
 )
 
 type CloudRole string
@@ -159,7 +153,7 @@ const (
 	CapabilitySystem                Capability = "system"
 	CapabilityTerminal              Capability = "terminal"
 	CapabilityAI                    Capability = "ai"
-	CapabilityRuntime               Capability = "runtime"
+	CapabilityHost                  Capability = "host"
 	CapabilityVerification          Capability = "verification"
 	CapabilityHarness               Capability = "harness"
 )
@@ -167,8 +161,9 @@ const (
 type DeploymentTopology string
 
 const (
-	DeploymentTopologyLocalApplication  DeploymentTopology = "local_application"
-	DeploymentTopologyCloudControlPlane DeploymentTopology = "cloud_control_plane"
+	DeploymentTopologyLocalApplication DeploymentTopology = "local_application"
+	// A shared server is one people sign in to.
+	DeploymentTopologySharedServer DeploymentTopology = "shared_server"
 )
 
 type WorkspaceContentProvider string

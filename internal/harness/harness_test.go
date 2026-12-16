@@ -41,11 +41,11 @@ var testNow = time.Date(2026, 11, 4, 9, 0, 0, 0, time.UTC)
 
 func newTestService(t *testing.T, repository domain.Repository) *Service {
 	t.Helper()
-	return New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws", Path: t.TempDir(), BaselineBranch: "main"}}, Now: func() time.Time { return testNow }, Config: Config{LocalMode: true}})
+	return New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws", Path: t.TempDir(), BaselineBranch: "main"}}, Now: func() time.Time { return testNow }, Config: Config{}})
 }
 
 func TestServiceWithoutStorageReportsUnsupportedAndRefusesChanges(t *testing.T) {
-	service := New(Dependencies{Config: Config{LocalMode: true}})
+	service := New(Dependencies{Config: Config{}})
 	status, err := service.Status(context.Background())
 	if err != nil || status.StorageSupported || status.Hint != StorageHint {
 		t.Fatalf("status = %#v err=%v", status, err)
@@ -56,17 +56,6 @@ func TestServiceWithoutStorageReportsUnsupportedAndRefusesChanges(t *testing.T) 
 	tasks, err := service.Tasks(context.Background(), domain.TaskFilter{})
 	if err != nil || len(tasks) != 0 {
 		t.Fatalf("tasks = %#v err=%v", tasks, err)
-	}
-}
-
-func TestServiceInCloudModeRefusesChanges(t *testing.T) {
-	service := New(Dependencies{Repository: newTestRepository(t), Config: Config{LocalMode: false}})
-	if _, err := service.SaveSettings(context.Background(), domain.DefaultSettings(), 0, domain.Actor{}); !IsUnavailable(err) {
-		t.Fatalf("save err = %v", err)
-	}
-	status, err := service.Status(context.Background())
-	if err != nil || status.Mode != "cloud" || !status.StorageSupported {
-		t.Fatalf("status = %#v err=%v", status, err)
 	}
 }
 

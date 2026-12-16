@@ -19,9 +19,9 @@ Each result carries the conversation ID, branch, first and last activity, the co
 
 ## Transcript Tail
 <!-- chunkId: workspace-card-agent-sessions-reference-tail -->
-<!-- keywords: last turns, uuid check, cloud 404, not stored -->
+<!-- keywords: last turns, uuid check, shared server 404, not stored -->
 
-[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 in Cloud mode. Evidence: `internal/ai/claude_transcripts.go:189`, `internal/server/api/ai_controller.go:133`.
+[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 on a shared server. Evidence: `internal/ai/claude_transcripts.go:189`, `internal/server/api/ai_controller.go:137`.
 
 ## Resume
 <!-- chunkId: workspace-card-agent-sessions-reference-resume -->
@@ -53,9 +53,9 @@ Each result carries the conversation ID, branch, first and last activity, the co
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-reference-not-supported -->
-<!-- keywords: transcript storage, cloud discovery, older transcripts -->
+<!-- keywords: transcript storage, shared server discovery, older transcripts -->
 
-Transcripts older than 14 days, more than 50 transcripts, transcript storage and discovery in Cloud mode.
+Transcripts older than 14 days, more than 50 transcripts, transcript storage and discovery on a shared server.
 
 ## Known conflicts
 <!-- chunkId: workspace-card-agent-sessions-reference-known-conflicts -->

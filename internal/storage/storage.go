@@ -15,7 +15,6 @@ import (
 	"kode-stream/internal/ai"
 	"kode-stream/internal/audit"
 	"kode-stream/internal/canvas"
-	"kode-stream/internal/common/models"
 	appgit "kode-stream/internal/git"
 	harnessdomain "kode-stream/internal/harness/domain"
 	itemindex "kode-stream/internal/item/index"
@@ -131,7 +130,7 @@ func ResolveConfig(runtime system.RuntimeConfig, paths system.Paths, getenv func
 		}
 	}
 	if option == "" {
-		if runtime.Mode == models.RuntimeModeCloud {
+		if runtime.SignIn() {
 			option = StorageOptionDatabase
 		} else {
 			option = StorageOptionDataDir
@@ -143,14 +142,14 @@ func ResolveConfig(runtime system.RuntimeConfig, paths system.Paths, getenv func
 		return Config{}, fmt.Errorf("%s must be database or datadir", EnvStorageOption)
 	}
 	databaseURL := strings.TrimSpace(getenv(EnvDatabaseURL))
-	if runtime.Mode == models.RuntimeModeCloud && (option == StorageOptionDataDir || driver == StorageDriverFile) {
-		return Config{}, fmt.Errorf("cloud mode requires %s=database with %s=sqlite or postgres", EnvStorageOption, EnvStorageDriver)
+	if runtime.SignIn() && (option == StorageOptionDataDir || driver == StorageDriverFile) {
+		return Config{}, fmt.Errorf("a shared server requires %s=database with %s=sqlite or postgres", EnvStorageOption, EnvStorageDriver)
 	}
 	if driver == "" {
 		switch {
-		case runtime.Mode == models.RuntimeModeCloud && databaseURL != "":
+		case runtime.SignIn() && databaseURL != "":
 			driver = StorageDriverPostgres
-		case runtime.Mode == models.RuntimeModeCloud:
+		case runtime.SignIn():
 			driver = StorageDriverSQLite
 		case option == StorageOptionDataDir:
 			driver = StorageDriverFile

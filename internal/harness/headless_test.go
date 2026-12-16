@@ -10,11 +10,11 @@ import (
 	"kode-stream/internal/harness/ports"
 )
 
-func TestAHeadlessServerTakesATaskFromCreateToHandOff(t *testing.T) {
+func TestASharedServerTakesATaskFromCreateToHandOff(t *testing.T) {
 	ctx := context.Background()
 	fixture := newPipeline(t, happyScript, func(settings *domain.Settings) { settings.RequireReview = true })
 	origin := withOrigin(t, fixture)
-	fixture.service.config = Config{Headless: true}
+	fixture.service.config = Config{SharedServer: true}
 	withProfiles(t, fixture.service, "claude-subscription: {token: made-up}\n")
 	pulls := &fakePulls{}
 	fixture.service.pulls = []ports.PullRequests{pulls}
@@ -65,14 +65,16 @@ func TestAHeadlessServerTakesATaskFromCreateToHandOff(t *testing.T) {
 	}
 }
 
-func TestADefaultCloudServerStillRefusesHarnessChanges(t *testing.T) {
-	service := New(Dependencies{Repository: newTestRepository(t), Config: Config{}})
-	if _, err := service.CreateTask(context.Background(), CreateTaskInput{WorkspaceID: "ws", Key: "PM-1"}, domain.Actor{}, domain.ChannelDashboard); !IsUnavailable(err) {
-		t.Fatalf("create err = %v", err)
-	}
-	headless := New(Dependencies{Repository: newTestRepository(t), Config: Config{Headless: true}})
-	status, err := headless.Status(context.Background())
-	if err != nil || status.Mode != "cloud" || status.Hint == CloudHint {
-		t.Fatalf("headless status = %#v err=%v", status, err)
+// The harness runs on every server that has a store, with sign-in and without.
+func TestTheHarnessRunsOnEveryServerWithAStore(t *testing.T) {
+	for _, shared := range []bool{false, true} {
+		service := New(Dependencies{Repository: newTestRepository(t), Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Config: Config{SharedServer: shared}})
+		if _, err := service.CreateTask(context.Background(), CreateTaskInput{WorkspaceID: "ws", Key: "PM-1"}, domain.Actor{}, domain.ChannelDashboard); err != nil {
+			t.Fatalf("shared server %v: create err = %v", shared, err)
+		}
+		status, err := service.Status(context.Background())
+		if err != nil || !status.StorageSupported {
+			t.Fatalf("shared server %v: status = %#v err=%v", shared, status, err)
+		}
 	}
 }

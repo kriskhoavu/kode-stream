@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"kode-stream/internal/common/models"
 	"net/http"
 	"strconv"
 	"strings"
@@ -40,8 +41,6 @@ func writeHarnessError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error(), "code": "not_found"})
 	case harness.IsUnsupported(err):
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error(), "code": "unavailable", "recoveryHint": harness.StorageHint})
-	case harness.IsUnavailable(err):
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error(), "code": "unavailable", "recoveryHint": harness.CloudHint})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error(), "code": "internal"})
 	}
@@ -216,4 +215,13 @@ func (a *harnessController) setRolePaused(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, harness.DashboardRoleHealth(health))
+}
+
+// A hosted workspace takes no terminal action, so a run in one opens no review session.
+func (a *harnessController) hostedWorkspace(id string) bool {
+	if a.workspaces == nil {
+		return false
+	}
+	workspace, found, err := a.workspaces.Get(id)
+	return err == nil && found && workspace.AccessMode == models.WorkspaceAccessModeHosted
 }

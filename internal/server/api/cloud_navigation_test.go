@@ -13,7 +13,7 @@ import (
 	"kode-stream/internal/navigation"
 )
 
-func TestCloudNavigationHTTPIsolatesTwoOwners(t *testing.T) {
+func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 	apiHandler, workspace, index, _ := reliabilityTestAPI(t)
 	apiHandler = withTestRuntime(apiHandler, testAppOIDCRuntimeConfig())
 	store := navigation.New(filepath.Join(t.TempDir(), "filters.yaml"), filepath.Join(t.TempDir(), "recents.yaml"))
@@ -62,7 +62,7 @@ func TestCloudNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 	}
 }
 
-func TestCloudViewerKeepsOwnNavigation(t *testing.T) {
+func TestSharedServerViewerKeepsOwnNavigation(t *testing.T) {
 	apiHandler, workspace, index, _ := reliabilityTestAPI(t)
 	apiHandler = withTestRuntime(apiHandler, testAppOIDCRuntimeConfig())
 	store := navigation.New(filepath.Join(t.TempDir(), "filters.yaml"), filepath.Join(t.TempDir(), "recents.yaml"))

@@ -22,7 +22,7 @@ No image for a cluster is built from P1 to P4.
 | Phase | Name                      | Repository                      | Status  | Verification                       |
 |-------|---------------------------|---------------------------------|---------|------------------------------------|
 | P1    | SQLite on a shared server | Kode Stream                     | Done    | `make verify`, the measurement     |
-| P2    | Three settings, no mode   | Kode Stream                     | Pending | `make verify`, both local stacks   |
+| P2    | Three settings, no mode   | Kode Stream                     | Started | `make verify`, both local stacks   |
 | P3    | One store                 | Kode Stream                     | Pending | `make verify`, the upgrade test    |
 | P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify |
 
@@ -60,30 +60,30 @@ Nothing is removed in this phase. It proves the store before the later phases de
 
 ### Deliverables
 
-- [ ] `internal/system/runtime_config.go`: `KODE_STREAM_AUTH_MODE` takes `none` (the default) or `oauth2_proxy`.
+- [x] `internal/system/runtime_config.go`: `KODE_STREAM_AUTH_MODE` takes `none` (the default) or `oauth2_proxy`.
       `KODE_STREAM_DISABLE` takes a list of capability names, and an unknown name fails start. `KODE_STREAM_MODE`
       fails start and names the three settings. `RuntimeMode`, `RuntimeModeLocal` and `RuntimeModeCloud` go.
-- [ ] Capabilities resolve in one function: every capability on, minus a shared server's fixed set, minus
+- [x] Capabilities resolve in one function: every capability on, minus a shared server's fixed set, minus
       `KODE_STREAM_DISABLE`, then the person's role. `/api/state` reports the result, the signed-in person or none,
       and no mode.
-- [ ] `policyForRoute` is the only gate, on every server. `cloudHostedExecutionRoute` goes. A test walks the route
+- [x] `policyForRoute` is the only gate, on every server. `cloudHostedExecutionRoute` goes. A test walks the route
       manifest: every route answers 403 when its capability is off, with and without sign-in.
-- [ ] A shared server's limits follow sign-in, not a mode: the sealed environment and hidden memory
+- [x] A shared server's limits follow sign-in, not a mode: the sealed environment and hidden memory
       (`internal/server/server.go:96`), the providers-file-only rule (`internal/server/profiles.go:21`), and an
       engine without a profile is refused (`internal/harness/credentials.go:48`). `Config.LocalMode` and
       `Config.Headless` go, and the harness runs on every server that has a store.
-- [ ] `KODE_STREAM_WORKSPACES_FILE` is accepted on every server. A server without sign-in clones the declared
+- [x] `KODE_STREAM_WORKSPACES_FILE` is accepted on every server. A server without sign-in clones the declared
       workspaces beside the ones registered in the browser. A hosted workspace keeps its action limits there.
-- [ ] The remaining mode checks become the fact they stand for: Claude's transcripts are read where no one signs in
+- [x] The remaining mode checks become the fact they stand for: Claude's transcripts are read where no one signs in
       (`internal/ai/claude_transcripts.go:111`), a session is authorized by workspace where people sign in
       (`internal/server/api/ai_controller.go`), and the bind address defaults to loopback unless
       `KODE_STREAM_BIND_ADDR` says otherwise.
-- [ ] Frontend: `runtimeContext.mode` goes. The profile menu shows the signed-in person or nothing, the Workspaces
+- [x] Frontend: `runtimeContext.mode` goes. The profile menu shows the signed-in person or nothing, the Workspaces
       page reads `workspace_registration` and a workspace's access mode, and no screen names Local or Cloud.
-- [ ] Still working, each with a test in this phase: `kode-stream workspaces check`, the import of a registry file,
+- [x] Still working, each with a test in this phase: `kode-stream workspaces check`, the import of a registry file,
       and the export and import of a settings file. The settings file's harness block still loads as a workspaces
       file's harness block.
-- [ ] A server without sign-in and with `KODE_STREAM_DISABLE=terminal` serves no terminal route, and its UI shows no
+- [x] A server without sign-in and with `KODE_STREAM_DISABLE=terminal` serves no terminal route, and its UI shows no
       terminal control.
 - [ ] Both local stacks (`deploy/docker/local/local-mode/`, `deploy/docker/local/cloud-mode/`) start with the new
       settings. Their folders are named for what they run, not for a mode.

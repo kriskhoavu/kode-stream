@@ -34,7 +34,7 @@ func TestNotifiableEventsAreDeliveredAtLeastOnceWithBackoff(t *testing.T) {
 	repository := newTestRepository(t)
 	notifier := &fakeNotifier{fail: true}
 	clock := testNow
-	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Notifier: notifier, Now: func() time.Time { return clock }, Config: Config{LocalMode: true, DashboardURL: "http://ks"}})
+	service := New(Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Notifier: notifier, Now: func() time.Time { return clock }, Config: Config{DashboardURL: "http://ks"}})
 	task := domain.Task{ID: "tsk-1", WorkspaceID: "ws", Source: domain.Source{Kind: domain.SourceJira, Key: "PM-1", URL: "https://jira/PM-1"}, Title: "One", State: domain.TaskRunning, DiscoveredAt: testNow, UpdatedAt: testNow}
 	run := domain.Run{ID: "run-1", TaskID: task.ID, WorkspaceID: "ws", State: domain.RunRunning, StartedAt: testNow, Totals: domain.Totals{CostUSD: 1.42, Turns: 37}}
 	approval := domain.Approval{ID: "apr-1", RunID: run.ID, TaskID: task.ID, Gate: domain.GatePlan, State: domain.ApprovalRequested, Summary: "Three phases.", Context: domain.ApprovalContext{Choices: []string{"CSV only: the issue names no other format."}}, RequestedAt: testNow}
@@ -80,7 +80,7 @@ func TestNotifiableEventsAreDeliveredAtLeastOnceWithBackoff(t *testing.T) {
 		t.Fatalf("delivered rows still due: %#v", due)
 	}
 
-	quiet := New(Dependencies{Repository: repository, Config: Config{LocalMode: true}})
+	quiet := New(Dependencies{Repository: repository, Config: Config{}})
 	if err := quiet.deliverDue(ctx); err != nil {
 		t.Fatal(err)
 	}

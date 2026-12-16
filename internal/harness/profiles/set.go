@@ -122,7 +122,8 @@ func (s *Set) configured(engine string) []string {
 }
 
 // Resolve finds the profile of a role. A role names a profile, or an engine whose one configured profile it takes.
-// An engine with no configured profile resolves to "": the CLI's own sign-in, which only Local mode allows. A stopped
+// An engine with no configured profile resolves to "": the CLI's own sign-in, which only a server nobody signs in to
+// allows. A stopped
 // profile still resolves, so its runs wait instead of moving to another profile.
 func (s *Set) Resolve(profileID, engine string) (string, error) {
 	profileID, engine = strings.TrimSpace(profileID), strings.TrimSpace(engine)
@@ -150,7 +151,7 @@ func (s *Set) Resolve(profileID, engine string) (string, error) {
 	}
 }
 
-// NoProfile says why a Cloud server runs no engine on the CLI's own sign-in.
+// NoProfile says why a shared server runs no engine on the CLI's own sign-in.
 func (s *Set) NoProfile(engine string) string {
 	choices := IDs(s.catalog.OfEngine(engine))
 	if len(choices) == 0 {
@@ -367,7 +368,7 @@ func (s *Set) Statuses() []Status {
 	return out
 }
 
-// Loose names the catalog's variables a getenv finds set. A Cloud server refuses to start with any of them, because
+// Loose names the catalog's variables a getenv finds set. A shared server refuses to start with any of them, because
 // its providers file is the only source of a credential.
 func Loose(catalog Catalog, getenv func(string) string) []string {
 	found := []string{}

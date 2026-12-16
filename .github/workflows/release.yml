@@ -92,9 +92,8 @@ jobs:
           KODE_STREAM_DATABASE_URL: postgres://kode_stream:kode_stream@127.0.0.1:5432/kode_stream?sslmode=disable
         run: go test ./internal/storage/... ./internal/server/...
 
-      - name: Cloud database health smoke
+      - name: Shared server database health smoke
         env:
-          KODE_STREAM_MODE: cloud
           KODE_STREAM_AUTH_MODE: oauth2_proxy
           KODE_STREAM_BIND_ADDR: 127.0.0.1
           KODE_STREAM_PORT: "4317"

@@ -10,7 +10,7 @@ import (
 	"kode-stream/internal/harness/profiles"
 )
 
-// RoleProfiles finds the provider profile of each role of each workspace the file runs the harness in, as a Cloud
+// RoleProfiles finds the provider profile of each role of each workspace the file runs the harness in, as a shared
 // server does at start: the profile a role names, or the one configured profile of its engine. It refuses a role on
 // an unknown or not configured profile, and an engine with no configured profile or several. A role the file does not
 // name takes the built-in default.

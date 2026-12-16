@@ -4,21 +4,21 @@ import type { AppState, RuntimeContext, WorkspaceConfig } from '../lib/types';
 import { pathForRoute, routeDescriptors, routeFromLocation } from './router';
 import type { Route } from './router';
 import { readStringPreference, removePreference, writePreference } from '../shared/preferences/store';
-import { localRuntimeContext } from './runtimeCapabilities';
+import { openRuntimeContext } from './runtimeCapabilities';
 
+// The server reports the person, if anyone signs in, and what they may do. A person without a role is a viewer.
 function normalizeRuntimeContext(state?: AppState): RuntimeContext {
   return {
-    mode: state?.mode === 'cloud' ? 'cloud' : 'local',
     user: state?.user,
-    role: state?.role ?? (state?.mode === 'cloud' ? undefined : 'admin'),
-    capabilities: { ...localRuntimeContext.capabilities, ...(state?.capabilities ?? {}) }
+    role: state?.role ?? (state?.user ? 'viewer' : 'admin'),
+    capabilities: { ...openRuntimeContext.capabilities, ...(state?.capabilities ?? {}) }
   };
 }
 
 const unavailableRuntimeContext: RuntimeContext = {
-  mode: 'cloud', role: 'viewer', capabilities: {
+  role: 'viewer', capabilities: {
     read: false, write: false, workspace_registration: false, git: false, system: false,
-    terminal: false, ai: false, runtime: false, verification: false, harness: false
+    terminal: false, ai: false, host: false, verification: false, harness: false
   }
 };
 
@@ -83,8 +83,9 @@ export function useAppState() {
       return true;
     } catch (error) {
       if (active.signal.aborted || requestGeneration !== generation.current) return false;
-      // A failure must never look like a trusted local admin session or an empty registry.
-      setRuntimeContext((current) => current.mode === 'local' ? current : unavailableRuntimeContext);
+      // A failure must never look like a trusted admin session or an empty registry. A context the server already
+      // reported with no person keeps its capabilities, since nobody signs in to that server.
+      setRuntimeContext((current) => current !== unavailableRuntimeContext && !current.user ? current : unavailableRuntimeContext);
       setDataStatus('unavailable');
       return false;
     }

@@ -63,7 +63,7 @@ export function ConfigureWorkspaceDialog({ workspace, section: initialSection, i
 					? <HostedSources workspace={workspace} />
 					: <SourcesSection workspace={workspace} initialDirectory={initialDirectory} saving={saving} setSaving={setSaving} onClose={onClose} onSaved={onSaved} />)}
 				{section === 'harness' && <>
-					{harnessStatus && harnessStatus.mode === 'local' && !harnessStatus.storageSupported && <HarnessStorageNotice />}
+					{harnessStatus && !harnessStatus.storageSupported && <HarnessStorageNotice />}
 					<WorkspaceOwnSettings workspace={workspace} />
 				</>}
 			</div>

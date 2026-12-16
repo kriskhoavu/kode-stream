@@ -11,8 +11,8 @@ type WorkspaceEdit = ReturnType<typeof useWorkspaceEdit>;
 
 export const sourceSurfaceLabels: Record<SourceSurface, string> = { workstream: 'Workstream', knowledge: 'Knowledge' };
 
-// A Cloud server's workspaces are hosted on the server: nobody reveals or edits them from the browser.
-export function WorkspaceGeneralSection({ repo, edit, busy, cloudMode, onReveal }: { repo: WorkspaceConfig; edit: WorkspaceEdit; busy: boolean; cloudMode: boolean; onReveal: (path: string) => void }) {
+// canReveal opens the folder on the server's machine, which only the person at that machine uses.
+export function WorkspaceGeneralSection({ repo, edit, busy, canReveal, onReveal }: { repo: WorkspaceConfig; edit: WorkspaceEdit; busy: boolean; canReveal: boolean; onReveal: (path: string) => void }) {
   return (
     <>
       {edit.editingId === repo.id && edit.editingSection === 'general' ? <>
@@ -27,7 +27,7 @@ export function WorkspaceGeneralSection({ repo, edit, busy, cloudMode, onReveal 
         </div>
       </> : <>
         <dl className="workspace-overview-grid">
-          <div><dt>Location</dt><dd>{cloudMode ? repo.path : <button className="repo-path-link" type="button" onClick={() => onReveal(repo.path)} title={repo.path}>{repo.path}</button>}</dd></div>
+          <div><dt>Location</dt><dd>{!canReveal ? repo.path : <button className="repo-path-link" type="button" onClick={() => onReveal(repo.path)} title={repo.path}>{repo.path}</button>}</dd></div>
           <div><dt>Base branch</dt><dd>{repo.baselineBranch}</dd></div>
           <div><dt>Registration</dt><dd>{repo.accessMode === 'hosted' ? 'Hosted' : repo.registrationMode === 'remote_clone' ? 'Remote clone' : repo.registrationMode === 'existing_workspace' ? 'Imported workspace' : 'Local folder'}</dd></div>
           {repo.remoteUrl && <div><dt>Remote URL</dt><dd>{repo.remoteUrl}</dd></div>}
@@ -38,12 +38,12 @@ export function WorkspaceGeneralSection({ repo, edit, busy, cloudMode, onReveal 
   );
 }
 
-/** The General section's header buttons. A Cloud server's workspaces have none. */
-export function GeneralSectionActions({ repo, edit, cloudMode, onReveal }: { repo: WorkspaceConfig; edit: WorkspaceEdit; cloudMode: boolean; onReveal: (path: string) => void }) {
-  if (cloudMode || (edit.editingId === repo.id && edit.editingSection === 'general')) return null;
+/** The General section's header buttons: reveal where the server's machine allows it, edit where the person may write. */
+export function GeneralSectionActions({ repo, edit, canReveal, canWrite, onReveal }: { repo: WorkspaceConfig; edit: WorkspaceEdit; canReveal: boolean; canWrite: boolean; onReveal: (path: string) => void }) {
+  if (edit.editingId === repo.id && edit.editingSection === 'general') return null;
   return <>
-    <SectionIconButton label="Reveal folder" onClick={() => onReveal(repo.path)}><ExternalLink size={15} /></SectionIconButton>
-    <SectionIconButton label="Edit general" onClick={() => edit.startEdit(repo, 'general')}><Pencil size={15} /></SectionIconButton>
+    {canReveal && <SectionIconButton label="Reveal folder" onClick={() => onReveal(repo.path)}><ExternalLink size={15} /></SectionIconButton>}
+    {canWrite && <SectionIconButton label="Edit general" onClick={() => edit.startEdit(repo, 'general')}><Pencil size={15} /></SectionIconButton>}
   </>;
 }
 

@@ -43,6 +43,8 @@ func (e *AppError) Unwrap() error {
 var (
 	ErrWorkspaceNotFound = errors.New("workspace not found")
 	ErrItemNotFound      = errors.New("item not found")
+	// ErrHostedWorkspace refuses a change to a hosted workspace's checkout, which only the server changes.
+	ErrHostedWorkspace = errors.New("a hosted workspace takes no write action")
 )
 
 func NotFound(message string, err error) error {

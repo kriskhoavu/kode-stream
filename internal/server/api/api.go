@@ -126,7 +126,7 @@ func New(deps Dependencies) *API {
 	workspaceService := appworkspace.New(appworkspace.ServiceDependencies{Registry: deps.WorkspaceRepository, Index: deps.ItemRepository, Scanner: deps.Scanner, Writer: deps.ItemWriter, Cloner: workspaceCloner, Audit: deps.Audit, JiraCache: deps.Jira})
 	runtimeService := appruntime.NewService()
 	runtimeConfig := deps.RuntimeConfig
-	if runtimeConfig.Mode == "" {
+	if runtimeConfig.AuthMode == "" {
 		runtimeConfig, _ = system.ResolveRuntimeConfigFromEnv(func(string) string { return "" })
 	}
 	verificationService := deps.Verification
@@ -138,7 +138,7 @@ func New(deps Dependencies) *API {
 	workspaceFiles := appworkspace.NewWorkspaceFileService(deps.WorkspaceRepository, workspaceFileAccess, deps.Git, deps.Audit, refresher)
 	contentSearch := appsearch.NewContentSearchService(deps.WorkspaceRepository, deps.ItemRepository, workspaceFileAccess)
 	recorder := auditRecorder{repository: deps.Audit, reader: auditReader}
-	cloud := &cloudController{runtimeConfig: runtimeConfig, available: true}
+	cloud := &cloudController{runtimeConfig: runtimeConfig, available: true, workspaces: deps.WorkspaceRepository, items: deps.ItemRepository}
 	knowledge := &knowledgeController{knowledge: deps.Knowledge}
 	aiSessionsController := &aiController{aiSessions: deps.AISessions, runtimeConfig: runtimeConfig, workspaces: deps.WorkspaceRepository}
 	return &API{
