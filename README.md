@@ -1,76 +1,170 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" width="88" height="88" alt="Kode Stream logo">
+
 # Kode Stream
 
-Kode Stream is a local, Git-native workspace for plans, Jira context, terminal and agent sessions, verification and
-wiki knowledge. It turns Markdown plans and docs in Git into a workflow UI, and the files stay in Git.
+**Your plans, tickets, agents and docs in one workspace, stored as files in Git.**
 
-## What It Does
+[![License: MIT](https://img.shields.io/badge/license-MIT-c65f2a.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/kriskhoavu/kode-stream?color=c65f2a)](https://github.com/kriskhoavu/kode-stream/releases) ![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white) ![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-555)
 
-- Registers local workspaces, or clones remote Git repositories.
-- Indexes structured plans, configured sources and freestyle Markdown.
-- Shows work on the Workstream board, one card per key: its ticket, its plan on any plan branch and its harness run,
-  with filters, saved views and quick search.
-- Opens a key's item page: a Plan tab with its file tree, preview, Markdown editor, metadata, diff, Jira context and
-  Git tools, and an Agents tab with every agent of the key: interactive terminals and its harness run.
-- Runs guarded Git actions: status, commit, fetch, pull, push and branch operations.
-- Launches AI CLIs in an external terminal or an embedded one.
-- Lists a workspace's agent sessions in **Agent Space**: interactive sessions a person drives in a terminal, and
-  harness sessions the [engineering harness](wiki/platform/harness.md) runs headless.
-- Arranges workspace, plan and session nodes on a branch-scoped **Canvas**.
-- Runs verification jobs and tracks their status and artifacts.
-- Indexes a wiki and its link graph in **Knowledge**.
+[Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Documentation](#documentation)
 
-## Deployment Modes
+</div>
 
-Kode Stream runs as a Local application on one person's machine, or in Cloud mode as a headless server that runs the
-harness for a team. The [architecture overview](docs/architecture/overview.md#deployment-model) compares the two.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-dark.webp">
+  <img src="docs/assets/tour-light.webp" alt="A tour of Kode Stream: the board with plans and tasks, Agent Space, a run's pipeline, and an agent at work">
+</picture>
 
-Read next:
+Kode Stream runs on your machine and opens in the browser. It reads the Markdown plans and wiki pages that already
+live in your Git repositories and turns them into a board, an editor and a knowledge base. Every change is a file
+change in Git, so your work stays reviewable, portable and yours.
 
-- [Architecture](docs/architecture/overview.md) and [Development](docs/development.md).
-- The [wiki index](wiki/index.md), which holds product behavior.
-- [`deploy/`](deploy/README.md) for operator procedures.
-- [AGENTS.md](AGENTS.md) for AI coding agents.
+- **No new database for your work.** Plans and docs stay in your repository. Kode Stream keeps only its own settings.
+- **Agents next to the work.** Start Claude Code or Codex on a plan, in an embedded terminal or your own.
+- **Git built in.** See diffs, commit selected files, switch branches and pull, with guards against lost work.
 
-## Requirements
+## Features
 
-- Go 1.25+, Node.js 22, npm, Git.
-- macOS: `osascript`, `open`. Windows: PowerShell, Explorer. Linux: `zenity` or `kdialog`, `xdg-open`.
-- For AI sessions, an installed and signed-in supported CLI. Kode Stream never bypasses provider authentication,
-  approval prompts or sandboxing.
+| Area             | What you get                                                                                              |
+|------------------|-----------------------------------------------------------------------------------------------------------|
+| **Workstream**   | A board with one card per plan or ticket, filters, saved views and quick search.                          |
+| **Item page**    | The plan's files, a Markdown editor with preview and diff, metadata, Jira context and Git tools.          |
+| **Agent Space**  | Every agent session of a workspace: terminals a person drives and headless runs of the engineering harness. |
+| **Canvas**       | Workspace, plan and session nodes arranged on a board per branch.                                         |
+| **Knowledge**    | A browsable wiki with a relationship graph built from front matter and `[[links]]`.                       |
+| **Verification** | Test and browser checks per workspace, with status and artifacts.                                         |
+| **Jira**         | Read-only ticket context that seeds a plan. Kode Stream never writes to Jira.                             |
 
-## Quick Start
 
-```bash
-make up        # Local mode in Docker
-make dev-up    # from source, in the background, no image rebuild
-```
+## Install
 
-Open `http://localhost:4317`. `make down`, `make logs` and `make help` do what they say. `make dev-down`, `make dev-ps`
-and `make dev-logs` manage the source build.
+The latest release is on the [releases page](https://github.com/kriskhoavu/kode-stream/releases). The `main` branch
+is newer than the latest release. To get every feature shown here, use Docker or build from source.
 
-By hand:
-
-```bash
-npm install && npm run build
-go build -o ./bin/kode-stream ./cmd/kode-stream
-./bin/kode-stream serve -port 4317   # or set KODE_STREAM_PORT
-```
-
-Other stacks: `KODE_STREAM_STORAGE_OPTION=database make up` (SQLite) and `make up STACK=cloud` (the
-harness on a Cloud server). See the
-[Local](deploy/docker/local/local-mode/README.md) and [Cloud](deploy/docker/local/cloud-mode/README.md) stacks.
-
-## Install With Homebrew
+### Homebrew (macOS, Linux)
 
 ```bash
 brew tap kriskhoavu/homebrew-tap
 brew install kode-stream
-kode-stream serve -port 4317
 ```
 
-`kode-stream doctor`, `brew test kode-stream` and `brew upgrade kode-stream` check and update it.
+### Download a binary
 
-## CLI
+Download the archive for your platform, unpack it, and put `kode-stream` on your `PATH`.
+
+| Platform              | Archive                                |
+|-----------------------|----------------------------------------|
+| macOS (Apple silicon) | `kode-stream_<version>_darwin_arm64.tar.gz` |
+| macOS (Intel)         | `kode-stream_<version>_darwin_amd64.tar.gz` |
+| Linux (x86-64)        | `kode-stream_<version>_linux_amd64.tar.gz`  |
+| Windows (x86-64)      | `kode-stream_<version>_windows_amd64.zip`   |
+
+```bash
+VERSION=2.0.0
+curl -LO "https://github.com/kriskhoavu/kode-stream/releases/download/v${VERSION}/kode-stream_${VERSION}_darwin_arm64.tar.gz"
+tar -xzf "kode-stream_${VERSION}_darwin_arm64.tar.gz"
+sudo mv kode-stream /usr/local/bin/
+```
+
+`SHA256SUMS` on the release page checks the download. If macOS blocks an unsigned binary, run
+`xattr -d com.apple.quarantine /usr/local/bin/kode-stream`. On Windows, unpack the zip and run `kode-stream.exe`.
+
+### Docker
+
+```bash
+git clone https://github.com/kriskhoavu/kode-stream.git
+cd kode-stream
+KODE_STREAM_LOCAL_WORKSPACE=/absolute/path/to/your/repository make up
+```
+
+The container mounts your repository at `/workspace`. `make logs` shows the output and `make down` stops it. See the
+[Local Docker stack](deploy/docker/local/local-mode/README.md).
+
+### From source
+
+Needs Go 1.25+, Node.js 22, npm and Git.
+
+```bash
+git clone https://github.com/kriskhoavu/kode-stream.git
+cd kode-stream
+npm install && npm run build
+go build -o ./bin/kode-stream ./cmd/kode-stream
+```
+
+## Quick start
+
+1. Start the server:
+
+   ```bash
+   kode-stream serve
+   ```
+
+2. Open <http://localhost:4317>. Use `-port <n>` or `KODE_STREAM_PORT` for another port.
+3. Click **Manage Workspaces** and register a local Git repository, or clone one by URL.
+4. Choose the folders Kode Stream reads, such as `plans` for the board and `wiki` for Knowledge.
+
+Your plans appear on the Workstream board. Click a card to open its item page.
+
+If something does not work, run `kode-stream doctor`. It checks Git, your repository's remote and your access to it.
+
+## Organize your repository
+
+Kode Stream works with plain folders. A plan is a folder with a `README.md` and an optional `plan.yaml`:
+
+```text
+plans/
+  platform/
+    LN-102/
+      README.md     # the plan, and its title from the first heading
+      plan.yaml     # status, owner, tags
+wiki/
+  sync/
+    model.md        # a wiki page with front matter and [[links]]
+```
+
+```yaml
+# plans/platform/LN-102/plan.yaml
+plan:
+  status: in_progress   # draft, in_progress, review or done
+  owner: Mai
+  tags: [sync, offline]
+```
+
+A repository with another layout maps its folders with `.kode-stream/workspace-settings.yaml`. A team shares
+workspace settings through `.kode-stream/settings.yaml`. See
+[workspace settings](wiki/domains/workspace/concepts/workspace-settings.md).
+
+## AI sessions
+
+Kode Stream starts the AI command-line tools you already have: **Claude Code** (`claude`) and **Codex** (`codex`).
+Install and sign in to at least one of them. Kode Stream passes the plan as context and opens the session in an
+embedded terminal or your system terminal. It never bypasses a provider's sign-in, approval prompts or sandbox.
+
+## Where your data lives
+
+Kode Stream keeps its own state outside your repositories:
+
+| OS      | Data directory                                |
+|---------|-----------------------------------------------|
+| macOS   | `~/Library/Application Support/kode-stream/`  |
+| Linux   | `~/.config/kode-stream/`                      |
+| Windows | `%AppData%\kode-stream\`                      |
+
+`KODE_STREAM_DATA_DIR` moves it. The [storage reference](wiki/platform/storage-reference.md) lists every option.
+
+## Safety
+
+- The server listens on loopback by default.
+- Writes stay inside the folders you configure.
+- A Markdown save needs the file's expected content hash, so it never overwrites a newer version.
+- File access refuses path traversal and symlink escapes.
+- A commit stages only the files you select.
+- Pull and branch switch refuse to run on uncommitted changes.
+- Kode Stream stores no credentials.
+
+## Command line
 
 ```text
 kode-stream serve [-port 4317]
@@ -79,76 +173,27 @@ kode-stream storage repair-legacy-items --confirm [--source <item-index.yaml>]
 kode-stream workspaces check <workspaces.yaml> [--providers <providers.yaml>]
 ```
 
-`serve` starts the server. `doctor` checks the environment and repository setup. `storage repair-legacy-items` replaces
-the SQL item index with a legacy `item-index.yaml`. `workspaces check` checks a Cloud workspaces file before a deployment mounts it. See
-[Headless harness](deploy/headless-harness.md).
+## Cloud mode
 
-## Verify
+Kode Stream also runs as a headless server that runs the engineering harness for a team. See
+[Cloud deployment](deploy/cloud-deployment.md) and the [headless harness](deploy/headless-harness.md).
 
-```bash
-make verify   # npm run typecheck, npm test, go test ./..., go test -race ./..., npm run build
-```
+## Documentation
 
-## Storage
+| Topic                       | Where                                                        |
+|-----------------------------|--------------------------------------------------------------|
+| Architecture and modes      | [docs/architecture/overview.md](docs/architecture/overview.md) |
+| Development and tests       | [docs/development.md](docs/development.md)                   |
+| Product behavior            | [wiki/index.md](wiki/index.md)                               |
+| Operator procedures         | [deploy/README.md](deploy/README.md)                         |
+| Guide for AI coding agents  | [AGENTS.md](AGENTS.md)                                       |
 
-Kode Stream keeps its own state outside managed repositories, in the OS data directory:
+## Contributing
 
-- macOS: `~/Library/Application Support/kode-stream/`
-- Linux: `~/.config/kode-stream/`
-- Windows: `%AppData%\kode-stream\`
+Run `make verify` before you open a pull request. It runs the type check, the frontend tests, the Go tests with the
+race detector and the build. [docs/development.md](docs/development.md) explains the setup.
 
-`KODE_STREAM_DATA_DIR`, or `dataDir` in `bootstrap.yaml` in that directory, moves it. Options, files, environment
-variables, sync and backup are in the [storage reference](wiki/platform/storage-reference.md).
+## License
 
-## Workspace Files
-
-Kode Stream reads configured source directories such as `plans`, `wiki` or `specs`.
-
-- `plan.yaml`: item metadata such as `status`, `owner`, `tags` and title overrides.
-- `README.md`: the item's main document and default title.
-- `.kode-stream/workspace-settings.yaml`: optional mapping rules for sources with a non-standard layout. A rule belongs
-  to the source its `fields.source` names, by path or last path segment. A source no rule names reads
-  `workspace-settings.yaml` inside itself. `pathPattern` is relative to the source.
-- `.kode-stream/settings.yaml`: optional workspace settings a team shares. Kode Stream writes it only on export and
-  reads it only on import. See [workspace settings](wiki/domains/workspace/concepts/workspace-settings.md).
-
-```yaml
-# .kode-stream/workspace-settings.yaml
-version: 1
-cards:
-  - pathPattern: "{folder}/feature/{item}"
-    fields:
-      source: wiki
-      item: "{item}"
-      title: readme_heading
-      status: draft
-      tags: [wiki]
-```
-
-```yaml
-# .kode-stream/settings.yaml
-version: 1
-ai:
-  provider: claude
-harness:
-  review: true
-  tests:
-    - go test ./...
-  models:
-    coder: { engine: claudecode, model: sonnet, hardModel: opus, maxTurns: 120 }
-  procedure:
-    planner: { skill: feature-planning, track: Plan }
-  sources:
-    - { kind: jira, enabled: true, query: "project = PM AND sprint in openSprints()" }
-```
-
-## Safety Model
-
-- The server listens on loopback by default.
-- Writes stay inside configured sources, `.kode-stream/workspace-settings.yaml` and, on export,
-  `.kode-stream/settings.yaml`.
-- Markdown saves need the expected content hash.
-- File access rejects path traversal and symlink escapes.
-- Commits stage only selected paths inside configured sources.
-- Pull and branch switch guard against a dirty working tree.
-- Kode Stream stores no credentials.
+Kode Stream is released under the [MIT License](LICENSE). Third-party code it adapts is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
