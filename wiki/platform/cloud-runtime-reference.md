@@ -17,16 +17,16 @@ lastVerified: 2026-12-15
 
 ## Cloud Model
 <!-- chunkId: platform-cloud-runtime-reference-cloud-model -->
-<!-- keywords: headless server, postgres, hosted workspace, workspaces file -->
+<!-- keywords: headless server, sqlite, postgres, hosted workspace, workspaces file -->
 
-Cloud mode is the headless server. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in Postgres.
+Cloud mode is the headless server. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in SQLite in its data directory, or in Postgres when `KODE_STREAM_DATABASE_URL` is set.
 
 | Mode  | Users                     | Storage             | Workspaces                       | People can                                   |
 |-------|---------------------------|---------------------|----------------------------------|----------------------------------------------|
 | Local | One, no sign-in           | `datadir` or SQLite | Paths on the machine             | Everything                                   |
-| Cloud | Many, through OAuth2Proxy | Postgres            | Hosted, from the workspaces file | Read, run the harness, administer (`system`) |
+| Cloud | Many, through OAuth2Proxy | SQLite or Postgres  | Hosted, from the workspaces file | Read, run the harness, administer (`system`) |
 
-[live] Cloud start needs `KODE_STREAM_PUBLIC_URL`, `KODE_STREAM_COOKIE_SECRET`, `KODE_STREAM_TRUSTED_PROXY_CIDRS`, `KODE_STREAM_PROXY_SIGNATURE_KEY`, `KODE_STREAM_ADMIN_USERS`, `KODE_STREAM_WORKSPACES_FILE` and `KODE_STREAM_DATABASE_URL`, and fails naming each one missing. The auth mode defaults to `oauth2_proxy`, and storage to `database` on Postgres. Evidence: `internal/system/runtime_config.go:117`, `internal/system/runtime_config.go:105`, `internal/storage/storage.go:133`, `internal/storage/storage.go:191`.
+[live] Cloud start needs `KODE_STREAM_PUBLIC_URL`, `KODE_STREAM_COOKIE_SECRET`, `KODE_STREAM_TRUSTED_PROXY_CIDRS`, `KODE_STREAM_PROXY_SIGNATURE_KEY`, `KODE_STREAM_ADMIN_USERS` and `KODE_STREAM_WORKSPACES_FILE`, and fails naming each one missing. The auth mode defaults to `oauth2_proxy`, and storage to `database` on SQLite, or on Postgres when `KODE_STREAM_DATABASE_URL` is set. Evidence: `internal/system/runtime_config.go:117`, `internal/system/runtime_config.go:105`, `internal/storage/storage.go:133`, `internal/storage/storage.go:151`.
 
 [live] Start also fails on a set `KODE_STREAM_CLOUD_PROFILE`, on `KODE_STREAM_WORKSPACES_FILE` without Cloud mode, on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/system/runtime_config.go:76`, `internal/system/runtime_config.go:99`, `internal/server/profiles.go:21`, `internal/server/server.go:243`.
 

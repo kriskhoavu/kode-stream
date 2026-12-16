@@ -29,9 +29,9 @@ Adapters depend on ports and the domain. Application packages hold the pure part
 
 [live] Every change is one conditional update on ID, state and revision. Zero rows means another writer won, and the API returns 409. Evidence: `internal/storage/sql_harness_repository.go:91`.
 
-[live] A role loop claims the oldest queued agent run of its roles in a transaction (`FOR UPDATE SKIP LOCKED` on Postgres), under a lease it extends every 30 seconds. An expired lease interrupts the agent run and requeues it while attempts remain. Start-up interrupts every running agent run. Evidence: `internal/storage/sql_harness_agent_runs.go:98`, `internal/harness/lifecycle.go:13`.
+[live] A role loop claims the oldest queued agent run of its roles in a transaction (`FOR UPDATE SKIP LOCKED` on Postgres, the write lock taken when the transaction begins on SQLite), under a lease it extends every 30 seconds. An expired lease interrupts the agent run and requeues it while attempts remain. Start-up interrupts every running agent run. Evidence: `internal/storage/sql_harness_agent_runs.go:98`, `internal/harness/lifecycle.go:13`.
 
-The harness runs as one replica. SQLite has one connection, so code inside a transaction uses only that transaction's repository.
+The harness runs as one replica. Code inside a transaction uses only that transaction's repository: on SQLite another connection waits for the transaction's write lock.
 
 ## Ranking And Sources
 <!-- chunkId: platform-harness-reference-ranking -->

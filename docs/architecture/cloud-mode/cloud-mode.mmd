@@ -2,7 +2,7 @@ flowchart TB
   browser[Authenticated browser] --> gateway[OAuth2Proxy / identity provider]
   bot[Chat bot] -->|Bearer token| api
   gateway --> api[Kode Stream Cloud API]
-  api --> postgres[(Postgres\napp-owned state)]
+  api --> store[(SQLite or Postgres\napp-owned state)]
   file[Workspaces file] --> hosted[Hosted workspaces\ncloned and owned by the server]
   api --> hosted
   api --> harness[Harness]
@@ -14,5 +14,5 @@ flowchart TB
   classDef db fill:#eef7ff,stroke:#2563eb,color:#0f172a
   classDef boundary fill:#fefce8,stroke:#ca8a04,color:#422006
   class browser,gateway,bot,api,harness,engine,remote runtime
-  class postgres db
+  class store db
   class file,hosted boundary

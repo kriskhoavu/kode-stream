@@ -2,14 +2,14 @@
 
 Cloud mode is the headless server. It clones the workspaces that its workspaces file declares, runs the harness in
 them, and serves a board where people read and decide. It authenticates people through OAuth2Proxy and stores shared
-app state in Postgres.
+app state in SQLite in its data directory, or in Postgres when `KODE_STREAM_DATABASE_URL` is set.
 
 ```mermaid
 flowchart TB
   browser[Authenticated browser] --> gateway[OAuth2Proxy / identity provider]
   bot[Chat bot] -->|Bearer token| api
   gateway --> api[Kode Stream Cloud API]
-  api --> postgres[(Postgres\napp-owned state)]
+  api --> store[(SQLite or Postgres\napp-owned state)]
   file[Workspaces file] --> hosted[Hosted workspaces\ncloned and owned by the server]
   api --> hosted
   api --> harness[Harness]

@@ -21,7 +21,7 @@ No image for a cluster is built from P1 to P4.
 
 | Phase | Name                      | Repository                      | Status  | Verification                       |
 |-------|---------------------------|---------------------------------|---------|------------------------------------|
-| P1    | SQLite on a shared server | Kode Stream                     | Pending | `make verify`, the measurement     |
+| P1    | SQLite on a shared server | Kode Stream                     | Done    | `make verify`, the measurement     |
 | P2    | Three settings, no mode   | Kode Stream                     | Pending | `make verify`, both local stacks   |
 | P3    | One store                 | Kode Stream                     | Pending | `make verify`, the upgrade test    |
 | P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Pending | `make verify`, the tenant's verify |
@@ -42,17 +42,18 @@ Nothing is removed in this phase. It proves the store before the later phases de
 
 ### Deliverables
 
-- [ ] `ResolveConfig` (`internal/storage/storage.go`) accepts SQLite in Cloud mode and makes it the default there.
+- [x] `ResolveConfig` (`internal/storage/storage.go`) accepts SQLite in Cloud mode and makes it the default there.
       Postgres still works when `KODE_STREAM_DATABASE_URL` is set.
-- [ ] Tests on SQLite for what only Postgres covered: two concurrent `ClaimStage` calls never claim one stage, an
+- [x] Tests on SQLite for what only Postgres covered: two concurrent `ClaimStage` calls never claim one stage, an
       event's sequence is unique under concurrent appends, and a per-person saved filter stays with its person.
-- [ ] A Cloud start with an empty data directory imports nothing and reports the store ready on `/api/health`.
-- [ ] The measurement, as a Go benchmark or a script under `scripts/`: the harness's claim loops and the board's
+- [x] A Cloud start with an empty data directory imports nothing and reports the store ready on `/api/health`.
+- [x] The measurement, as a Go benchmark or a script under `scripts/`: the harness's claim loops and the board's
       reads together, at the size of the largest workspace preset. It records the slowest read and the claims per
       second. The plan's README gains the numbers and the limit they are held to.
-- [ ] If the measurement asks for it, and only then: write-ahead logging and a second pool for reads, with the same
-      tests.
-- [ ] The local Cloud stack (`deploy/docker/local/cloud-mode/`) runs on SQLite, and its compose file has no
+- [x] If the measurement asks for it, and only then: write-ahead logging and a second pool for reads, with the same
+      tests. The measurement asked for it. One pool of four connections with write-ahead logging, whose transactions
+      take the write lock at `BEGIN`, passes: a second pool was not needed.
+- [x] The local Cloud stack (`deploy/docker/local/cloud-mode/`) runs on SQLite, and its compose file has no
       `postgres` service. One harness run on its fake engine passes from task to hand-off.
 
 ## Phase P2 — Three settings, no mode

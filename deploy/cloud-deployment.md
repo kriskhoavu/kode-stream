@@ -2,7 +2,8 @@
 
 Cloud mode runs Kode Stream as the headless server behind OAuth2Proxy. OAuth2Proxy is the public endpoint. It sends
 users to Keycloak and forwards identity headers to Kode Stream. Kode Stream listens on a private port, stores metadata
-in Postgres and runs the harness in the hosted workspaces. What Cloud can do is in the
+in SQLite in its data directory, or in Postgres when `KODE_STREAM_DATABASE_URL` is set, and runs the harness in the
+hosted workspaces. What Cloud can do is in the
 [Cloud runtime reference](../wiki/platform/cloud-runtime-reference.md). The image, the workspaces file and the harness
 settings are in [Headless harness](headless-harness.md). To try it on one machine, use the
 [local Cloud stack](docker/local/cloud-mode/README.md).
@@ -16,10 +17,10 @@ settings are in [Headless harness](headless-harness.md). To try it on one machin
 | `KODE_STREAM_TRUSTED_PROXY_CIDRS`           | Required. CIDRs of the header-injecting proxy. Catch-all ranges fail startup |
 | `KODE_STREAM_PROXY_SIGNATURE_KEY`           | Required. `sha256:<key>`, the value of OAuth2Proxy's `signature_key`         |
 | `KODE_STREAM_BIND_ADDR=0.0.0.0`             | Bind inside the VM or container                                              |
-| `KODE_STREAM_DATA_DIR=/var/lib/kode-stream` | Diagnostics and rollback volume                                              |
-| `KODE_STREAM_STORAGE_OPTION=database`       | The only Cloud storage option. `datadir` fails startup                       |
-| `KODE_STREAM_STORAGE_DRIVER=postgres`       | Postgres                                                                     |
-| `KODE_STREAM_DATABASE_URL`                  | Secret-managed Postgres URL                                                  |
+| `KODE_STREAM_DATA_DIR=/var/lib/kode-stream` | The SQLite store `kode-stream.db`, diagnostics and rollback files            |
+| `KODE_STREAM_STORAGE_OPTION=database`       | The only Cloud storage option and its default. `datadir` fails startup       |
+| `KODE_STREAM_STORAGE_DRIVER`                | `sqlite` (the default) or `postgres`                                         |
+| `KODE_STREAM_DATABASE_URL`                  | Optional. Secret-managed Postgres URL. When set, the store is Postgres       |
 | `KODE_STREAM_MIGRATIONS=auto`               | Run embedded migrations at startup. Use `manual` for operator-run ones       |
 | `KODE_STREAM_PUBLIC_URL`                    | Required. Public HTTPS URL for browser links                                 |
 | `KODE_STREAM_COOKIE_SECRET`                 | Required. Signs fallback session cookies                                     |
@@ -31,7 +32,8 @@ settings are in [Headless harness](headless-harness.md). To try it on one machin
 Every engine credential comes from the providers file. [Headless harness](headless-harness.md#provider-profiles) lists
 the profiles, their fields and the start checks.
 
-Give Postgres encrypted storage and backups. Only the Kode Stream API and operator tooling may reach it.
+Give the data directory, or Postgres, encrypted storage and backups. SQLite's locks need a local disk or block
+storage, not a network file system. Only the Kode Stream API and operator tooling may reach Postgres.
 
 ## OAuth2Proxy
 
@@ -78,7 +80,8 @@ Check the rendered workspaces file with `kode-stream workspaces check` before th
 
 ## Upgrade And Rollback
 
-1. Back up Postgres (managed snapshot or `pg_dump`) and `KODE_STREAM_DATA_DIR`.
+1. Back up `KODE_STREAM_DATA_DIR`, which holds the SQLite store, and Postgres if the store is there (managed
+   snapshot or `pg_dump`).
 2. If migrations are `manual`, run the new binary once with `KODE_STREAM_MIGRATIONS=auto` from an operator job.
 3. Build and deploy the new image:
 
@@ -94,14 +97,14 @@ To roll back, restore the previous image, the database backup and the data dir b
 
 ## Troubleshooting
 
-| Symptom                              | Check                                                                                     |
-|--------------------------------------|-------------------------------------------------------------------------------------------|
-| Browser shows Local mode             | Requests go through OAuth2Proxy, and the app has `KODE_STREAM_MODE=cloud`                 |
-| API exits at startup                 | The startup error names the missing or invalid variable. Then check Postgres access       |
-| `/api/health` shows database failure | Postgres readiness, credentials and migration version                                     |
-| No login page                        | The browser uses the OAuth2Proxy URL, not the app port                                    |
-| OIDC login fails                     | Keycloak issuer, OAuth2Proxy client ID and secret, redirect URL, `X-Forwarded-Proto`      |
-| Unauthorized after login             | OAuth2Proxy forwards the user or email header, from a trusted CIDR                        |
-| Role denied                          | `KODE_STREAM_ADMIN_USERS` and the user's email or subject. Viewers cannot run the harness |
-| Private deployment unreachable       | Use an operator VPN for browser access                                                    |
-| Bot routes answer 401                | `KODE_STREAM_HARNESS_BOT_TOKEN`, and OAuth2Proxy leaves the `Authorization` header alone  |
+| Symptom                              | Check                                                                                       |
+|--------------------------------------|---------------------------------------------------------------------------------------------|
+| Browser shows Local mode             | Requests go through OAuth2Proxy, and the app has `KODE_STREAM_MODE=cloud`                   |
+| API exits at startup                 | The startup error names the missing or invalid variable. Then check the store's access      |
+| `/api/health` shows database failure | The data directory's disk, or Postgres readiness and credentials, and the migration version |
+| No login page                        | The browser uses the OAuth2Proxy URL, not the app port                                      |
+| OIDC login fails                     | Keycloak issuer, OAuth2Proxy client ID and secret, redirect URL, `X-Forwarded-Proto`        |
+| Unauthorized after login             | OAuth2Proxy forwards the user or email header, from a trusted CIDR                          |
+| Role denied                          | `KODE_STREAM_ADMIN_USERS` and the user's email or subject. Viewers cannot run the harness   |
+| Private deployment unreachable       | Use an operator VPN for browser access                                                      |
+| Bot routes answer 401                | `KODE_STREAM_HARNESS_BOT_TOKEN`, and OAuth2Proxy leaves the `Authorization` header alone    |

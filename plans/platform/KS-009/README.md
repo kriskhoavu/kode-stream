@@ -50,10 +50,41 @@ removed. A server that still has one fails start and names it.
 
 ### SQLite on a shared server is measured first
 
-SQLite opens one connection, so every statement runs in turn. That is safe for one process. P1 measures it before
-anything is removed: the harness's claim loops and the board's reads together, at the size of the largest workspace
-preset. A change to the connection setup (write-ahead logging, a read pool) is made only if the measurement asks for
-it.
+P1 measures SQLite before anything is removed: the harness's claim loops and the board's reads together, at the size
+of the largest workspace preset. `make measure-store` runs the measurement (`scripts/measure-shared-store.sh`, which
+runs `BenchmarkSharedServerClaimsAndBoardReads` in `internal/storage`) and fails when a round breaks a limit.
+
+**The load.** The largest preset any environment declares holds three workspaces, and their plan folders hold tens of
+plans. The store is seeded well past that: three workspaces of 500 plan items each, 1,000 tasks, 300 runs with five
+stages and eight agent runs each, 20,000 events, and ten people's filters and recent items. Five claim loops run flat
+out, one per loop of the harness (the stage loop and the four role pools). Each cycle reads the settings and the
+day's spend, queues work, claims it, finishes it and appends events. Ten people read the board flat out: the
+workspaces, each workspace's items and queue, the last 100 runs with each live run's stage and agents, the open
+approvals, the newest 200 events, and their own filters and recent items. Both loads are far above real use: a real
+claim is followed by minutes of agent work, and a person's board reads again only when something changes.
+
+**The limits.** They come from what the harness and a person need, not from a result.
+
+| Measure            | Limit       | How it was chosen                                                                                                                                                          |
+|--------------------|-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Claims per second  | At least 52 | The most the harness asks for in one second: every slot of its four pools at the maximum (4 × 8) and a full stage cycle (20 claims), at the shortest worker interval (1 s) |
+| Slowest board read | 1,000 ms    | A board that takes longer than a second to refresh reads as a stall                                                                                                        |
+
+**The result.** Three rounds of 200 reads by the measured person, on an Apple M1 Pro:
+
+| Connection setup                                                       | Claims per second | p99 board read  | Slowest board read | Verdict                                               |
+|------------------------------------------------------------------------|-------------------|-----------------|--------------------|-------------------------------------------------------|
+| One connection, rollback journal                                       | 27 to 30          | 590 to 2,449 ms | 719 to 3,496 ms    | Fails claims in every round, the read in two of three |
+| Write-ahead logging, four connections, the write lock taken at `BEGIN` | 132 to 134        | 131 to 133 ms   | 150 to 163 ms      | Passes                                                |
+
+On one connection every board read waits behind the five claim loops. The store therefore opens a pool of four
+connections with write-ahead logging (`internal/storage/storage.go`, `sqliteDataSource`): reads run beside one write,
+and every transaction takes the write lock when it begins, so a claim that reads and then writes never shares a row
+with another claim. Eight connections claimed faster (157 per second) but made the slowest read slower (258 ms).
+`synchronous=NORMAL` changed neither number, so commits keep SQLite's full durability. One pool serves reads and
+writes: a second pool for reads was not needed.
+
+The measurement ran on a laptop's disk. The cluster's block storage is not measured.
 
 The data claim needs block storage. SQLite's locks are not reliable on a network file system.
 
@@ -117,8 +148,8 @@ The `kode-stream` chart drops its PostgreSQL and the settings this ticket remove
 
 ## Risks
 
-- **Load on one connection.** A long write holds every read. P1 measures it, and P3 does not start until the
-  measurement passes.
+- **Load on one store.** A long write holds every other write, and reads run beside it. `make measure-store` holds
+  the claim rate and the slowest read to their limits, and P3 does not start until it passes.
 - **Postgres users of the public image.** A deployment on Postgres starts empty after the upgrade. The start error
   for `KODE_STREAM_DATABASE_URL` says so.
 - **`datadir` users.** The import at first start is the only way across. P3 tests it against a `datadir` written by

@@ -1,7 +1,7 @@
 # Local Cloud Stack
 
 This stack mirrors the [Cloud deployment](../../../cloud-deployment.md) on one machine. OAuth2Proxy is the browser
-entry, Keycloak serves the login page, and Postgres holds the state. Kode Stream runs in Cloud mode, the headless
+entry, Keycloak serves the login page, and SQLite holds the state. Kode Stream runs in Cloud mode, the headless
 server, on a private Docker network port. It runs the harness on one hosted workspace, the harness sandbox.
 
 ## Run
@@ -26,9 +26,8 @@ The stack holds these parts:
 - `sandbox/fake-claude` stands in for Claude Code. It writes a plan, adds `greet/goodbye.go`, approves every review and
   spends nothing. With `askQuestions: false` on the sandbox, its Planner and Builder each record one choice. It appends
   the names of the variables it receives, never their values, to `/home/kode-stream/fake-claude-env.log`.
-- The `kode-stream-postgres` volume holds metadata. The `kode-stream-cloud-data` volume holds diagnostics.
-
-`run.sh` refuses `KODE_STREAM_STORAGE_OPTION=datadir`.
+- The `kode-stream-cloud-data` volume is the data directory. It holds the SQLite store `kode-stream.db` and
+  diagnostics.
 
 Approve the plan on the board or through the bot. The run builds, passes its tests and waits at Review. Hand off
 pushes `feature/SANDBOX-<n>-…` to the bare remote.

@@ -142,10 +142,16 @@ func ResolveConfig(runtime system.RuntimeConfig, paths system.Paths, getenv func
 	default:
 		return Config{}, fmt.Errorf("%s must be database or datadir", EnvStorageOption)
 	}
+	databaseURL := strings.TrimSpace(getenv(EnvDatabaseURL))
+	if runtime.Mode == models.RuntimeModeCloud && (option == StorageOptionDataDir || driver == StorageDriverFile) {
+		return Config{}, fmt.Errorf("cloud mode requires %s=database with %s=sqlite or postgres", EnvStorageOption, EnvStorageDriver)
+	}
 	if driver == "" {
 		switch {
-		case runtime.Mode == models.RuntimeModeCloud:
+		case runtime.Mode == models.RuntimeModeCloud && databaseURL != "":
 			driver = StorageDriverPostgres
+		case runtime.Mode == models.RuntimeModeCloud:
+			driver = StorageDriverSQLite
 		case option == StorageOptionDataDir:
 			driver = StorageDriverFile
 		default:
@@ -159,7 +165,7 @@ func ResolveConfig(runtime system.RuntimeConfig, paths system.Paths, getenv func
 		StorageOption:    option,
 		Driver:           driver,
 		SQLitePath:       strings.TrimSpace(getenv(EnvSQLitePath)),
-		DatabaseURL:      strings.TrimSpace(getenv(EnvDatabaseURL)),
+		DatabaseURL:      databaseURL,
 		Migrations:       strings.ToLower(strings.TrimSpace(getenv(EnvMigrations))),
 		EnvironmentLock:  optionSet || driverSet,
 		StorageOptionSet: optionSet,
@@ -184,9 +190,6 @@ func ResolveConfig(runtime system.RuntimeConfig, paths system.Paths, getenv func
 	}
 	if config.StorageOption == StorageOptionDataDir && config.Driver != StorageDriverFile {
 		return Config{}, fmt.Errorf("%s=datadir requires %s=file", EnvStorageOption, EnvStorageDriver)
-	}
-	if runtime.Mode == models.RuntimeModeCloud && config.Driver != StorageDriverPostgres {
-		return Config{}, fmt.Errorf("cloud mode requires %s=database with %s=postgres", EnvStorageOption, EnvStorageDriver)
 	}
 	if config.Driver == StorageDriverPostgres && config.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("%s=postgres requires %s", EnvStorageDriver, EnvDatabaseURL)
@@ -314,12 +317,7 @@ func openSQLStore(config Config) (*SQLStore, error) {
 		return nil, err
 	}
 	if config.Driver == StorageDriverSQLite {
-		// One connection owns transactions in this process. The busy timeout waits for writers in other processes.
-		db.SetMaxOpenConns(1)
-		if _, err := db.Exec(`PRAGMA busy_timeout = 5000`); err != nil {
-			_ = db.Close()
-			return nil, err
-		}
+		db.SetMaxOpenConns(sqliteConnections)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -344,10 +342,21 @@ func sqlOpenConfig(config Config) (string, string, []Migration, error) {
 		if err := os.MkdirAll(filepath.Dir(config.SQLitePath), 0o755); err != nil {
 			return "", "", nil, err
 		}
-		return "sqlite", config.SQLitePath, sqliteMigrations(), nil
+		return "sqlite", sqliteDataSource(config.SQLitePath), sqliteMigrations(), nil
 	case StorageDriverPostgres:
 		return "pgx", config.DatabaseURL, postgresMigrations(), nil
 	default:
 		return "", "", nil, fmt.Errorf("%s does not support SQL migrations", config.Driver)
 	}
+}
+
+// sqliteConnections is the size of the SQLite pool. Reads run beside one write. The measurement in
+// shared_server_measure_test.go chose it: eight connections claimed a little faster and made the slowest read slower.
+const sqliteConnections = 4
+
+// sqliteDataSource sets each connection of the pool. Write-ahead logging lets reads run while a write is open. Every
+// transaction takes the write lock when it begins, so a transaction that reads and then writes, such as a claim, never
+// shares a row with another, and a writer waits up to the busy timeout for the lock.
+func sqliteDataSource(path string) string {
+	return path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_txlock=immediate"
 }

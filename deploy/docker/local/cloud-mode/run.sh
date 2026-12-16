@@ -8,7 +8,6 @@ ADMIN_SUBJECT="${KODE_STREAM_CLOUD_ADMIN_SUBJECT:-admin}"
 ADMIN_EMAIL="${KODE_STREAM_CLOUD_ADMIN_EMAIL:-admin@example.com}"
 COOKIE_SECRET="${KODE_STREAM_COOKIE_SECRET:-local-kode-stream-cookie-secret}"
 ADMIN_USERS="${KODE_STREAM_ADMIN_USERS:-$ADMIN_EMAIL}"
-STORAGE_OPTION="${KODE_STREAM_STORAGE_OPTION:-database}"
 SANDBOX="${KODE_STREAM_CLOUD_SANDBOX:-$ROOT_DIR/.run/cloud-sandbox}"
 # fake runs the stand-in engine. claude runs the image's Claude Code on the profile PROVIDERS gives.
 ENGINE="${KODE_STREAM_CLOUD_ENGINE:-${ENGINE:-fake}}"
@@ -58,12 +57,8 @@ esac
 if [[ -f "$OVERRIDE" ]]; then
   compose+=(-f "$OVERRIDE")
 fi
-[[ "$STORAGE_OPTION" == "database" ]] ||
-  die 2 "Cloud mode requires KODE_STREAM_STORAGE_OPTION=database; got $STORAGE_OPTION."
 
 cd "$ROOT_DIR"
-export KODE_STREAM_STORAGE_OPTION="database"
-export KODE_STREAM_STORAGE_DRIVER="${KODE_STREAM_STORAGE_DRIVER:-postgres}"
 export KODE_STREAM_PUBLIC_URL="$CLOUD_URL"
 export KODE_STREAM_COOKIE_SECRET="$COOKIE_SECRET"
 export KODE_STREAM_ADMIN_USERS="$ADMIN_USERS"

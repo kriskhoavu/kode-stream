@@ -18,22 +18,27 @@ lastVerified: 2026-12-15
 <!-- chunkId: platform-storage-reference-backend-selection -->
 <!-- keywords: storage option, driver override, sqlite, postgres -->
 
-[live] App-owned state lives outside managed repositories. `KODE_STREAM_STORAGE_OPTION` picks the backend at startup. Local defaults to `datadir`. Cloud accepts only `database` on Postgres and fails startup otherwise. Evidence: `internal/storage/storage.go:133`, `internal/storage/storage.go:188`.
+[live] App-owned state lives outside managed repositories. `KODE_STREAM_STORAGE_OPTION` picks the backend at startup. Local defaults to `datadir`. Cloud accepts only `database`: SQLite by default, Postgres when `KODE_STREAM_DATABASE_URL` is set. A Cloud start on `datadir` fails. Evidence: `internal/storage/storage.go:133`, `internal/storage/storage.go:147`, `internal/storage/storage.go:153`.
 
 | Runtime | Option     | Driver     | Location                             |
 |---------|------------|------------|--------------------------------------|
 | Local   | `datadir`  | `file`     | YAML and JSONL files in the data dir |
 | Local   | `database` | `sqlite`   | `<data dir>/kode-stream.db`          |
+| Cloud   | `database` | `sqlite`   | `<data dir>/kode-stream.db`          |
 | Cloud   | `database` | `postgres` | `KODE_STREAM_DATABASE_URL`           |
 
-| Variable                     | Local                                   | Cloud                           |
-|------------------------------|-----------------------------------------|---------------------------------|
-| `KODE_STREAM_STORAGE_OPTION` | `datadir` (default) or `database`       | Must be `database`              |
-| `KODE_STREAM_STORAGE_DRIVER` | Optional override that locks the option | `postgres`                      |
-| `KODE_STREAM_SQLITE_PATH`    | Optional SQLite file path               | Unused                          |
-| `KODE_STREAM_DATABASE_URL`   | Unused                                  | Required, secret-managed        |
-| `KODE_STREAM_MIGRATIONS`     | `auto` (default) or `manual`            | `auto` or operator-run `manual` |
-| `KODE_STREAM_DATA_DIR`       | App-state files, SQLite and backups     | Diagnostics and rollback files  |
+| Variable                     | Local                                   | Cloud                                            |
+|------------------------------|-----------------------------------------|--------------------------------------------------|
+| `KODE_STREAM_STORAGE_OPTION` | `datadir` (default) or `database`       | Must be `database`                               |
+| `KODE_STREAM_STORAGE_DRIVER` | Optional override that locks the option | `sqlite` (default) or `postgres`                 |
+| `KODE_STREAM_SQLITE_PATH`    | Optional SQLite file path               | Optional SQLite file path                        |
+| `KODE_STREAM_DATABASE_URL`   | Unused                                  | Optional, secret-managed. Selects Postgres       |
+| `KODE_STREAM_MIGRATIONS`     | `auto` (default) or `manual`            | `auto` or operator-run `manual`                  |
+| `KODE_STREAM_DATA_DIR`       | App-state files, SQLite and backups     | The SQLite store, diagnostics and rollback files |
+
+[live] SQLite opens a pool of four connections with write-ahead logging and a busy timeout of five seconds. Reads run beside one write. Every transaction takes the write lock when it begins, so two claims never take one row. The SQLite file needs a local disk or block storage: its locks are not reliable on a network file system. Evidence: `internal/storage/storage.go:320`, `internal/storage/storage.go:360`.
+
+[live] `make measure-store` runs the harness's claim loops and ten people's board reads together on one SQLite store, seeded past the largest workspace preset, and fails below 52 claims per second or above a one-second board read. Evidence: `scripts/measure-shared-store.sh:12`, `internal/storage/shared_server_measure_test.go:36`.
 
 A set driver overrides the option. Settings then shows the option but cannot change it. A Local Postgres driver works when a database URL is given, but Settings offers only `datadir` and SQLite.
 
@@ -43,7 +48,7 @@ The data dir resolves in this order: `KODE_STREAM_DATA_DIR`, then `bootstrap.yam
 <!-- chunkId: platform-storage-reference-repository-composition -->
 <!-- keywords: repository bundle, canvas, session records, knowledge index -->
 
-[live] With SQL storage, the workspace, item, audit, navigation, AI settings, Canvas and session-record repositories all use the SQL bundle. The knowledge index stays file-backed. Evidence: `internal/storage/storage.go:221`, `internal/storage/storage.go:249`.
+[live] With SQL storage, the workspace, item, audit, navigation, AI settings, Canvas and session-record repositories all use the SQL bundle. The knowledge index stays file-backed. Evidence: `internal/storage/storage.go:224`, `internal/storage/storage.go:252`.
 
 | Data                          | `datadir` file                            | SQLite / Postgres      |
 |-------------------------------|-------------------------------------------|------------------------|
@@ -92,7 +97,7 @@ The service stages a full snapshot, backs up the target under `<data dir>/backup
 <!-- chunkId: platform-storage-reference-known-conflicts -->
 <!-- keywords: postgres canvas, deferred claim, harness datadir -->
 
-- "Postgres Canvas and session persistence is deferred." Both use the SQL repositories. Evidence: `internal/storage/storage.go:271`.
+- "Postgres Canvas and session persistence is deferred." Both use the SQL repositories. Evidence: `internal/storage/storage.go:274`.
 
 ## Related pages
 

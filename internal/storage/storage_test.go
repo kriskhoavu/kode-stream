@@ -56,9 +56,11 @@ func TestResolveConfigByModeAndOption(t *testing.T) {
 	}{
 		{"local database option uses SQLite", local, map[string]string{EnvStorageOption: StorageOptionDatabase}, StorageOptionDatabase, StorageDriverSQLite, false},
 		{"local data directory option uses files", local, map[string]string{EnvStorageOption: StorageOptionDataDir}, StorageOptionDataDir, StorageDriverFile, false},
-		{"cloud requires a Postgres URL", cloud, map[string]string{}, "", "", true},
+		{"cloud defaults to SQLite", cloud, map[string]string{}, StorageOptionDatabase, StorageDriverSQLite, false},
+		{"cloud accepts the SQLite driver", cloud, map[string]string{EnvStorageDriver: StorageDriverSQLite}, StorageOptionDatabase, StorageDriverSQLite, false},
 		{"cloud accepts a Postgres URL", cloud, map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}, "", StorageDriverPostgres, false},
 		{"cloud refuses the data directory", cloud, map[string]string{EnvStorageOption: StorageOptionDataDir}, "", "", true},
+		{"cloud refuses the file driver", cloud, map[string]string{EnvStorageDriver: StorageDriverFile}, "", "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
@@ -79,14 +81,18 @@ func TestResolveConfigByModeAndOption(t *testing.T) {
 	}
 }
 
-func TestResolveConfigCloudNamesPostgres(t *testing.T) {
+func TestResolveConfigCloudDefaultsToTheSQLiteFile(t *testing.T) {
 	cloud := system.RuntimeConfig{Mode: models.RuntimeModeCloud}
 	paths := system.Paths{SQLiteDatabaseFile: filepath.Join(t.TempDir(), "kode-stream.db")}
-	_, err := ResolveConfig(cloud, paths, mapEnv(map[string]string{EnvStorageDriver: StorageDriverSQLite}))
-	if err == nil || !strings.Contains(err.Error(), "cloud mode requires "+EnvStorageOption+"=database with "+EnvStorageDriver+"=postgres") {
+	config, err := ResolveConfig(cloud, paths, emptyEnv)
+	if err != nil || config.Driver != StorageDriverSQLite || config.SQLitePath != paths.SQLiteDatabaseFile {
+		t.Fatalf("config = %#v err = %v", config, err)
+	}
+	_, err = ResolveConfig(cloud, paths, mapEnv(map[string]string{EnvStorageOption: StorageOptionDataDir}))
+	if err == nil || !strings.Contains(err.Error(), "cloud mode requires "+EnvStorageOption+"=database with "+EnvStorageDriver+"=sqlite or postgres") {
 		t.Fatalf("err = %v", err)
 	}
-	config, err := ResolveConfig(cloud, paths, mapEnv(map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}))
+	config, err = ResolveConfig(cloud, paths, mapEnv(map[string]string{EnvDatabaseURL: "postgres://kode-stream@localhost/kode_stream"}))
 	if err != nil || config.Driver != StorageDriverPostgres {
 		t.Fatalf("config = %#v err = %v", config, err)
 	}

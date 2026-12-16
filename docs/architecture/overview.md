@@ -20,7 +20,7 @@ flowchart TD
   D --> C[Cloud: the headless server]
   L --> LD[datadir storage]
   L --> LDB[SQLite database storage]
-  C --> PG[Postgres database storage]
+  C --> CDB[SQLite or Postgres database storage]
   C --> Hosted[Hosted workspaces from the workspaces file]
   Hosted --> Harness[Harness runs in worktrees]
 ```
@@ -28,7 +28,7 @@ flowchart TD
 | Model             | Runs on                                        | Workspace boundary                                                                  | Storage                        |
 |-------------------|------------------------------------------------|-------------------------------------------------------------------------------------|--------------------------------|
 | Local application | User machine (Homebrew, local build or Docker) | Local paths and managed clones. Git, writes, terminal, AI and verification run here | `datadir` or SQLite `database` |
-| Cloud             | A container behind OAuth2Proxy                 | Hosted workspaces the server clones. Only the harness runs in them                  | Postgres `database`            |
+| Cloud             | A container behind OAuth2Proxy                 | Hosted workspaces the server clones. Only the harness runs in them                  | SQLite or Postgres `database`  |
 
 See the [Cloud runtime reference](../../wiki/platform/cloud-runtime-reference.md) and the
 [storage reference](../../wiki/platform/storage-reference.md).

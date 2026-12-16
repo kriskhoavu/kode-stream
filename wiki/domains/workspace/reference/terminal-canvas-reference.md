@@ -52,11 +52,11 @@ lastVerified: 2026-12-15
 
 Each run takes a fingerprint at start and at finish. It covers branch, HEAD, index, relevant tracked and untracked content, and the verification configuration.
 
-| State          | Meaning                                                      |
-|----------------|--------------------------------------------------------------|
-| `fresh`        | Start, finish and current fingerprints match                 |
-| `stale`        | Inputs changed after the run finished                        |
-| `inconclusive` | Inputs changed during the run, or fingerprinting failed      |
+| State          | Meaning                                                 |
+|----------------|---------------------------------------------------------|
+| `fresh`        | Start, finish and current fingerprints match            |
+| `stale`        | Inputs changed after the run finished                   |
+| `inconclusive` | Inputs changed during the run, or fingerprinting failed |
 
 Canvas recomputes the current fingerprint on explicit refresh, after verification polling, on window focus and on document visibility. The Workbench shows short verified and current revisions.
 
@@ -78,7 +78,7 @@ Server-stored sections, custom edges and durable verification history. Non-check
 <!-- chunkId: workspace-terminal-canvas-reference-known-conflicts -->
 <!-- keywords: postgres canvas, deferred persistence, record cap -->
 
-- "Canvas has no Postgres persistence." It has. SQLite and Postgres both use the SQL Canvas and session-record repositories. Evidence: `internal/storage/storage.go:249`, `internal/storage/storage.go:271`.
+- "Canvas has no Postgres persistence." It has. SQLite and Postgres both use the SQL Canvas and session-record repositories. Evidence: `internal/storage/storage.go:252`, `internal/storage/storage.go:274`.
 - "Safe records are capped at 500 per workspace." No such cap exists in the code.
 
 ## Related pages
