@@ -159,7 +159,7 @@ two run the repository's code, so a server with sign-in treats every child as un
 | What a child inherits | A short list of names, given below. Never a `KS_*` setting                  |
 | Hidden memory         | No process of the same user reads the server through `/proc`                |
 | Provider profile      | An engine receives the variables of its run's profile and of no other       |
-| Git token             | Only `git fetch` and `git push` receive it, and its helper answers one host |
+| Git token             | Only `git fetch` and `git push` receive it, and it goes to one host         |
 | Git hooks             | The server's Git runs no hook and no monitor a checkout names               |
 | Signed identity       | The API takes an identity only with OAuth2Proxy's signature                 |
 | Protected paths       | `.git/`, `.claude/`, `.github/workflows/` and the like never reach a commit |

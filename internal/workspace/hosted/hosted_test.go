@@ -3,14 +3,18 @@ package hosted
 import (
 	"context"
 	"kode-stream/internal/storage/storagetest"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"kode-stream/internal/common/models"
 	appgit "kode-stream/internal/git"
+	"kode-stream/internal/workspace/settingsfile"
 )
 
 const validFile = `version: 1
@@ -135,13 +139,77 @@ func TestHTTPSRemotesUseTheProviderTokenThroughAHelper(t *testing.T) {
 	if !strings.Contains(github.helper(), `"$GITHUB_TOKEN"`) {
 		t.Fatalf("the helper must expand the variable, not hold a value: %s", github.helper())
 	}
-	bitbucket := Syncer{}.credential(Workspace{RemoteURL: "https://git.example.com/scm/team/repo.git", Harness: nil})
-	if bitbucket.env != "" {
-		t.Fatalf("an unknown host gets no credential: %#v", bitbucket)
+	cloud := Syncer{}.credential(Workspace{RemoteURL: "https://bitbucket.org/team/repo.git"})
+	if cloud.env != "BITBUCKET_TOKEN" || cloud.user != "x-token-auth" || cloud.bearer {
+		t.Fatalf("bitbucket cloud = %#v", cloud)
+	}
+	unknown := Syncer{}.credential(Workspace{RemoteURL: "https://git.example.com/scm/team/repo.git", Harness: nil})
+	if unknown.env != "" {
+		t.Fatalf("an unknown host gets no credential: %#v", unknown)
 	}
 	ssh := Syncer{}.credential(Workspace{RemoteURL: "git@github.com:team/repo.git"})
 	if ssh.env != "" {
 		t.Fatalf("an SSH remote gets no helper: %#v", ssh)
+	}
+}
+
+// Bitbucket Data Center answers 401 to the x-token-auth user and takes the same token as a bearer token.
+func TestBitbucketDataCenterGetsABearerTokenAndNoHelper(t *testing.T) {
+	byHost := Syncer{}.credential(Workspace{RemoteURL: "https://bitbucket.example.com/scm/team/repo.git"})
+	if !byHost.bearer || byHost.env != "BITBUCKET_TOKEN" || byHost.origin != "https://bitbucket.example.com" {
+		t.Fatalf("data center by host = %#v", byHost)
+	}
+	bySource := Syncer{}.credential(Workspace{RemoteURL: "https://git.example.com/scm/team/repo.git", Harness: &settingsfile.Harness{Sources: []settingsfile.Source{{Kind: "bitbucket", TokenEnvVar: "TEAM_GIT_TOKEN"}}}})
+	if !bySource.bearer || bySource.env != "TEAM_GIT_TOKEN" {
+		t.Fatalf("data center by source = %#v", bySource)
+	}
+	if flags := strings.Join(byHost.flags(), " "); strings.Contains(flags, "BITBUCKET_TOKEN") || !strings.Contains(flags, "credential.helper=") {
+		t.Fatalf("a bearer credential names no helper and still drops a wider one: %q", flags)
+	}
+	dir := t.TempDir()
+	if out, err := exec.Command("git", "init", "--quiet", dir).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	if err := byHost.configure(context.Background(), Syncer{}, dir); err != nil {
+		t.Fatal(err)
+	}
+	config, _ := os.ReadFile(filepath.Join(dir, ".git", "config"))
+	if strings.Contains(string(config), "BITBUCKET_TOKEN") || strings.Contains(string(config), "x-token-auth") {
+		t.Fatalf("the checkout's configuration must hold no helper for a bearer credential:\n%s", config)
+	}
+}
+
+// A server that answers 401 to everything but the bearer token, as Bitbucket Data Center does to x-token-auth.
+func TestGitSendsTheBearerTokenToADataCenterRemote(t *testing.T) {
+	var mu sync.Mutex
+	var seen []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		seen = append(seen, r.Header.Get("Authorization"))
+		mu.Unlock()
+		if r.Header.Get("Authorization") != "Bearer fixture-token" {
+			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+	t.Setenv("TEAM_GIT_TOKEN", "fixture-token")
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	workspace := Workspace{RemoteURL: server.URL + "/scm/team/repo.git", Harness: &settingsfile.Harness{Sources: []settingsfile.Source{{Kind: "bitbucket", TokenEnvVar: "TEAM_GIT_TOKEN"}}}}
+	credential := Syncer{}.credential(workspace)
+	credential.expose()
+
+	err := Syncer{}.git(context.Background(), t.TempDir(), credential.flags(), "ls-remote", workspace.RemoteURL)
+	if err == nil || strings.Contains(err.Error(), "Authentication failed") {
+		t.Fatalf("the server must accept the token and then report no repository: %v", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(seen) == 0 || seen[0] != "Bearer fixture-token" {
+		t.Fatalf("Git's first request must carry the bearer token: %q", seen)
 	}
 }
 

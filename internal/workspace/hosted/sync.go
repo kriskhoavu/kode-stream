@@ -60,7 +60,7 @@ func (s Syncer) syncOne(ctx context.Context, workspace Workspace) (models.Worksp
 	}
 	dir := filepath.Join(s.Root, workspace.ID)
 	credential := s.credential(workspace)
-	environ.ExposeToGit(credential.env)
+	credential.expose()
 	if _, err := os.Stat(filepath.Join(dir, ".git")); errors.Is(err, os.ErrNotExist) {
 		if err := os.MkdirAll(s.Root, 0o755); err != nil {
 			return models.WorkspaceConfig{}, err
@@ -136,8 +136,10 @@ var unattended = []string{"-c", "core.hooksPath=" + os.DevNull, "-c", "core.fsmo
 type credential struct {
 	user string
 	env  string
-	// origin is the scheme and host the helper answers for, so a rewritten remote receives no token.
+	// origin is the scheme and host the token goes to, so a rewritten remote receives no token.
 	origin string
+	// bearer sends the token as a bearer header in place of a helper's user and password.
+	bearer bool
 }
 
 func (s Syncer) credential(workspace Workspace) credential {
@@ -163,10 +165,22 @@ func (s Syncer) credential(workspace Workspace) credential {
 	switch {
 	case strings.Contains(host, "github"):
 		return credential{user: "x-access-token", env: orDefault(github, "GITHUB_TOKEN"), origin: origin}
-	case hasBitbucket || strings.Contains(host, "bitbucket"):
+	case host == "bitbucket.org":
 		return credential{user: "x-token-auth", env: orDefault(bitbucket, "BITBUCKET_TOKEN"), origin: origin}
+	case hasBitbucket || strings.Contains(host, "bitbucket"):
+		// Bitbucket Data Center refuses the x-token-auth user and takes an HTTP access token as a bearer token.
+		return credential{bearer: true, env: orDefault(bitbucket, "BITBUCKET_TOKEN"), origin: origin}
 	}
 	return credential{}
+}
+
+// expose hands Git's network commands the token: as the variable a helper reads, or as a bearer header.
+func (c credential) expose() {
+	if c.bearer {
+		environ.SendBearerToGit(c.origin, c.env)
+		return
+	}
+	environ.ExposeToGit(c.env)
 }
 
 func orDefault(value, fallback string) string {
@@ -188,10 +202,14 @@ func (c credential) flags() []string {
 	if c.env == "" {
 		return nil
 	}
+	if c.bearer {
+		return []string{"-c", "credential.helper="}
+	}
 	return []string{"-c", "credential.helper=", "-c", c.key() + "=" + c.helper()}
 }
 
-// The empty helper drops every helper a wider configuration names. The remote's host then gets this one.
+// The empty helper drops every helper a wider configuration names. The remote's host then gets this one, unless its
+// token travels as a bearer header.
 func (c credential) configure(ctx context.Context, s Syncer, dir string) error {
 	_ = s.git(ctx, dir, nil, "config", "--remove-section", "credential")
 	if c.env == "" {
@@ -200,6 +218,9 @@ func (c credential) configure(ctx context.Context, s Syncer, dir string) error {
 	_ = s.git(ctx, dir, nil, "config", "--unset-all", c.key())
 	if err := s.git(ctx, dir, nil, "config", "--add", "credential.helper", ""); err != nil {
 		return err
+	}
+	if c.bearer {
+		return nil
 	}
 	return s.git(ctx, dir, nil, "config", "--add", c.key(), c.helper())
 }

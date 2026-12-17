@@ -8,6 +8,7 @@ package environ
 import (
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -33,6 +34,8 @@ var (
 	mu     sync.RWMutex
 	sealed map[string]string
 	forGit = map[string]bool{}
+	// bearer maps a remote's origin to the variable Git sends there as a bearer token.
+	bearer = map[string]string{}
 )
 
 // Get reads a variable. A sealed variable is read from memory.
@@ -95,6 +98,18 @@ func ExposeToGit(name string) {
 	mu.Unlock()
 }
 
+// SendBearerToGit names a variable that Git's network commands send to one origin, such as https://git.example.com, as
+// a bearer token. Git reads the header from its environment, so the token is never written to disk or argv.
+func SendBearerToGit(origin, name string) {
+	origin, name = strings.TrimSpace(origin), strings.TrimSpace(name)
+	if origin == "" || name == "" {
+		return
+	}
+	mu.Lock()
+	bearer[origin] = name
+	mu.Unlock()
+}
+
 // ForGit is the environment of a Git command that contacts a remote.
 func ForGit() []string {
 	mu.RLock()
@@ -109,6 +124,29 @@ func ForGit() []string {
 		if value, ok := sealed[name]; ok {
 			env = append(env, name+"="+value)
 		}
+	}
+	origins := make([]string, 0, len(bearer))
+	for origin := range bearer {
+		origins = append(origins, origin)
+	}
+	sort.Strings(origins)
+	// An operator's own GIT_CONFIG_COUNT entries stay, and these follow them.
+	count, _ := strconv.Atoi(os.Getenv("GIT_CONFIG_COUNT"))
+	first := count
+	for _, origin := range origins {
+		token, ok := sealed[bearer[origin]]
+		if !ok {
+			token = os.Getenv(bearer[origin])
+		}
+		if token == "" {
+			continue
+		}
+		index := strconv.Itoa(count)
+		env = append(env, "GIT_CONFIG_KEY_"+index+"=http."+origin+".extraHeader", "GIT_CONFIG_VALUE_"+index+"=Authorization: Bearer "+token)
+		count++
+	}
+	if count > first {
+		env = append(env, "GIT_CONFIG_COUNT="+strconv.Itoa(count))
 	}
 	return env
 }

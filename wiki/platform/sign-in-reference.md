@@ -63,7 +63,7 @@ The chat bot's routes under `/api/harness/bot/` take the bearer token `KS_HARNES
 
 [live] An engine's process receives the variables of its run's profile and of no other. [[platform-harness]] owns the provider profile rules. Evidence: `internal/harness/work_execute.go:112`.
 
-[live] Only `git fetch` and `git push` receive the Git token, the credential helper answers the remote's host alone, and the server's Git runs no hook from a checkout's configuration. Evidence: `internal/git/git_worktree.go:39`, `internal/git/git_worktree.go:31`, `internal/workspace/hosted/sync.go:185`.
+[live] Only `git fetch` and `git push` receive the Git token, it goes to the remote's host alone, and the server's Git runs no hook from a checkout's configuration. A credential helper answers for GitHub and Bitbucket Cloud. Bitbucket Data Center refuses that helper's user, so its token travels as a bearer header that Git reads from its environment. Evidence: `internal/git/git_worktree.go:38`, `internal/git/git_worktree.go:32`, `internal/workspace/hosted/sync.go:199`, `internal/common/environ/environ.go:103`.
 
 [live] A commit never takes a protected path, and what a verification command writes outside the workspace's scope is reverted first. Evidence: `internal/harness/build.go:19`, `internal/harness/build.go:83`.
 
