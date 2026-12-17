@@ -10,7 +10,7 @@ sourceRef: |
   PM-017 (plan retired) | Rollout and distribution
   PM-023 (plan retired) | Domain-oriented packaging
   KS-002 (plan retired) | Coding CLIs in the image
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 # Application Architecture And Distribution Reference
@@ -49,7 +49,7 @@ Each binary includes the frontend. Release CI checks the lockfile's registry ori
 <!-- chunkId: platform-application-reference-installation -->
 <!-- keywords: Homebrew, formula, doctor -->
 
-[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. `kode-stream workspaces check` checks a workspaces file, and `kode-stream storage repair-legacy-items` replaces the SQL item index with a legacy `item-index.yaml`. Evidence: `cmd/kode-stream/main.go:44`.
+[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. `kode-stream workspaces check` checks a workspaces file. Evidence: `cmd/kode-stream/main.go:41`.
 
 The formula updater moves every release URL and checksum together, so a formula never mixes versions.
 
@@ -57,7 +57,7 @@ The formula updater moves every release URL and checksum together, so a formula 
 <!-- chunkId: platform-application-reference-not-supported -->
 <!-- keywords: plan CLI, init command, publish command -->
 
-[live] The CLI has no `init`, `plan create` or `plan publish` command. Evidence: `cmd/kode-stream/main.go:30`.
+[live] The CLI has no `init`, `plan create` or `plan publish` command. Evidence: `cmd/kode-stream/main.go:27`.
 
 ## Known conflicts
 <!-- chunkId: platform-application-reference-known-conflicts -->

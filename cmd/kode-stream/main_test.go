@@ -8,12 +8,6 @@ import (
 	"testing"
 )
 
-func TestStorageRepairRequiresExplicitConfirmation(t *testing.T) {
-	if err := runStorage([]string{"repair-legacy-items"}); err == nil {
-		t.Fatal("repair ran without --confirm")
-	}
-}
-
 func workspacesFile(t *testing.T, content string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "workspaces.yaml")

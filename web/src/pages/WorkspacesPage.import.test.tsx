@@ -10,7 +10,7 @@ afterEach(() => {
 
 describe('existing workspace import state', () => {
 	it('removes a source without resubmitting unrelated runtime settings', async () => {
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		const workspace = {
 			id: 'discovery', name: 'discovery', path: '/discovery', baselineBranch: 'master', sources: ['wiki', 'plans'], createdAt: '',
 			runtime: {
@@ -34,7 +34,7 @@ describe('existing workspace import state', () => {
 	});
 
 	it('cancels a remote registration stream when the dialog closes', async () => {
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		let signal: AbortSignal | undefined;
 		vi.spyOn(api, 'createWorkspaceStream').mockImplementation((_input, _onLog, nextSignal) => {
 			signal = nextSignal;
@@ -53,7 +53,7 @@ describe('existing workspace import state', () => {
 	});
 
 	it('shows a hosted workspace without reveal or edit on a shared server', () => {
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		render(<WorkspacesPage workspaces={[{ id: 'hosted', name: 'Hosted Repo', path: '/srv/workspaces/repo', location: 'local_path', accessMode: 'hosted', baselineBranch: 'main', sources: ['plans'], createdAt: '' }]} runtimeContext={{ role: 'admin', capabilities: { read: true, write: false, workspace_registration: false, git: false, system: true, terminal: false, ai: false, host: false, verification: false, harness: true } }} onChanged={vi.fn()} />);
 
 		expect(screen.getByText('Hosted')).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('existing workspace import state', () => {
 	});
 
 	it('gates workspace commands by capability', () => {
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		render(<WorkspacesPage workspaces={[{ id: 'hosted', name: 'Hosted Repo', path: '/srv/workspaces/repo', location: 'local_path', accessMode: 'hosted', baselineBranch: 'main', sources: ['plans'], createdAt: '' }]} runtimeContext={{ role: 'viewer', capabilities: { read: true, write: false, workspace_registration: false, git: true, system: false, terminal: false, ai: false, host: false, verification: false, harness: false } }} onChanged={vi.fn()} />);
 
 		expect(screen.getByRole('button', { name: 'Add workspace' })).toBeDisabled();
@@ -75,7 +75,7 @@ describe('existing workspace import state', () => {
 	});
 
 	it('keeps manual input on picker cancellation and retries a failed preview', async () => {
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		vi.spyOn(api, 'selectYAMLFile').mockResolvedValue({ path: '' });
 		vi.spyOn(api, 'previewWorkspaceImport')
 			.mockRejectedValueOnce(new Error('source is unreadable'))
@@ -105,7 +105,7 @@ describe('existing workspace import state', () => {
 	});
 
 	it('clears stale preview when the source path changes', async () => {
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		vi.spyOn(api, 'previewWorkspaceImport').mockResolvedValue({
 			sourcePath: '/one.yaml', destinationPath: '/data/workspaces.yaml', sourceFingerprint: 'hash',
 			summary: { valid: 1, invalid: 0, duplicate: 0, alreadyRegistered: 0 },
@@ -123,7 +123,7 @@ describe('existing workspace import state', () => {
 	});
 
 	it('does not repeat the path issue for already registered candidates', async () => {
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		vi.spyOn(api, 'previewWorkspaceImport').mockResolvedValue({
 			sourcePath: '/data/workspaces.yaml', destinationPath: '/data/workspaces.yaml', sourceFingerprint: 'hash',
 			summary: { valid: 0, invalid: 0, duplicate: 0, alreadyRegistered: 1 },
@@ -141,7 +141,7 @@ describe('existing workspace import state', () => {
 
 	it('reviews mixed candidates, confirms selection, and renders mixed results', async () => {
 		const onChanged = vi.fn();
-		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones', registryFile: '/data/workspaces.yaml' });
+		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		vi.spyOn(api, 'previewWorkspaceImport').mockResolvedValue({
 			sourcePath: '/source/workspaces.yaml', destinationPath: '/effective/workspaces.yaml', sourceFingerprint: 'hash',
 			summary: { valid: 2, invalid: 1, duplicate: 1, alreadyRegistered: 0 },

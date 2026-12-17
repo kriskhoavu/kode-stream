@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"reflect"
 	"sort"
 	"sync"
@@ -212,15 +211,14 @@ func TestSQLiteSavedFilterStaysWithItsPerson(t *testing.T) {
 	}
 }
 
-func TestCloudStartOnAnEmptyDataDirectoryImportsNothing(t *testing.T) {
+func TestAStartOnAnEmptyDataDirectoryHoldsNothing(t *testing.T) {
 	dataDir := t.TempDir()
 	state := openCloudSQLiteState(t, dataDir)
 	health := state.SQLStore.Health(context.Background())
 	if !health.OK || health.MigrationVersion != len(sqliteMigrations()) {
 		t.Fatalf("health = %#v", health)
 	}
-	// The tables that hold a person's or the harness's data. The bookkeeping tables record that each legacy file
-	// was looked at and each repair ran, so a later start never imports a file over the store.
+	// The tables that hold a person's or the harness's data.
 	for _, table := range []string{"workspaces", "branch_scans", "indexed_items", "scan_warnings", "audit_events", "saved_filters", "recent_items", "canvas_layouts", "canvas_placements", "ai_session_records", "knowledge_indexes", "harness_tasks", "harness_runs", "harness_stages", "harness_agent_runs", "harness_approvals", "harness_events", "harness_outbox"} {
 		var count int
 		if err := state.SQLStore.db.QueryRow(`SELECT COUNT(*) FROM "` + table + `"`).Scan(&count); err != nil {
@@ -230,14 +228,9 @@ func TestCloudStartOnAnEmptyDataDirectoryImportsNothing(t *testing.T) {
 			t.Fatalf("table %s holds %d rows after a start on an empty data directory", table, count)
 		}
 	}
-	// With no settings file the AI settings are the defaults, the same as a file store without its file.
 	settings, err := state.AISettings.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defaults, err := ai.NewSettingsRepository(filepath.Join(t.TempDir(), "absent.yaml")).Load()
-	if err != nil || !reflect.DeepEqual(settings, defaults) {
-		t.Fatalf("AI settings = %#v, want the defaults %#v (err %v)", settings, defaults, err)
+	if err != nil || !reflect.DeepEqual(settings, ai.Settings{}) {
+		t.Fatalf("AI settings = %#v, want none (err %v)", settings, err)
 	}
 	entries, err := os.ReadDir(dataDir)
 	if err != nil {

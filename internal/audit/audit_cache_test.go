@@ -1,9 +1,9 @@
-package audit
+package audit_test
 
 import (
 	"context"
-	"path/filepath"
-	"strconv"
+	"kode-stream/internal/audit"
+	"kode-stream/internal/storage/storagetest"
 	"testing"
 	"time"
 
@@ -11,9 +11,9 @@ import (
 )
 
 func TestCachedEventReaderUsesTTLAndInvalidation(t *testing.T) {
-	store := New(filepath.Join(t.TempDir(), "audit.jsonl"))
+	store := storagetest.Open(t, nil).Audit
 	now := time.Date(2026, 7, 13, 9, 0, 0, 0, time.UTC)
-	cache := NewCachedEventReader(store, time.Minute, func() time.Time { return now })
+	cache := audit.NewCachedEventReader(store, time.Minute, func() time.Time { return now })
 
 	if _, err := store.Append(models.AuditEvent{Operation: "first", Status: models.AuditStatusSuccess, Message: "first"}); err != nil {
 		t.Fatal(err)
@@ -64,16 +64,28 @@ func TestCachedEventReaderUsesTTLAndInvalidation(t *testing.T) {
 	}
 }
 
-func TestCachedEventReaderBoundsDistinctQueries(t *testing.T) {
-	store := New(filepath.Join(t.TempDir(), "audit.jsonl"))
-	cache := NewCachedEventReader(store, time.Minute, time.Now)
-	for index := range maxCachedAuditQueries + 20 {
-		query := Query{OwnerUserID: strconv.Itoa(index), Limit: 1}
-		if _, err := cache.QueryContext(context.Background(), query); err != nil {
+func TestCachedQueryKeepsWorkspaceAndOwnerInCacheKey(t *testing.T) {
+	store := storagetest.Open(t, nil).Audit
+	for index := 0; index < 20; index++ {
+		workspace := "other"
+		if index < 3 {
+			workspace = "wanted"
+		}
+		if _, err := store.Append(models.AuditEvent{OwnerUserID: "owner", WorkspaceID: workspace, Operation: "event"}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if len(cache.items) > maxCachedAuditQueries {
-		t.Fatalf("cached audit queries grew beyond the bound: %d", len(cache.items))
+	reader := audit.NewCachedEventReader(store, time.Minute, time.Now)
+	wanted, err := reader.QueryContext(context.Background(), audit.Query{OwnerUserID: "owner", WorkspaceID: "wanted", Limit: 2})
+	if err != nil || len(wanted) != 2 {
+		t.Fatalf("wanted=%#v err=%v", wanted, err)
+	}
+	other, err := reader.QueryContext(context.Background(), audit.Query{OwnerUserID: "owner", WorkspaceID: "other", Limit: 2})
+	if err != nil || len(other) != 2 {
+		t.Fatalf("other=%#v err=%v", other, err)
+	}
+	again, err := reader.QueryContext(context.Background(), audit.Query{OwnerUserID: "owner", WorkspaceID: "wanted", Limit: 2})
+	if err != nil || len(again) != 2 || reader.Stats().Hits != 1 {
+		t.Fatalf("cached=%#v stats=%#v err=%v", again, reader.Stats(), err)
 	}
 }

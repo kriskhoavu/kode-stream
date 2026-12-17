@@ -1,43 +1,40 @@
 package canvas
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"fmt"
-	"io"
-	"log"
-	"os"
-	"path/filepath"
 	"sort"
 	"sync"
 	"time"
-
-	"gopkg.in/yaml.v3"
-
-	"kode-stream/internal/filesystem/atomicfile"
 )
 
-const maxCanvasFileBytes int64 = 4 << 20
-
-type FileRepository struct {
-	path          string
-	now           func() time.Time
-	syncDirectory func(string) error
-	mu            sync.Mutex
+// memoryRepository holds layouts in memory. The service tests use it because the store imports this package.
+type memoryRepository struct {
+	state Snapshot
+	now   func() time.Time
+	mu    sync.Mutex
 }
 
-func NewFileRepository(path string) *FileRepository {
-	return &FileRepository{path: path, now: time.Now, syncDirectory: syncCanvasDirectory}
+func newMemoryRepository() *memoryRepository {
+	return &memoryRepository{state: Snapshot{Version: CurrentSnapshotVersion, Layouts: []Layout{}, Placements: []Placement{}}, now: time.Now}
 }
 
-func (r *FileRepository) ResolveDefault(ownerUserID, workspaceID, branchKey string) (Layout, bool, error) {
+func (r *memoryRepository) copy() Snapshot {
+	return Snapshot{Version: r.state.Version, Layouts: append([]Layout(nil), r.state.Layouts...), Placements: append([]Placement(nil), r.state.Placements...)}
+}
+
+func (r *memoryRepository) save(state Snapshot) error {
+	if err := ValidateSnapshot(state); err != nil {
+		return err
+	}
+	r.state = state
+	return nil
+}
+
+func (r *memoryRepository) ResolveDefault(ownerUserID, workspaceID, branchKey string) (Layout, bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	state, err := r.load()
-	if err != nil {
-		return Layout{}, false, err
-	}
+	state := r.copy()
 	for _, layout := range state.Layouts {
 		if layout.OwnerUserID == ownerUserID && layout.WorkspaceID == workspaceID && layout.BranchKey == branchKey {
 			return layout, false, nil
@@ -51,13 +48,10 @@ func (r *FileRepository) ResolveDefault(ownerUserID, workspaceID, branchKey stri
 	return layout, true, r.save(state)
 }
 
-func (r *FileRepository) FindDefault(ownerUserID, workspaceID, branchKey string) (Layout, bool, error) {
+func (r *memoryRepository) FindDefault(ownerUserID, workspaceID, branchKey string) (Layout, bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	state, err := r.load()
-	if err != nil {
-		return Layout{}, false, err
-	}
+	state := r.copy()
 	for _, layout := range state.Layouts {
 		if layout.OwnerUserID == ownerUserID && layout.WorkspaceID == workspaceID && layout.BranchKey == branchKey {
 			return layout, true, nil
@@ -66,11 +60,11 @@ func (r *FileRepository) FindDefault(ownerUserID, workspaceID, branchKey string)
 	return Layout{}, false, nil
 }
 
-func (r *FileRepository) InitializeDefault(ownerUserID, workspaceID, branchKey string, placements []Placement) (Layout, bool, error) {
+func (r *memoryRepository) InitializeDefault(ownerUserID, workspaceID, branchKey string, placements []Placement) (Layout, bool, error) {
 	return r.InitializeDefaultContext(context.Background(), ownerUserID, workspaceID, branchKey, placements)
 }
 
-func (r *FileRepository) InitializeDefaultContext(ctx context.Context, ownerUserID, workspaceID, branchKey string, placements []Placement) (Layout, bool, error) {
+func (r *memoryRepository) InitializeDefaultContext(ctx context.Context, ownerUserID, workspaceID, branchKey string, placements []Placement) (Layout, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return Layout{}, false, err
 	}
@@ -79,10 +73,7 @@ func (r *FileRepository) InitializeDefaultContext(ctx context.Context, ownerUser
 	if err := ctx.Err(); err != nil {
 		return Layout{}, false, err
 	}
-	state, err := r.load()
-	if err != nil {
-		return Layout{}, false, err
-	}
+	state := r.copy()
 	for _, layout := range state.Layouts {
 		if layout.OwnerUserID == ownerUserID && layout.WorkspaceID == workspaceID && layout.BranchKey == branchKey {
 			return layout, false, nil
@@ -112,10 +103,10 @@ func (r *FileRepository) InitializeDefaultContext(ctx context.Context, ownerUser
 	return layout, true, nil
 }
 
-func (r *FileRepository) GetLayout(id string) (Layout, bool, error) {
+func (r *memoryRepository) GetLayout(id string) (Layout, bool, error) {
 	return r.GetLayoutContext(context.Background(), id)
 }
-func (r *FileRepository) GetLayoutContext(ctx context.Context, id string) (Layout, bool, error) {
+func (r *memoryRepository) GetLayoutContext(ctx context.Context, id string) (Layout, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return Layout{}, false, err
 	}
@@ -124,10 +115,7 @@ func (r *FileRepository) GetLayoutContext(ctx context.Context, id string) (Layou
 	if err := ctx.Err(); err != nil {
 		return Layout{}, false, err
 	}
-	state, err := r.load()
-	if err != nil {
-		return Layout{}, false, err
-	}
+	state := r.copy()
 	for _, layout := range state.Layouts {
 		if layout.ID == id {
 			return layout, true, nil
@@ -136,22 +124,19 @@ func (r *FileRepository) GetLayoutContext(ctx context.Context, id string) (Layou
 	return Layout{}, false, nil
 }
 
-func (r *FileRepository) Layouts() ([]Layout, error) {
+func (r *memoryRepository) Layouts() ([]Layout, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	state, err := r.load()
-	if err != nil {
-		return nil, err
-	}
+	state := r.copy()
 	result := append([]Layout(nil), state.Layouts...)
 	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
 	return result, nil
 }
 
-func (r *FileRepository) Placements(layoutID string) ([]Placement, error) {
+func (r *memoryRepository) Placements(layoutID string) ([]Placement, error) {
 	return r.PlacementsContext(context.Background(), layoutID)
 }
-func (r *FileRepository) PlacementsContext(ctx context.Context, layoutID string) ([]Placement, error) {
+func (r *memoryRepository) PlacementsContext(ctx context.Context, layoutID string) ([]Placement, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -160,10 +145,7 @@ func (r *FileRepository) PlacementsContext(ctx context.Context, layoutID string)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	state, err := r.load()
-	if err != nil {
-		return nil, err
-	}
+	state := r.copy()
 	if !hasLayout(state, layoutID) {
 		return nil, ErrNotFound
 	}
@@ -180,10 +162,10 @@ func (r *FileRepository) PlacementsContext(ctx context.Context, layoutID string)
 	return result, nil
 }
 
-func (r *FileRepository) PatchPlacements(layoutID string, patches []PlacementPatch) ([]Placement, error) {
+func (r *memoryRepository) PatchPlacements(layoutID string, patches []PlacementPatch) ([]Placement, error) {
 	return r.PatchPlacementsContext(context.Background(), layoutID, patches)
 }
-func (r *FileRepository) PatchPlacementsContext(ctx context.Context, layoutID string, patches []PlacementPatch) ([]Placement, error) {
+func (r *memoryRepository) PatchPlacementsContext(ctx context.Context, layoutID string, patches []PlacementPatch) ([]Placement, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -195,10 +177,7 @@ func (r *FileRepository) PatchPlacementsContext(ctx context.Context, layoutID st
 	if len(patches) == 0 || len(patches) > MaxPlacementBatch {
 		return nil, errors.New("canvas placement batch is outside allowed limits")
 	}
-	state, err := r.load()
-	if err != nil {
-		return nil, err
-	}
+	state := r.copy()
 	layout, ok := findLayout(state, layoutID)
 	if !ok {
 		return nil, ErrNotFound
@@ -213,10 +192,10 @@ func (r *FileRepository) PatchPlacementsContext(ctx context.Context, layoutID st
 	return updated, nil
 }
 
-func (r *FileRepository) RemovePlacement(layoutID, nodeID string, expectedRevision int64) error {
+func (r *memoryRepository) RemovePlacement(layoutID, nodeID string, expectedRevision int64) error {
 	return r.RemovePlacementContext(context.Background(), layoutID, nodeID, expectedRevision)
 }
-func (r *FileRepository) RemovePlacementContext(ctx context.Context, layoutID, nodeID string, expectedRevision int64) error {
+func (r *memoryRepository) RemovePlacementContext(ctx context.Context, layoutID, nodeID string, expectedRevision int64) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -225,10 +204,7 @@ func (r *FileRepository) RemovePlacementContext(ctx context.Context, layoutID, n
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	state, err := r.load()
-	if err != nil {
-		return err
-	}
+	state := r.copy()
 	if !hasLayout(state, layoutID) {
 		return ErrNotFound
 	}
@@ -246,10 +222,10 @@ func (r *FileRepository) RemovePlacementContext(ctx context.Context, layoutID, n
 	return ErrNotFound
 }
 
-func (r *FileRepository) SaveViewport(layoutID string, expectedVersion int64, viewport Viewport) (Layout, error) {
+func (r *memoryRepository) SaveViewport(layoutID string, expectedVersion int64, viewport Viewport) (Layout, error) {
 	return r.SaveViewportContext(context.Background(), layoutID, expectedVersion, viewport)
 }
-func (r *FileRepository) SaveViewportContext(ctx context.Context, layoutID string, expectedVersion int64, viewport Viewport) (Layout, error) {
+func (r *memoryRepository) SaveViewportContext(ctx context.Context, layoutID string, expectedVersion int64, viewport Viewport) (Layout, error) {
 	if err := ctx.Err(); err != nil {
 		return Layout{}, err
 	}
@@ -261,10 +237,7 @@ func (r *FileRepository) SaveViewportContext(ctx context.Context, layoutID strin
 	if err := ctx.Err(); err != nil {
 		return Layout{}, err
 	}
-	state, err := r.load()
-	if err != nil {
-		return Layout{}, err
-	}
+	state := r.copy()
 	for i := range state.Layouts {
 		if state.Layouts[i].ID != layoutID {
 			continue
@@ -278,167 +251,6 @@ func (r *FileRepository) SaveViewportContext(ctx context.Context, layoutID strin
 		return state.Layouts[i], r.save(state)
 	}
 	return Layout{}, ErrNotFound
-}
-
-func (r *FileRepository) Snapshot() (Snapshot, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	state, err := r.load()
-	if err != nil {
-		return Snapshot{}, err
-	}
-	return Snapshot{Version: state.Version, Layouts: append([]Layout(nil), state.Layouts...), Placements: append([]Placement(nil), state.Placements...)}, nil
-}
-
-func (r *FileRepository) load() (Snapshot, error) {
-	file, err := os.Open(r.path)
-	if errors.Is(err, os.ErrNotExist) {
-		return normalizeSnapshot(Snapshot{}), nil
-	}
-	if err != nil {
-		return Snapshot{}, err
-	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxCanvasFileBytes+1))
-	if err != nil {
-		return Snapshot{}, err
-	}
-	if int64(len(data)) > maxCanvasFileBytes {
-		return Snapshot{}, errors.New("canvas file exceeds the read limit")
-	}
-	state, err := decodeCanvasSnapshot(data)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	state = normalizeSnapshot(state)
-	return state, ValidateSnapshot(state)
-}
-
-// An unknown placement kind from another build is dropped with a warning. Any other unknown field still fails.
-func decodeCanvasSnapshot(data []byte) (Snapshot, error) {
-	var state Snapshot
-	strict := yaml.NewDecoder(bytes.NewReader(data))
-	strict.KnownFields(true)
-	strictErr := strict.Decode(&state)
-	if strictErr == nil {
-		var extra any
-		if err := strict.Decode(&extra); !errors.Is(err, io.EOF) {
-			return Snapshot{}, errors.New("canvas file contains multiple YAML documents")
-		}
-		return state, nil
-	}
-	var lenient Snapshot
-	if err := yaml.NewDecoder(bytes.NewReader(data)).Decode(&lenient); err != nil {
-		return Snapshot{}, strictErr
-	}
-	kept := make([]Placement, 0, len(lenient.Placements))
-	dropped := 0
-	for _, placement := range lenient.Placements {
-		if knownEntityKind(placement.EntityRef.Kind) {
-			kept = append(kept, placement)
-			continue
-		}
-		dropped++
-	}
-	if dropped == 0 {
-		return Snapshot{}, strictErr
-	}
-	log.Printf("canvas: dropped %d placement(s) with an entity kind this build does not know: %v", dropped, strictErr)
-	lenient.Placements = kept
-	return lenient, nil
-}
-
-func knownEntityKind(kind EntityKind) bool {
-	switch kind {
-	case EntityWorkspace, EntityPlan, EntitySession:
-		return true
-	}
-	return false
-}
-
-func (r *FileRepository) save(state Snapshot) error {
-	state = normalizeSnapshot(state)
-	if err := ValidateSnapshot(state); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(r.path), 0o755); err != nil {
-		return err
-	}
-	data, err := yaml.Marshal(state)
-	if err != nil {
-		return err
-	}
-	mode := os.FileMode(0o600)
-	if info, statErr := os.Stat(r.path); statErr == nil {
-		mode = info.Mode().Perm()
-	} else if !errors.Is(statErr, os.ErrNotExist) {
-		return statErr
-	}
-	temporaryPath, err := atomicfile.WriteTemp(filepath.Dir(r.path), ".canvases-*", mode, data, atomicfile.Hooks{})
-	if temporaryPath != "" {
-		defer os.Remove(temporaryPath)
-	}
-	if err != nil {
-		return err
-	}
-	backupPath := ""
-	if _, err := os.Stat(r.path); err == nil {
-		backup, err := os.CreateTemp(filepath.Dir(r.path), ".canvases-previous-*")
-		if err != nil {
-			return err
-		}
-		backupPath = backup.Name()
-		if err := backup.Close(); err != nil {
-			return err
-		}
-		if err := os.Rename(r.path, backupPath); err != nil {
-			return err
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	if err := os.Rename(temporaryPath, r.path); err != nil {
-		if backupPath != "" {
-			_ = os.Rename(backupPath, r.path)
-		}
-		return err
-	}
-	if err := r.syncDirectory(filepath.Dir(r.path)); err != nil {
-		rollbackErr := restoreCanvasGeneration(r.path, backupPath, r.syncDirectory)
-		if rollbackErr != nil {
-			return fmt.Errorf("canvas publication failed: %w (rollback failed: %v)", err, rollbackErr)
-		}
-		return err
-	}
-	if backupPath != "" {
-		if err := os.Remove(backupPath); err != nil {
-			return err
-		}
-		if err := r.syncDirectory(filepath.Dir(r.path)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func syncCanvasDirectory(path string) error {
-	directory, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer directory.Close()
-	return directory.Sync()
-}
-
-func restoreCanvasGeneration(path, backupPath string, syncDirectory func(string) error) error {
-	if backupPath == "" {
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-	} else if err := os.Rename(backupPath, path); err != nil {
-		return err
-	}
-	return syncDirectory(filepath.Dir(path))
 }
 
 func applyPlacementPatches(state Snapshot, layout Layout, patches []PlacementPatch, now time.Time) ([]Placement, Snapshot, error) {

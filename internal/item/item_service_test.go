@@ -2,6 +2,7 @@ package item
 
 import (
 	"errors"
+	"kode-stream/internal/storage/storagetest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,11 +12,10 @@ import (
 
 	apperrors "kode-stream/internal/common"
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/filesystem/content"
+	fileaccess "kode-stream/internal/filesystem/content"
 	"kode-stream/internal/filesystem/fileid"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/item/index"
-	"kode-stream/internal/item/writer"
+	itemwriter "kode-stream/internal/item/writer"
 	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/scanner"
 )
@@ -23,24 +23,16 @@ import (
 func TestDetailNormalizesCollectionsAndReadsFullReadmeDescription(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, root, "plans/platform/PM-003/README.md", "# PM-003\n\nFull paragraph from README.\n")
-	registryPath := filepath.Join(root, "workspaces.yaml")
-	indexPath := filepath.Join(root, "item-index.yaml")
-	reg := registry.New(registryPath, gitadapter.New())
-	idx := itemindex.New(indexPath)
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
+	idx := appState.Items
 	files := fileaccess.New()
 	git := gitadapter.New()
 	writer := itemwriter.New(files, scanner.New(git), idx, reg)
 	service := New(reg, idx, files, writer, git)
 	createdAt := time.Date(2026, 6, 20, 1, 0, 0, 0, time.UTC)
 
-	writeFile(t, root, "workspaces.yaml", `- id: workspace-1
-  name: Workspace
-  path: `+root+`
-  baselineBranch: main
-  sources:
-    - plans
-  createdAt: `+createdAt.Format(time.RFC3339)+`
-`)
+	declareWorkspace(t, reg, models.WorkspaceConfig{ID: "workspace-1", Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans"), CreatedAt: createdAt})
 	if err := idx.ReplaceWorkspace("workspace-1", []models.ItemDetail{{
 		ItemSummary: models.ItemSummary{
 			ID:             "item-1",
@@ -73,24 +65,16 @@ func TestDetailNormalizesCollectionsAndReadsFullReadmeDescription(t *testing.T) 
 func TestVerificationTestsPersistSelectedSpecs(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, root, "plans/platform/PM-029/plan.yaml", "plan:\n  status: draft\nautomation-test:\n  - path: \"\"\n")
-	registryPath := filepath.Join(root, "workspaces.yaml")
-	indexPath := filepath.Join(root, "item-index.yaml")
-	reg := registry.New(registryPath, gitadapter.New())
-	idx := itemindex.New(indexPath)
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
+	idx := appState.Items
 	files := fileaccess.New()
 	git := gitadapter.New()
 	writer := itemwriter.New(files, scanner.New(git), idx, reg)
 	service := New(reg, idx, files, writer, git)
 	createdAt := time.Date(2026, 7, 11, 1, 0, 0, 0, time.UTC)
 
-	writeFile(t, root, "workspaces.yaml", `- id: workspace-1
-  name: Workspace
-  path: `+root+`
-  baselineBranch: main
-  sources:
-    - plans
-  createdAt: `+createdAt.Format(time.RFC3339)+`
-`)
+	declareWorkspace(t, reg, models.WorkspaceConfig{ID: "workspace-1", Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans"), CreatedAt: createdAt})
 	if err := idx.ReplaceWorkspace("workspace-1", []models.ItemDetail{{
 		ItemSummary: models.ItemSummary{
 			ID:             "item-1",
@@ -278,8 +262,8 @@ automation-test:
 	itemGitCommit(t, root, "advanced review")
 	itemGitRun(t, root, "switch", "main")
 
-	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{
 		Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans"),
 		Runtime: &models.WorkspaceRuntimeConfig{
@@ -291,7 +275,7 @@ automation-test:
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dataDir, "items.yaml"))
+	idx := appState.Items
 	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "snapshot-verification", WorkspaceID: workspace.ID, Branch: "feature", BranchRef: ref, Commit: commit, SourceMode: "snapshot", Scope: "platform", Identifier: "PM-038", MetadataSource: "plan.yaml", ItemPath: "plans/platform/PM-038"}}
 	if err := idx.ReplaceWorkspaceBranch(workspace.ID, "feature", []models.ItemDetail{item}, models.BranchScanMetadata{Branch: "feature", Commit: commit, SourceMode: "snapshot", ScannedAt: time.Now().UTC()}); err != nil {
 		t.Fatal(err)
@@ -321,15 +305,14 @@ func TestSnapshotEditsAreReadOnly(t *testing.T) {
 	itemGitCommit(t, root, "snapshot item")
 	itemGitRun(t, root, "switch", "main")
 
-	registryPath := filepath.Join(t.TempDir(), "workspaces.yaml")
-	indexPath := filepath.Join(t.TempDir(), "item-index.yaml")
 	git := gitadapter.New()
-	reg := registry.New(registryPath, git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(indexPath)
+	idx := appState.Items
 	files := fileaccess.New()
 	writer := itemwriter.New(files, scanner.New(git), idx, reg)
 	service := New(reg, idx, files, writer, git)
@@ -389,14 +372,14 @@ func TestImportReviewedPlanCopiesPinnedStructuredPlan(t *testing.T) {
 	itemGitCommit(t, root, "reviewed plan")
 	itemGitRun(t, root, "switch", "main")
 
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dir, "items.yaml"))
+	idx := appState.Items
 	ref, commit, err := git.ResolveBranch(root, "feature")
 	if err != nil {
 		t.Fatal(err)
@@ -498,14 +481,14 @@ func TestImportReviewedPlanRejectsOccupiedTargetRootWithoutMatchingFiles(t *test
 	itemGitRun(t, root, "switch", "main")
 	writeItemGitFile(t, root, "plans/platform/PM-038/unrelated.txt", "preserve me\n")
 
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dir, "items.yaml"))
+	idx := appState.Items
 	ref, commit, err := git.ResolveBranch(root, "feature")
 	if err != nil {
 		t.Fatal(err)
@@ -570,15 +553,14 @@ func TestWorkingTreeWriteRequiresCurrentCheckoutBranch(t *testing.T) {
 	itemGitCommit(t, root, "main item")
 	itemGitRun(t, root, "branch", "feature")
 
-	registryPath := filepath.Join(t.TempDir(), "workspaces.yaml")
-	indexPath := filepath.Join(t.TempDir(), "item-index.yaml")
 	git := gitadapter.New()
-	reg := registry.New(registryPath, git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(indexPath)
+	idx := appState.Items
 	files := fileaccess.New()
 	writer := itemwriter.New(files, scanner.New(git), idx, reg)
 	service := New(reg, idx, files, writer, git)
@@ -613,15 +595,14 @@ func TestSnapshotFileContentResolvesNestedDocsPath(t *testing.T) {
 	writeItemGitFile(t, root, "docs/a12/a12-in-discovery.md", "# Discovery\n")
 	itemGitCommit(t, root, "add docs")
 
-	registryPath := filepath.Join(t.TempDir(), "workspaces.yaml")
-	indexPath := filepath.Join(t.TempDir(), "item-index.yaml")
 	git := gitadapter.New()
-	reg := registry.New(registryPath, git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("docs")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(indexPath)
+	idx := appState.Items
 	files := fileaccess.New()
 	writer := itemwriter.New(files, scanner.New(git), idx, reg)
 	service := New(reg, idx, files, writer, git)
@@ -764,5 +745,16 @@ func itemGitRun(t *testing.T, root string, args ...string) {
 	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git %s: %v: %s", strings.Join(args, " "), err, output)
+	}
+}
+
+// declareWorkspace stores a workspace under a known id, as a workspaces file declares it.
+func declareWorkspace(t *testing.T, reg registry.Repository, workspace models.WorkspaceConfig) {
+	t.Helper()
+	declarer := reg.(interface {
+		Declare(models.WorkspaceConfig) (models.WorkspaceConfig, error)
+	})
+	if _, err := declarer.Declare(workspace); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -17,7 +17,7 @@ lastVerified: 2026-12-17
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:119`, `internal/storage/storage.go:54`, `internal/canvas/agent_nodes.go:9`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:119`, `internal/storage/storage.go:45`, `internal/canvas/agent_nodes.go:9`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 

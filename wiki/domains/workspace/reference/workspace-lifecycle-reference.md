@@ -11,7 +11,7 @@ sourceRef: |
   PM-014 (plan retired) | Source structure backend contract
   PM-016 (plan retired) | Clone lifecycle contract
   PM-024 (plan retired) | Import preview and apply contract
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 # Workspace Lifecycle Reference
@@ -39,11 +39,11 @@ A URL with credentials is never persisted. Deleting a managed clone requires the
 | Method | Path                             | Purpose                                      |
 |--------|----------------------------------|----------------------------------------------|
 | POST   | `/api/system/select-file`        | Select a YAML file in the native dialog      |
-| GET    | `/api/system/config-paths`       | Return the effective `registryFile` path     |
+| GET    | `/api/system/config-paths`       | Return the data directory and the clone root |
 | POST   | `/api/workspaces/import-preview` | Parse and validate candidates (`sourcePath`) |
 | POST   | `/api/workspaces/import`         | Register `candidateKeys` from `sourcePath`   |
 
-- Preview returns the canonical source path, the destination path, a source fingerprint, ordered candidates and counts of valid, invalid, duplicate and already-registered entries.
+- Preview returns the canonical source path, the store's path as the destination, a source fingerprint, ordered candidates and counts of valid, invalid, duplicate and already-registered entries.
 - The whole file is rejected for: a relative path, a non-YAML or non-regular file, more than 1 MiB, more than 500 entries, unknown fields, YAML aliases, malformed YAML or several documents. A bad candidate does not reject the file.
 - Import rereads and revalidates the file. It never takes workspace configuration from the browser.
 - Valid candidates are written in one atomic registry replacement (mode `0600`), with new IDs, mode `existing_workspace` and `clonePathManaged: false`.

@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -10,13 +11,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"kode-stream/internal/audit"
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/filesystem/content"
+	fileaccess "kode-stream/internal/filesystem/content"
 	gitadapter "kode-stream/internal/git"
-	itemindex "kode-stream/internal/item/index"
 	itemwriter "kode-stream/internal/item/writer"
-	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/scanner"
 )
 
@@ -35,9 +33,9 @@ func TestCheckoutReviewAndExplicitImportRoutes(t *testing.T) {
 	branchReviewGit(t, root, "commit", "-m", "reviewed plan")
 	branchReviewGit(t, root, "switch", "main")
 
-	dataDir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
@@ -53,11 +51,11 @@ func TestCheckoutReviewAndExplicitImportRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dataDir, "items.yaml"))
+	idx := appState.Items
 	scan := scanner.New(git)
 	files := fileaccess.New()
 	writer := itemwriter.New(files, scan, idx, reg)
-	auditStore := audit.New(filepath.Join(dataDir, "audit.jsonl"))
+	auditStore := appState.Audit
 	handler := New(Dependencies{WorkspaceRepository: reg, ItemRepository: idx, Scanner: scan, FileAccess: files, ItemWriter: writer, Git: git, Audit: auditStore}).Routes()
 
 	checkout := branchReviewRequest(t, handler, http.MethodPost, "/api/workspaces/"+workspace.ID+"/workstream/checkout", `{}`)

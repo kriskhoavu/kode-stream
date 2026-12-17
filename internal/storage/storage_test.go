@@ -4,42 +4,24 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
-	"sync"
 	"testing"
 	"time"
-
-	"gopkg.in/yaml.v3"
 
 	"kode-stream/internal/ai"
 	"kode-stream/internal/audit"
 	"kode-stream/internal/canvas"
 	"kode-stream/internal/common/models"
-	gitadapter "kode-stream/internal/git"
 	itemindex "kode-stream/internal/item/index"
 	"kode-stream/internal/navigation"
 	"kode-stream/internal/system"
-	"kode-stream/internal/workspace/registry"
 )
 
 func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
-	dataDir := t.TempDir()
-	paths := system.Paths{
-		Dir:                dataDir,
-		RegistryFile:       filepath.Join(dataDir, "workspaces.yaml"),
-		PlanIndexFile:      filepath.Join(dataDir, "item-index.yaml"),
-		SQLiteDatabaseFile: filepath.Join(dataDir, "kode-stream.db"),
-		KnowledgeIndexFile: filepath.Join(dataDir, "knowledge-index.yaml"),
-		AuditLogFile:       filepath.Join(dataDir, "audit-log.jsonl"),
-		SavedFiltersFile:   filepath.Join(dataDir, "saved-filters.yaml"),
-		RecentItemsFile:    filepath.Join(dataDir, "recent-items.yaml"),
-		AISettingsFile:     filepath.Join(dataDir, "ai-settings.yaml"),
-	}
-	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
+	state, err := OpenAppOwnedState(testPaths(t.TempDir()), nil, emptyEnv)
 	if err != nil {
 		t.Fatalf("OpenAppOwnedState returned error: %v", err)
 	}
@@ -51,7 +33,7 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 	if health.MigrationVersion != 18 {
 		t.Fatalf("health = %#v, want sqlite version 18", health)
 	}
-	for _, table := range []string{"workspaces", "branch_scans", "indexed_items", "import_status", "canvas_layouts", "canvas_placements", "ai_session_records", "harness_tasks", "harness_events", "harness_settings"} {
+	for _, table := range []string{"workspaces", "branch_scans", "indexed_items", "canvas_layouts", "canvas_placements", "ai_session_records", "harness_tasks", "harness_events", "harness_settings"} {
 		var name string
 		err := state.SQLStore.db.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, table).Scan(&name)
 		if err != nil {
@@ -156,80 +138,6 @@ INSERT INTO scan_warnings (workspace_id, branch, item_path, code, message) VALUE
 		if err := db.QueryRow("SELECT COUNT(*) FROM " + table + " WHERE workspace_id = 'missing'").Scan(&count); err != nil || count != 0 {
 			t.Fatalf("active table %s count=%d err=%v", table, count, err)
 		}
-	}
-}
-
-func TestOpenAppOwnedStateImportsLegacyAppOwnedFiles(t *testing.T) {
-	dataDir := t.TempDir()
-	workspaceRoot := t.TempDir()
-	runGit(t, workspaceRoot, "init")
-	runGit(t, workspaceRoot, "config", "user.email", "test@example.com")
-	runGit(t, workspaceRoot, "config", "user.name", "Test User")
-	if err := os.Mkdir(filepath.Join(workspaceRoot, "plans"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(workspaceRoot, "plans", "README.md"), []byte("# item"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	runGit(t, workspaceRoot, "add", ".")
-	runGit(t, workspaceRoot, "commit", "-m", "initial")
-
-	paths := testPaths(dataDir)
-	git := gitadapter.New()
-	legacyRegistry := registry.New(paths.RegistryFile, git)
-	workspace, err := legacyRegistry.Create(models.WorkspaceInput{Name: "Workspace", Path: workspaceRoot, BaselineBranch: "master", Sources: models.SourceList("plans")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "item-1", WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, Branch: "master", Scope: "plans", Identifier: "README", Title: "Readme", Status: models.StatusDraft, ItemPath: "plans", SourceMode: "working_tree", Editable: true, UpdatedAt: time.Now().UTC()}}
-	if err := itemindex.New(paths.PlanIndexFile).ReplaceWorkspaceBranch(workspace.ID, "master", []models.ItemDetail{item}, models.BranchScanMetadata{WorkspaceID: workspace.ID, Branch: "master", SourceMode: "working_tree", Editable: true, ScannedAt: time.Now().UTC(), Warnings: []models.ScanWarning{{ItemPath: "plans", Message: "warning"}}}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := audit.New(paths.AuditLogFile).Append(models.AuditEvent{WorkspaceID: workspace.ID, Operation: "scan", Status: models.AuditStatusSuccess, Message: "ok"}); err != nil {
-		t.Fatal(err)
-	}
-	nav := navigation.New(paths.SavedFiltersFile, paths.RecentItemsFile)
-	if _, err := nav.SaveFilter(models.SavedFilter{Name: "Drafts", Route: "/items", Filters: map[string]any{"status": "draft"}}); err != nil {
-		t.Fatal(err)
-	}
-	if err := nav.RecordRecent(models.RecentItem{ItemID: item.ID, WorkspaceID: workspace.ID, Title: item.Title, Route: "/items/item-1"}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ai.NewSettingsRepository(paths.AISettingsFile).Save(ai.Settings{DefaultProvider: "codex", Providers: map[string]ai.LaunchTemplate{"codex": {Enabled: true, Executable: "codex"}}, Terminals: map[string]ai.LaunchTemplate{}}); err != nil {
-		t.Fatal(err)
-	}
-
-	state, err := OpenAppOwnedState(paths, git, emptyEnv)
-	if err != nil {
-		t.Fatalf("OpenAppOwnedState returned error: %v", err)
-	}
-	defer state.SQLStore.Close()
-	workspaces, err := state.Workspaces.List()
-	if err != nil || len(workspaces) != 1 {
-		t.Fatalf("workspaces = %#v, err = %v", workspaces, err)
-	}
-	items, err := state.Items.BranchItems(workspace.ID, "master")
-	if err != nil || len(items) != 1 || items[0].ID != item.ID {
-		t.Fatalf("items = %#v, err = %v", items, err)
-	}
-	metadata, ok, err := state.Items.BranchScan(workspace.ID, "master")
-	if err != nil || !ok || len(metadata.Warnings) != 1 {
-		t.Fatalf("metadata = %#v ok=%v err=%v", metadata, ok, err)
-	}
-	events, err := state.Audit.Recent(10)
-	if err != nil || len(events) != 1 {
-		t.Fatalf("events = %#v, err = %v", events, err)
-	}
-	filters, err := state.Navigation.Filters()
-	if err != nil || len(filters) != 1 {
-		t.Fatalf("filters = %#v, err = %v", filters, err)
-	}
-	settings, err := state.AISettings.Load()
-	if err != nil || settings.DefaultProvider != "codex" {
-		t.Fatalf("settings = %#v, err = %v", settings, err)
-	}
-	if _, err := os.Stat(paths.RegistryFile); err != nil {
-		t.Fatalf("legacy source file was changed or removed: %v", err)
 	}
 }
 
@@ -416,19 +324,13 @@ func TestSQLiteAuditQueryFiltersBeforeLimitWithAdversarialInterleaving(t *testin
 	}
 }
 
-func TestNavigationRepositoryContractFileAndSQLite(t *testing.T) {
-	t.Run("file", func(t *testing.T) {
-		dir := t.TempDir()
-		runOwnedNavigationContract(t, navigation.New(filepath.Join(dir, "filters.yaml"), filepath.Join(dir, "recents.yaml")))
-	})
-	t.Run("sqlite", func(t *testing.T) {
-		store, err := openSQLStore(filepath.Join(t.TempDir(), "navigation.db"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer store.Close()
-		runOwnedNavigationContract(t, &SQLiteNavigationRepository{db: store.db, now: time.Now})
-	})
+func TestSQLiteNavigationRepositoryContract(t *testing.T) {
+	store, err := openSQLStore(filepath.Join(t.TempDir(), "navigation.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	runOwnedNavigationContract(t, &SQLiteNavigationRepository{db: store.db, now: time.Now})
 }
 
 func runOwnedNavigationContract(t *testing.T, repository navigation.OwnedRepository) {
@@ -473,7 +375,7 @@ func TestSQLWorkspaceDeletionRollsBackAllOwnedStateOnFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	workspaces := newSQLiteWorkspaceRepository(store, testPaths(t.TempDir()), nil)
+	workspaces := newSQLiteWorkspaceRepository(store, "delete.db", nil)
 	workspace := models.WorkspaceConfig{ID: "workspace-delete", Name: "Delete", Path: ".../delete", BaselineBranch: "main", Sources: models.SourceList(), CreatedAt: time.Now().UTC()}
 	if err := workspaces.upsert(workspace); err != nil {
 		t.Fatal(err)
@@ -496,130 +398,11 @@ func TestSQLWorkspaceDeletionRollsBackAllOwnedStateOnFailure(t *testing.T) {
 	}
 }
 
-func TestLegacyItemImportPreservesSameIDAcrossBranchesWarningsAndTimestamps(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	legacy := itemindex.New(paths.PlanIndexFile)
-	updated := time.Date(2026, 8, 1, 2, 3, 4, 123000000, time.UTC)
-	for _, branch := range []string{"main", "feature"} {
-		item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "shared-id", WorkspaceID: "workspace", Branch: branch, Title: branch, SourceMode: "snapshot", Editable: false, UpdatedAt: updated}}
-		metadata := models.BranchScanMetadata{WorkspaceID: "workspace", Branch: branch, SourceMode: "snapshot", Editable: false, ScannedAt: updated, Warnings: []models.ScanWarning{{ItemPath: branch + "/plan.md", Message: "warning " + branch}}}
-		if err := legacy.ReplaceWorkspaceBranch("workspace", branch, []models.ItemDetail{item}, metadata); err != nil {
-			t.Fatal(err)
-		}
-	}
-	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer state.SQLStore.Close()
-	for _, branch := range []string{"main", "feature"} {
-		items, err := state.Items.BranchItems("workspace", branch)
-		if err != nil || len(items) != 1 || items[0].Title != branch || !items[0].UpdatedAt.Equal(updated) {
-			t.Fatalf("branch %s items=%#v err=%v", branch, items, err)
-		}
-		metadata, ok, err := state.Items.BranchScan("workspace", branch)
-		if err != nil || !ok || len(metadata.Warnings) != 1 || !metadata.ScannedAt.Equal(updated) {
-			t.Fatalf("branch %s metadata=%#v ok=%v err=%v", branch, metadata, ok, err)
-		}
-	}
-	if err := ImportLegacyFiles(paths, nil, state); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestLegacyItemRepairRollsBackPartialReplacementAndRetrySucceeds(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer state.SQLStore.Close()
-	runLegacyRepairRollbackContract(t, state, paths.PlanIndexFile, "workspace")
-}
-
-func TestConcurrentLegacyItemImportPublishesOneIdempotentSnapshot(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	state, err := OpenAppOwnedState(paths, nil, emptyEnv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer state.SQLStore.Close()
-	snapshot := fileIndexState{Items: []models.ItemDetail{{ItemSummary: models.ItemSummary{ID: "item", WorkspaceID: "workspace", Branch: "main", Title: "Concurrent", UpdatedAt: time.Now().UTC()}}}}
-	if err := writeYAMLFile(paths.PlanIndexFile, snapshot); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := state.SQLStore.db.Exec(`DELETE FROM import_status WHERE source_name = 'item-index.yaml'`); err != nil {
-		t.Fatal(err)
-	}
-	errorsChannel := make(chan error, 2)
-	var wait sync.WaitGroup
-	for range 2 {
-		wait.Add(1)
-		go func() { defer wait.Done(); errorsChannel <- importLegacyItemsAtomic(paths.PlanIndexFile, state, false) }()
-	}
-	wait.Wait()
-	close(errorsChannel)
-	for err := range errorsChannel {
-		if err != nil {
-			t.Fatalf("concurrent import error: %v", err)
-		}
-	}
-	items, err := state.Items.BranchItems("workspace", "main")
-	if err != nil || len(items) != 1 || items[0].ID != "item" {
-		t.Fatalf("items=%#v err=%v", items, err)
-	}
-	var completed int
-	if err := state.SQLStore.db.QueryRow(`SELECT COUNT(*) FROM import_status WHERE source_name = 'item-index.yaml'`).Scan(&completed); err != nil || completed != 1 {
-		t.Fatalf("completion rows=%d err=%v", completed, err)
-	}
-}
-
-func runLegacyRepairRollbackContract(t *testing.T, state *AppOwnedState, path, workspaceID string) {
-	t.Helper()
-	existing := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "existing", WorkspaceID: workspaceID, Branch: "main", Title: "Existing", UpdatedAt: time.Now().UTC()}}
-	if err := state.Items.ReplaceWorkspaceBranch(workspaceID, "main", []models.ItemDetail{existing}, models.BranchScanMetadata{WorkspaceID: workspaceID, Branch: "main", ScannedAt: time.Now().UTC()}); err != nil {
-		t.Fatal(err)
-	}
-	duplicate := fileIndexState{Items: []models.ItemDetail{
-		{ItemSummary: models.ItemSummary{ID: "duplicate", WorkspaceID: workspaceID, Branch: "main", Title: "One", UpdatedAt: time.Now().UTC()}},
-		{ItemSummary: models.ItemSummary{ID: "duplicate", WorkspaceID: workspaceID, Branch: "main", Title: "Two", UpdatedAt: time.Now().UTC()}},
-	}}
-	if err := writeYAMLFile(path, duplicate); err != nil {
-		t.Fatal(err)
-	}
-	if err := RepairLegacyItemImport(path, state); err == nil {
-		t.Fatal("expected duplicate import failure")
-	}
-	items, err := state.Items.BranchItems(workspaceID, "main")
-	if err != nil || len(items) != 1 || items[0].ID != existing.ID {
-		t.Fatalf("rollback items=%#v err=%v", items, err)
-	}
-	valid := fileIndexState{Items: duplicate.Items[:1]}
-	if err := writeYAMLFile(path, valid); err != nil {
-		t.Fatal(err)
-	}
-	if err := RepairLegacyItemImport(path, state); err != nil {
-		t.Fatal(err)
-	}
-	items, err = state.Items.BranchItems(workspaceID, "main")
-	if err != nil || len(items) != 1 || items[0].ID != "duplicate" {
-		t.Fatalf("retry items=%#v err=%v", items, err)
-	}
-}
-
 func testPaths(dataDir string) system.Paths {
 	return system.Paths{
-		Dir:                  dataDir,
-		RegistryFile:         filepath.Join(dataDir, "workspaces.yaml"),
-		PlanIndexFile:        filepath.Join(dataDir, "item-index.yaml"),
-		SQLiteDatabaseFile:   filepath.Join(dataDir, "kode-stream.db"),
-		KnowledgeIndexFile:   filepath.Join(dataDir, "knowledge-index.yaml"),
-		AuditLogFile:         filepath.Join(dataDir, "audit-log.jsonl"),
-		SavedFiltersFile:     filepath.Join(dataDir, "saved-filters.yaml"),
-		RecentItemsFile:      filepath.Join(dataDir, "recent-items.yaml"),
-		AISettingsFile:       filepath.Join(dataDir, "ai-settings.yaml"),
-		CanvasFile:           filepath.Join(dataDir, "canvases.yaml"),
-		AISessionRecordsFile: filepath.Join(dataDir, "ai-session-records.yaml"),
+		Dir:                dataDir,
+		SQLiteDatabaseFile: filepath.Join(dataDir, "kode-stream.db"),
+		KnowledgeIndexFile: filepath.Join(dataDir, "knowledge-index.yaml"),
 	}
 }
 
@@ -703,42 +486,6 @@ func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
 				t.Errorf("%s: table %s remains: count=%d err=%v", name, table, count, err)
 			}
 		}
-	}
-}
-
-func writeYAMLFile(path string, value any) error {
-	data, err := yaml.Marshal(value)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(path, data, 0o600)
-}
-
-func TestStartRefusesTheSettingsOfTheRemovedStores(t *testing.T) {
-	paths := testPaths(t.TempDir())
-	for _, name := range []string{"KODE_STREAM_STORAGE_OPTION", "KODE_STREAM_STORAGE_DRIVER", "KODE_STREAM_DATABASE_URL", "KODE_STREAM_MIGRATIONS"} {
-		t.Run(name, func(t *testing.T) {
-			getenv := func(key string) string {
-				if key == name {
-					return "set"
-				}
-				return ""
-			}
-			if _, err := ResolveConfig(paths, getenv); err == nil || !strings.Contains(err.Error(), name) {
-				t.Fatalf("ResolveConfig() error = %v, want one that names %s", err, name)
-			}
-			state, err := OpenAppOwnedState(paths, gitadapter.New(), getenv)
-			if err == nil {
-				_ = state.SQLStore.Close()
-				t.Fatalf("OpenAppOwnedState() started with %s set", name)
-			}
-			if name == "KODE_STREAM_DATABASE_URL" && !strings.Contains(err.Error(), "starts empty") {
-				t.Fatalf("error = %v, want it to say the store starts empty", err)
-			}
-		})
-	}
-	if _, err := os.Stat(paths.SQLiteDatabaseFile); !os.IsNotExist(err) {
-		t.Fatalf("a refused start created the store: %v", err)
 	}
 }
 

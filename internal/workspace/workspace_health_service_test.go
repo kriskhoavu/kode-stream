@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/item/index"
+	itemindex "kode-stream/internal/item/index"
 )
 
 type workspaceStub struct{ workspace models.WorkspaceConfig }

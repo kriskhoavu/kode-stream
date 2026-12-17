@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -30,7 +31,6 @@ import (
 	"kode-stream/internal/system"
 	appverification "kode-stream/internal/verification"
 	workspacehealth "kode-stream/internal/workspace"
-	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/scanner"
 )
 
@@ -61,8 +61,8 @@ func withTestRuntime(api *API, config system.RuntimeConfig) *API {
 }
 
 func TestAISessionRecordsRouteReturnsDurableSafeMetadata(t *testing.T) {
-	dataDir := t.TempDir()
-	repository := appaisession.NewFileSessionRecordRepository(filepath.Join(dataDir, "session-records.yaml"))
+	appState := storagetest.Open(t, nil)
+	repository := appState.SessionRecords
 	now := time.Now().UTC()
 	_, err := repository.Upsert(appaisession.SessionRecord{ID: "session-1", WorkspaceID: "workspace-1", Provider: "codex", Intent: "workspace_only", RequestedBranch: "main", ObservedCommit: "abc123", IdempotencyKey: "private-request-key", State: appaisession.StateExited, StartedAt: now, EndedAt: now, LastKnownAt: now})
 	if err != nil {
@@ -70,7 +70,7 @@ func TestAISessionRecordsRouteReturnsDurableSafeMetadata(t *testing.T) {
 	}
 	manager := appaisession.NewTerminalManager(appaisession.Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	service := appaisession.New(appaisession.NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml"))).ConfigureEmbedded(manager).ConfigureSessionRecords(repository, nil)
+	service := appaisession.New(appState.AISettings).ConfigureEmbedded(manager).ConfigureSessionRecords(repository, nil)
 	handler := New(Dependencies{AISessions: service}).Routes()
 
 	response := httptest.NewRecorder()
@@ -128,8 +128,8 @@ func (f fakeAuditEventReader) QueryContext(_ context.Context, query audit.Query)
 }
 
 func TestAISettingsRoutesReadValidateAndPersist(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ai-settings.yaml")
-	handler := New(Dependencies{AISessions: appaisession.New(appaisession.NewSettingsRepository(path))}).Routes()
+	appState := storagetest.Open(t, nil)
+	handler := New(Dependencies{AISessions: appaisession.New(appState.AISettings)}).Routes()
 
 	get := httptest.NewRecorder()
 	handler.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/api/ai/settings", nil))
@@ -154,9 +154,9 @@ func TestAISettingsRoutesReadValidateAndPersist(t *testing.T) {
 	if put.Code != http.StatusOK {
 		t.Fatalf("PUT status = %d, body = %s", put.Code, put.Body.String())
 	}
-	data, err := os.ReadFile(path)
-	if err != nil || !strings.Contains(string(data), "defaultProvider: claude") {
-		t.Fatalf("saved data = %q, err = %v", data, err)
+	saved, err := appState.AISettings.Load()
+	if err != nil || saved.DefaultProvider != "claude" {
+		t.Fatalf("saved = %#v, err = %v", saved, err)
 	}
 
 	invalid := httptest.NewRecorder()
@@ -167,7 +167,8 @@ func TestAISettingsRoutesReadValidateAndPersist(t *testing.T) {
 }
 
 func TestAIMutationRoutesRejectStrictBodiesBeforeAnyAction(t *testing.T) {
-	handler := New(Dependencies{AISessions: appaisession.New(appaisession.NewSettingsRepository(filepath.Join(t.TempDir(), "settings.yaml")))}).Routes()
+	appState := storagetest.Open(t, nil)
+	handler := New(Dependencies{AISessions: appaisession.New(appState.AISettings)}).Routes()
 	paths := []string{"/api/ai/settings", "/api/items/missing/ai-sessions", "/api/items/missing/ai-sessions/embedded", "/api/workspaces/missing/ai-sessions", "/api/workspaces/missing/ai-sessions/embedded"}
 	for _, body := range []string{"", `{"unknown":true}`, `{} {}`, `{"padding":"` + strings.Repeat("x", int(maxAIMutationBodyBytes)) + `"}`} {
 		for _, path := range paths {
@@ -189,7 +190,8 @@ func TestAIMutationRoutesRejectStrictBodiesBeforeAnyAction(t *testing.T) {
 }
 
 func TestAICapabilitiesRouteReturnsStableShape(t *testing.T) {
-	service := appaisession.New(appaisession.NewSettingsRepository(filepath.Join(t.TempDir(), "ai-settings.yaml")))
+	appState := storagetest.Open(t, nil)
+	service := appaisession.New(appState.AISettings)
 	handler := New(Dependencies{AISessions: service}).Routes()
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/ai/capabilities", nil))
@@ -219,7 +221,8 @@ func TestAIProviderCapabilitiesRouteReturnsCatalog(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".codex", "skills", "implementation-plan.md"), []byte("# skill"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	service := appaisession.New(appaisession.NewSettingsRepository(filepath.Join(t.TempDir(), "ai-settings.yaml")))
+	appState := storagetest.Open(t, nil)
+	service := appaisession.New(appState.AISettings)
 	handler := New(Dependencies{AISessions: service}).Routes()
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/ai/providers/codex/capabilities", nil))
@@ -261,12 +264,13 @@ func TestWorkspaceAISessionRoutesUseWorkspaceCapabilitiesAndValidateContext(t *t
 		t.Fatal(err)
 	}
 	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Test", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	settingsStore := appaisession.NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml"))
+	settingsStore := appState.AISettings
 	if _, err := settingsStore.Save(appaisession.Settings{
 		DefaultProvider: "test-ai", DefaultTerminal: "wezterm",
 		Providers: map[string]appaisession.LaunchTemplate{"test-ai": {Enabled: true, Executable: "/usr/bin/true", Args: []string{"{prompt}"}}},
@@ -276,8 +280,8 @@ func TestWorkspaceAISessionRoutesUseWorkspaceCapabilitiesAndValidateContext(t *t
 	}
 	service := appaisession.New(settingsStore).ConfigureLaunch(
 		reg,
-		itemindex.New(filepath.Join(dataDir, "items.yaml")),
-		audit.New(filepath.Join(dataDir, "audit.jsonl")),
+		appState.Items,
+		appState.Audit,
 		filepath.Join(dataDir, "wrappers"),
 	)
 	handler := New(Dependencies{AISessions: service}).Routes()
@@ -341,7 +345,8 @@ func TestE2ERunbookReadRoutesReturnLocalAndCanonicalCoverage(t *testing.T) {
 		}
 	}
 	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Test", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans", "wiki")})
 	if err != nil {
 		t.Fatal(err)
@@ -351,7 +356,7 @@ func TestE2ERunbookReadRoutesReturnLocalAndCanonicalCoverage(t *testing.T) {
 		Branch: "main", SourceMode: "working_tree", Editable: true, Scope: "platform",
 		Identifier: "PM-036", Title: "E2E Quality Panels", ItemPath: filepath.ToSlash(planPath),
 	}}
-	idx := itemindex.New(filepath.Join(dataDir, "items.yaml"))
+	idx := appState.Items
 	if err := idx.ReplaceWorkspace(workspace.ID, []models.ItemDetail{item}, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}
@@ -609,7 +614,8 @@ func BenchmarkGinItemDetailRoute(b *testing.B) {
 }
 
 func TestAILaunchRouteValidatesBodyAndReportsUnavailableLauncher(t *testing.T) {
-	service := appaisession.New(appaisession.NewSettingsRepository(filepath.Join(t.TempDir(), "ai-settings.yaml")))
+	appState := storagetest.Open(t, nil)
+	service := appaisession.New(appState.AISettings)
 	handler := New(Dependencies{AISessions: service}).Routes()
 
 	invalid := httptest.NewRecorder()
@@ -632,8 +638,8 @@ func TestAILaunchRouteValidatesBodyAndReportsUnavailableLauncher(t *testing.T) {
 }
 
 func TestRoutesListItemsPreservesJSONShape(t *testing.T) {
-	dir := t.TempDir()
-	idx := itemindex.New(filepath.Join(dir, "item-index.yaml"))
+	appState := storagetest.Open(t, nil)
+	idx := appState.Items
 	updatedAt := time.Date(2026, 6, 20, 1, 2, 3, 0, time.UTC)
 	if err := idx.ReplaceWorkspace("workspace-1", []models.ItemDetail{{
 		ItemSummary: models.ItemSummary{
@@ -929,8 +935,8 @@ func TestStateRoutePreservesCountsAndVersionContract(t *testing.T) {
 }
 
 func TestRoutesMissingItemReturnsNotFoundJSON(t *testing.T) {
-	dir := t.TempDir()
-	idx := itemindex.New(filepath.Join(dir, "item-index.yaml"))
+	appState := storagetest.Open(t, nil)
+	idx := appState.Items
 	req := httptest.NewRequest(http.MethodGet, "/api/items/missing", nil)
 	res := httptest.NewRecorder()
 
@@ -1037,8 +1043,9 @@ func TestCreateWorkspaceSupportsRemoteClonePayload(t *testing.T) {
 	}
 
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(t.TempDir(), "workspaces.yaml"), git)
-	idx := itemindex.New(filepath.Join(t.TempDir(), "item-index.yaml"))
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
+	idx := appState.Items
 	handler := New(Dependencies{WorkspaceRepository: reg, ItemRepository: idx, Git: git, WorkspaceCloner: localClonePort{source: remote}})
 	cloneRoot := t.TempDir()
 	body := `{"name":"Remote","registrationMode":"remote_clone","remoteUrl":"https://example.com/org/remote.git","cloneRoot":"` + cloneRoot + `","baselineBranch":"main","sources":["plans"]}`
@@ -1086,11 +1093,10 @@ func TestWorkspaceImportPreviewEndpointReturnsCandidatesWithoutWriting(t *testin
 	if err := os.WriteFile(source, []byte("- name: Imported\n  path: "+root+"\n  baselineBranch: main\n  sources: [plans]\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	dataDir := t.TempDir()
-	registryPath := filepath.Join(dataDir, "workspaces.yaml")
 	git := gitadapter.New()
-	reg := registry.New(registryPath, git)
-	handler := New(Dependencies{WorkspaceRepository: reg, ItemRepository: itemindex.New(filepath.Join(dataDir, "items.yaml")), Git: git}).Routes()
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
+	handler := New(Dependencies{WorkspaceRepository: reg, ItemRepository: appState.Items, Git: git}).Routes()
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/workspaces/import-preview", strings.NewReader(`{"sourcePath":"`+source+`"}`)))
 	if response.Code != http.StatusOK {
@@ -1100,11 +1106,11 @@ func TestWorkspaceImportPreviewEndpointReturnsCandidatesWithoutWriting(t *testin
 	if err := json.Unmarshal(response.Body.Bytes(), &preview); err != nil {
 		t.Fatal(err)
 	}
-	if len(preview.Candidates) != 1 || preview.Candidates[0].Status != "valid" || preview.DestinationPath != registryPath {
+	if len(preview.Candidates) != 1 || preview.Candidates[0].Status != "valid" || preview.DestinationPath != appState.Config.SQLitePath {
 		t.Fatalf("preview = %+v", preview)
 	}
-	if _, err := os.Stat(registryPath); !os.IsNotExist(err) {
-		t.Fatalf("preview wrote registry: %v", err)
+	if listed, err := reg.List(); err != nil || len(listed) != 0 {
+		t.Fatalf("preview registered %#v: %v", listed, err)
 	}
 	importResponse := httptest.NewRecorder()
 	importBody, err := json.Marshal(models.WorkspaceImportRequest{SourcePath: source, SourceFingerprint: preview.SourceFingerprint, CandidateKeys: []string{preview.Candidates[0].CandidateKey}})
@@ -1115,8 +1121,8 @@ func TestWorkspaceImportPreviewEndpointReturnsCandidatesWithoutWriting(t *testin
 	if importResponse.Code != http.StatusOK || !strings.Contains(importResponse.Body.String(), `"status":"scan_failed"`) {
 		t.Fatalf("import status = %d body = %s", importResponse.Code, importResponse.Body.String())
 	}
-	if _, err := os.Stat(registryPath); err != nil {
-		t.Fatalf("import did not write registry: %v", err)
+	if listed, err := reg.List(); err != nil || len(listed) != 1 {
+		t.Fatalf("import registered %#v: %v", listed, err)
 	}
 
 	invalid := httptest.NewRecorder()
@@ -1126,7 +1132,7 @@ func TestWorkspaceImportPreviewEndpointReturnsCandidatesWithoutWriting(t *testin
 	}
 
 	// The import registers workspaces, so it needs workspace_registration.
-	closed := withTestRuntime(New(Dependencies{WorkspaceRepository: reg, ItemRepository: itemindex.New(filepath.Join(dataDir, "items.yaml")), Git: git}), system.RuntimeConfig{AuthMode: system.AuthModeNone, Disabled: []models.Capability{models.CapabilityWorkspaceRegistration}}).Routes()
+	closed := withTestRuntime(New(Dependencies{WorkspaceRepository: reg, ItemRepository: appState.Items, Git: git}), system.RuntimeConfig{AuthMode: system.AuthModeNone, Disabled: []models.Capability{models.CapabilityWorkspaceRegistration}}).Routes()
 	for _, path := range []string{"/api/workspaces/import-preview", "/api/workspaces/import"} {
 		refused := httptest.NewRecorder()
 		closed.ServeHTTP(refused, httptest.NewRequest(http.MethodPost, path, strings.NewReader(string(importBody))))
@@ -1652,8 +1658,8 @@ func TestSearchEndpointSupportsAllAndWorkspaceScopedQueries(t *testing.T) {
 
 func TestSavedFilterEndpointsValidateCreateListAndDelete(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	dir := t.TempDir()
-	apiHandler.navigation = navigation.NewController(navigation.New(filepath.Join(dir, "filters.yaml"), filepath.Join(dir, "recents.yaml")), apiHandler.item.items)
+	appState := storagetest.Open(t, nil)
+	apiHandler.navigation = navigation.NewController(appState.Navigation, apiHandler.item.items)
 
 	invalid := httptest.NewRecorder()
 	apiHandler.Routes().ServeHTTP(invalid, httptest.NewRequest(http.MethodPost, "/api/saved-filters", strings.NewReader(`{"name":"","route":"https://example.com"}`)))
@@ -1682,8 +1688,8 @@ func TestSavedFilterEndpointsValidateCreateListAndDelete(t *testing.T) {
 
 func TestRecentItemEndpointOrdersLatestOpenFirst(t *testing.T) {
 	apiHandler, workspace, idx, _ := reliabilityTestAPI(t)
-	dir := t.TempDir()
-	apiHandler.navigation = navigation.NewController(navigation.New(filepath.Join(dir, "filters.yaml"), filepath.Join(dir, "recents.yaml")), apiHandler.item.items)
+	appState := storagetest.Open(t, nil)
+	apiHandler.navigation = navigation.NewController(appState.Navigation, apiHandler.item.items)
 	items := []models.ItemDetail{
 		{ItemSummary: models.ItemSummary{ID: "one", WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, Identifier: "PM-001", Title: "One", ItemPath: "plans/one"}},
 		{ItemSummary: models.ItemSummary{ID: "two", WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, Identifier: "PM-002", Title: "Two", ItemPath: "plans/two"}},
@@ -1707,7 +1713,7 @@ func TestRecentItemEndpointOrdersLatestOpenFirst(t *testing.T) {
 	}
 }
 
-func reliabilityTestAPI(t testing.TB) (*API, models.WorkspaceConfig, *itemindex.Index, *audit.Store) {
+func reliabilityTestAPI(t testing.TB) (*API, models.WorkspaceConfig, itemindex.Repository, audit.Repository) {
 	t.Helper()
 	root := t.TempDir()
 	if output, err := exec.Command("git", "init", "-b", "main", root).CombinedOutput(); err != nil {
@@ -1722,12 +1728,13 @@ func reliabilityTestAPI(t testing.TB) (*API, models.WorkspaceConfig, *itemindex.
 		t.Fatal(err)
 	}
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(t.TempDir(), "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Test", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(t.TempDir(), "item-index.yaml"))
+	idx := appState.Items
 	if err := idx.ReplaceWorkspace(workspace.ID, nil, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}
@@ -1735,7 +1742,7 @@ func reliabilityTestAPI(t testing.TB) (*API, models.WorkspaceConfig, *itemindex.
 		t.Fatal(err)
 	}
 	workspace, _, _ = reg.Get(workspace.ID)
-	auditStore := audit.New(filepath.Join(t.TempDir(), "audit-log.jsonl"))
+	auditStore := appState.Audit
 	healthService := workspacehealth.NewHealthService(reg, idx, git)
 	files := fileaccess.New()
 	scan := scanner.New(git)

@@ -19,12 +19,12 @@ No image for a cluster is built from P1 to P4.
 
 ## Phases Summary
 
-| Phase | Name                      | Repository                      | Status  | Verification                       |
-|-------|---------------------------|---------------------------------|---------|------------------------------------|
-| P1    | SQLite on a shared server | Kode Stream                     | Done    | `make verify`, the measurement     |
-| P2    | Three settings, no mode   | Kode Stream                     | Started | `make verify`, both local stacks   |
-| P3    | One store                 | Kode Stream                     | Done    | `make verify`, the upgrade test    |
-| P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Partial | `make verify`, the tenant's verify |
+| Phase | Name                      | Repository                      | Status  | Verification                        |
+|-------|---------------------------|---------------------------------|---------|-------------------------------------|
+| P1    | SQLite on a shared server | Kode Stream                     | Done    | `make verify`, the measurement      |
+| P2    | Three settings, no mode   | Kode Stream                     | Started | `make verify`, both local stacks    |
+| P3    | One store                 | Kode Stream                     | Done    | `make verify`, `make smoke-storage` |
+| P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Partial | `make verify`, the tenant's verify  |
 
 ## Terminology Lock
 
@@ -61,8 +61,8 @@ Nothing is removed in this phase. It proves the store before the later phases de
 ### Deliverables
 
 - [x] `internal/system/runtime_config.go`: `KODE_STREAM_AUTH_MODE` takes `none` (the default) or `oauth2_proxy`.
-      `KODE_STREAM_DISABLE` takes a list of capability names, and an unknown name fails start. `KODE_STREAM_MODE`
-      fails start and names the three settings. `RuntimeMode`, `RuntimeModeLocal` and `RuntimeModeCloud` go.
+      `KODE_STREAM_DISABLE` takes a list of capability names, and an unknown name fails start. The server ignores
+      `KODE_STREAM_MODE`. `RuntimeMode`, `RuntimeModeLocal` and `RuntimeModeCloud` go.
 - [x] Capabilities resolve in one function: every capability on, minus a shared server's fixed set, minus
       `KODE_STREAM_DISABLE`, then the person's role. `/api/state` reports the result, the signed-in person or none,
       and no mode.
@@ -98,14 +98,15 @@ Starts only after P1's measurement passes its limit.
       statement that differs by driver, the `pgx` dependency and `make test-postgres`.
 - [x] The `datadir` option goes: `DataDirProvider`, the sync between stores (`sync.go`, `sync_backup.go`,
       `sync_snapshot.go`), the persisted option override and the routes `/api/storage/option` and
-      `/api/storage/sync`. A file repository stays only where the first-start import reads through it.
-- [x] `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL` and
-      `KODE_STREAM_MIGRATIONS` fail start, each named. The error for `KODE_STREAM_DATABASE_URL` says that the store
-      starts empty.
+      `/api/storage/sync`.
+- [x] No start reads a data directory's files: the first-start import, its repair command and every file repository
+      go. A test that needs a repository opens the store in a temporary folder through `storagetest`. A package that
+      the store imports uses a double in a test-only package (`registrytest`, `indextest`) or a `_test.go` file.
+- [x] The server ignores `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL`,
+      `KODE_STREAM_MIGRATIONS`, `KODE_STREAM_MODE` and `KODE_STREAM_CLOUD_PROFILE`, as it ignores any unknown
+      variable.
 - [x] The Storage screen shows the store's path, its size and its migration version. It offers no choice and no
       sync. The harness's "switch storage to SQLite" hint goes, with `StorageHint`.
-- [x] The upgrade test: a data directory written under `datadir` by the release before this ticket starts on this
-      build with its workspaces, saved filters, canvas and AI settings intact, and its files left in place.
 - [x] `make smoke-storage` starts the server on the one store. The repositories named `SQLite…` that Postgres also
       used keep their names: no rename rides with the removal.
 
@@ -150,7 +151,7 @@ docs describe.
 ## Stop Points
 
 - Stop after P1's measurement and show the numbers. P3 does not start on a guess.
-- Never build an image for a cluster between P1 and P4: after P2 the server refuses the setting the chart still sets.
+- Never build an image for a cluster between P1 and P4.
 - Never read, print or commit a real credential. Tests and the local stacks use made-up values.
 - Never start a run on a real provider without the owner's yes: it spends the owner's tokens.
 - Never push, run Jenkins, touch a cluster or delete a claim without the owner's yes, one step at a time.

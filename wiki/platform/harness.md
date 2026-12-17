@@ -56,7 +56,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 
 [live] A run whose tests pass waits at Review while `requireReview` is on, the default. The person opens a session in the run's worktree from the Review step in Agent Space, tries the change and edits it. Evidence: `internal/harness/pipeline.go:299`.
 
-[live] Opening that session needs the `terminal` capability. A shared server turns it off for everyone, so its Review step reads "Sessions are off on this server" and keeps the three decisions below. `KODE_STREAM_DISABLE=terminal` does the same on any server. To edit by hand, a person checks the `harness/*` branch out on their own machine. Evidence: `internal/server/api/gin_routes.go:103`, `internal/system/runtime_config.go:48`, `web/src/features/sessions/HarnessReviewPanel.tsx:111`.
+[live] Opening that session needs the `terminal` capability. A shared server turns it off for everyone, so its Review step reads "Sessions are off on this server" and keeps the three decisions below. `KODE_STREAM_DISABLE=terminal` does the same on any server. To edit by hand, a person checks the `harness/*` branch out on their own machine. Evidence: `internal/server/api/gin_routes.go:103`, `internal/system/runtime_config.go:42`, `web/src/features/sessions/HarnessReviewPanel.tsx:111`.
 
 - **Hand off** commits the person's changes and opens the draft pull request. It reruns the tests first if anything changed since they passed.
 - **Back to Build** and **Back to Plan** send the person's words to the Builder or Planner as a must-fix finding. The run returns to Review once its tests pass.

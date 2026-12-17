@@ -327,27 +327,6 @@ func (r *SQLiteCanvasRepository) SaveViewport(layoutID string, expectedVersion i
 	return layout, nil
 }
 
-func replaceCanvasSnapshotTx(tx *sql.Tx, snapshot canvas.Snapshot) error {
-	for _, table := range []string{"canvas_placements", "canvas_layouts"} {
-		if _, err := tx.Exec("DELETE FROM " + table); err != nil {
-			return err
-		}
-	}
-	for _, layout := range snapshot.Layouts {
-		viewportJSON, _ := json.Marshal(layout.Viewport)
-		if _, err := tx.Exec(`INSERT INTO canvas_layouts (id, owner_user_id, workspace_id, branch_key, viewport_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, layout.ID, layout.OwnerUserID, layout.WorkspaceID, layout.BranchKey, string(viewportJSON), layout.Version, formatTime(layout.CreatedAt), formatTime(layout.UpdatedAt)); err != nil {
-			return err
-		}
-	}
-	for _, placement := range snapshot.Placements {
-		refJSON, _ := json.Marshal(placement.EntityRef)
-		if _, err := tx.Exec(`INSERT INTO canvas_placements (layout_id, node_id, entity_ref_json, x, y, width, height, collapsed, hidden, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, placement.LayoutID, placement.NodeID, string(refJSON), placement.Position.X, placement.Position.Y, canvasSizeWidth(placement.Size), canvasSizeHeight(placement.Size), boolInt(placement.Collapsed), boolInt(placement.Hidden), placement.Revision, formatTime(placement.UpdatedAt)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func scanCanvasLayout(row sqlRow) (canvas.Layout, error) {
 	var layout canvas.Layout
 	var viewportJSON, createdAt, updatedAt string

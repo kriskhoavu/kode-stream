@@ -59,6 +59,7 @@ func (r *SQLiteSessionRecordRepository) ListContext(ctx context.Context, workspa
 }
 
 func (r *SQLiteSessionRecordRepository) Upsert(record ai.SessionRecord) (ai.SessionRecord, error) {
+	record = ai.NormalizeSessionRecord(record)
 	if err := ai.ValidateSessionRecord(record); err != nil {
 		return ai.SessionRecord{}, err
 	}
@@ -82,27 +83,6 @@ func (r *SQLiteSessionRecordRepository) Delete(id string) (bool, error) {
 
 func (r *SQLiteSessionRecordRepository) Snapshot() ([]ai.SessionRecord, error) {
 	return r.List("", "")
-}
-
-func replaceSessionRecordsTx(tx *sql.Tx, records []ai.SessionRecord) error {
-	if _, err := tx.Exec(`DELETE FROM ai_session_records`); err != nil {
-		return err
-	}
-	for _, record := range records {
-		planJSON := ""
-		if record.PlanRef != nil {
-			data, _ := json.Marshal(record.PlanRef)
-			planJSON = string(data)
-		}
-		var exitCode any
-		if record.ExitCode != nil {
-			exitCode = *record.ExitCode
-		}
-		if _, err := tx.Exec(`INSERT INTO ai_session_records (id, workspace_id, plan_ref_json, provider, intent, requested_branch, observed_commit, idempotency_key, state, started_at, ended_at, exit_code, last_known_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, record.ID, record.WorkspaceID, planJSON, record.Provider, record.Intent, record.RequestedBranch, record.ObservedCommit, record.IdempotencyKey, record.State, formatTime(record.StartedAt), formatTime(record.EndedAt), exitCode, formatTime(record.LastKnownAt)); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 const sessionRecordSelect = `SELECT id, workspace_id, plan_ref_json, provider, intent, requested_branch, observed_commit, idempotency_key, state, started_at, ended_at, exit_code, last_known_at FROM ai_session_records`

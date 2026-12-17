@@ -3,6 +3,8 @@ package canvas
 import (
 	"context"
 	"errors"
+	"kode-stream/internal/item/index/indextest"
+	"kode-stream/internal/workspace/registry/registrytest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -250,7 +252,7 @@ func TestCanvasServiceKeepsDeletedPlanPlacementsStale(t *testing.T) {
 	}
 }
 
-func canvasServiceFixture(t *testing.T) (*FileRepository, *registry.Registry, *itemindex.Index, *gitadapter.GitAdapter, models.WorkspaceConfig, []models.ItemDetail, ai.SessionRecordView) {
+func canvasServiceFixture(t *testing.T) (*memoryRepository, registry.Repository, itemindex.Repository, *gitadapter.GitAdapter, models.WorkspaceConfig, []models.ItemDetail, ai.SessionRecordView) {
 	t.Helper()
 	root := t.TempDir()
 	canvasGit(t, root, "init", "-b", "main")
@@ -267,14 +269,13 @@ func canvasServiceFixture(t *testing.T) (*FileRepository, *registry.Registry, *i
 		t.Fatalf("git commit: %v: %s", err, output)
 	}
 	commit := stringsTrim(canvasGitOutput(t, root, "rev-parse", "HEAD"))
-	dataDir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), git)
+	reg := registrytest.New(git)
 	workspaceConfig, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := itemindex.New(filepath.Join(dataDir, "items.yaml"))
+	items := indextest.New()
 	details := []models.ItemDetail{
 		{ItemSummary: models.ItemSummary{ID: "item-1", WorkspaceID: workspaceConfig.ID, WorkspaceName: workspaceConfig.Name, Branch: "main", Commit: commit, SourceMode: "working_tree", Editable: true, Scope: "platform", Identifier: "PM-001", Title: "First", Status: models.StatusInProgress, ItemPath: "plans/platform/PM-001"}},
 		{ItemSummary: models.ItemSummary{ID: "item-2", WorkspaceID: workspaceConfig.ID, WorkspaceName: workspaceConfig.Name, Branch: "main", Commit: commit, SourceMode: "working_tree", Editable: true, Scope: "platform", Identifier: "PM-002", Title: "Second", Status: models.StatusInProgress, ItemPath: "plans/platform/PM-002"}},
@@ -284,7 +285,7 @@ func canvasServiceFixture(t *testing.T) (*FileRepository, *registry.Registry, *i
 	}
 	now := time.Now().UTC()
 	session := ai.SessionRecordView{SessionRecord: ai.SessionRecord{ID: "session-1", WorkspaceID: workspaceConfig.ID, PlanRef: &ai.SessionPlanRef{ItemID: details[0].ID, ItemPath: details[0].ItemPath, Identifier: details[0].Identifier, BranchKey: "main", ObservedCommit: commit}, Provider: "codex", Intent: "card_context", RequestedBranch: "main", ObservedCommit: commit, State: ai.StateExited, StartedAt: now, EndedAt: now, LastKnownAt: now}}
-	return NewFileRepository(filepath.Join(dataDir, "canvas.yaml")), reg, items, git, workspaceConfig, details, session
+	return newMemoryRepository(), reg, items, git, workspaceConfig, details, session
 }
 
 func findProjectedNode(t *testing.T, projection Projection, id string) ProjectedNode {

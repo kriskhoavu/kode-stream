@@ -203,21 +203,3 @@ func finiteCoordinate(value float64) bool {
 func finiteDimension(value, minimum float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= minimum && value <= MaxTerminalDimension
 }
-
-func normalizeSnapshot(snapshot Snapshot) Snapshot {
-	if snapshot.Version < CurrentSnapshotVersion {
-		for index := range snapshot.Placements {
-			if snapshot.Placements[index].EntityRef.Kind == EntitySession {
-				snapshot.Placements[index].Collapsed = true
-			}
-		}
-		snapshot.Version = CurrentSnapshotVersion
-	}
-	if snapshot.Layouts == nil {
-		snapshot.Layouts = []Layout{}
-	}
-	if snapshot.Placements == nil {
-		snapshot.Placements = []Placement{}
-	}
-	return snapshot
-}

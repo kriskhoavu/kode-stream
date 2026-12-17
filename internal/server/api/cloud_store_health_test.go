@@ -4,29 +4,16 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"testing"
 
 	gitadapter "kode-stream/internal/git"
 	"kode-stream/internal/storage"
-	"kode-stream/internal/system"
+	"kode-stream/internal/storage/storagetest"
 )
 
 func TestASharedServerStartOnAnEmptyDataDirectoryReportsTheSQLiteStoreReady(t *testing.T) {
 	dir := t.TempDir()
-	paths := system.Paths{
-		Dir:                  dir,
-		RegistryFile:         filepath.Join(dir, "workspaces.yaml"),
-		PlanIndexFile:        filepath.Join(dir, "item-index.yaml"),
-		SQLiteDatabaseFile:   filepath.Join(dir, "kode-stream.db"),
-		KnowledgeIndexFile:   filepath.Join(dir, "knowledge-index.yaml"),
-		AuditLogFile:         filepath.Join(dir, "audit-log.jsonl"),
-		SavedFiltersFile:     filepath.Join(dir, "saved-filters.yaml"),
-		RecentItemsFile:      filepath.Join(dir, "recent-items.yaml"),
-		AISettingsFile:       filepath.Join(dir, "ai-settings.yaml"),
-		CanvasFile:           filepath.Join(dir, "canvases.yaml"),
-		AISessionRecordsFile: filepath.Join(dir, "ai-session-records.yaml"),
-	}
+	paths := storagetest.Paths(dir)
 	runtime := testCloudRuntimeConfig()
 	state, err := storage.OpenAppOwnedState(paths, gitadapter.New(), func(string) string { return "" })
 	if err != nil {

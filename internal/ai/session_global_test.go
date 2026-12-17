@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -64,12 +63,11 @@ func (f *fakeSessionRecordRepository) Snapshot() ([]SessionRecord, error) {
 }
 func globalTestService(t *testing.T, workspaces map[string]models.WorkspaceConfig, records *fakeSessionRecordRepository, index *fakeItemIndex, git *fakeChangeGit) *Service {
 	t.Helper()
-	dataDir := t.TempDir()
 	reg := &fakeWorkspaceRegistry{workspaces: workspaces}
 	if index == nil {
 		index = &fakeItemIndex{items: map[string]models.ItemDetail{}}
 	}
-	service := New(NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml")))
+	service := New(newMemorySettings())
 	service.ConfigureLaunch(reg, index, nil, t.TempDir())
 	service.ConfigureSessionRecords(records, git)
 	return service
@@ -78,12 +76,11 @@ func globalTestService(t *testing.T, workspaces map[string]models.WorkspaceConfi
 // The process starts before the session records are wired, so its record reconciles as live.
 func liveGlobalTestService(t *testing.T, workspace models.WorkspaceConfig, records *fakeSessionRecordRepository, index *fakeItemIndex, git *fakeChangeGit, liveSessionID string) *Service {
 	t.Helper()
-	dataDir := t.TempDir()
 	reg := &fakeWorkspaceRegistry{workspaces: map[string]models.WorkspaceConfig{workspace.ID: workspace}}
 	if index == nil {
 		index = &fakeItemIndex{items: map[string]models.ItemDetail{}}
 	}
-	service := New(NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml")))
+	service := New(newMemorySettings())
 	service.ConfigureLaunch(reg, index, nil, t.TempDir())
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
@@ -291,8 +288,7 @@ func TestSessionRecordsAcrossWorkspacesOrdersNewestFirstAndTruncates(t *testing.
 func TestSessionRecordsAcrossWorkspacesPropagatesRegistryError(t *testing.T) {
 	records := &fakeSessionRecordRepository{}
 	reg := &fakeWorkspaceRegistry{listErr: errors.New("registry unavailable")}
-	dataDir := t.TempDir()
-	service := New(NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml")))
+	service := New(newMemorySettings())
 	service.ConfigureLaunch(reg, &fakeItemIndex{items: map[string]models.ItemDetail{}}, nil, t.TempDir())
 	service.ConfigureSessionRecords(records, &fakeChangeGit{})
 	if _, _, err := service.SessionRecordsAcrossWorkspaces(context.Background(), SessionScopeAll, func(string) bool { return true }); err == nil {

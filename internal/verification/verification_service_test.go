@@ -2,16 +2,15 @@ package verification
 
 import (
 	"errors"
+	"kode-stream/internal/workspace/registry/registrytest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"gopkg.in/yaml.v3"
 	"kode-stream/internal/common/models"
 	appruntime "kode-stream/internal/runtime"
-	"kode-stream/internal/workspace/registry"
 )
 
 func TestRuntimeVerificationModeRemainsDefault(t *testing.T) {
@@ -426,17 +425,13 @@ func verificationRuntime(verify string, automation *models.RuntimeAutomationConf
 	}
 }
 
-func verificationRegistry(t *testing.T, workspace models.WorkspaceConfig) *registry.Registry {
+func verificationRegistry(t *testing.T, workspace models.WorkspaceConfig) *registrytest.Registry {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "workspaces.yaml")
-	data, err := yaml.Marshal([]models.WorkspaceConfig{workspace})
-	if err != nil {
+	reg := registrytest.New(nil)
+	if _, err := reg.Declare(workspace); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return registry.New(path, nil)
+	return reg
 }
 
 func waitVerificationJob(t *testing.T, service *Service, workspaceID, jobID string) Job {

@@ -10,6 +10,20 @@ import (
 
 type failingAuditRepository struct{ err error }
 
+// appendingAuditRepository keeps nothing: the recorder only needs an append that succeeds.
+type appendingAuditRepository struct{}
+
+func (appendingAuditRepository) Append(event models.AuditEvent) (models.AuditEvent, error) {
+	return event, nil
+}
+func (appendingAuditRepository) Recent(int) ([]models.AuditEvent, error) { return nil, nil }
+func (appendingAuditRepository) RecentContext(context.Context, int) ([]models.AuditEvent, error) {
+	return nil, nil
+}
+func (appendingAuditRepository) QueryContext(context.Context, Query) ([]models.AuditEvent, error) {
+	return nil, nil
+}
+
 func (f failingAuditRepository) Append(models.AuditEvent) (models.AuditEvent, error) {
 	return models.AuditEvent{}, f.err
 }
@@ -32,8 +46,7 @@ func TestRecorderMakesAppendFailureObservableAndInvalidatesOnlyOnSuccess(t *test
 	if failure.Operation != "write" || failure.WorkspaceID != "workspace" || failure.OwnerUserID != LocalActor || !errors.Is(failure.Err, recorder.source.(failingAuditRepository).err) {
 		t.Fatalf("structured failure = %#v", failure)
 	}
-	store := New(t.TempDir() + "/audit.jsonl")
-	recorder = NewRecorder(store)
+	recorder = NewRecorder(appendingAuditRepository{})
 	recorder.AddInvalidator(func() { invalidations++ })
 	event, err := recorder.Append(models.AuditEvent{Operation: "write", Status: models.AuditStatusSuccess})
 	if err != nil || invalidations != 1 || event.ActorUserID != LocalActor || event.OwnerUserID != LocalActor {

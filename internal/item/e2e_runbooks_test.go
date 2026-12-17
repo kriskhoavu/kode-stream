@@ -1,6 +1,7 @@
 package item
 
 import (
+	"kode-stream/internal/storage/storagetest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,8 +12,6 @@ import (
 	"kode-stream/internal/common/models"
 	"kode-stream/internal/e2eresult"
 	gitadapter "kode-stream/internal/git"
-	itemindex "kode-stream/internal/item/index"
-	"kode-stream/internal/workspace/registry"
 )
 
 func TestE2ERunbooksBoundLatestResultBeforeParsing(t *testing.T) {
@@ -108,8 +107,8 @@ func e2eRunbookTestService(t *testing.T) (*Service, models.WorkspaceConfig, mode
 	if output, err := commit.CombinedOutput(); err != nil {
 		t.Fatalf("git commit: %v: %s", err, output)
 	}
-	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Test", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +118,7 @@ func e2eRunbookTestService(t *testing.T) (*Service, models.WorkspaceConfig, mode
 		Branch: "main", SourceMode: "working_tree", Editable: true, Scope: "platform",
 		Identifier: "PM-036", Title: "E2E Quality Panels", ItemPath: filepath.ToSlash(planPath),
 	}}
-	index := itemindex.New(filepath.Join(dataDir, "item-index.yaml"))
+	index := appState.Items
 	if err := index.ReplaceWorkspace(workspace.ID, []models.ItemDetail{item}, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}

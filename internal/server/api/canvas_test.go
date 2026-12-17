@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,8 +15,6 @@ import (
 	appcanvas "kode-stream/internal/canvas"
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	itemindex "kode-stream/internal/item/index"
-	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/scanner"
 )
 
@@ -40,14 +39,14 @@ func TestCanvasAPIDefaultProjectionPlacementConflictAndViewportIndependence(t *t
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("git commit: %v: %s", err, output)
 	}
-	dataDir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspaceConfig, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := itemindex.New(filepath.Join(dataDir, "items.yaml"))
+	items := appState.Items
 	details := []models.ItemDetail{
 		{ItemSummary: models.ItemSummary{ID: "main-item", WorkspaceID: workspaceConfig.ID, Branch: "main", Editable: true, Scope: "platform", Identifier: "PM-001", Title: "Main", Status: models.StatusDraft, ItemPath: "plans/platform/PM-001"}},
 		{ItemSummary: models.ItemSummary{ID: "other-item", WorkspaceID: workspaceConfig.ID, Branch: "other", Editable: true, Scope: "platform", Identifier: "PM-002", Title: "Other", Status: models.StatusDraft, ItemPath: "plans/platform/PM-002"}},
@@ -55,7 +54,7 @@ func TestCanvasAPIDefaultProjectionPlacementConflictAndViewportIndependence(t *t
 	if err := items.ReplaceWorkspace(workspaceConfig.ID, details, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	repository := appcanvas.NewFileRepository(filepath.Join(dataDir, "canvas.yaml"))
+	repository := appState.Canvas
 	service := appcanvas.NewService(repository, reg, items, git, nil, nil, false, nil)
 	handler := New(Dependencies{WorkspaceRepository: reg, ItemRepository: items, Scanner: scanner.New(git), Git: git, Canvas: service}).Routes()
 

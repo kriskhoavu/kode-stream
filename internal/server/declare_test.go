@@ -46,7 +46,7 @@ func bareRemote(t *testing.T) string {
 // with no provider profile does not stop it: there the CLI's own sign-in runs the engine.
 func TestAServerWithoutSignInDeclaresItsWorkspacesBesideRegisteredOnes(t *testing.T) {
 	dataDir := t.TempDir()
-	paths := system.Paths{Dir: dataDir, RegistryFile: filepath.Join(dataDir, "workspaces.yaml"), PlanIndexFile: filepath.Join(dataDir, "item-index.yaml"), SQLiteDatabaseFile: filepath.Join(dataDir, "kode-stream.db"), KnowledgeIndexFile: filepath.Join(dataDir, "knowledge-index.yaml"), AuditLogFile: filepath.Join(dataDir, "audit-log.jsonl"), SavedFiltersFile: filepath.Join(dataDir, "saved-filters.yaml"), RecentItemsFile: filepath.Join(dataDir, "recent-items.yaml"), AISettingsFile: filepath.Join(dataDir, "ai-settings.yaml"), CanvasFile: filepath.Join(dataDir, "canvases.yaml"), AISessionRecordsFile: filepath.Join(dataDir, "ai-session-records.yaml")}
+	paths := system.Paths{Dir: dataDir, SQLiteDatabaseFile: filepath.Join(dataDir, "kode-stream.db"), KnowledgeIndexFile: filepath.Join(dataDir, "knowledge-index.yaml")}
 	gitAdapter := appgit.New()
 	getenv := func(string) string { return "" }
 	state, err := storage.OpenAppOwnedState(paths, gitAdapter, getenv)

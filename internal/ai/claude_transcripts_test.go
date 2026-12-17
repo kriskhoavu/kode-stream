@@ -87,7 +87,7 @@ func TestClaudeTranscriptsListWorkspaceConversationsByItem(t *testing.T) {
 
 func TestClaudeTranscriptsLeaveOutConversationsKodeStreamStarted(t *testing.T) {
 	service, item, workspace, projectDir := transcriptTestService(t)
-	records := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "records.yaml"))
+	records := newMemorySessionRecords()
 	service.ConfigureSessionRecords(records, gitadapter.New())
 	now := time.Now().UTC()
 	for _, id := range []string{"embedded-" + conversationA, "embedded-" + conversationB + "-resumed"} {
@@ -160,7 +160,7 @@ func TestResumeClaudeConversationInEmbeddedTerminal(t *testing.T) {
 	}
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	service.ConfigureEmbedded(manager).ConfigureSessionRecords(NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "records.yaml")), gitadapter.New())
+	service.ConfigureEmbedded(manager).ConfigureSessionRecords(newMemorySessionRecords(), gitadapter.New())
 	writeTranscript(t, projectDir, conversationA+".jsonl", workspace.Path)
 
 	var launchErr *LaunchError

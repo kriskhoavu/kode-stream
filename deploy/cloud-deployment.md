@@ -29,9 +29,7 @@ settings are in [Harness server](headless-harness.md). To try it on one machine,
 Every engine credential comes from the providers file. [Harness server](headless-harness.md#provider-profiles) lists
 the profiles, their fields and the start checks.
 
-The store applies its migrations at start. `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`,
-`KODE_STREAM_DATABASE_URL` and `KODE_STREAM_MIGRATIONS` are not settings: each one, when set, fails start and names
-itself. A server that had `KODE_STREAM_DATABASE_URL` starts with an empty store, because nothing is read from Postgres.
+The store applies its migrations at start.
 
 Give the data directory encrypted storage and backups. SQLite's locks need a local disk or block storage, not a
 network file system.

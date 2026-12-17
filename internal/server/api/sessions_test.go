@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,14 +16,12 @@ import (
 	appaisession "kode-stream/internal/ai"
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	itemindex "kode-stream/internal/item/index"
 	"kode-stream/internal/system"
-	"kode-stream/internal/workspace/registry"
 )
 
 type sessionsTestFixture struct {
 	controller *sessionsController
-	records    *appaisession.FileSessionRecordRepository
+	records    appaisession.SessionRecordRepository
 	workspace  models.WorkspaceConfig
 }
 
@@ -47,8 +46,8 @@ func newSessionsTestFixture(t *testing.T, authMode string) sessionsTestFixture {
 	gitCmd("add", ".")
 	gitCmd("commit", "-m", "seed")
 
-	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Test", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
@@ -72,7 +71,7 @@ func newSessionsTestFixture(t *testing.T, authMode string) sessionsTestFixture {
 	gitCmd("add", "seed.txt")
 	gitCmd("commit", "-m", "modify")
 
-	records := appaisession.NewFileSessionRecordRepository(filepath.Join(dataDir, "records.yaml"))
+	records := appState.SessionRecords
 	now := time.Now().UTC()
 	if _, err := records.Upsert(appaisession.SessionRecord{
 		ID: "session-1", WorkspaceID: workspace.ID, Provider: "claude", Intent: "workspace_only",
@@ -82,8 +81,8 @@ func newSessionsTestFixture(t *testing.T, authMode string) sessionsTestFixture {
 		t.Fatal(err)
 	}
 
-	service := appaisession.New(appaisession.NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml")))
-	service.ConfigureLaunch(reg, itemindex.New(filepath.Join(dataDir, "items.yaml")), nil, t.TempDir())
+	service := appaisession.New(appState.AISettings)
+	service.ConfigureLaunch(reg, appState.Items, nil, t.TempDir())
 	service.ConfigureSessionRecords(records, gitadapter.New())
 
 	runtimeConfig := system.RuntimeConfig{AuthMode: authMode}

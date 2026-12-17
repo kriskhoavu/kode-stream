@@ -79,7 +79,10 @@ func (s *Service) Settings() (Settings, error) {
 }
 
 func (s *Service) Save(settings Settings) (Settings, error) {
-	settings = mergeDefaults(settings, s.goos)
+	settings = normalize(mergeDefaults(settings, s.goos))
+	if err := Validate(settings); err != nil {
+		return Settings{}, err
+	}
 	if err := s.checkProfiles(settings); err != nil {
 		return Settings{}, err
 	}

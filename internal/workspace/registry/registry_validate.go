@@ -11,10 +11,20 @@ import (
 
 	"kode-stream/internal/common/models"
 	"kode-stream/internal/filesystem/sourceguard"
+	gitadapter "kode-stream/internal/git"
 	appruntime "kode-stream/internal/runtime"
 )
 
-func (r *Registry) validate(input models.WorkspaceInput) (models.WorkspaceConfig, error) {
+// Validator checks a workspace input against the Git checkout it names. The store keeps what it returns.
+type Validator struct {
+	git *gitadapter.GitAdapter
+}
+
+func NewValidator(git *gitadapter.GitAdapter) Validator {
+	return Validator{git: git}
+}
+
+func (v Validator) Validate(input models.WorkspaceInput) (models.WorkspaceConfig, error) {
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
 		return models.WorkspaceConfig{}, errors.New("workspace name is required")
@@ -41,11 +51,11 @@ func (r *Registry) validate(input models.WorkspaceInput) (models.WorkspaceConfig
 	if err != nil || path == "" {
 		return models.WorkspaceConfig{}, errors.New("workspace path is invalid")
 	}
-	root, err := r.git.WorkspaceRoot(path)
+	root, err := v.git.WorkspaceRoot(path)
 	if err != nil {
 		return models.WorkspaceConfig{}, fmt.Errorf("not a Git workspace: %w", err)
 	}
-	if err := r.git.ValidateBranch(root, branch); err != nil {
+	if err := v.git.ValidateBranch(root, branch); err != nil {
 		return models.WorkspaceConfig{}, fmt.Errorf("baseline branch is invalid: %w", err)
 	}
 	if len(input.Sources) == 0 {
@@ -133,31 +143,6 @@ func ValidateJiraConnection(input *models.JiraConnection) (*models.JiraConnectio
 		connection.AccountEmail = ""
 	}
 	return &connection, nil
-}
-
-func normalizeWorkspace(workspace models.WorkspaceConfig) models.WorkspaceConfig {
-	if workspace.Sources == nil {
-		workspace.Sources = []models.WorkspaceSource{}
-	}
-	workspace.Location = models.WorkspaceLocationLocalPath
-	workspace.RegistrationMode = normalizeRegistrationMode(workspace.RegistrationMode)
-	if workspace.RegistrationMode != models.WorkspaceRegistrationModeRemoteClone {
-		workspace.RemoteURL = ""
-		workspace.ClonePathManaged = false
-		workspace.ManagedCloneRoot = ""
-		workspace.ManagedCloneID = ""
-		workspace.ManagedCloneVerified = false
-	} else if workspace.ManagedCloneRoot == "" || workspace.ManagedCloneID == "" {
-		// Legacy managed flags are not proof of ownership.
-		workspace.ManagedCloneVerified = false
-	}
-	workspace.Knowledge = normalizeKnowledgeSettings(workspace.Knowledge)
-	if normalized, err := appruntime.NormalizeRuntimeConfig(workspace.Runtime); err == nil {
-		workspace.Runtime = normalized
-	} else {
-		workspace.Runtime = nil
-	}
-	return workspace
 }
 
 func normalizeKnowledgeSettings(settings *models.KnowledgeSettings) *models.KnowledgeSettings {

@@ -2,6 +2,7 @@ package itemwriter
 
 import (
 	"errors"
+	"kode-stream/internal/item/index/indextest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,9 +10,9 @@ import (
 	"testing"
 
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/filesystem/content"
+	fileaccess "kode-stream/internal/filesystem/content"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/item/index"
+	itemindex "kode-stream/internal/item/index"
 	"kode-stream/internal/workspace/scanner"
 )
 
@@ -304,7 +305,7 @@ func TestCreateJiraBackedItemRefreshesIndex(t *testing.T) {
 	}
 
 	git := gitadapter.New()
-	idx := itemindex.New(filepath.Join(t.TempDir(), "index.yaml"))
+	idx := indextest.New()
 	writer := New(fileaccess.New(), scanner.New(git), idx, nil)
 	workspace := models.WorkspaceConfig{ID: "workspace-1", Name: "workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("items")}
 	result, err := writer.CreateItem(workspace, models.NewItemInput{
@@ -339,7 +340,7 @@ func TestSaveMetadataRefreshesIndex(t *testing.T) {
 	writeFile(t, itemRoot, "README.md", "# PM-002\n\nEdit items.\n")
 
 	git := gitadapter.New()
-	idx := itemindex.New(filepath.Join(t.TempDir(), "index.yaml"))
+	idx := indextest.New()
 	writer := New(fileaccess.New(), scanner.New(git), idx, nil)
 	workspace := models.WorkspaceConfig{ID: "workspace-1", Name: "workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("items")}
 	item := models.ItemDetail{ItemSummary: models.ItemSummary{

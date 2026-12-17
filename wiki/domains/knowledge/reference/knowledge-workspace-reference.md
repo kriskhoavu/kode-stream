@@ -7,7 +7,7 @@ summary: Reference for Knowledge discovery, metadata parsing, relationship resol
 sourceRef: |
   PM-045 (plan retired) | Self-contained Knowledge Markdown preparation
   PM-022 (plan retired) | Backend and frontend Knowledge contracts
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 # Workspace Knowledge Reference
@@ -54,7 +54,7 @@ The routes are in `internal/server/api/gin_routes.go`.
 <!-- chunkId: knowledge-workspace-reference-not-supported -->
 <!-- keywords: unsafe root, unconfigured enrich, partial replacement -->
 
-[live] An unsafe wiki root, unconfigured enrichment, or failed detection cannot replace the index. Evidence: `internal/knowledge/knowledge_service_test.go:120`.
+[live] An unsafe wiki root, unconfigured enrichment, or failed detection cannot replace the index. Evidence: `internal/knowledge/knowledge_service_test.go:119`.
 
 ## Known conflicts
 <!-- chunkId: knowledge-workspace-reference-known-conflicts -->

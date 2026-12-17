@@ -2,6 +2,8 @@ package workspace
 
 import (
 	"fmt"
+	"kode-stream/internal/item/index/indextest"
+	"kode-stream/internal/workspace/registry/registrytest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,13 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"gopkg.in/yaml.v3"
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/filesystem/content"
+	fileaccess "kode-stream/internal/filesystem/content"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/item/index"
-	"kode-stream/internal/item/writer"
-	"kode-stream/internal/workspace/registry"
+	itemindex "kode-stream/internal/item/index"
+	itemwriter "kode-stream/internal/item/writer"
 	"kode-stream/internal/workspace/scanner"
 )
 
@@ -33,11 +33,8 @@ func (c localClonePort) CloneWithProgress(_ string, destination string, progress
 }
 
 func TestStateReflectsWorkspaceAndItemChanges(t *testing.T) {
-	dir := t.TempDir()
-	registryPath := filepath.Join(dir, "workspaces.yaml")
-	indexPath := filepath.Join(dir, "item-index.yaml")
-	reg := registry.New(registryPath, gitadapter.New())
-	idx := itemindex.New(indexPath)
+	reg := registrytest.New(gitadapter.New())
+	idx := indextest.New()
 	service := New(ServiceDependencies{Registry: reg, Index: idx})
 
 	first, err := service.State()
@@ -88,14 +85,13 @@ func TestSourceStructureIncludesProposalsAndPreview(t *testing.T) {
 	root := newWorkspaceGitRepo(t)
 	writeWorkspaceGitFile(t, root, "docs/api/feature/DI-101/README.md", "# DI-101: API Search\n")
 	workspaceGitCommit(t, root, "docs")
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	reg := registrytest.New(git)
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("docs")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(ServiceDependencies{Registry: reg, Index: itemindex.New(filepath.Join(dir, "items.yaml")), Scanner: scanner.New(git), Cloner: git})
+	service := New(ServiceDependencies{Registry: reg, Index: indextest.New(), Scanner: scanner.New(git), Cloner: git})
 
 	result, err := service.SourceStructure(workspace.ID, "docs")
 	if err != nil {
@@ -113,9 +109,8 @@ func TestSourceStructureSaveRevalidatesSymlinkBoundaryAtUseTime(t *testing.T) {
 	root := newWorkspaceGitRepo(t)
 	writeWorkspaceGitFile(t, root, "docs/item/README.md", "# Item\n")
 	workspaceGitCommit(t, root, "add source")
-	dataDir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), git)
+	reg := registrytest.New(git)
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("docs")})
 	if err != nil {
 		t.Fatal(err)
@@ -127,7 +122,7 @@ func TestSourceStructureSaveRevalidatesSymlinkBoundaryAtUseTime(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(root, "docs")); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
-	idx := itemindex.New(filepath.Join(dataDir, "items.yaml"))
+	idx := indextest.New()
 	scan := scanner.New(git)
 	service := New(ServiceDependencies{Registry: reg, Index: idx, Scanner: scan, Writer: itemwriter.New(fileaccess.New(), scan, idx, reg), Cloner: git})
 	_, err = service.SaveSourceStructure(workspace.ID, "docs", scanner.DefaultSourceStructureSettings("docs"))
@@ -145,10 +140,9 @@ func TestCreateRemoteCloneWorkspace(t *testing.T) {
 	workspaceGitCommit(t, remote, "seed remote")
 
 	cloneRoot := t.TempDir()
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
-	service := New(ServiceDependencies{Registry: reg, Index: itemindex.New(filepath.Join(dir, "items.yaml")), Scanner: scanner.New(git), Cloner: localClonePort{source: remote}})
+	reg := registrytest.New(git)
+	service := New(ServiceDependencies{Registry: reg, Index: indextest.New(), Scanner: scanner.New(git), Cloner: localClonePort{source: remote}})
 
 	workspace, err := service.Create(models.WorkspaceInput{
 		Name:             "Remote Workspace",
@@ -181,10 +175,9 @@ func TestCreateRemoteCloneWorkspace(t *testing.T) {
 }
 
 func TestCreateRemoteCloneWorkspaceRejectsInvalidURL(t *testing.T) {
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
-	service := New(ServiceDependencies{Registry: reg, Index: itemindex.New(filepath.Join(dir, "items.yaml")), Scanner: scanner.New(git), Cloner: git})
+	reg := registrytest.New(git)
+	service := New(ServiceDependencies{Registry: reg, Index: indextest.New(), Scanner: scanner.New(git), Cloner: git})
 
 	_, err := service.Create(models.WorkspaceInput{
 		Name:             "Remote Workspace",
@@ -199,7 +192,7 @@ func TestCreateRemoteCloneWorkspaceRejectsInvalidURL(t *testing.T) {
 	}
 }
 
-func TestDeleteRefusesLegacyManagedCloneWithoutOwnershipProof(t *testing.T) {
+func TestDeleteRefusesAManagedCloneWithoutOwnershipProof(t *testing.T) {
 	managedRoot := t.TempDir()
 	managedRepo := filepath.Join(managedRoot, "managed-clone")
 	if output, err := exec.Command("git", "init", "-b", "main", managedRepo).CombinedOutput(); err != nil {
@@ -217,10 +210,8 @@ func TestDeleteRefusesLegacyManagedCloneWithoutOwnershipProof(t *testing.T) {
 		t.Fatalf("git commit managed repo: %v: %s", err, output)
 	}
 
-	root := t.TempDir()
 	git := gitadapter.New()
-	registryPath := filepath.Join(root, "workspaces.yaml")
-	reg := registry.New(registryPath, git)
+	reg := registrytest.New(git)
 	workspace, err := reg.Create(models.WorkspaceInput{
 		Name:             "Managed",
 		Path:             managedRepo,
@@ -232,27 +223,24 @@ func TestDeleteRefusesLegacyManagedCloneWithoutOwnershipProof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A managed flag without the clone root and id is no proof that the server made the clone.
 	workspace.ClonePathManaged = true
-	legacyData, err := yaml.Marshal([]models.WorkspaceConfig{workspace})
-	if err != nil {
+	workspace.ManagedCloneVerified = false
+	if _, err := reg.Declare(workspace); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(registryPath, legacyData, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	reg = registry.New(registryPath, git)
-	idx := itemindex.New(filepath.Join(root, "item-index.yaml"))
+	idx := indextest.New()
 	service := New(ServiceDependencies{Registry: reg, Index: idx, Scanner: scanner.New(git), Cloner: git})
 
-	if err := service.Delete(workspace.ID); err == nil {
-		t.Fatal("expected unproven managed clone deletion to be refused")
+	if err := service.Delete(workspace.ID); err == nil || strings.Contains(err.Error(), "not found") {
+		t.Fatalf("unproven managed clone deletion error = %v, want a refusal", err)
 	}
 	if _, err := os.Stat(managedRepo); err != nil {
-		t.Fatalf("legacy path must remain: %v", err)
+		t.Fatalf("the unproven clone must remain: %v", err)
 	}
 }
 
-func TestFileWorkspaceDeleteRegistryFailureLeavesRecoverableRegisteredWorkspace(t *testing.T) {
+func TestWorkspaceDeleteRegistryFailureLeavesTheWorkspaceRegistered(t *testing.T) {
 	repositoryPath := t.TempDir()
 	if output, err := exec.Command("git", "init", "-b", "main", repositoryPath).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, output)
@@ -271,27 +259,17 @@ func TestFileWorkspaceDeleteRegistryFailureLeavesRecoverableRegisteredWorkspace(
 	if output, err := commit.CombinedOutput(); err != nil {
 		t.Fatalf("git commit: %v: %s", err, output)
 	}
-	base := t.TempDir()
-	stateDir := filepath.Join(base, "state")
-	registryPath := filepath.Join(stateDir, "workspaces.yaml")
 	git := gitadapter.New()
-	reg := registry.New(registryPath, git)
+	reg := failingRegistry{Registry: registrytest.New(git)}
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Recoverable", Path: repositoryPath, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(base, "item-index.yaml"))
+	idx := indextest.New()
 	if err := idx.ReplaceWorkspace(workspace.ID, []models.ItemDetail{{ItemSummary: models.ItemSummary{ID: "item", WorkspaceID: workspace.ID, Title: "Item"}}}, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	service := New(ServiceDependencies{Registry: reg, Index: idx, Cloner: git})
-	backupDir := filepath.Join(base, "state-backup")
-	if err := os.Rename(stateDir, backupDir); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(stateDir, []byte("block registry directory"), 0o600); err != nil {
-		t.Fatal(err)
-	}
 	if err := service.Delete(workspace.ID); err == nil {
 		t.Fatal("expected registry persistence failure")
 	}
@@ -301,15 +279,6 @@ func TestFileWorkspaceDeleteRegistryFailureLeavesRecoverableRegisteredWorkspace(
 	items, err := idx.Query(itemindex.Query{WorkspaceID: workspace.ID})
 	if err != nil || len(items) != 0 {
 		t.Fatalf("derived index should be safely rebuildable: %#v %v", items, err)
-	}
-	if err := os.Remove(stateDir); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Rename(backupDir, stateDir); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok, err := registry.New(registryPath, git).Get(workspace.ID); err != nil || !ok {
-		t.Fatalf("persisted registry recovery state=%v err=%v", ok, err)
 	}
 }
 
@@ -327,14 +296,13 @@ cards:
 `)
 	writeWorkspaceGitFile(t, root, "docs/api/feature/DI-101/README.md", "# DI-101: API Search\n")
 	workspaceGitCommit(t, root, "configured docs")
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	reg := registrytest.New(git)
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("docs")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dir, "items.yaml"))
+	idx := indextest.New()
 	scan := scanner.New(git)
 	writer := itemwriter.New(fileaccess.New(), scan, idx, reg)
 	service := New(ServiceDependencies{Registry: reg, Index: idx, Scanner: scan, Writer: writer, Cloner: git})

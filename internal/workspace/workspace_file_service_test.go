@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/filesystem/content"
+	fileaccess "kode-stream/internal/filesystem/content"
 	workspaceaccess "kode-stream/internal/workspace/files"
 )
 

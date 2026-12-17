@@ -3,13 +3,8 @@ package ai
 import (
 	"errors"
 	"fmt"
-	"io"
-	"os"
 	"regexp"
 	"strings"
-	"sync"
-
-	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -64,56 +59,6 @@ func (s Settings) ProviderFor(workspaceID string) string {
 type SettingsStore interface {
 	Load() (Settings, error)
 	Save(Settings) (Settings, error)
-}
-
-type AISettingsRepository struct {
-	mu      sync.Mutex
-	path    string
-	publish func(string, []byte) error
-}
-
-func NewSettingsRepository(path string) *AISettingsRepository {
-	return &AISettingsRepository{path: path, publish: publishDurableFile}
-}
-
-func (s *AISettingsRepository) Load() (Settings, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var settings Settings
-	data, err := readBoundedFile(s.path)
-	if errors.Is(err, os.ErrNotExist) {
-		return normalize(settings), nil
-	}
-	if err != nil {
-		return Settings{}, err
-	}
-	decoder := yaml.NewDecoder(strings.NewReader(string(data)))
-	decoder.KnownFields(true)
-	if err := decoder.Decode(&settings); err != nil {
-		return Settings{}, fmt.Errorf("read AI settings: %w", err)
-	}
-	var extra any
-	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-		return Settings{}, errors.New("read AI settings: multiple YAML documents are not supported")
-	}
-	return normalize(settings), nil
-}
-
-func (s *AISettingsRepository) Save(settings Settings) (Settings, error) {
-	settings = normalize(settings)
-	if err := Validate(settings); err != nil {
-		return Settings{}, err
-	}
-	data, err := yaml.Marshal(settings)
-	if err != nil {
-		return Settings{}, fmt.Errorf("encode AI settings: %w", err)
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := s.publish(s.path, data); err != nil {
-		return Settings{}, err
-	}
-	return settings, nil
 }
 
 func Validate(settings Settings) error {

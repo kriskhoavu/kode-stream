@@ -2,9 +2,9 @@ package api
 
 import (
 	"context"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,7 +16,8 @@ import (
 func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 	apiHandler, workspace, index, _ := reliabilityTestAPI(t)
 	apiHandler = withTestRuntime(apiHandler, testAppOIDCRuntimeConfig())
-	store := navigation.New(filepath.Join(t.TempDir(), "filters.yaml"), filepath.Join(t.TempDir(), "recents.yaml"))
+	appState := storagetest.Open(t, nil)
+	store := appState.Navigation.(navigation.OwnedRepository)
 	legacy, err := store.SaveFilter(models.SavedFilter{Name: "Legacy local", Route: "/workstream"})
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +66,8 @@ func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 func TestSharedServerViewerKeepsOwnNavigation(t *testing.T) {
 	apiHandler, workspace, index, _ := reliabilityTestAPI(t)
 	apiHandler = withTestRuntime(apiHandler, testAppOIDCRuntimeConfig())
-	store := navigation.New(filepath.Join(t.TempDir(), "filters.yaml"), filepath.Join(t.TempDir(), "recents.yaml"))
+	appState := storagetest.Open(t, nil)
+	store := appState.Navigation.(navigation.OwnedRepository)
 	apiHandler.navigation = navigation.NewController(store, apiHandler.item.items, func(ctx context.Context) string {
 		if session, ok := cloudSessionFromContext(ctx); ok {
 			return session.User.ID

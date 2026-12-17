@@ -109,8 +109,7 @@ it first. Otherwise the tap may carry checksums from the losing build.
 
 1. Build and deploy the image as in [Shared server deployment](../cloud-deployment.md#upgrade-and-rollback), steps 2
    to 4.
-2. Confirm that a server rejects `KODE_STREAM_DATABASE_URL` at start, and that the error names it.
-3. Run `make smoke-storage`.
+2. Run `make smoke-storage`.
 
 ## Related Files
 

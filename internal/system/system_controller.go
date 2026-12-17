@@ -92,7 +92,7 @@ func (c *SystemController) configPaths(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"dataDir": paths.Dir, "defaultDataDir": paths.DefaultDir, "cloneRootDir": paths.CloneRootDir, "registryFile": paths.RegistryFile, "dataDirEnvironmentLocked": DataDirEnvironmentLocked()})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"dataDir": paths.Dir, "defaultDataDir": paths.DefaultDir, "cloneRootDir": paths.CloneRootDir, "dataDirEnvironmentLocked": DataDirEnvironmentLocked()})
 }
 
 func (c *SystemController) updateConfigPaths(w http.ResponseWriter, r *http.Request) {
@@ -108,5 +108,5 @@ func (c *SystemController) updateConfigPaths(w http.ResponseWriter, r *http.Requ
 		httpx.WriteError(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"dataDir": paths.Dir, "defaultDataDir": paths.DefaultDir, "cloneRootDir": paths.CloneRootDir, "registryFile": paths.RegistryFile, "dataDirEnvironmentLocked": DataDirEnvironmentLocked(), "restartRequired": true})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"dataDir": paths.Dir, "defaultDataDir": paths.DefaultDir, "cloneRootDir": paths.CloneRootDir, "dataDirEnvironmentLocked": DataDirEnvironmentLocked(), "restartRequired": true})
 }

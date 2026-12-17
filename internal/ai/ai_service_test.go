@@ -210,7 +210,7 @@ func TestSettingsMigratesLegacyBehaviorPrompt(t *testing.T) {
 
 func newTestService(t *testing.T) *Service {
 	t.Helper()
-	service := New(NewSettingsRepository(filepath.Join(t.TempDir(), "ai-settings.yaml")))
+	service := New(newMemorySettings())
 	service.goos = "darwin"
 	return service
 }

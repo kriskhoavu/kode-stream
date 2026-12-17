@@ -1,16 +1,18 @@
 package api
 
 import (
+	"kode-stream/internal/common/models"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	gitadapter "kode-stream/internal/git"
 	knowledgeindex "kode-stream/internal/knowledge"
-	"kode-stream/internal/workspace/registry"
 )
 
 func TestKnowledgeErrorMapping(t *testing.T) {
@@ -65,11 +67,14 @@ func TestKnowledgeHTTPContractsReturnListsAndMissingResources(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(workspaceRoot, "docs", "index.md"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	registryPath := filepath.Join(directory, "workspaces.yaml")
-	if err := os.WriteFile(registryPath, []byte("- id: ws\n  name: Workspace\n  path: "+workspaceRoot+"\n  sources: [docs]\n"), 0o600); err != nil {
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
+	declarer := reg.(interface {
+		Declare(models.WorkspaceConfig) (models.WorkspaceConfig, error)
+	})
+	if _, err := declarer.Declare(models.WorkspaceConfig{ID: "ws", Name: "Workspace", Path: workspaceRoot, BaselineBranch: "main", Sources: models.SourceList("docs"), CreatedAt: time.Now().UTC()}); err != nil {
 		t.Fatal(err)
 	}
-	reg := registry.New(registryPath, gitadapter.New())
 	store := knowledgeindex.NewStore(filepath.Join(directory, "knowledge-index.yaml"))
 	page := knowledgeindex.KnowledgePage{Slug: "index", Title: "Index", Path: "index.md", Domain: "root", Roles: []string{}, Topics: []string{}, Links: []knowledgeindex.KnowledgeLink{}, Backlinks: []string{}}
 	if err := store.ReplaceWorkspace("ws", []knowledgeindex.KnowledgeWiki{{Root: "docs", DisplayName: "Docs", Pages: []knowledgeindex.KnowledgePage{page}, Warnings: []knowledgeindex.KnowledgeWarning{}}}); err != nil {

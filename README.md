@@ -169,7 +169,6 @@ Kode Stream keeps its own state outside your repositories:
 ```text
 kode-stream serve [-port 4317]
 kode-stream doctor [--provider github|bitbucket] [--repo <path-or-url>] [--format text|json] [--strict] [--port <n>]
-kode-stream storage repair-legacy-items --confirm [--source <item-index.yaml>]
 kode-stream workspaces check <workspaces.yaml> [--providers <providers.yaml>]
 ```
 

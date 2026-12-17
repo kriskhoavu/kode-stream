@@ -36,12 +36,6 @@ const (
 	AuthModeOAuth2Proxy = "oauth2_proxy"
 )
 
-// Start refuses these variables so that a stale setting is not ignored.
-const (
-	envRemovedMode  = "KODE_STREAM_MODE"
-	envCloudProfile = "KODE_STREAM_CLOUD_PROFILE"
-)
-
 // A shared server holds a model credential and a push token for everyone who signs in, so these capabilities are off
 // for every role there. KODE_STREAM_DISABLE turns more off. It never turns one of these on.
 var sharedServerOff = []models.Capability{
@@ -151,12 +145,6 @@ func ResolveRuntimeConfig() (RuntimeConfig, error) {
 }
 
 func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, error) {
-	if strings.TrimSpace(getenv(envRemovedMode)) != "" {
-		return RuntimeConfig{}, fmt.Errorf("%s is not a setting: unset it. A server is described by %s (none or oauth2_proxy), %s (a list of capabilities to turn off) and %s", envRemovedMode, EnvAuthMode, EnvDisable, EnvWorkspacesFile)
-	}
-	if strings.TrimSpace(getenv(envCloudProfile)) != "" {
-		return RuntimeConfig{}, fmt.Errorf("%s is not a setting: unset it. %s=oauth2_proxy is a shared server", envCloudProfile, EnvAuthMode)
-	}
 	authMode := strings.ToLower(strings.TrimSpace(getenv(EnvAuthMode)))
 	if authMode == "" {
 		authMode = AuthModeNone

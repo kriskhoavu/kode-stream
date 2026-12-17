@@ -2,6 +2,7 @@ package hosted
 
 import (
 	"context"
+	"kode-stream/internal/storage/storagetest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,7 +11,6 @@ import (
 
 	"kode-stream/internal/common/models"
 	appgit "kode-stream/internal/git"
-	"kode-stream/internal/workspace/registry"
 )
 
 const validFile = `version: 1
@@ -80,8 +80,9 @@ func TestSyncClonesThenFetchesAndRegistersUnderTheDeclaredID(t *testing.T) {
 	ctx := context.Background()
 	remote, seed := bareRemote(t)
 	root := t.TempDir()
-	reg := registry.New(filepath.Join(t.TempDir(), "workspaces.yaml"), appgit.New())
-	syncer := Syncer{Root: root, Registry: reg}
+	appState := storagetest.Open(t, appgit.New())
+	reg := appState.Workspaces
+	syncer := Syncer{Root: root, Registry: reg.(Registry)}
 	enabled := true
 	jira := &models.JiraConnection{DeploymentType: "server", BaseURL: "https://jira.example.com", ProjectKey: "SHOP", TokenEnvVar: "JIRA_TOKEN"}
 	file := File{Version: 1, Workspaces: []Workspace{{ID: "sandbox", Name: "Sandbox", RemoteURL: remote, DefaultBranch: "main", Jira: jira, Knowledge: &models.KnowledgeSettings{Enabled: &enabled}}, {ID: "missing", Name: "Missing", RemoteURL: filepath.Join(t.TempDir(), "none.git"), DefaultBranch: "main"}}}

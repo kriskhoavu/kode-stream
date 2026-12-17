@@ -4,11 +4,8 @@ flowchart LR
   sqlite --> index[Derived indexes and branch metadata]
   sqlite --> audit[Audit, navigation, and settings]
   sqlite --> harness[Harness runs]
-  files[Data directory files\nYAML / JSONL] -->|first start, once| sqlite
 
   classDef runtime fill:#f8fafc,stroke:#64748b,color:#0f172a
   classDef db fill:#eef7ff,stroke:#2563eb,color:#0f172a
-  classDef file fill:#f0fdf4,stroke:#16a34a,color:#052e16
   class server,registry,index,audit,harness runtime
   class sqlite db
-  class files file

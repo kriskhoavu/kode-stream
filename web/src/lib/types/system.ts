@@ -3,7 +3,6 @@ export interface SystemConfigPaths {
   dataDir: string;
   defaultDataDir: string;
   cloneRootDir: string;
-  registryFile?: string;
   dataDirEnvironmentLocked?: boolean;
   restartRequired?: boolean;
 }

@@ -58,7 +58,7 @@ func TestAProviderNamesAProfileOfItsOwnEngine(t *testing.T) {
 		template LaunchTemplate
 		want     string
 	}{
-		"another engine's profile": {"claude", LaunchTemplate{Enabled: true, Executable: executable, Profile: "codex-api"}, `AI provider "claude" runs on claudecode, and profile codex-api is a profile of codex`},
+		"another engine's profile":  {"claude", LaunchTemplate{Enabled: true, Executable: executable, Profile: "codex-api"}, `AI provider "claude" runs on claudecode, and profile codex-api is a profile of codex`},
 		"a provider without engine": {"copilot", LaunchTemplate{Enabled: true, Executable: executable, Profile: "codex-api"}, `AI provider "copilot" cannot run on a provider profile`},
 		"an unknown profile":        {"codex", LaunchTemplate{Enabled: true, Executable: executable, Profile: "codex-elsewhere"}, "not in the catalog"},
 	}

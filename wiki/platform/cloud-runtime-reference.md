@@ -29,15 +29,13 @@ Three settings describe a server. `KODE_STREAM_AUTH_MODE` says whether people si
 | A server nobody signs in to | Anyone who reaches it     | Registered in the browser, and hosted from a workspaces file | Everything on, minus `KODE_STREAM_DISABLE`   |
 | A shared server             | Many, through OAuth2Proxy | Hosted, from the workspaces file                             | Read, run the harness, administer (`system`) |
 
-[live] `KODE_STREAM_AUTH_MODE` takes `none`, the default, or `oauth2_proxy`. Any other value, `app_oidc` included, fails start. Evidence: `internal/system/runtime_config.go:161`, `internal/system/runtime_config.go:164`.
+[live] `KODE_STREAM_AUTH_MODE` takes `none`, the default, or `oauth2_proxy`. Any other value, `app_oidc` included, fails start. Evidence: `internal/system/runtime_config.go:149`, `internal/system/runtime_config.go:152`.
 
-[live] `KODE_STREAM_DISABLE` takes a comma list of `terminal`, `ai`, `git`, `write`, `host`, `verification`, `workspace_registration` and `harness`. `read` and `system` cannot be disabled. An unknown name fails start. Evidence: `internal/system/runtime_config.go:58`, `internal/system/runtime_config.go:202`.
+[live] `KODE_STREAM_DISABLE` takes a comma list of `terminal`, `ai`, `git`, `write`, `host`, `verification`, `workspace_registration` and `harness`. `read` and `system` cannot be disabled. An unknown name fails start. Evidence: `internal/system/runtime_config.go:52`, `internal/system/runtime_config.go:190`.
 
-[live] A set `KODE_STREAM_MODE` fails start, and the error names the three settings. A set `KODE_STREAM_CLOUD_PROFILE` also fails start. Evidence: `internal/system/runtime_config.go:154`, `internal/system/runtime_config.go:157`.
+[live] The bind address defaults to `127.0.0.1` on every server. A container or a shared server sets `KODE_STREAM_BIND_ADDR=0.0.0.0`. Evidence: `internal/system/runtime_config.go:161`, `deploy/docker/image/kode-stream/Dockerfile:45`.
 
-[live] The bind address defaults to `127.0.0.1` on every server. A container or a shared server sets `KODE_STREAM_BIND_ADDR=0.0.0.0`. Evidence: `internal/system/runtime_config.go:173`, `deploy/docker/image/kode-stream/Dockerfile:45`.
-
-[live] A shared server's start needs `KODE_STREAM_PUBLIC_URL`, `KODE_STREAM_COOKIE_SECRET`, `KODE_STREAM_TRUSTED_PROXY_CIDRS`, `KODE_STREAM_PROXY_SIGNATURE_KEY`, `KODE_STREAM_ADMIN_USERS` and `KODE_STREAM_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:212`, `internal/system/runtime_config.go:249`.
+[live] A shared server's start needs `KODE_STREAM_PUBLIC_URL`, `KODE_STREAM_COOKIE_SECRET`, `KODE_STREAM_TRUSTED_PROXY_CIDRS`, `KODE_STREAM_PROXY_SIGNATURE_KEY`, `KODE_STREAM_ADMIN_USERS` and `KODE_STREAM_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:200`, `internal/system/runtime_config.go:237`.
 
 [live] A shared server's start also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:245`.
 
@@ -47,9 +45,9 @@ Three settings describe a server. `KODE_STREAM_AUTH_MODE` says whether people si
 <!-- chunkId: platform-cloud-runtime-reference-authentication-boundary -->
 <!-- keywords: oauth2 proxy, trusted cidr, identity headers, signature, admin users -->
 
-[live] A shared server requires trusted proxy CIDRs that are not catch-all. Evidence: `internal/system/runtime_config.go:231`, `internal/server/api/cloud_auth.go:152`.
+[live] A shared server requires trusted proxy CIDRs that are not catch-all. Evidence: `internal/system/runtime_config.go:219`, `internal/server/api/cloud_auth.go:152`.
 
-[live] A shared server's start needs `KODE_STREAM_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:238`, `internal/server/api/cloud_auth.go:121`, `internal/server/api/proxy_signature.go:28`.
+[live] A shared server's start needs `KODE_STREAM_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:226`, `internal/server/api/cloud_auth.go:121`, `internal/server/api/proxy_signature.go:28`.
 
 [live] The identity is `X-Forwarded-User` and `X-Forwarded-Email`, the two headers the proxy sets and signs. No header names a role: `KODE_STREAM_ADMIN_USERS` lists the admins, `KODE_STREAM_EDITOR_USERS` lists the editors, and every other signed-in person is a viewer. Evidence: `internal/server/api/cloud_auth.go:120`, `internal/server/api/cloud_auth.go:135`.
 
@@ -75,11 +73,11 @@ Every child still runs as the server's user in the server's container. It reads 
 <!-- chunkId: platform-cloud-runtime-reference-capabilities -->
 <!-- keywords: role, capabilities, viewer, editor, admin, kode_stream_disable, route policy -->
 
-[live] One function resolves capabilities on every server: every capability on, minus a shared server's fixed set, minus `KODE_STREAM_DISABLE`, then the person's role. `KODE_STREAM_DISABLE` never turns on a capability of the fixed set. Where nobody signs in, everyone is an admin. Evidence: `internal/system/runtime_config.go:96`, `internal/system/runtime_config.go:106`.
+[live] One function resolves capabilities on every server: every capability on, minus a shared server's fixed set, minus `KODE_STREAM_DISABLE`, then the person's role. `KODE_STREAM_DISABLE` never turns on a capability of the fixed set. Where nobody signs in, everyone is an admin. Evidence: `internal/system/runtime_config.go:90`, `internal/system/runtime_config.go:100`.
 
-[live] A shared server turns off terminal, AI session, Git, write, host, verification and workspace registration for every role. Evidence: `internal/system/runtime_config.go:47`.
+[live] A shared server turns off terminal, AI session, Git, write, host, verification and workspace registration for every role. Evidence: `internal/system/runtime_config.go:41`.
 
-[live] A viewer reads only. An editor gets every capability but `system`. An admin gets every capability. Evidence: `internal/system/runtime_config.go:138`.
+[live] A viewer reads only. An editor gets every capability but `system`. An admin gets every capability. Evidence: `internal/system/runtime_config.go:132`.
 
 | Role   | On a shared server          | Where nobody signs in                         |
 |--------|-----------------------------|-----------------------------------------------|
@@ -105,13 +103,13 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] The workspaces file also declares a workspace's `jira` connection and its `knowledge` setting. The server writes both to the registry at each start, so the file is their only source. The connection names the token's environment variable, and a `jira` harness source polls nothing without it. Evidence: `internal/workspace/hosted/file.go:39`, `internal/workspace/hosted/sync.go:94`, `internal/harness/adapters/scout/jira/jira.go:42`.
 
-[live] `kode-stream workspaces check <file>` applies the server's rules to a workspaces file without starting the server. It also refuses a file with no workspace and a `jira` source without a `jira` connection, and prints what each workspace declares. Evidence: `cmd/kode-stream/main.go:52`, `internal/workspace/hosted/check.go:12`.
+[live] `kode-stream workspaces check <file>` applies the server's rules to a workspaces file without starting the server. It also refuses a file with no workspace and a `jira` source without a `jira` connection, and prints what each workspace declares. Evidence: `cmd/kode-stream/main.go:45`, `internal/workspace/hosted/check.go:12`.
 
-[live] Every person sees every workspace, hosted or registered. Nobody registers a workspace from the browser on a shared server, because `workspace_registration` is off there. Evidence: `internal/server/api/workspace_controller.go:80`, `internal/system/runtime_config.go:54`.
+[live] Every person sees every workspace, hosted or registered. Nobody registers a workspace from the browser on a shared server, because `workspace_registration` is off there. Evidence: `internal/server/api/workspace_controller.go:80`, `internal/system/runtime_config.go:48`.
 
-[live] A hosted workspace takes what a shared server takes, on every server: no terminal, AI session, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:121`, `internal/server/api/cloud_auth.go:55`.
+[live] A hosted workspace takes what a shared server takes, on every server: no terminal, AI session, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:115`, `internal/server/api/cloud_auth.go:55`.
 
-[live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:292`, `internal/workspace/registry/registry.go:375`, `internal/server/api/response_helpers.go:54`.
+[live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:292`, `internal/workspace/registry/registry.go:45`, `internal/server/api/response_helpers.go:54`.
 
 [[platform-harness]] explains how the harness runs there. `deploy/headless-harness.md` is the operator procedure.
 
@@ -119,7 +117,7 @@ Every child still runs as the server's user in the server's container. It reads 
 <!-- chunkId: platform-cloud-runtime-reference-not-supported -->
 <!-- keywords: app oidc, hosted terminal, browser registration, provider write -->
 
-[live] App-owned OIDC. On a shared server: a terminal or AI session, Git and file writes from the browser, and browser registration of a workspace. `hosted` is the only access mode of a declared workspace: no workspace is served by an agent on a person's machine or read through a Git provider's API. Evidence: `internal/system/runtime_config.go:164`, `internal/system/runtime_config.go:47`, `internal/common/models/workspace.go:133`.
+[live] App-owned OIDC. On a shared server: a terminal or AI session, Git and file writes from the browser, and browser registration of a workspace. `hosted` is the only access mode of a declared workspace: no workspace is served by an agent on a person's machine or read through a Git provider's API. Evidence: `internal/system/runtime_config.go:152`, `internal/system/runtime_config.go:41`, `internal/common/models/workspace.go:133`.
 
 ## Known conflicts
 <!-- chunkId: platform-cloud-runtime-reference-known-conflicts -->

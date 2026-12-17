@@ -87,7 +87,7 @@ framework request objects, so their tests need no server.
 | `internal/server/api`   | Routes, middleware, request parsing and JSON responses                          |
 | `internal/common`       | Errors, HTTP helpers and shared DTOs                                            |
 | `internal/filesystem`   | Guarded path validation, bounded reads and writes                               |
-| `internal/storage`      | The store: SQLite repositories, migrations, the first-start import and status   |
+| `internal/storage`      | The store: SQLite repositories, migrations and status                           |
 | `internal/workspace`    | Registration, import, hosted workspaces, scanning, source settings, files       |
 | `internal/workstream`   | Checkout board loading, commit-pinned branch review, filters                    |
 | `internal/item`         | Item detail, Markdown writes, metadata, status, creation, refresh               |

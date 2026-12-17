@@ -166,28 +166,6 @@ func TestResolveRuntimeConfigUsesExplicitBindAddress(t *testing.T) {
 	}
 }
 
-// A stale KODE_STREAM_MODE fails start and names the three settings that replace it.
-func TestResolveRuntimeConfigRefusesKodeStreamMode(t *testing.T) {
-	for _, mode := range []string{"local", "cloud"} {
-		_, err := ResolveRuntimeConfigFromEnv(env(map[string]string{"KODE_STREAM_MODE": mode}))
-		if err == nil {
-			t.Fatalf("%s was accepted", mode)
-		}
-		for _, name := range []string{"KODE_STREAM_MODE", EnvAuthMode, EnvDisable, EnvWorkspacesFile} {
-			if !strings.Contains(err.Error(), name) {
-				t.Errorf("%s: err = %v, want it to name %s", mode, err, name)
-			}
-		}
-	}
-}
-
-func TestResolveRuntimeConfigRefusesTheCloudProfileVariable(t *testing.T) {
-	_, err := ResolveRuntimeConfigFromEnv(env(map[string]string{envCloudProfile: "headless"}))
-	if err == nil || !strings.Contains(err.Error(), "KODE_STREAM_CLOUD_PROFILE") {
-		t.Errorf("err = %v, want it to name KODE_STREAM_CLOUD_PROFILE", err)
-	}
-}
-
 func TestResolveRuntimeConfigTakesTheWorkspacesFileWithoutSignIn(t *testing.T) {
 	config, err := ResolveRuntimeConfigFromEnv(env(map[string]string{EnvWorkspacesFile: "/etc/kode-stream/workspaces.yaml"}))
 	if err != nil {

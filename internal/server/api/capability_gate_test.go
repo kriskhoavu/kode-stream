@@ -18,7 +18,6 @@ import (
 	"kode-stream/internal/harness"
 	"kode-stream/internal/storage"
 	"kode-stream/internal/system"
-	"kode-stream/internal/workspace/registry"
 )
 
 func cloudRequest(method, path string, role models.CloudRole) *http.Request {
@@ -253,7 +252,9 @@ func TestASharedServerListsTheHostedWorkspacesToEveryone(t *testing.T) {
 // Where nobody signs in, a hosted workspace keeps its action limits beside workspaces registered in the browser.
 func TestAHostedWorkspaceKeepsItsLimitsWithoutSignIn(t *testing.T) {
 	apiHandler, registered, idx, _ := reliabilityTestAPI(t)
-	reg := apiHandler.cloud.workspaces.(*registry.Registry)
+	reg := apiHandler.cloud.workspaces.(interface {
+		Declare(models.WorkspaceConfig) (models.WorkspaceConfig, error)
+	})
 	hosted := registered
 	// The hosted checkout sits in a Git folder of its own, so a registration around it or inside it is a Git workspace.
 	around := t.TempDir()
@@ -305,9 +306,16 @@ func TestAHostedWorkspaceKeepsItsLimitsWithoutSignIn(t *testing.T) {
 		}
 	}
 	// These routes name their workspace in the body, so the service that resolves it refuses the hosted one.
+	// Git's own background maintenance writes under .git, so only the checkout's files count.
 	files := func() int {
 		count := 0
-		_ = filepath.WalkDir(hosted.Path, func(string, os.DirEntry, error) error { count++; return nil })
+		_ = filepath.WalkDir(hosted.Path, func(_ string, entry os.DirEntry, _ error) error {
+			if entry != nil && entry.IsDir() && entry.Name() == ".git" {
+				return filepath.SkipDir
+			}
+			count++
+			return nil
+		})
 		return count
 	}
 	before := files()

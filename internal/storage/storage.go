@@ -26,14 +26,6 @@ import (
 // EnvSQLitePath moves the store. It defaults to kode-stream.db in the data directory.
 const EnvSQLitePath = "KODE_STREAM_SQLITE_PATH"
 
-// Start refuses the settings of the stores that went, so that a stale setting is not ignored.
-var removedSettings = []struct{ name, reason string }{
-	{"KODE_STREAM_STORAGE_OPTION", "The store is SQLite, one file in the data directory"},
-	{"KODE_STREAM_STORAGE_DRIVER", "The store is SQLite, one file in the data directory"},
-	{"KODE_STREAM_DATABASE_URL", "The store is SQLite, one file in the data directory, and it starts empty: nothing is read from Postgres"},
-	{"KODE_STREAM_MIGRATIONS", "The store applies its migrations at start"},
-}
-
 type Config struct {
 	SQLitePath string
 }
@@ -42,7 +34,6 @@ type AppOwnedState struct {
 	Config         Config
 	Workspaces     registry.Repository
 	Items          itemindex.Repository
-	ImportStatus   ImportStatusRepository
 	Audit          audit.Repository
 	Navigation     navigation.Repository
 	AISettings     ai.SettingsStore
@@ -52,11 +43,6 @@ type AppOwnedState struct {
 	SQLStore       *SQLStore
 	StatusService  *StorageStatusService
 	Harness        harnessdomain.Repository
-}
-
-type ImportStatusRepository interface {
-	ImportCompleted(string) (bool, error)
-	MarkImportCompleted(string, time.Time) error
 }
 
 type SQLStore struct {
@@ -72,11 +58,6 @@ type DatabaseHealth struct {
 }
 
 func ResolveConfig(paths system.Paths, getenv func(string) string) (Config, error) {
-	for _, setting := range removedSettings {
-		if strings.TrimSpace(getenv(setting.name)) != "" {
-			return Config{}, fmt.Errorf("%s is not a setting: unset it. %s. %s moves the file", setting.name, setting.reason, EnvSQLitePath)
-		}
-	}
 	config := Config{SQLitePath: strings.TrimSpace(getenv(EnvSQLitePath))}
 	if config.SQLitePath == "" {
 		config.SQLitePath = paths.SQLiteDatabaseFile
@@ -87,8 +68,7 @@ func ResolveConfig(paths system.Paths, getenv func(string) string) (Config, erro
 	return config, nil
 }
 
-// OpenAppOwnedState opens the store and, on its first start over a data directory written before the store, imports
-// that directory's files. The files stay in place.
+// OpenAppOwnedState opens the store and composes the repositories that services use.
 func OpenAppOwnedState(paths system.Paths, git *appgit.GitAdapter, getenv func(string) string) (*AppOwnedState, error) {
 	config, err := ResolveConfig(paths, getenv)
 	if err != nil {
@@ -100,9 +80,8 @@ func OpenAppOwnedState(paths system.Paths, git *appgit.GitAdapter, getenv func(s
 	}
 	state := &AppOwnedState{
 		Config:         config,
-		Workspaces:     newSQLiteWorkspaceRepository(sqlStore, paths, git),
+		Workspaces:     newSQLiteWorkspaceRepository(sqlStore, config.SQLitePath, git),
 		Items:          &SQLiteItemRepository{db: sqlStore.db},
-		ImportStatus:   &SQLiteImportStatusRepository{db: sqlStore.db},
 		Audit:          &SQLiteAuditRepository{db: sqlStore.db, now: time.Now},
 		Navigation:     &SQLiteNavigationRepository{db: sqlStore.db, now: time.Now},
 		AISettings:     &SQLiteAISettingsRepository{db: sqlStore.db},
@@ -111,10 +90,6 @@ func OpenAppOwnedState(paths system.Paths, git *appgit.GitAdapter, getenv func(s
 		Knowledge:      knowledge.NewStore(paths.KnowledgeIndexFile),
 		SQLStore:       sqlStore,
 		Harness:        newSQLHarnessRepository(sqlStore),
-	}
-	if err := ImportLegacyFiles(paths, git, state); err != nil {
-		_ = sqlStore.Close()
-		return nil, err
 	}
 	state.StatusService = NewStorageStatusService(config, sqlStore)
 	return state, nil

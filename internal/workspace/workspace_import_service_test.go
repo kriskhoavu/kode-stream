@@ -3,6 +3,9 @@ package workspace
 import (
 	"errors"
 	"fmt"
+	"kode-stream/internal/item/index/indextest"
+	"kode-stream/internal/workspace/registry"
+	"kode-stream/internal/workspace/registry/registrytest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,20 +15,18 @@ import (
 
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/item/index"
-	"kode-stream/internal/workspace/registry"
 )
 
 func TestPreviewImportValidatesCandidatesAndDetectsDuplicates(t *testing.T) {
 	first := importGitRepo(t)
 	second := importGitRepo(t)
 	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+	reg := registrytest.New(gitadapter.New())
 	if _, err := reg.Create(models.WorkspaceInput{Name: "Registered", Path: second, BaselineBranch: "main", Sources: models.SourceList("plans")}); err != nil {
 		t.Fatal(err)
 	}
 	indexPath := filepath.Join(dataDir, "items.yaml")
-	service := New(ServiceDependencies{Registry: reg, Index: itemindex.New(indexPath)})
+	service := New(ServiceDependencies{Registry: reg, Index: indextest.New()})
 	source := filepath.Join(t.TempDir(), "workspaces.yaml")
 	contents := fmt.Sprintf(`
 - id: ignored-source-id
@@ -83,7 +84,7 @@ func TestPreviewImportValidatesCandidatesAndDetectsDuplicates(t *testing.T) {
 }
 
 func TestPreviewImportRejectsUnsafeOrRemovedSchema(t *testing.T) {
-	service := New(ServiceDependencies{Registry: registry.New(filepath.Join(t.TempDir(), "registry.yaml"), gitadapter.New()), Index: itemindex.New(filepath.Join(t.TempDir(), "items.yaml"))})
+	service := New(ServiceDependencies{Registry: registrytest.New(gitadapter.New()), Index: indextest.New()})
 	tests := map[string]string{
 		"unknown field": "- name: Test\n  path: /tmp/test\n  baselineBranch: main\n  sources: [plans]\n  planDirectories: [plans]\n",
 		"alias":         "- &workspace\n  name: Test\n  path: /tmp/test\n  baselineBranch: main\n  sources: [plans]\n- *workspace\n",
@@ -103,7 +104,7 @@ func TestPreviewImportRejectsUnsafeOrRemovedSchema(t *testing.T) {
 }
 
 func TestPreviewImportEnforcesPathExtensionSizeAndEntryLimits(t *testing.T) {
-	service := New(ServiceDependencies{Registry: registry.New(filepath.Join(t.TempDir(), "registry.yaml"), gitadapter.New()), Index: itemindex.New(filepath.Join(t.TempDir(), "items.yaml"))})
+	service := New(ServiceDependencies{Registry: registrytest.New(gitadapter.New()), Index: indextest.New()})
 	if _, err := service.PreviewImport("relative.yaml"); err == nil || !strings.Contains(err.Error(), "absolute") {
 		t.Fatalf("relative path error = %v", err)
 	}
@@ -132,9 +133,8 @@ func TestPreviewImportEnforcesPathExtensionSizeAndEntryLimits(t *testing.T) {
 
 func TestExistingWorkspaceDeletionNeverRemovesDirectory(t *testing.T) {
 	root := importGitRepo(t)
-	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
-	idx := itemindex.New(filepath.Join(dataDir, "items.yaml"))
+	reg := registrytest.New(gitadapter.New())
+	idx := indextest.New()
 	service := New(ServiceDependencies{Registry: reg, Index: idx})
 	created, err := reg.Create(models.WorkspaceInput{Name: "Imported", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans"), RegistrationMode: models.WorkspaceRegistrationModeExisting})
 	if err != nil {
@@ -154,10 +154,9 @@ func TestExistingWorkspaceDeletionNeverRemovesDirectory(t *testing.T) {
 func TestImportRegistersBatchAndContinuesAfterScanFailure(t *testing.T) {
 	first := importGitRepo(t)
 	second := importGitRepo(t)
-	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+	reg := registrytest.New(gitadapter.New())
 	audits := &importAuditRecorder{}
-	service := New(ServiceDependencies{Registry: reg, Index: itemindex.New(filepath.Join(dataDir, "items.yaml")), Audit: audits})
+	service := New(ServiceDependencies{Registry: reg, Index: indextest.New(), Audit: audits})
 	scanCalls := 0
 	service.importScan = func(workspaceID string) (models.ScanResult, error) {
 		scanCalls++
@@ -202,17 +201,12 @@ func TestImportRegistersBatchAndContinuesAfterScanFailure(t *testing.T) {
 	if err != nil || string(sourceAfter) != string(sourceBefore) {
 		t.Fatalf("import changed source file: err=%v", err)
 	}
-	entries, err := os.ReadDir(dataDir)
-	if err != nil || len(entries) != 1 || entries[0].Name() != "workspaces.yaml" {
-		t.Fatalf("unexpected import writes: entries=%v err=%v", entries, err)
-	}
 }
 
 func TestImportRereadsSourceAndSkipsChangedCandidateKey(t *testing.T) {
 	root := importGitRepo(t)
-	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
-	service := New(ServiceDependencies{Registry: reg, Index: itemindex.New(filepath.Join(dataDir, "items.yaml"))})
+	reg := registrytest.New(gitadapter.New())
+	service := New(ServiceDependencies{Registry: reg, Index: indextest.New()})
 	source := filepath.Join(t.TempDir(), "workspaces.yaml")
 	writeImportSource(t, source, root)
 	preview, err := service.PreviewImport(source)
@@ -235,18 +229,13 @@ func TestImportRereadsSourceAndSkipsChangedCandidateKey(t *testing.T) {
 
 func TestImportReportsRegistryWriteFailureWithoutScanning(t *testing.T) {
 	root := importGitRepo(t)
-	dataDir := t.TempDir()
-	path := filepath.Join(dataDir, "workspaces.yaml")
-	reg := registry.New(path, gitadapter.New())
-	service := New(ServiceDependencies{Registry: reg, Index: itemindex.New(filepath.Join(dataDir, "items.yaml"))})
+	reg := failingRegistry{Registry: registrytest.New(gitadapter.New())}
+	service := New(ServiceDependencies{Registry: reg, Index: indextest.New()})
 	service.importScan = func(string) (models.ScanResult, error) { t.Fatal("scan must not run"); return models.ScanResult{}, nil }
 	source := filepath.Join(t.TempDir(), "workspaces.yaml")
 	writeImportSource(t, source, root)
 	preview, err := service.PreviewImport(source)
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	results, err := service.Import(models.WorkspaceImportRequest{SourcePath: source, SourceFingerprint: preview.SourceFingerprint, CandidateKeys: []string{preview.Candidates[0].CandidateKey}})
@@ -257,6 +246,15 @@ func TestImportReportsRegistryWriteFailureWithoutScanning(t *testing.T) {
 		t.Fatalf("results = %+v", results)
 	}
 }
+
+// failingRegistry refuses every write, as a store that cannot commit does.
+type failingRegistry struct{ *registrytest.Registry }
+
+func (failingRegistry) BatchCreate([]models.WorkspaceInput) ([]registry.BatchCreateResult, error) {
+	return nil, errors.New("the store refused the write")
+}
+
+func (failingRegistry) Delete(string) error { return errors.New("the store refused the write") }
 
 type importAuditRecorder struct{ events []models.AuditEvent }
 

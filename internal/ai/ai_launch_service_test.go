@@ -2,6 +2,8 @@ package ai
 
 import (
 	"errors"
+	"kode-stream/internal/item/index/indextest"
+	"kode-stream/internal/workspace/registry/registrytest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,11 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"kode-stream/internal/audit"
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/item/index"
-	"kode-stream/internal/workspace/registry"
 )
 
 type recordedProcess struct {
@@ -299,7 +298,7 @@ func TestShellQuoteKeepsCommandTextLiteral(t *testing.T) {
 	}
 }
 
-func launchTestService(t *testing.T, structured bool) (*Service, models.ItemDetail, models.WorkspaceConfig, *recordingRunner, string, *audit.Store) {
+func launchTestService(t *testing.T, structured bool) (*Service, models.ItemDetail, models.WorkspaceConfig, *recordingRunner, string, *memoryAudit) {
 	t.Helper()
 	root := t.TempDir()
 	planDir := filepath.Join(root, "plans", "platform", "PM-018")
@@ -328,7 +327,7 @@ func launchTestService(t *testing.T, structured bool) (*Service, models.ItemDeta
 		t.Fatalf("git commit: %v: %s", err, output)
 	}
 	dataDir := t.TempDir()
-	reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+	reg := registrytest.New(gitadapter.New())
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Test", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
@@ -338,7 +337,7 @@ func launchTestService(t *testing.T, structured bool) (*Service, models.ItemDeta
 		Branch: "main", SourceMode: "working_tree", Editable: true, Scope: "platform",
 		Identifier: "PM-018", Title: "External AI", ItemPath: "plans/platform/PM-018",
 	}, Documents: []models.ItemDocument{{Path: "implementation-plan.md", Label: "Implementation Plan"}}}
-	index := itemindex.New(filepath.Join(dataDir, "item-index.yaml"))
+	index := indextest.New()
 	if err := index.ReplaceWorkspace(workspace.ID, []models.ItemDetail{item}, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}
@@ -346,7 +345,7 @@ func launchTestService(t *testing.T, structured bool) (*Service, models.ItemDeta
 	if err := os.WriteFile(executable, []byte("#!/bin/sh\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	store := NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml"))
+	store := newMemorySettings()
 	_, err = store.Save(Settings{
 		DefaultProvider: "test-ai", DefaultTerminal: "wezterm",
 		Providers: map[string]LaunchTemplate{"test-ai": {Enabled: true, Executable: executable, Args: []string{"Read {contextFile}", "{contextMode}", "{identifier}", "{prompt}"}}},
@@ -355,7 +354,7 @@ func launchTestService(t *testing.T, structured bool) (*Service, models.ItemDeta
 	if err != nil {
 		t.Fatal(err)
 	}
-	auditStore := audit.New(filepath.Join(dataDir, "audit.jsonl"))
+	auditStore := newMemoryAudit()
 	runner := &recordingRunner{}
 	wrapperDir := t.TempDir()
 	home := t.TempDir()

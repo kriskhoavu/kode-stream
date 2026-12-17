@@ -57,6 +57,4 @@ audit events, navigation, settings, Canvas layouts and harness runs. It never ho
 The store opens four connections with write-ahead logging, so it needs a local disk or block storage, not a network
 file system.
 
-On its first start over a data directory written by an earlier release, the server imports that directory's files
-into the store and leaves them in place. Files, import and backup are in the
-[storage reference](../../../wiki/platform/storage-reference.md).
+Settings and backup are in the [storage reference](../../../wiki/platform/storage-reference.md).

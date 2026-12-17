@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -16,8 +17,7 @@ func TestEmbeddedLaunchPersistsSafeRecordAndIsIdempotent(t *testing.T) {
 	service, item, workspace, _, _, _ := launchTestService(t, true)
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	recordPath := filepath.Join(t.TempDir(), "session-records.yaml")
-	records := NewFileSessionRecordRepository(recordPath)
+	records := newMemorySessionRecords()
 	service.ConfigureEmbedded(manager).ConfigureSessionRecords(records, gitadapter.New())
 
 	input := EmbeddedInput{Provider: "test-ai", ContextMode: "card_context", PromptDraft: "PRIVATE-PROMPT-CONTENT", ExpectedWorkspaceID: item.WorkspaceID, ExpectedBranch: item.Branch, IdempotencyKey: "launch-once"}
@@ -33,15 +33,19 @@ func TestEmbeddedLaunchPersistsSafeRecordAndIsIdempotent(t *testing.T) {
 	if first.Session.ID == "" || second.Record == nil || second.Record.ID != first.Session.ID || len(manager.List()) != 1 {
 		t.Fatalf("first=%#v second=%#v sessions=%#v", first, second, manager.List())
 	}
-	data, err := os.ReadFile(recordPath)
+	stored, err := records.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(stored)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(string(data), "PRIVATE-PROMPT-CONTENT") {
 		t.Fatalf("durable record leaked prompt: %s", data)
 	}
-	if !strings.Contains(string(data), "launch-once") || !strings.Contains(string(data), item.ItemPath) {
-		t.Fatalf("durable record lacks safe references: %s", data)
+	if len(stored) != 1 || stored[0].IdempotencyKey != "launch-once" || stored[0].PlanRef == nil || stored[0].PlanRef.ItemPath != item.ItemPath {
+		t.Fatalf("durable record lacks safe references: %#v", stored)
 	}
 }
 
@@ -49,7 +53,7 @@ func TestEmbeddedLaunchRejectsBranchMismatchWithRecoveryDetails(t *testing.T) {
 	service, item, workspace, _, _, _ := launchTestService(t, true)
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	records := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "session-records.yaml"))
+	records := newMemorySessionRecords()
 	service.ConfigureEmbedded(manager).ConfigureSessionRecords(records, gitadapter.New())
 	gitCommand(t, workspace.Path, "checkout", "-b", "other")
 	if err := os.WriteFile(filepath.Join(workspace.Path, "dirty.txt"), []byte("dirty"), 0o644); err != nil {
@@ -73,7 +77,7 @@ func TestEmbeddedLaunchRejectsRevisionMismatch(t *testing.T) {
 	service, item, _, _, _, _ := launchTestService(t, true)
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	service.ConfigureEmbedded(manager).ConfigureSessionRecords(NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "session-records.yaml")), gitadapter.New())
+	service.ConfigureEmbedded(manager).ConfigureSessionRecords(newMemorySessionRecords(), gitadapter.New())
 
 	_, err := service.StartEmbedded(item.ID, EmbeddedInput{Provider: "test-ai", ContextMode: "card_context", ExpectedBranch: "main", ObservedCommit: "stale-commit"})
 	var launchErr *LaunchError
@@ -86,13 +90,13 @@ func TestEmbeddedLaunchRejectsRevisionMismatch(t *testing.T) {
 }
 
 func TestSessionRecordReconciliationMarksOrphanedProcessInterrupted(t *testing.T) {
-	repository := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "session-records.yaml"))
+	repository := newMemorySessionRecords()
 	now := time.Now().UTC()
 	_, err := repository.Upsert(SessionRecord{ID: "orphan", WorkspaceID: "workspace", Provider: "codex", Intent: "workspace_only", RequestedBranch: "main", State: StateRunning, StartedAt: now, LastKnownAt: now})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(NewSettingsRepository(filepath.Join(t.TempDir(), "ai-settings.yaml"))).ConfigureEmbedded(NewTerminalManager(Config{})).ConfigureSessionRecords(repository, nil)
+	service := New(newMemorySettings()).ConfigureEmbedded(NewTerminalManager(Config{})).ConfigureSessionRecords(repository, nil)
 	t.Cleanup(func() { _ = service.EmbeddedManager().Close() })
 	record, found, err := repository.Get("orphan")
 	if err != nil || !found || record.State != StateInterrupted || record.EndedAt.IsZero() {
@@ -107,7 +111,7 @@ func TestFailedEmbeddedReservationDoesNotPoisonRetryKey(t *testing.T) {
 	if _, _, err := manager.Start(StartRequest{ID: "occupying", WorkspaceID: workspace.ID, Executable: "/bin/sh", Args: []string{"-c", "sleep 10"}, Dir: workspace.Path}); err != nil {
 		t.Fatal(err)
 	}
-	records := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "records.yaml"))
+	records := newMemorySessionRecords()
 	service.ConfigureEmbedded(manager).ConfigureSessionRecords(records, gitadapter.New())
 	_, err := service.StartEmbedded(item.ID, EmbeddedInput{Provider: "test-ai", ContextMode: "card_context", ExpectedWorkspaceID: workspace.ID, ExpectedBranch: item.Branch, IdempotencyKey: "retry-key"})
 	if err == nil {
@@ -122,7 +126,7 @@ func TestConcurrentSameKeyEmbeddedLaunchesCoalesceAndRetryAfterFailure(t *testin
 	service, item, workspace, _, _, _ := launchTestService(t, true)
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	records := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "records.yaml"))
+	records := newMemorySessionRecords()
 	service.ConfigureEmbedded(manager).ConfigureSessionRecords(records, gitadapter.New())
 	input := EmbeddedInput{Provider: "test-ai", ContextMode: "card_context", ExpectedWorkspaceID: workspace.ID, ExpectedBranch: item.Branch, IdempotencyKey: "same-key"}
 	results := make([]EmbeddedResult, 2)
@@ -178,7 +182,7 @@ func TestEmbeddedLaunchObserverFailureCancelsAndRetryWorksForItemAndWorkspace(t 
 	}
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	base := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "records.yaml"))
+	base := newMemorySessionRecords()
 	records := &failNthRecordRepository{SessionRecordRepository: base, failRunningAt: 2}
 	service.ConfigureEmbedded(manager).ConfigureSessionRecords(records, gitadapter.New())
 	itemInput := EmbeddedInput{Provider: "test-ai", ContextMode: "card_context", ExpectedWorkspaceID: workspace.ID, ExpectedBranch: item.Branch, IdempotencyKey: "item-retry"}
@@ -206,12 +210,12 @@ func TestEmbeddedReservationFailureStartsNoProcessForItemOrWorkspace(t *testing.
 	t.Cleanup(func() { _ = manager.Close() })
 	for _, configureAndLaunch := range []func() error{
 		func() error {
-			service.ConfigureSessionRecords(&failNthRecordRepository{SessionRecordRepository: NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "item.yaml")), failAt: 1}, gitadapter.New())
+			service.ConfigureSessionRecords(&failNthRecordRepository{SessionRecordRepository: newMemorySessionRecords(), failAt: 1}, gitadapter.New())
 			_, err := service.StartEmbedded(item.ID, EmbeddedInput{Provider: "test-ai", ContextMode: "card_context", ExpectedWorkspaceID: workspace.ID, ExpectedBranch: item.Branch})
 			return err
 		},
 		func() error {
-			service.ConfigureSessionRecords(&failNthRecordRepository{SessionRecordRepository: NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "workspace.yaml")), failAt: 1}, gitadapter.New())
+			service.ConfigureSessionRecords(&failNthRecordRepository{SessionRecordRepository: newMemorySessionRecords(), failAt: 1}, gitadapter.New())
 			_, err := service.StartEmbeddedWorkspace(workspace.ID, EmbeddedInput{Provider: "test-ai", ContextMode: "workspace_only", ExpectedWorkspaceID: workspace.ID, ExpectedBranch: item.Branch})
 			return err
 		},
@@ -237,7 +241,7 @@ func TestClaudeEmbeddedLaunchIsNamedAfterItsConversation(t *testing.T) {
 	}
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	service.ConfigureEmbedded(manager).ConfigureSessionRecords(NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "records.yaml")), gitadapter.New())
+	service.ConfigureEmbedded(manager).ConfigureSessionRecords(newMemorySessionRecords(), gitadapter.New())
 
 	result, err := service.StartEmbedded(item.ID, EmbeddedInput{Provider: "claude", ContextMode: "card_context", PromptDraft: "go", ExpectedWorkspaceID: workspace.ID, ExpectedBranch: item.Branch})
 	if err != nil {
@@ -262,7 +266,7 @@ func TestReviewSessionStartsInTheRunWorktreeOnItsBranch(t *testing.T) {
 	service, _, workspace, _, _, _ := launchTestService(t, true)
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	records := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "session-records.yaml"))
+	records := newMemorySessionRecords()
 	service.ConfigureEmbedded(manager).ConfigureSessionRecords(records, gitadapter.New())
 	worktree := t.TempDir()
 
@@ -288,7 +292,7 @@ func TestRemoveBranchSessionsStopsAndDeletesOnlyThatBranch(t *testing.T) {
 	service, item, _, _, _, _ := launchTestService(t, true)
 	manager := NewTerminalManager(Config{})
 	t.Cleanup(func() { _ = manager.Close() })
-	records := NewFileSessionRecordRepository(filepath.Join(t.TempDir(), "session-records.yaml"))
+	records := newMemorySessionRecords()
 	service.ConfigureEmbedded(manager).ConfigureSessionRecords(records, gitadapter.New())
 	live, err := service.StartEmbedded(item.ID, EmbeddedInput{Provider: "test-ai", ContextMode: "card_context", ExpectedWorkspaceID: item.WorkspaceID, ExpectedBranch: item.Branch})
 	if err != nil {

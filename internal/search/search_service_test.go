@@ -3,13 +3,13 @@ package search
 import (
 	"context"
 	"fmt"
-	"path/filepath"
+	"kode-stream/internal/storage/storagetest"
 	"strings"
 	"testing"
 	"time"
 
 	"kode-stream/internal/common/models"
-	"kode-stream/internal/item/index"
+	itemindex "kode-stream/internal/item/index"
 )
 
 type itemStub struct {
@@ -59,7 +59,8 @@ func TestSearchUsesOperationalItemQuery(t *testing.T) {
 }
 
 func TestSearchDoesNotReturnReviewedSnapshotRows(t *testing.T) {
-	idx := itemindex.New(filepath.Join(t.TempDir(), "items.yaml"))
+	appState := storagetest.Open(t, nil)
+	idx := appState.Items
 	now := time.Now().UTC()
 	if err := idx.ReplaceWorkspaceBranch("workspace", "main", []models.ItemDetail{{
 		ItemSummary: models.ItemSummary{ID: "checkout", WorkspaceID: "workspace", Branch: "main", Identifier: "PM-038", SourceMode: "working_tree"},

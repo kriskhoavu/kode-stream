@@ -166,11 +166,8 @@ func TestResolvePathsPrefersEnvironmentOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if paths.Dir != override || paths.RegistryFile != filepath.Join(override, "workspaces.yaml") {
+	if paths.Dir != override || paths.SQLiteDatabaseFile != filepath.Join(override, "kode-stream.db") {
 		t.Fatalf("paths = %+v", paths)
-	}
-	if _, err := os.Stat(paths.RegistryFile); !os.IsNotExist(err) {
-		t.Fatalf("path resolution wrote registry: %v", err)
 	}
 }
 
@@ -193,12 +190,12 @@ func TestResolvePathsUsesBootstrapOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if paths.Dir != override || paths.RegistryFile != filepath.Join(override, "workspaces.yaml") {
+	if paths.Dir != override || paths.SQLiteDatabaseFile != filepath.Join(override, "kode-stream.db") {
 		t.Fatalf("paths = %+v", paths)
 	}
 }
 
-func TestConfigPathsIncludesEffectiveRegistryFile(t *testing.T) {
+func TestConfigPathsReportsTheEffectiveDataDirectory(t *testing.T) {
 	directory := t.TempDir()
 	t.Setenv("KODE_STREAM_DATA_DIR", directory)
 	mux := http.NewServeMux()
@@ -212,7 +209,7 @@ func TestConfigPathsIncludesEffectiveRegistryFile(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload["registryFile"] != filepath.Join(directory, "workspaces.yaml") {
-		t.Fatalf("registryFile = %#v", payload["registryFile"])
+	if payload["dataDir"] != directory {
+		t.Fatalf("dataDir = %#v", payload["dataDir"])
 	}
 }

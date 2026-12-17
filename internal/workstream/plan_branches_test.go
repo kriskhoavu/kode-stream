@@ -3,9 +3,9 @@ package workstream
 import (
 	"context"
 	"errors"
+	"kode-stream/internal/storage/storagetest"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"testing"
 
 	"kode-stream/internal/common/models"
@@ -22,8 +22,8 @@ type planBranchFixture struct {
 	clone     string
 	pusher    string
 	service   *Service
-	index     *itemindex.Index
-	registry  *registry.Registry
+	index     itemindex.Repository
+	registry  registry.Repository
 	git       *gitadapter.GitAdapter
 	workspace models.WorkspaceConfig
 }
@@ -31,14 +31,14 @@ type planBranchFixture struct {
 func newPlanBranchFixture(t *testing.T) planBranchFixture {
 	t.Helper()
 	_, clone, pusher := newWorkstreamClone(t)
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: clone, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dir, "items.yaml"))
+	idx := appState.Items
 	return planBranchFixture{clone: clone, pusher: pusher, service: New(reg, idx, scanner.New(git), git), index: idx, registry: reg, git: git, workspace: workspace}
 }
 

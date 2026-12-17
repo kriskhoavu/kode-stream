@@ -3,6 +3,7 @@ package workstream
 import (
 	"context"
 	"errors"
+	"kode-stream/internal/storage/storagetest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,10 +13,8 @@ import (
 
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	itemindex "kode-stream/internal/item/index"
 	"kode-stream/internal/storage"
 	"kode-stream/internal/system"
-	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/scanner"
 )
 
@@ -23,14 +22,14 @@ func TestCheckoutLoadWaitsForWorkspaceMutation(t *testing.T) {
 	root := newWorkstreamGitRepo(t)
 	writeWorkstreamGitFile(t, root, "plans/platform/PM-001/README.md", "# PM-001\n")
 	workstreamGitCommit(t, root, "main plan")
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(reg, itemindex.New(filepath.Join(dir, "items.yaml")), scanner.New(git), git)
+	service := New(reg, appState.Items, scanner.New(git), git)
 	locked := make(chan struct{})
 	release := make(chan struct{})
 	go func() {
@@ -68,14 +67,14 @@ func TestLoadBranchRejectsNonCheckoutOperationalContext(t *testing.T) {
 	writeWorkstreamGitFile(t, root, "plans/platform/PM-001/README.md", "# PM-001\n")
 	workstreamGitCommit(t, root, "main plan")
 	workstreamGitRun(t, root, "branch", "feature")
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(reg, itemindex.New(filepath.Join(dir, "items.yaml")), scanner.New(git), git)
+	service := New(reg, appState.Items, scanner.New(git), git)
 	if _, err := service.LoadBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "feature"}); !errors.Is(err, ErrBranchReviewRequired) {
 		t.Fatalf("expected review requirement, got %v", err)
 	}
@@ -95,14 +94,14 @@ func TestReviewBranchScansSnapshotWithoutCheckout(t *testing.T) {
 	workstreamGitCommit(t, root, "snapshot plan")
 	workstreamGitRun(t, root, "switch", "main")
 
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dir, "items.yaml"))
+	idx := appState.Items
 	service := New(reg, idx, scanner.New(git), git)
 
 	result, err := service.ReviewBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "feature", Force: true})
@@ -133,14 +132,14 @@ func TestReviewBranchWaitsForSwitchAndDoesNotOverwriteCheckoutIndex(t *testing.T
 	workstreamGitCommit(t, root, "feature plan")
 	workstreamGitRun(t, root, "switch", "main")
 
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	idx := itemindex.New(filepath.Join(dir, "items.yaml"))
+	idx := appState.Items
 	operational := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "operational-feature", WorkspaceID: workspace.ID, Branch: "feature", SourceMode: "working_tree", Editable: true, ItemPath: "plans/platform/PM-038"}}
 	if err := idx.ReplaceWorkspaceBranch(workspace.ID, "feature", []models.ItemDetail{operational}, models.BranchScanMetadata{SourceMode: "working_tree", Editable: true, ScannedAt: time.Now().UTC()}); err != nil {
 		t.Fatal(err)
@@ -187,14 +186,14 @@ func TestLoadBranchRescansWorkingTreeWhenItemDirectoryIsDeleted(t *testing.T) {
 	writeWorkstreamGitFile(t, root, itemPath+"/README.md", "# PM-001\n")
 	workstreamGitCommit(t, root, "add plan")
 
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(reg, itemindex.New(filepath.Join(dir, "items.yaml")), scanner.New(git), git)
+	service := New(reg, appState.Items, scanner.New(git), git)
 
 	first, err := service.LoadBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "main"})
 	if err != nil {
@@ -221,14 +220,14 @@ func TestLoadBranchReusesUnchangedWorkingTreeScan(t *testing.T) {
 	writeWorkstreamGitFile(t, root, "plans/platform/PM-001/README.md", "# PM-001\n")
 	workstreamGitCommit(t, root, "add plan")
 
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(reg, itemindex.New(filepath.Join(dir, "items.yaml")), scanner.New(git), git)
+	service := New(reg, appState.Items, scanner.New(git), git)
 
 	first, err := service.LoadBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "main"})
 	if err != nil {
@@ -300,17 +299,7 @@ func TestLoadBranchKeepsSameIdentifierContentSeparateInSQLite(t *testing.T) {
 }
 
 func workstreamStoragePaths(dir string) system.Paths {
-	return system.Paths{
-		Dir:                dir,
-		RegistryFile:       filepath.Join(dir, "workspaces.yaml"),
-		PlanIndexFile:      filepath.Join(dir, "item-index.yaml"),
-		SQLiteDatabaseFile: filepath.Join(dir, "kode-stream.db"),
-		KnowledgeIndexFile: filepath.Join(dir, "knowledge-index.yaml"),
-		AuditLogFile:       filepath.Join(dir, "audit-log.jsonl"),
-		SavedFiltersFile:   filepath.Join(dir, "saved-filters.yaml"),
-		RecentItemsFile:    filepath.Join(dir, "recent-items.yaml"),
-		AISettingsFile:     filepath.Join(dir, "ai-settings.yaml"),
-	}
+	return storagetest.Paths(dir)
 }
 
 func newWorkstreamGitRepo(t *testing.T) string {
@@ -375,14 +364,14 @@ func pushWorkstreamPlan(t *testing.T, pusher, key string) {
 
 func TestRefreshPullsTheCurrentBranchBeforeScanning(t *testing.T) {
 	_, clone, pusher := newWorkstreamClone(t)
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: clone, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(reg, itemindex.New(filepath.Join(dir, "items.yaml")), scanner.New(git), git)
+	service := New(reg, appState.Items, scanner.New(git), git)
 	pushWorkstreamPlan(t, pusher, "PM-002")
 
 	if opened, err := service.LoadCheckout(workspace.ID, false); err != nil || opened.ItemCount != 1 {
@@ -399,14 +388,14 @@ func TestRefreshWarnsWhenThePullFailsAndStillScans(t *testing.T) {
 	pushWorkstreamPlan(t, pusher, "PM-002")
 	writeWorkstreamGitFile(t, clone, "plans/platform/PM-003/README.md", "# PM-003\n")
 	workstreamGitCommit(t, clone, "a local plan, so the branches diverge")
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: clone, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(reg, itemindex.New(filepath.Join(dir, "items.yaml")), scanner.New(git), git)
+	service := New(reg, appState.Items, scanner.New(git), git)
 
 	refreshed, err := service.LoadCheckout(workspace.ID, true)
 	if err != nil || refreshed.ItemCount != 2 {
@@ -445,14 +434,14 @@ func TestRefreshMovesAHostedWorkspaceToItsRemote(t *testing.T) {
 
 func TestRefreshFinishesItsPullWhenTheCallerLeaves(t *testing.T) {
 	_, clone, pusher := newWorkstreamClone(t)
-	dir := t.TempDir()
 	git := gitadapter.New()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), git)
+	appState := storagetest.Open(t, git)
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: clone, BaselineBranch: "main", Sources: models.SourceList("plans")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(reg, itemindex.New(filepath.Join(dir, "items.yaml")), scanner.New(git), git)
+	service := New(reg, appState.Items, scanner.New(git), git)
 	pushWorkstreamPlan(t, pusher, "PM-002")
 
 	gone, cancel := context.WithCancel(t.Context())

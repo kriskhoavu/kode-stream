@@ -3,6 +3,7 @@ package jira
 import (
 	"context"
 	"errors"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,8 +14,6 @@ import (
 
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/item/index"
-	"kode-stream/internal/workspace/registry"
 )
 
 func TestIssueCoalescesConcurrentReadsAndCancelledWaiter(t *testing.T) {
@@ -272,14 +271,14 @@ func jiraTestService(t *testing.T, baseURL, identifier string) (*Service, models
 	if out, err := commit.CombinedOutput(); err != nil {
 		t.Fatalf("commit: %v %s", err, out)
 	}
-	dir := t.TempDir()
-	reg := registry.New(filepath.Join(dir, "workspaces.yaml"), gitadapter.New())
+	appState := storagetest.Open(t, gitadapter.New())
+	reg := appState.Workspaces
 	workspace, err := reg.Create(models.WorkspaceInput{Name: "Test", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans"), Jira: &models.JiraConnection{DeploymentType: "server", BaseURL: baseURL, ProjectKey: "DI", TokenEnvVar: "JIRA_TEST_TOKEN"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "item", WorkspaceID: workspace.ID, Identifier: identifier}}
-	index := itemindex.New(filepath.Join(dir, "index.yaml"))
+	index := appState.Items
 	if err := index.ReplaceWorkspace(workspace.ID, []models.ItemDetail{item}, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}

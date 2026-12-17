@@ -3,16 +3,15 @@ package knowledge
 import (
 	"context"
 	"errors"
+	"kode-stream/internal/workspace/registry/registrytest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"gopkg.in/yaml.v3"
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/workspace/registry"
 )
 
 type stubDetector struct {
@@ -163,19 +162,12 @@ func TestDisabledKnowledgeRejectsActionsAndHidesPersistedWikis(t *testing.T) {
 	disabled := false
 	directory, workspaceRoot := t.TempDir(), t.TempDir()
 	workspace := models.WorkspaceConfig{ID: "ws", Name: "Workspace", Path: workspaceRoot, Sources: models.SourceList("docs"), Knowledge: &models.KnowledgeSettings{Enabled: &disabled, EnrichExecutable: "/bin/echo"}}
-	data, err := yaml.Marshal([]models.WorkspaceConfig{workspace})
-	if err != nil {
-		t.Fatal(err)
-	}
-	registryPath := filepath.Join(directory, "workspaces.yaml")
-	if err := os.WriteFile(registryPath, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	reg := knowledgeRegistry(t, workspace)
 	store := NewStore(filepath.Join(directory, "knowledge-index.yaml"))
 	if err := store.ReplaceWorkspace("ws", []KnowledgeWiki{{Root: "docs", Pages: []KnowledgePage{}, Warnings: []KnowledgeWarning{}}}); err != nil {
 		t.Fatal(err)
 	}
-	service := NewService(registry.New(registryPath, gitadapter.New()), store)
+	service := NewService(reg, store)
 	wikis, err := service.Wikis("ws")
 	if err != nil || len(wikis) != 0 {
 		t.Fatalf("wikis=%#v err=%v", wikis, err)
@@ -195,18 +187,11 @@ func TestDisabledKnowledgeRejectsActionsAndHidesPersistedWikis(t *testing.T) {
 func TestKnowledgeRebuildsWhenCheckoutIdentityChanges(t *testing.T) {
 	directory := t.TempDir()
 	workspace := models.WorkspaceConfig{ID: "ws", Name: "Workspace", Path: directory, Sources: models.SourceList("docs")}
-	data, err := yaml.Marshal([]models.WorkspaceConfig{workspace})
-	if err != nil {
-		t.Fatal(err)
-	}
-	registryPath := filepath.Join(directory, "workspaces.yaml")
-	if err := os.WriteFile(registryPath, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	reg := knowledgeRegistry(t, workspace)
 	store := NewStore(filepath.Join(directory, "knowledge-index.yaml"))
 	detector := &stubDetector{wikis: []KnowledgeWiki{{Root: "docs", DisplayName: "Docs", Pages: []KnowledgePage{}, Warnings: []KnowledgeWarning{}}}}
 	checkout := &stubCheckout{branch: "main", commit: "aaa"}
-	service := NewService(registry.New(registryPath, gitadapter.New()), store).ConfigureActions(detector, nil, nil).ConfigureCheckout(checkout)
+	service := NewService(reg, store).ConfigureActions(detector, nil, nil).ConfigureCheckout(checkout)
 	wikis, err := service.Wikis("ws")
 	if err != nil || len(wikis) != 1 || wikis[0].CheckoutBranch != "main" || wikis[0].CheckoutCommit != "aaa" || detector.calls != 1 {
 		t.Fatalf("initial wikis=%+v calls=%d err=%v", wikis, detector.calls, err)
@@ -224,18 +209,11 @@ func TestKnowledgeRebuildsWhenCheckoutIdentityChanges(t *testing.T) {
 func TestKnowledgeFreshnessCancellationDoesNotPublish(t *testing.T) {
 	directory := t.TempDir()
 	workspace := models.WorkspaceConfig{ID: "ws", Name: "Workspace", Path: directory, Sources: models.SourceList("docs")}
-	data, err := yaml.Marshal([]models.WorkspaceConfig{workspace})
-	if err != nil {
-		t.Fatal(err)
-	}
-	registryPath := filepath.Join(directory, "workspaces.yaml")
-	if err := os.WriteFile(registryPath, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	reg := knowledgeRegistry(t, workspace)
 	store := NewStore(filepath.Join(directory, "knowledge-index.yaml"))
 	detector := &stubDetector{err: context.Canceled}
 	checkout := &stubCheckout{branch: "main", commit: "aaa"}
-	service := NewService(registry.New(registryPath, gitadapter.New()), store).ConfigureActions(detector, nil, nil).ConfigureCheckout(checkout)
+	service := NewService(reg, store).ConfigureActions(detector, nil, nil).ConfigureCheckout(checkout)
 	if _, err := service.WikisContext(context.Background(), "ws"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err=%v", err)
 	}
@@ -355,12 +333,7 @@ func newKnowledgeService(t *testing.T) (*KnowledgeService, string) {
 	if err := os.WriteFile(filepath.Join(workspaceRoot, "docs", "guide.md"), []byte(guideContent), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	registryPath := filepath.Join(directory, "workspaces.yaml")
-	registryData := "- id: ws\n  name: Workspace\n  path: " + workspaceRoot + "\n  baselineBranch: main\n  sources: [docs]\n"
-	if err := os.WriteFile(registryPath, []byte(registryData), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	reg := registry.New(registryPath, gitadapter.New())
+	reg := knowledgeRegistry(t, models.WorkspaceConfig{ID: "ws", Name: "Workspace", Path: workspaceRoot, BaselineBranch: "main", Sources: models.SourceList("docs")})
 	store := NewStore(filepath.Join(directory, "knowledge-index.yaml"))
 	pages := []KnowledgePage{
 		{Slug: "index", Title: "Index", Path: "index.md", Domain: "root", Roles: []string{}, Topics: []string{}, Links: []KnowledgeLink{{SourceSlug: "index", RawTarget: "guide", Resolution: LinkResolved, TargetSlug: "guide"}}, Backlinks: []string{}},
@@ -382,17 +355,19 @@ func newActionServiceAt(t *testing.T, workspaceRoot, executable string, args []s
 	directory := t.TempDir()
 	settings := &models.KnowledgeSettings{EnrichExecutable: executable, EnrichArgs: args}
 	workspace := models.WorkspaceConfig{ID: "ws", Name: "Workspace", Path: workspaceRoot, Sources: models.SourceList("docs"), Knowledge: settings}
-	data, err := yaml.Marshal([]models.WorkspaceConfig{workspace})
-	if err != nil {
-		t.Fatal(err)
-	}
-	registryPath := filepath.Join(directory, "workspaces.yaml")
-	if err := os.WriteFile(registryPath, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	reg := knowledgeRegistry(t, workspace)
 	store := NewStore(filepath.Join(directory, "knowledge-index.yaml"))
 	if err := store.ReplaceWorkspace("ws", []KnowledgeWiki{{Root: "old", Pages: []KnowledgePage{}, Warnings: []KnowledgeWarning{}}}); err != nil {
 		t.Fatal(err)
 	}
-	return NewService(registry.New(registryPath, gitadapter.New()), store), store
+	return NewService(reg, store), store
+}
+
+func knowledgeRegistry(t *testing.T, workspace models.WorkspaceConfig) *registrytest.Registry {
+	t.Helper()
+	reg := registrytest.New(gitadapter.New())
+	if _, err := reg.Declare(workspace); err != nil {
+		t.Fatal(err)
+	}
+	return reg
 }

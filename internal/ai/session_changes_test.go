@@ -139,16 +139,15 @@ func (f *fakeChangeGit) CommitExistsContext(context.Context, string, string) err
 	return f.commitExistsErr
 }
 
-func changesTestService(t *testing.T, workspace models.WorkspaceConfig, record SessionRecord, git *fakeChangeGit) (*Service, *FileSessionRecordRepository) {
+func changesTestService(t *testing.T, workspace models.WorkspaceConfig, record SessionRecord, git *fakeChangeGit) (*Service, *memorySessionRecords) {
 	t.Helper()
-	dataDir := t.TempDir()
-	records := NewFileSessionRecordRepository(filepath.Join(dataDir, "records.yaml"))
+	records := newMemorySessionRecords()
 	if _, err := records.Upsert(record); err != nil {
 		t.Fatal(err)
 	}
 	reg := &fakeWorkspaceRegistry{workspaces: map[string]models.WorkspaceConfig{workspace.ID: workspace}}
 	index := &fakeItemIndex{items: map[string]models.ItemDetail{}}
-	service := New(NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml")))
+	service := New(newMemorySettings())
 	service.ConfigureLaunch(reg, index, nil, t.TempDir())
 	service.ConfigureSessionRecords(records, git)
 	return service, records
@@ -194,13 +193,12 @@ func TestSessionChangesUnavailableReasons(t *testing.T) {
 }
 
 func TestSessionChangesUnavailableWhenWorkspaceRecordMissing(t *testing.T) {
-	dataDir := t.TempDir()
-	records := NewFileSessionRecordRepository(filepath.Join(dataDir, "records.yaml"))
+	records := newMemorySessionRecords()
 	if _, err := records.Upsert(baseSessionRecord("ws-ghost", "deadbeef")); err != nil {
 		t.Fatal(err)
 	}
 	reg := &fakeWorkspaceRegistry{workspaces: map[string]models.WorkspaceConfig{}}
-	service := New(NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml")))
+	service := New(newMemorySettings())
 	service.ConfigureLaunch(reg, &fakeItemIndex{items: map[string]models.ItemDetail{}}, nil, t.TempDir())
 	service.ConfigureSessionRecords(records, &fakeChangeGit{})
 	result, err := service.SessionChanges(context.Background(), "session-1")
@@ -372,15 +370,14 @@ func TestSessionChangesUsesRealGitAdapter(t *testing.T) {
 	}
 }
 
-func changesTestServiceWithRealGit(t *testing.T, workspace models.WorkspaceConfig, record SessionRecord) (*Service, *FileSessionRecordRepository) {
+func changesTestServiceWithRealGit(t *testing.T, workspace models.WorkspaceConfig, record SessionRecord) (*Service, *memorySessionRecords) {
 	t.Helper()
-	dataDir := t.TempDir()
-	records := NewFileSessionRecordRepository(filepath.Join(dataDir, "records.yaml"))
+	records := newMemorySessionRecords()
 	if _, err := records.Upsert(record); err != nil {
 		t.Fatal(err)
 	}
 	reg := &fakeWorkspaceRegistry{workspaces: map[string]models.WorkspaceConfig{workspace.ID: workspace}}
-	service := New(NewSettingsRepository(filepath.Join(dataDir, "ai-settings.yaml")))
+	service := New(newMemorySettings())
 	service.ConfigureLaunch(reg, &fakeItemIndex{items: map[string]models.ItemDetail{}}, nil, t.TempDir())
 	service.ConfigureSessionRecords(records, gitadapter.New())
 	return service, records

@@ -7,7 +7,7 @@ summary: Reference for workspace-scoped Jira configuration, read-only issue look
 sourceRef: |
   PM-019 (plan retired) | Jira service and presentation contracts
   PM-025 (plan retired) | Jira intake and Workstream contracts
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 # Jira Workstream Reference
@@ -32,7 +32,7 @@ The proxy checks the content URL and redirect origin, caps size at 25 MiB, bound
 <!-- chunkId: workspace-jira-workstream-reference-creation -->
 <!-- keywords: plan draft, source structure, collision validation -->
 
-[live] Workstream resolves Jira first, then creates the item through the same source-aware path as manual intake. Jira fields never bypass identifier, path, source or collision checks. Evidence: `web/src/features/workstream/NewWorkItemDialog.tsx:45`, `internal/item/writer/writer_test.go:199`.
+[live] Workstream resolves Jira first, then creates the item through the same source-aware path as manual intake. Jira fields never bypass identifier, path, source or collision checks. Evidence: `web/src/features/workstream/NewWorkItemDialog.tsx:45`, `internal/item/writer/writer_test.go:200`.
 
 ## Not supported
 <!-- chunkId: workspace-jira-workstream-reference-not-supported -->

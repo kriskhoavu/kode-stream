@@ -12,19 +12,19 @@ import (
 
 	"kode-stream/internal/common/models"
 	appgit "kode-stream/internal/git"
-	"kode-stream/internal/system"
 	"kode-stream/internal/workspace/registry"
 )
 
 type SQLiteWorkspaceRepository struct {
 	db        *sql.DB
 	path      string
-	validator *registry.Registry
+	validator registry.Validator
 	mu        sync.Mutex
 }
 
-func newSQLiteWorkspaceRepository(store *SQLStore, paths system.Paths, git *appgit.GitAdapter) *SQLiteWorkspaceRepository {
-	return &SQLiteWorkspaceRepository{db: store.db, path: paths.RegistryFile, validator: registry.New(paths.RegistryFile, git)}
+// Path is the store's file: an import of workspaces writes into it.
+func newSQLiteWorkspaceRepository(store *SQLStore, path string, git *appgit.GitAdapter) *SQLiteWorkspaceRepository {
+	return &SQLiteWorkspaceRepository{db: store.db, path: path, validator: registry.NewValidator(git)}
 }
 
 func (r *SQLiteWorkspaceRepository) List() ([]models.WorkspaceConfig, error) {
@@ -86,6 +86,9 @@ func (r *SQLiteWorkspaceRepository) Create(input models.WorkspaceInput) (models.
 			return models.WorkspaceConfig{}, fmt.Errorf("workspace already registered")
 		}
 	}
+	if err := registry.OutsideHosted(existing, workspace, ""); err != nil {
+		return models.WorkspaceConfig{}, err
+	}
 	return workspace, r.upsert(workspace)
 }
 
@@ -145,6 +148,10 @@ func (r *SQLiteWorkspaceRepository) BatchCreate(inputs []models.WorkspaceInput) 
 			results[i].Err = fmt.Errorf("workspace already registered")
 			continue
 		}
+		if err := registry.OutsideHosted(existing, workspace, ""); err != nil {
+			results[i].Err = err
+			continue
+		}
 		if err := r.upsert(workspace); err != nil {
 			return results, err
 		}
@@ -202,6 +209,9 @@ func (r *SQLiteWorkspaceRepository) Update(id string, input models.WorkspaceInpu
 		if candidate.ID != id && sameWorkspacePath(candidate.Path, workspace.Path) {
 			return models.WorkspaceConfig{}, fmt.Errorf("workspace already registered")
 		}
+	}
+	if err := registry.OutsideHosted(workspaces, workspace, id); err != nil {
+		return models.WorkspaceConfig{}, err
 	}
 	return normalizeWorkspaceForSQL(workspace), r.upsert(workspace)
 }

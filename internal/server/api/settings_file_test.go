@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"kode-stream/internal/storage/storagetest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,7 +20,6 @@ import (
 	"kode-stream/internal/storage"
 	"kode-stream/internal/system"
 	"kode-stream/internal/workspace/hosted"
-	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/settingsfile"
 )
 
@@ -34,7 +34,8 @@ func TestASettingsFileExportsImportsAndLoadsAsAWorkspacesFileHarnessBlock(t *tes
 	} {
 		t.Run(name, func(t *testing.T) {
 			dataDir := t.TempDir()
-			reg := registry.New(filepath.Join(dataDir, "workspaces.yaml"), gitadapter.New())
+			appState := storagetest.Open(t, gitadapter.New())
+			reg := appState.Workspaces
 			workspace := func(name string) models.WorkspaceConfig {
 				root := t.TempDir()
 				for _, args := range [][]string{{"init", "-q", "-b", "main", root}, {"-C", root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-q", "--allow-empty", "-m", "init"}} {

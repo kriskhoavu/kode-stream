@@ -42,11 +42,11 @@ The store is SQLite, one file at `<data dir>/kode-stream.db`. The Postgres drive
 between stores and the Storage screen's choice go. The knowledge index stays a derived file, as it is under every
 option today.
 
-A person on `datadir` loses nothing: the first start imports the files into SQLite, which the SQLite path already
-does (`internal/storage/sqlite_legacy_import.go`), and leaves the files in place.
+Kode Stream runs only on the owner's machine and on the cluster, and both stores are SQLite. No start reads a data
+directory's files, and no file repository stays in a production build.
 
 `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL` and `KODE_STREAM_MIGRATIONS` are
-removed. A server that still has one fails start and names it.
+removed. The server ignores them, as it ignores any variable it does not read.
 
 ### SQLite on a shared server is measured first
 
@@ -102,7 +102,7 @@ The data claim needs block storage. SQLite's locks are not reliable on a network
 | `KODE_STREAM_DISABLE`         | A list of capabilities | The mode's default capabilities                       |
 | `KODE_STREAM_WORKSPACES_FILE` | A path, on any server  | "Cloud only". A server with the file declares from it |
 
-`KODE_STREAM_MODE` is removed, and a server that still has it fails start and names the three settings.
+`KODE_STREAM_MODE` and `KODE_STREAM_CLOUD_PROFILE` are removed. The server ignores them.
 
 `KODE_STREAM_DISABLE` names capabilities: `terminal`, `ai`, `git`, `write`, `host`, `verification`,
 `workspace_registration`, `harness`. An unknown name fails start. A capability that is off answers 403 on its routes,
@@ -149,6 +149,7 @@ The `kode-stream` chart drops its PostgreSQL and the settings this ticket remove
 
 - No move of existing Postgres data into SQLite. A deployment starts with an empty store. The workspaces file
   declares the workspaces again, and the history of past runs is not kept.
+- No upgrade path from files or from a removed setting. Every store is SQLite already.
 - No terminal, Git or file write on a shared server.
 - No second replica. The server stays one process.
 - No backup of the store. The claim is backed up as the deployment decides.
@@ -158,13 +159,6 @@ The `kode-stream` chart drops its PostgreSQL and the settings this ticket remove
 
 - **Load on one store.** A long write holds every other write, and reads run beside it. `make measure-store` holds
   the claim rate and the slowest read to their limits, and P3 does not start until it passes.
-- **Postgres users of the public image.** A deployment on Postgres fails start while `KODE_STREAM_DATABASE_URL` is
-  set. The error names the setting and says the store starts empty, because nothing is read from Postgres. With the
-  setting unset, the server starts on an empty SQLite store.
-- **`datadir` users.** The import at first start is the only way across. P3 tests it against a `datadir` written by
-  the release before this ticket.
-- **A window between the phases.** After P2 the server refuses `KODE_STREAM_MODE`, and the chart sets it until P4. No
-  image is built for a cluster between P1 and P4.
 - **The old claim.** Helm removes the StatefulSet and leaves its claim. The owner deletes the claim by hand.
 
 ## Glossary

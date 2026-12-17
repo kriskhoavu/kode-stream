@@ -6,7 +6,7 @@ topics: knowledge, structured wiki, reader, relationships, graph
 summary: Kode Stream discovers structured Markdown wikis in a workspace and turns their metadata and links into browsable pages and a relationship graph.
 sourceRef: |
   PM-022 (plan retired) | Structured Knowledge model
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 # Workspace Knowledge
@@ -39,7 +39,7 @@ Sync and enrich take the workspace lock and are audited. The old index stays unt
 <!-- chunkId: knowledge-workspace-not-supported -->
 <!-- keywords: arbitrary directory, silent mutation, conversation memory -->
 
-[live] Indexing a traversal path, and enrichment without workspace configuration and confirmation. Evidence: `internal/knowledge/knowledge_service_test.go:108`.
+[live] Indexing a traversal path, and enrichment without workspace configuration and confirmation. Evidence: `internal/knowledge/knowledge_service_test.go:107`.
 
 ## Known conflicts
 <!-- chunkId: knowledge-workspace-known-conflicts -->

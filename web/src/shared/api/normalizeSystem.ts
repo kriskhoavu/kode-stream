@@ -17,7 +17,6 @@ export function normalizeSystemConfigPaths(input: SystemConfigPaths): SystemConf
     dataDir: input.dataDir ?? '',
     defaultDataDir: input.defaultDataDir ?? '',
     cloneRootDir: input.cloneRootDir ?? '',
-		registryFile: input.registryFile ?? '',
 		dataDirEnvironmentLocked: Boolean(input.dataDirEnvironmentLocked),
     restartRequired: Boolean(input.restartRequired)
   };
