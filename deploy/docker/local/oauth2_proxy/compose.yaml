@@ -11,25 +11,25 @@ services:
       - "4317"
     environment:
       # People sign in through OAuth2Proxy.
-      KODE_STREAM_AUTH_MODE: oauth2_proxy
-      KODE_STREAM_DISABLE: ${KODE_STREAM_DISABLE:-}
+      KS_AUTH_MODE: oauth2_proxy
+      KS_DISABLE: ${KS_DISABLE:-}
       # Docker's default address pools. The app trusts identity headers only from these.
-      KODE_STREAM_TRUSTED_PROXY_CIDRS: ${KODE_STREAM_TRUSTED_PROXY_CIDRS:-172.16.0.0/12,192.168.0.0/16}
+      KS_TRUSTED_PROXY_CIDRS: ${KS_TRUSTED_PROXY_CIDRS:-172.16.0.0/12,192.168.0.0/16}
       # The proxy signs what it forwards with this key. An agent shares the app's address and does not hold it.
-      KODE_STREAM_PROXY_SIGNATURE_KEY: ${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}
-      KODE_STREAM_PORT: "4317"
+      KS_PROXY_SIGNATURE_KEY: ${KS_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}
+      KS_PORT: "4317"
       # The server listens on loopback unless told otherwise. The proxy reaches it on the private network.
-      KODE_STREAM_BIND_ADDR: 0.0.0.0
+      KS_BIND_ADDR: 0.0.0.0
       # The store is SQLite, kode-stream.db in the data directory.
-      KODE_STREAM_DATA_DIR: /var/lib/kode-stream
-      KODE_STREAM_PUBLIC_URL: ${KODE_STREAM_PUBLIC_URL:-http://kode-stream.localhost:4318}
-      KODE_STREAM_COOKIE_SECRET: ${KODE_STREAM_COOKIE_SECRET:-local-kode-stream-cookie-secret}
-      KODE_STREAM_ADMIN_USERS: ${KODE_STREAM_ADMIN_USERS:-admin@example.com}
-      KODE_STREAM_EDITOR_USERS: ${KODE_STREAM_EDITOR_USERS:-}
-      KODE_STREAM_WORKSPACES_FILE: /etc/kode-stream/workspaces.yaml
-      KODE_STREAM_PROVIDERS_FILE: /etc/kode-stream/providers.yaml
-      KODE_STREAM_HARNESS_BOT_TOKEN: ${KODE_STREAM_HARNESS_BOT_TOKEN:-local-harness-bot-token}
-      KODE_STREAM_HARNESS_DAILY_BUDGET_USD: ${KODE_STREAM_HARNESS_DAILY_BUDGET_USD:-5}
+      KS_DATA_DIR: /var/lib/kode-stream
+      KS_PUBLIC_URL: ${KS_PUBLIC_URL:-http://kode-stream.localhost:4318}
+      KS_COOKIE_SECRET: ${KS_COOKIE_SECRET:-local-kode-stream-cookie-secret}
+      KS_ADMIN_USERS: ${KS_ADMIN_USERS:-admin@example.com}
+      KS_EDITOR_USERS: ${KS_EDITOR_USERS:-}
+      KS_WORKSPACES_FILE: /etc/kode-stream/workspaces.yaml
+      KS_PROVIDERS_FILE: /etc/kode-stream/providers.yaml
+      KS_HARNESS_BOT_TOKEN: ${KS_HARNESS_BOT_TOKEN:-local-harness-bot-token}
+      KS_HARNESS_DAILY_BUDGET_USD: ${KS_HARNESS_DAILY_BUDGET_USD:-5}
       GIT_AUTHOR_NAME: Kode Stream
       GIT_AUTHOR_EMAIL: harness@kode-stream.localhost
       GIT_COMMITTER_NAME: Kode Stream
@@ -40,10 +40,10 @@ services:
       GIT_CONFIG_VALUE_0: "*"
     volumes:
       - kode-stream-data:/var/lib/kode-stream
-      - ${KODE_STREAM_WORKSPACES_FILE:-./sandbox/workspaces.yaml}:/etc/kode-stream/workspaces.yaml:ro
+      - ${KS_WORKSPACES_FILE:-./sandbox/workspaces.yaml}:/etc/kode-stream/workspaces.yaml:ro
       - ./sandbox/providers.yaml:/etc/kode-stream/providers.yaml:ro
       - ./sandbox/fake-claude:/usr/local/bin/claude:ro
-      - ${KODE_STREAM_LOCAL_SANDBOX:-../../../../.run/oauth2_proxy/sandbox}:/sandbox
+      - ${KS_LOCAL_SANDBOX:-../../../../.run/oauth2_proxy/sandbox}:/sandbox
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4317/api/health"]
       interval: 15s
@@ -60,7 +60,7 @@ services:
       - --hostname=http://keycloak.localhost:8081
       - --hostname-strict=false
     ports:
-      - "${KODE_STREAM_LOCAL_KEYCLOAK_PORT:-8081}:8081"
+      - "${KS_LOCAL_KEYCLOAK_PORT:-8081}:8081"
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
@@ -78,7 +78,7 @@ services:
       - kode-stream
       - keycloak
     ports:
-      - "${KODE_STREAM_LOCAL_PORT:-4318}:4180"
+      - "${KS_LOCAL_PORT:-4318}:4180"
     environment:
       OAUTH2_PROXY_PROVIDER: keycloak-oidc
       OAUTH2_PROXY_PROVIDER_DISPLAY_NAME: Keycloak
@@ -96,12 +96,12 @@ services:
       OAUTH2_PROXY_REVERSE_PROXY: "true"
       OAUTH2_PROXY_SKIP_AUTH_ROUTES: GET=^/api/health$,GET=^/api/harness/bot/,POST=^/api/harness/bot/
       OAUTH2_PROXY_PASS_USER_HEADERS: "true"
-      OAUTH2_PROXY_SIGNATURE_KEY: ${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}
+      OAUTH2_PROXY_SIGNATURE_KEY: ${KS_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}
       OAUTH2_PROXY_SET_XAUTHREQUEST: "true"
       OAUTH2_PROXY_PASS_ACCESS_TOKEN: "true"
       OAUTH2_PROXY_REDEEM_REFRESH: "true"
       OAUTH2_PROXY_UPSTREAMS: http://kode-stream:4317/
-      OAUTH2_PROXY_REDIRECT_URL: ${KODE_STREAM_PUBLIC_URL:-http://kode-stream.localhost:4318}/oauth2/callback
+      OAUTH2_PROXY_REDIRECT_URL: ${KS_PUBLIC_URL:-http://kode-stream.localhost:4318}/oauth2/callback
       OAUTH2_PROXY_WHITELIST_DOMAINS: .localhost
     networks:
       default:

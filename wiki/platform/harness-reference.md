@@ -103,7 +103,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 [live] A request sent back at Review or plan approval reaches the next producer as a blocking finding, and every later checker as a request on top of the issue. Evidence: `internal/harness/approvals.go:323`.
 
-[live] A run's worktree lives under `<data dir>/harness/worktrees/`, outside every workspace. `KODE_STREAM_HARNESS_WORKTREE_ROOT` moves it. Evidence: `internal/harness/harness.go:48`.
+[live] A run's worktree lives under `<data dir>/harness/worktrees/`, outside every workspace. `KS_HARNESS_WORKTREE_ROOT` moves it. Evidence: `internal/harness/harness.go:48`.
 
 [live] A passed run's worktree is removed at once. A cancelled or failed run keeps its worktree for `retentionDays`, and its branch after that. Evidence: `internal/harness/stages.go:271`.
 

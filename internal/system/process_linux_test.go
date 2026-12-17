@@ -12,7 +12,7 @@ import (
 
 // The parent re-runs this test binary as a child that hides itself, then asks a grandchild to read it.
 func TestAChildCannotReadAHiddenProcess(t *testing.T) {
-	if os.Getenv("KODE_STREAM_TEST_HIDE") == "1" {
+	if os.Getenv("KS_TEST_HIDE") == "1" {
 		if err := HideProcessMemory(); err != nil {
 			t.Fatal(err)
 		}
@@ -26,7 +26,7 @@ func TestAChildCannotReadAHiddenProcess(t *testing.T) {
 		t.Skip("root reads every process")
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^TestAChildCannotReadAHiddenProcess$")
-	cmd.Env = append(os.Environ(), "KODE_STREAM_TEST_HIDE=1", "KODE_STREAM_TEST_SECRET=hidden-fixture-value")
+	cmd.Env = append(os.Environ(), "KS_TEST_HIDE=1", "KS_TEST_SECRET=hidden-fixture-value")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

@@ -138,7 +138,7 @@ func (s *DoctorService) checkRuntimeBinary() (string, Check) {
 func (s *DoctorService) checkConfigPath() Check {
 	paths, err := s.runtime.ResolvePaths()
 	if err != nil {
-		return fail("runtime.config-path", true, "config path could not be resolved", "Set KODE_STREAM_DATA_DIR to a writable path and retry.")
+		return fail("runtime.config-path", true, "config path could not be resolved", "Set KS_DATA_DIR to a writable path and retry.")
 	}
 	if err := s.runtime.CanWriteDir(paths.Dir); err != nil {
 		return fail("runtime.config-path", true, fmt.Sprintf("config path is not writable: %s", paths.Dir), "Grant write permission to the config directory or choose another data directory.")

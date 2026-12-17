@@ -12,7 +12,7 @@ import (
 	"kode-stream/internal/harness/profiles"
 )
 
-const EnvDailyBudget = "KODE_STREAM_HARNESS_DAILY_BUDGET_USD"
+const EnvDailyBudget = "KS_HARNESS_DAILY_BUDGET_USD"
 
 // The words a CLI prints when its credential is refused.
 var authFailureMarks = []string{"authentication_error", "authentication failed", "invalid x-api-key", "invalid api key", "incorrect api key", "invalid bearer token", "not logged in", "please run /login", "oauth token has expired", "401 unauthorized", "status code 401", "\"status\":401"}

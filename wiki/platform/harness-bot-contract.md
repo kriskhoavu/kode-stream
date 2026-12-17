@@ -16,7 +16,7 @@ lastVerified: 2026-12-17
 <!-- chunkId: platform-harness-bot-contract-authentication -->
 <!-- keywords: bearer token, constant time, 503, 401 -->
 
-[live] Routes under `/api/harness/bot` carry no signed-in session. Each request sends `KODE_STREAM_HARNESS_BOT_TOKEN` as a bearer token, compared in constant time. An unset token returns 503. A wrong token returns 401. Evidence: `internal/server/api/harness_bot_controller.go:19`.
+[live] Routes under `/api/harness/bot` carry no signed-in session. Each request sends `KS_HARNESS_BOT_TOKEN` as a bearer token, compared in constant time. An unset token returns 503. A wrong token returns 401. Evidence: `internal/server/api/harness_bot_controller.go:19`.
 
 ## Decisions
 <!-- chunkId: platform-harness-bot-contract-decisions -->
@@ -77,11 +77,11 @@ The answer carries the task without its text. Its key is `REQ-<n>`, the workspac
 <!-- chunkId: platform-harness-bot-contract-webhook -->
 <!-- keywords: outbox, at least once, hmac sha256, back-off, event id -->
 
-[live] Approval requests, finished stages, blocked or finished runs, `task.created` and `engine.unavailable` go to an outbox in the same transaction as the event. The harness posts them to `KODE_STREAM_HARNESS_BOT_WEBHOOK_URL`. Evidence: `internal/harness/notify.go:16`.
+[live] Approval requests, finished stages, blocked or finished runs, `task.created` and `engine.unavailable` go to an outbox in the same transaction as the event. The harness posts them to `KS_HARNESS_BOT_WEBHOOK_URL`. Evidence: `internal/harness/notify.go:16`.
 
 [live] Each post carries `X-Harness-Event-Id`, `X-Harness-Attempt` and `X-Harness-Signature: sha256=<HMAC of the body>`. A failure retries after 5 seconds, doubling up to 10 minutes. After five attempts the harness records `notification.failed`. The bot deduplicates on the event ID. Evidence: `internal/harness/adapters/notifier/webhook/webhook.go:28`, `internal/harness/application/notify/outbox.go:12`, `internal/harness/notify.go:44`.
 
-[live] With `KODE_STREAM_HARNESS_DASHBOARD_URL` set, each post's `links.dashboard` points at the run's page, or at the board when the event names no run. Evidence: `internal/harness/notify.go:87`.
+[live] With `KS_HARNESS_DASHBOARD_URL` set, each post's `links.dashboard` points at the run's page, or at the board when the event names no run. Evidence: `internal/harness/notify.go:87`.
 
 [live] Only a server with sign-in sends `engine.unavailable`. It names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:147`.
 

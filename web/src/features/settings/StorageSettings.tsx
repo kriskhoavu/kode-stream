@@ -81,7 +81,7 @@ export function StorageSettings() {
           {canUseHost && <button className="secondary" type="button" onClick={() => void reveal(dataDir)} disabled={pending || !dataDir.trim()}><ExternalLink size={15} /> Reveal</button>}
         </div>
       </label>
-      {config.dataDirEnvironmentLocked && <p className="storage-settings-warning">Data directory is controlled by KODE_STREAM_DATA_DIR.</p>}
+      {config.dataDirEnvironmentLocked && <p className="storage-settings-warning">Data directory is controlled by KS_DATA_DIR.</p>}
       <div className="storage-settings-derived">
         <span>Store</span>
         <code>{status.path}</code>

@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOCKERFILE="$ROOT_DIR/deploy/docker/image/kode-stream/Dockerfile"
 RELEASE_PLATFORM="linux/amd64"
-JDK_BASE="${KODE_STREAM_JDK_BASE:-eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec}"
+JDK_BASE="${KS_JDK_BASE:-eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec}"
 
 log() { printf '[image-check] %s\n' "$*"; }
 

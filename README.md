@@ -76,7 +76,7 @@ sudo mv kode-stream /usr/local/bin/
 ```bash
 git clone https://github.com/kriskhoavu/kode-stream.git
 cd kode-stream
-KODE_STREAM_LOCAL_WORKSPACE=/absolute/path/to/your/repository make up
+KS_LOCAL_WORKSPACE=/absolute/path/to/your/repository make up
 ```
 
 The container mounts your repository at `/workspace`. `make logs` shows the output and `make down` stops it. See the
@@ -101,7 +101,7 @@ go build -o ./bin/kode-stream ./cmd/kode-stream
    kode-stream serve
    ```
 
-2. Open <http://localhost:4317>. Use `-port <n>` or `KODE_STREAM_PORT` for another port.
+2. Open <http://localhost:4317>. Use `-port <n>` or `KS_PORT` for another port.
 3. Click **Manage Workspaces** and register a local Git repository, or clone one by URL.
 4. Choose the folders Kode Stream reads, such as `plans` for the board and `wiki` for Knowledge.
 
@@ -152,7 +152,7 @@ Kode Stream keeps its own state outside your repositories:
 | Linux   | `~/.config/kode-stream/`                     |
 | Windows | `%AppData%\kode-stream\`                     |
 
-`KODE_STREAM_DATA_DIR` moves it. The [storage reference](wiki/platform/storage-reference.md) describes the store in it.
+`KS_DATA_DIR` moves it. The [storage reference](wiki/platform/storage-reference.md) describes the store in it.
 
 ## Safety
 

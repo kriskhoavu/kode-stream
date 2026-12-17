@@ -16,12 +16,12 @@ lastVerified: 2026-12-17
 <!-- chunkId: platform-storage-reference-the-store -->
 <!-- keywords: store, sqlite, kode-stream.db, data directory -->
 
-[live] App-owned state lives outside managed repositories, in one SQLite file: `<data dir>/kode-stream.db`, or the path `KODE_STREAM_SQLITE_PATH` names. Every server has the store, with or without sign-in. Evidence: `internal/storage/storage.go:27`, `internal/storage/storage.go:60`.
+[live] App-owned state lives outside managed repositories, in one SQLite file: `<data dir>/kode-stream.db`, or the path `KS_SQLITE_PATH` names. Every server has the store, with or without sign-in. Evidence: `internal/storage/storage.go:27`, `internal/storage/storage.go:60`.
 
-| Variable                  | Meaning                                                        |
-|---------------------------|----------------------------------------------------------------|
-| `KODE_STREAM_DATA_DIR`    | The data directory. It holds the store and the knowledge index |
-| `KODE_STREAM_SQLITE_PATH` | Optional. Moves the store's file out of the data directory     |
+| Variable         | Meaning                                                        |
+|------------------|----------------------------------------------------------------|
+| `KS_DATA_DIR`    | The data directory. It holds the store and the knowledge index |
+| `KS_SQLITE_PATH` | Optional. Moves the store's file out of the data directory     |
 
 [live] The store applies its migrations at start, in one transaction each. Evidence: `internal/storage/storage.go:125`, `internal/storage/storage_migrations.go:16`.
 
@@ -29,7 +29,7 @@ lastVerified: 2026-12-17
 
 [live] `make measure-store` runs the harness's claim loops and ten people's board reads together on one store, seeded past the largest workspace preset, and fails below 52 claims per second or above a one-second board read. Evidence: `scripts/measure-store.sh:12`, `internal/storage/store_measure_test.go:36`.
 
-The data directory resolves in this order: `KODE_STREAM_DATA_DIR`, then `bootstrap.yaml` in the default OS directory, then the default OS directory. Changing `dataDir` needs a restart.
+The data directory resolves in this order: `KS_DATA_DIR`, then `bootstrap.yaml` in the default OS directory, then the default OS directory. Changing `dataDir` needs a restart.
 
 ## Repository Composition
 <!-- chunkId: platform-storage-reference-repository-composition -->

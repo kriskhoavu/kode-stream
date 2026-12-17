@@ -19,7 +19,7 @@ func unseal(t *testing.T) {
 
 func TestSealLeavesNoCredentialToAChild(t *testing.T) {
 	unseal(t)
-	secrets := []string{"KODE_STREAM_COOKIE_SECRET", "KODE_STREAM_HARNESS_BOT_TOKEN", "KODE_STREAM_PROXY_SIGNATURE_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "JIRA_API_TOKEN", "BITBUCKET_TOKEN", "SOME_OPERATOR_SECRET"}
+	secrets := []string{"KS_COOKIE_SECRET", "KS_HARNESS_BOT_TOKEN", "KS_PROXY_SIGNATURE_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "JIRA_API_TOKEN", "BITBUCKET_TOKEN", "SOME_OPERATOR_SECRET"}
 	for _, name := range secrets {
 		t.Setenv(name, "secret-"+name)
 	}
@@ -27,7 +27,7 @@ func TestSealLeavesNoCredentialToAChild(t *testing.T) {
 	t.Setenv("LC_ALL", "C")
 	t.Setenv("GIT_CONFIG_COUNT", "1")
 	t.Setenv("JAVA_HOME", "/opt/jdk")
-	t.Setenv("KODE_STREAM_CHILD_ENV", "MY_TOOL_HOME, KODE_STREAM_COOKIE_SECRET")
+	t.Setenv("KS_CHILD_ENV", "MY_TOOL_HOME, KS_COOKIE_SECRET")
 	t.Setenv("MY_TOOL_HOME", "/opt/tool")
 	path := os.Getenv("PATH")
 
@@ -80,8 +80,8 @@ func TestOnlyNamedVariablesReachGit(t *testing.T) {
 }
 
 func TestGetReadsTheProcessEnvironmentUntilSealed(t *testing.T) {
-	t.Setenv("KODE_STREAM_PUBLIC_URL", "https://example.test")
-	if Sealed() || Get("KODE_STREAM_PUBLIC_URL") != "https://example.test" {
+	t.Setenv("KS_PUBLIC_URL", "https://example.test")
+	if Sealed() || Get("KS_PUBLIC_URL") != "https://example.test" {
 		t.Fatal("an unsealed server must read the process environment")
 	}
 }

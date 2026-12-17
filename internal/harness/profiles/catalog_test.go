@@ -63,7 +63,7 @@ func TestTheLoaderRefusesABadProfile(t *testing.T) {
 		"two profiles share an id":  {fstest.MapFS{"one.yaml": {Data: []byte(good)}, "two.yaml": {Data: []byte(good)}}, `id "one" must match its file name`},
 		"bad billing":               {fstest.MapFS{"one.yaml": {Data: []byte(strings.Replace(good, "billed", "free", 1))}}, "billing must be"},
 		"no field":                  {fstest.MapFS{"one.yaml": {Data: []byte("id: one\nengine: codex\ntitle: One\nbilling: billed\nfields: {}\n")}}, "declares no field"},
-		"server variable":           {fstest.MapFS{"one.yaml": {Data: []byte(strings.Replace(good, "OPENAI_API_KEY", "KODE_STREAM_TOKEN", 1))}}, "server's own variable"},
+		"server variable":           {fstest.MapFS{"one.yaml": {Data: []byte(strings.Replace(good, "OPENAI_API_KEY", "KS_TOKEN", 1))}}, "server's own variable"},
 		"one variable twice":        {fstest.MapFS{"one.yaml": {Data: []byte(good + "env: {OPENAI_API_KEY: x}\n")}}, "both set OPENAI_API_KEY"},
 		"file outside the state":    {fstest.MapFS{"one.yaml": {Data: []byte(strings.Replace(good, "{env: OPENAI_API_KEY, secret: true}", "{file: ../auth.json, secret: true}", 1))}}, "relative path inside the state directory"},
 		"unknown placeholder":       {fstest.MapFS{"one.yaml": {Data: []byte(good + "files:\n  config.json: {url: \"{{baseUrl}}\"}\n")}}, "names {{baseUrl}}, which is not a field"},

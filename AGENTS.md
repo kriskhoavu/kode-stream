@@ -14,8 +14,8 @@ making implementation changes.
   `internal/server/api` and `internal/storage` import its service. Other packages import only its `domain` and
   `profiles` packages. Behavior is on [the harness page](wiki/platform/harness.md).
 - One binary and one store, a SQLite file, serve every server. Three settings describe a server:
-  `KODE_STREAM_AUTH_MODE` (`none` or `oauth2_proxy`), `KODE_STREAM_DISABLE` (capabilities to turn off) and
-  `KODE_STREAM_WORKSPACES_FILE` (hosted workspaces). A server with `oauth2_proxy` is a server with sign-in.
+  `KS_AUTH_MODE` (`none` or `oauth2_proxy`), `KS_DISABLE` (capabilities to turn off) and
+  `KS_WORKSPACES_FILE` (hosted workspaces). A server with `oauth2_proxy` is a server with sign-in.
 - Capabilities decide what runs. `RuntimeConfig.Capabilities(role)` in `internal/system/runtime_config.go` resolves
   them, and the route policy in `internal/server/api/gin_routes.go` is the only gate. Do not branch feature code on
   whether people sign in.

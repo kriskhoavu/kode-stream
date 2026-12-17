@@ -115,7 +115,7 @@ func runGate(ctx context.Context, dir string, commands []string, timeout time.Du
 func gateEnvironment() []string {
 	var env []string
 	for _, entry := range os.Environ() {
-		if strings.HasPrefix(entry, "KODE_STREAM_HARNESS_") {
+		if strings.HasPrefix(entry, "KS_HARNESS_") {
 			continue
 		}
 		env = append(env, entry)

@@ -4,25 +4,25 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 # This stack's own files, all gitignored: providers.yaml, workspaces.yaml, override.yaml, claude.env, sandbox/, up.log.
 RUN_DIR="$ROOT_DIR/.run/oauth2_proxy"
-COMPOSE_FILE="${KODE_STREAM_LOCAL_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/oauth2_proxy/compose.yaml}"
-PORT="${KODE_STREAM_LOCAL_PORT:-4318}"
-SERVER_URL="${KODE_STREAM_PUBLIC_URL:-http://kode-stream.localhost:$PORT}"
-COOKIE_SECRET="${KODE_STREAM_COOKIE_SECRET:-local-kode-stream-cookie-secret}"
-ADMIN_USERS="${KODE_STREAM_ADMIN_USERS:-admin@example.com}"
+COMPOSE_FILE="${KS_LOCAL_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/oauth2_proxy/compose.yaml}"
+PORT="${KS_LOCAL_PORT:-4318}"
+SERVER_URL="${KS_PUBLIC_URL:-http://kode-stream.localhost:$PORT}"
+COOKIE_SECRET="${KS_COOKIE_SECRET:-local-kode-stream-cookie-secret}"
+ADMIN_USERS="${KS_ADMIN_USERS:-admin@example.com}"
 # The script signs its own requests as the first admin.
 ADMIN_EMAIL="${ADMIN_USERS%%,*}"
-ADMIN_SUBJECT="${KODE_STREAM_LOCAL_ADMIN_SUBJECT:-admin}"
-SANDBOX="${KODE_STREAM_LOCAL_SANDBOX:-$RUN_DIR/sandbox}"
+ADMIN_SUBJECT="${KS_LOCAL_ADMIN_SUBJECT:-admin}"
+SANDBOX="${KS_LOCAL_SANDBOX:-$RUN_DIR/sandbox}"
 # fake runs the stand-in engine. claude runs the image's Claude Code on the profile the providers file gives.
-ENGINE="${KODE_STREAM_LOCAL_ENGINE:-fake}"
-PROVIDERS="${KODE_STREAM_PROVIDERS_FILE:-$RUN_DIR/providers.yaml}"
-WORKSPACES="${KODE_STREAM_WORKSPACES_FILE:-}"
+ENGINE="${KS_LOCAL_ENGINE:-fake}"
+PROVIDERS="${KS_PROVIDERS_FILE:-$RUN_DIR/providers.yaml}"
+WORKSPACES="${KS_WORKSPACES_FILE:-}"
 if [[ -z "$WORKSPACES" && -f "$RUN_DIR/workspaces.yaml" ]]; then WORKSPACES="$RUN_DIR/workspaces.yaml"; fi
 # A gitignored Compose file adds your own workspaces: their mounts and the variables they name.
-OVERRIDE="${KODE_STREAM_LOCAL_OVERRIDE:-$RUN_DIR/override.yaml}"
+OVERRIDE="${KS_LOCAL_OVERRIDE:-$RUN_DIR/override.yaml}"
 # A first start clones every hosted workspace before the server listens, so the wait is long.
-HEALTH_ATTEMPTS="${KODE_STREAM_LOCAL_HEALTH_ATTEMPTS:-300}"
-HEALTH_DELAY="${KODE_STREAM_LOCAL_HEALTH_DELAY_SECONDS:-2}"
+HEALTH_ATTEMPTS="${KS_LOCAL_HEALTH_ATTEMPTS:-300}"
+HEALTH_DELAY="${KS_LOCAL_HEALTH_DELAY_SECONDS:-2}"
 
 log() { printf '[kode-stream oauth2_proxy] %s\n' "$*"; }
 die() {
@@ -56,11 +56,11 @@ case "$ENGINE" in
 fake) ;;
 claude)
   [[ -s "$PROVIDERS" ]] ||
-    die 2 "KODE_STREAM_LOCAL_ENGINE=claude needs the providers file $PROVIDERS, such as claude-subscription: {token: <token from claude setup-token>}."
-  export KODE_STREAM_PROVIDERS_FILE="$PROVIDERS"
+    die 2 "KS_LOCAL_ENGINE=claude needs the providers file $PROVIDERS, such as claude-subscription: {token: <token from claude setup-token>}."
+  export KS_PROVIDERS_FILE="$PROVIDERS"
   compose+=(-f "$(dirname "$COMPOSE_FILE")/compose.claude.yaml")
   ;;
-*) die 2 "KODE_STREAM_LOCAL_ENGINE must be fake or claude; got $ENGINE." ;;
+*) die 2 "KS_LOCAL_ENGINE must be fake or claude; got $ENGINE." ;;
 esac
 if [[ -f "$OVERRIDE" ]]; then
   compose+=(-f "$OVERRIDE")
@@ -69,14 +69,14 @@ fi
 cd "$ROOT_DIR"
 mkdir -p "$RUN_DIR"
 exec > >(tee "$RUN_DIR/up.log") 2>&1
-export KODE_STREAM_LOCAL_PORT="$PORT"
-export KODE_STREAM_PUBLIC_URL="$SERVER_URL"
-export KODE_STREAM_COOKIE_SECRET="$COOKIE_SECRET"
-export KODE_STREAM_ADMIN_USERS="$ADMIN_USERS"
+export KS_LOCAL_PORT="$PORT"
+export KS_PUBLIC_URL="$SERVER_URL"
+export KS_COOKIE_SECRET="$COOKIE_SECRET"
+export KS_ADMIN_USERS="$ADMIN_USERS"
 # The proxy and the server share this key. A real deployment generates its own.
-export KODE_STREAM_PROXY_SIGNATURE_KEY="${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}"
-export KODE_STREAM_LOCAL_SANDBOX="$SANDBOX"
-if [[ -n "$WORKSPACES" ]]; then export KODE_STREAM_WORKSPACES_FILE="$WORKSPACES"; fi
+export KS_PROXY_SIGNATURE_KEY="${KS_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}"
+export KS_LOCAL_SANDBOX="$SANDBOX"
+if [[ -n "$WORKSPACES" ]]; then export KS_WORKSPACES_FILE="$WORKSPACES"; fi
 
 # The server hosts the harness sandbox. Its bare remote stands in for the Git host.
 [[ -d "$SANDBOX/remote.git" ]] || "$ROOT_DIR/scripts/harness-sandbox.sh" init "$SANDBOX" >/dev/null
@@ -91,7 +91,7 @@ wait_for_health "$SERVER_URL"
 # request the way the proxy does: the method, eleven headers, the path and the body.
 api() {
   local method="$1" path="$2" body="${3-}" signature
-  signature="$(python3 - "$KODE_STREAM_PROXY_SIGNATURE_KEY" "$method" "$path" "$body" "$ADMIN_SUBJECT" "$ADMIN_EMAIL" <<'PY'
+  signature="$(python3 - "$KS_PROXY_SIGNATURE_KEY" "$method" "$path" "$body" "$ADMIN_SUBJECT" "$ADMIN_EMAIL" <<'PY'
 import base64, hashlib, hmac, sys
 
 key, method, path, body, user, email = sys.argv[1:7]

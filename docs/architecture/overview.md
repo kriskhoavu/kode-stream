@@ -16,11 +16,11 @@ boundaries, packages, data ownership and the main flows. Behavior details live i
 
 One binary serves every deployment. Three settings describe a server:
 
-| Setting                       | Values                                                                                        |
-|-------------------------------|-----------------------------------------------------------------------------------------------|
-| `KODE_STREAM_AUTH_MODE`       | `none` (the default): nobody signs in. `oauth2_proxy`: a server with sign-in                  |
-| `KODE_STREAM_DISABLE`         | Comma-separated capabilities to turn off. `read` and `system` stay on                         |
-| `KODE_STREAM_WORKSPACES_FILE` | Hosted workspaces the server clones. Works on every server. A server with sign-in requires it |
+| Setting              | Values                                                                                        |
+|----------------------|-----------------------------------------------------------------------------------------------|
+| `KS_AUTH_MODE`       | `none` (the default): nobody signs in. `oauth2_proxy`: a server with sign-in                  |
+| `KS_DISABLE`         | Comma-separated capabilities to turn off. `read` and `system` stay on                         |
+| `KS_WORKSPACES_FILE` | Hosted workspaces the server clones. Works on every server. A server with sign-in requires it |
 
 ```mermaid
 flowchart TD
@@ -40,7 +40,7 @@ flowchart TD
 Every server keeps its own state in one store, a SQLite file in its data directory.
 
 Capabilities decide what runs. `RuntimeConfig.Capabilities(role)` in `internal/system/runtime_config.go` turns every
-capability on, removes the fixed set of a server with sign-in, removes `KODE_STREAM_DISABLE`, then applies the person's role.
+capability on, removes the fixed set of a server with sign-in, removes `KS_DISABLE`, then applies the person's role.
 Where nobody signs in, everyone is an admin. A hosted workspace takes what a server with sign-in takes, on every server. The
 route policy in `internal/server/api/gin_routes.go` is the only gate. See the
 [sign-in reference](../../wiki/platform/sign-in-reference.md) and the

@@ -72,7 +72,7 @@ describe('StorageSettings', () => {
 
     expect(await screen.findByDisplayValue('/locked')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Browse' })).toBeDisabled();
-    expect(screen.getByText(/controlled by KODE_STREAM_DATA_DIR/)).toBeInTheDocument();
+    expect(screen.getByText(/controlled by KS_DATA_DIR/)).toBeInTheDocument();
   });
 });
 

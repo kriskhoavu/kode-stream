@@ -79,7 +79,7 @@ func TestAProviderNamesAProfileOfItsOwnEngine(t *testing.T) {
 }
 
 func TestAnExternalTerminalHoldsItsProfileAndNoOther(t *testing.T) {
-	t.Setenv("KODE_STREAM_PORT", "1") // The wrapper's checkpoint callback reaches no server.
+	t.Setenv("KS_PORT", "1") // The wrapper's checkpoint callback reaches no server.
 	service, item, _, runner, wrapperDir, auditStore := launchTestService(t, true)
 	service.ConfigureProfiles(madeUpProfiles(t))
 	record := filepath.Join(t.TempDir(), "env")

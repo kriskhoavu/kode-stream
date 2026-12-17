@@ -182,7 +182,7 @@ func parseProfile(data []byte, engines []string) (Profile, error) {
 		if !envPattern.MatchString(name) {
 			return fmt.Errorf("%s names the variable %q outside A-Z, 0-9 and _", owner, name)
 		}
-		if strings.HasPrefix(name, "KODE_STREAM_") {
+		if strings.HasPrefix(name, "KS_") {
 			return fmt.Errorf("%s may not set the server's own variable %s", owner, name)
 		}
 		if other, taken := variables[name]; taken {

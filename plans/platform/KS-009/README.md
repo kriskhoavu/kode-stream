@@ -8,9 +8,9 @@ settings: whether people sign in, which capabilities are off, and whether a work
 
 ```text
 today                                         after KS-009
-KODE_STREAM_MODE = local | cloud       ──▶    KODE_STREAM_AUTH_MODE   = none | oauth2_proxy
-  (sign-in, capabilities, workspaces,         KODE_STREAM_DISABLE     = terminal,ai,...
-   store, child environment, bind)            KODE_STREAM_WORKSPACES_FILE (any server)
+KODE_STREAM_MODE = local | cloud       ──▶    KS_AUTH_MODE   = none | oauth2_proxy
+  (sign-in, capabilities, workspaces,         KS_DISABLE     = terminal,ai,...
+   store, child environment, bind)            KS_WORKSPACES_FILE (any server)
 
 datadir | SQLite | Postgres            ──▶    SQLite, one file in the data directory
 ```
@@ -96,15 +96,15 @@ The data claim needs block storage. SQLite's locks are not reliable on a network
 
 ### The mode becomes three settings
 
-| Setting                       | Values                 | Replaces                                               |
-|-------------------------------|------------------------|--------------------------------------------------------|
-| `KODE_STREAM_AUTH_MODE`       | `none`, `oauth2_proxy` | The mode's sign-in. `none` is the default              |
-| `KODE_STREAM_DISABLE`         | A list of capabilities | The mode's default capabilities                        |
-| `KODE_STREAM_WORKSPACES_FILE` | A path, on any server  | One mode only. A server with the file declares from it |
+| Setting              | Values                 | Replaces                                               |
+|----------------------|------------------------|--------------------------------------------------------|
+| `KS_AUTH_MODE`       | `none`, `oauth2_proxy` | The mode's sign-in. `none` is the default              |
+| `KS_DISABLE`         | A list of capabilities | The mode's default capabilities                        |
+| `KS_WORKSPACES_FILE` | A path, on any server  | One mode only. A server with the file declares from it |
 
 `KODE_STREAM_MODE` and its profile variable are removed. The server ignores them.
 
-`KODE_STREAM_DISABLE` names capabilities: `terminal`, `ai`, `git`, `write`, `host`, `verification`,
+`KS_DISABLE` names capabilities: `terminal`, `ai`, `git`, `write`, `host`, `verification`,
 `workspace_registration`, `harness`. An unknown name fails start. A capability that is off answers 403 on its routes,
 and the UI hides its controls, as it does today.
 `host` covers the routes that act on the server's own machine: the folder and file pickers, opening a path, and
@@ -120,7 +120,7 @@ so these stay fixed and are not toggles:
 - `terminal`, `ai`, `git`, `write`, `host`, `verification` and `workspace_registration` are off for every role.
   The roles (`viewer`, `editor`, `admin`) grant `read`, `harness` and `system` as they do now.
 
-`KODE_STREAM_DISABLE` turns more off on any server. It never turns one of these on.
+`KS_DISABLE` turns more off on any server. It never turns one of these on.
 
 ### A route names its capability
 
@@ -143,7 +143,7 @@ workspaces registered in the browser.
 ### The chart installs one pod and one claim
 
 The `kode-stream` chart drops its PostgreSQL and the settings this ticket removes. It gains `disable`, a list shown in
-`values.yaml`, which renders `KODE_STREAM_DISABLE`. The server's NetworkPolicy loses its rule for PostgreSQL.
+`values.yaml`, which renders `KS_DISABLE`. The server's NetworkPolicy loses its rule for PostgreSQL.
 
 ## Non-Goals
 
@@ -163,14 +163,14 @@ The `kode-stream` chart drops its PostgreSQL and the settings this ticket remove
 
 ## Glossary
 
-| Term                | Meaning                                                | Maps To                              |
-|---------------------|--------------------------------------------------------|--------------------------------------|
-| Store               | Where Kode Stream keeps its own state                  | `<data dir>/kode-stream.db`          |
-| Capability          | One group of routes a server can turn off              | `models.Capability`                  |
-| Server with sign-in | A server whose people sign in through OAuth2 Proxy     | `KODE_STREAM_AUTH_MODE=oauth2_proxy` |
-| Workspaces file     | The file that declares a server's hosted workspaces    | `KODE_STREAM_WORKSPACES_FILE`        |
-| Registry file       | A file of registered workspaces, read by the import    | `/api/workspaces/import`             |
-| Settings file       | One workspace's shared settings, exported and imported | `.kode-stream/settings.yaml`         |
+| Term                | Meaning                                                | Maps To                      |
+|---------------------|--------------------------------------------------------|------------------------------|
+| Store               | Where Kode Stream keeps its own state                  | `<data dir>/kode-stream.db`  |
+| Capability          | One group of routes a server can turn off              | `models.Capability`          |
+| Server with sign-in | A server whose people sign in through OAuth2 Proxy     | `KS_AUTH_MODE=oauth2_proxy`  |
+| Workspaces file     | The file that declares a server's hosted workspaces    | `KS_WORKSPACES_FILE`         |
+| Registry file       | A file of registered workspaces, read by the import    | `/api/workspaces/import`     |
+| Settings file       | One workspace's shared settings, exported and imported | `.kode-stream/settings.yaml` |
 
 ## Documents
 

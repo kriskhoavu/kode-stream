@@ -158,7 +158,7 @@ func TestStateReportsThePersonAndCapabilitiesAndNoMode(t *testing.T) {
 	}
 }
 
-// The owner's example: a server nobody signs in to, with KODE_STREAM_DISABLE=terminal, serves no terminal route.
+// The owner's example: a server nobody signs in to, with KS_DISABLE=terminal, serves no terminal route.
 func TestDisableTerminalWithoutSignInServesNoTerminalRoute(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
 	config, err := system.ResolveRuntimeConfigFromEnv(func(key string) string {

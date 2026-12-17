@@ -21,11 +21,11 @@ import (
 )
 
 const (
-	EnvBotToken      = "KODE_STREAM_HARNESS_BOT_TOKEN"
-	EnvWebhookURL    = "KODE_STREAM_HARNESS_BOT_WEBHOOK_URL"
-	EnvWebhookSecret = "KODE_STREAM_HARNESS_BOT_WEBHOOK_SECRET"
-	EnvWorktreeRoot  = "KODE_STREAM_HARNESS_WORKTREE_ROOT"
-	EnvDashboardURL  = "KODE_STREAM_HARNESS_DASHBOARD_URL"
+	EnvBotToken      = "KS_HARNESS_BOT_TOKEN"
+	EnvWebhookURL    = "KS_HARNESS_BOT_WEBHOOK_URL"
+	EnvWebhookSecret = "KS_HARNESS_BOT_WEBHOOK_SECRET"
+	EnvWorktreeRoot  = "KS_HARNESS_WORKTREE_ROOT"
+	EnvDashboardURL  = "KS_HARNESS_DASHBOARD_URL"
 )
 
 // Secrets live in Config and the process only, never in the database.

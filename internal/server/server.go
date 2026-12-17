@@ -325,7 +325,7 @@ func (s *Server) Serve() error {
 }
 
 func envPort() int {
-	raw := strings.TrimSpace(environ.Get("KODE_STREAM_PORT"))
+	raw := strings.TrimSpace(environ.Get("KS_PORT"))
 	if raw == "" {
 		return 4317
 	}

@@ -24,7 +24,7 @@ import (
 )
 
 // EnvSQLitePath moves the store. It defaults to kode-stream.db in the data directory.
-const EnvSQLitePath = "KODE_STREAM_SQLITE_PATH"
+const EnvSQLitePath = "KS_SQLITE_PATH"
 
 type Config struct {
 	SQLitePath string

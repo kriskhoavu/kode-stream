@@ -13,10 +13,10 @@ import (
 )
 
 // EnvChildNames lists more variables a sealed server leaves to its child processes, such as a toolchain's home.
-const EnvChildNames = "KODE_STREAM_CHILD_ENV"
+const EnvChildNames = "KS_CHILD_ENV"
 
 // settingsPrefix marks the server's own settings. None of them is left to a child.
-const settingsPrefix = "KODE_STREAM_"
+const settingsPrefix = "KS_"
 
 // What a build needs and no credential lives in.
 var childNames = []string{

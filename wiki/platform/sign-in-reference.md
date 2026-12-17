@@ -20,26 +20,26 @@ lastVerified: 2026-12-17
 
 ## Server Settings
 <!-- chunkId: platform-sign-in-reference-servers -->
-<!-- keywords: sign-in, kode_stream_auth_mode, kode_stream_disable, sqlite, store, hosted workspace, workspaces file -->
+<!-- keywords: sign-in, ks_auth_mode, ks_disable, sqlite, store, hosted workspace, workspaces file -->
 
-Three settings describe a server. `KODE_STREAM_AUTH_MODE` says whether people sign in. `KODE_STREAM_DISABLE` turns capabilities off. `KODE_STREAM_WORKSPACES_FILE` declares hosted workspaces. A server with `KODE_STREAM_AUTH_MODE=oauth2_proxy` is a server with sign-in. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in its store, one SQLite file in its data directory.
+Three settings describe a server. `KS_AUTH_MODE` says whether people sign in. `KS_DISABLE` turns capabilities off. `KS_WORKSPACES_FILE` declares hosted workspaces. A server with `KS_AUTH_MODE=oauth2_proxy` is a server with sign-in. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in its store, one SQLite file in its data directory.
 
 | Server                   | Users                     | Workspaces                                                   | People can                                   |
 |--------------------------|---------------------------|--------------------------------------------------------------|----------------------------------------------|
-| A server without sign-in | Anyone who reaches it     | Registered in the browser, and hosted from a workspaces file | Everything on, minus `KODE_STREAM_DISABLE`   |
+| A server without sign-in | Anyone who reaches it     | Registered in the browser, and hosted from a workspaces file | Everything on, minus `KS_DISABLE`            |
 | A server with sign-in    | Many, through OAuth2Proxy | Hosted, from the workspaces file                             | Read, run the harness, administer (`system`) |
 
-[live] `KODE_STREAM_AUTH_MODE` takes `none`, the default, or `oauth2_proxy`. Any other value, `app_oidc` included, fails start. Evidence: `internal/system/runtime_config.go:149`, `internal/system/runtime_config.go:152`.
+[live] `KS_AUTH_MODE` takes `none`, the default, or `oauth2_proxy`. Any other value, `app_oidc` included, fails start. Evidence: `internal/system/runtime_config.go:149`, `internal/system/runtime_config.go:152`.
 
-[live] `KODE_STREAM_DISABLE` takes a comma list of `terminal`, `ai`, `git`, `write`, `host`, `verification`, `workspace_registration` and `harness`. `read` and `system` cannot be disabled. An unknown name fails start. Evidence: `internal/system/runtime_config.go:52`, `internal/system/runtime_config.go:190`.
+[live] `KS_DISABLE` takes a comma list of `terminal`, `ai`, `git`, `write`, `host`, `verification`, `workspace_registration` and `harness`. `read` and `system` cannot be disabled. An unknown name fails start. Evidence: `internal/system/runtime_config.go:52`, `internal/system/runtime_config.go:190`.
 
-[live] The bind address defaults to `127.0.0.1` on every server. A container or a server with sign-in sets `KODE_STREAM_BIND_ADDR=0.0.0.0`. Evidence: `internal/system/runtime_config.go:161`, `deploy/docker/image/kode-stream/Dockerfile:45`.
+[live] The bind address defaults to `127.0.0.1` on every server. A container or a server with sign-in sets `KS_BIND_ADDR=0.0.0.0`. Evidence: `internal/system/runtime_config.go:161`, `deploy/docker/image/kode-stream/Dockerfile:45`.
 
-[live] At start, a server with sign-in needs `KODE_STREAM_PUBLIC_URL`, `KODE_STREAM_COOKIE_SECRET`, `KODE_STREAM_TRUSTED_PROXY_CIDRS`, `KODE_STREAM_PROXY_SIGNATURE_KEY`, `KODE_STREAM_ADMIN_USERS` and `KODE_STREAM_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:200`, `internal/system/runtime_config.go:237`.
+[live] At start, a server with sign-in needs `KS_PUBLIC_URL`, `KS_COOKIE_SECRET`, `KS_TRUSTED_PROXY_CIDRS`, `KS_PROXY_SIGNATURE_KEY`, `KS_ADMIN_USERS` and `KS_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:200`, `internal/system/runtime_config.go:237`.
 
 [live] At start, a server with sign-in also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:245`.
 
-[live] The image sets `KODE_STREAM_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings. `KODE_STREAM_AUTH_MODE=none` runs it without sign-in. Evidence: `deploy/docker/image/kode-stream/Dockerfile:43`.
+[live] The image sets `KS_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings. `KS_AUTH_MODE=none` runs it without sign-in. Evidence: `deploy/docker/image/kode-stream/Dockerfile:43`.
 
 ## Authentication Boundary
 <!-- chunkId: platform-sign-in-reference-authentication-boundary -->
@@ -47,19 +47,19 @@ Three settings describe a server. `KODE_STREAM_AUTH_MODE` says whether people si
 
 [live] A server with sign-in requires trusted proxy CIDRs that are not catch-all. Evidence: `internal/system/runtime_config.go:219`, `internal/server/api/auth.go:152`.
 
-[live] At start, a server with sign-in needs `KODE_STREAM_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:226`, `internal/server/api/auth.go:121`, `internal/server/api/proxy_signature.go:28`.
+[live] At start, a server with sign-in needs `KS_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:226`, `internal/server/api/auth.go:121`, `internal/server/api/proxy_signature.go:28`.
 
-[live] The identity is `X-Forwarded-User` and `X-Forwarded-Email`, the two headers the proxy sets and signs. No header names a role: `KODE_STREAM_ADMIN_USERS` lists the admins, `KODE_STREAM_EDITOR_USERS` lists the editors, and every other signed-in person is a viewer. Evidence: `internal/server/api/auth.go:120`, `internal/server/api/auth.go:135`.
+[live] The identity is `X-Forwarded-User` and `X-Forwarded-Email`, the two headers the proxy sets and signs. No header names a role: `KS_ADMIN_USERS` lists the admins, `KS_EDITOR_USERS` lists the editors, and every other signed-in person is a viewer. Evidence: `internal/server/api/auth.go:120`, `internal/server/api/auth.go:135`.
 
 [live] On a server with sign-in a protected route without a session answers 401. Where nobody signs in, the route skips the session and the person is an admin. Evidence: `internal/server/api/auth.go:39`, `internal/server/api/auth.go:42`.
 
-The chat bot's routes under `/api/harness/bot/` take the bearer token `KODE_STREAM_HARNESS_BOT_TOKEN` instead.
+The chat bot's routes under `/api/harness/bot/` take the bearer token `KS_HARNESS_BOT_TOKEN` instead.
 
 ## Child Processes
 <!-- chunkId: platform-sign-in-reference-child-processes -->
 <!-- keywords: sealed environment, child process, git token, proc environ, verification command -->
 
-[live] A server with sign-in hides its memory from other processes of its user, then moves every variable a build does not need out of its environment. A child process inherits no `KODE_STREAM_*` setting and no credential. `KODE_STREAM_CHILD_ENV` names more variables to leave. Evidence: `internal/server/server.go:97`, `internal/common/environ/environ.go:58`, `internal/system/process_linux.go:9`.
+[live] A server with sign-in hides its memory from other processes of its user, then moves every variable a build does not need out of its environment. A child process inherits no `KS_*` setting and no credential. `KS_CHILD_ENV` names more variables to leave. Evidence: `internal/server/server.go:97`, `internal/common/environ/environ.go:58`, `internal/system/process_linux.go:9`.
 
 [live] An engine's process receives the variables of its run's profile and of no other. [[platform-harness]] owns the provider profile rules. Evidence: `internal/harness/work_execute.go:112`.
 
@@ -71,19 +71,19 @@ Every child still runs as the server's user in the server's container. It reads 
 
 ## Capabilities
 <!-- chunkId: platform-sign-in-reference-capabilities -->
-<!-- keywords: role, capabilities, viewer, editor, admin, kode_stream_disable, route policy -->
+<!-- keywords: role, capabilities, viewer, editor, admin, ks_disable, route policy -->
 
-[live] One function resolves capabilities on every server: every capability on, minus the fixed set of a server with sign-in, minus `KODE_STREAM_DISABLE`, then the person's role. `KODE_STREAM_DISABLE` never turns on a capability of the fixed set. Where nobody signs in, everyone is an admin. Evidence: `internal/system/runtime_config.go:90`, `internal/system/runtime_config.go:100`.
+[live] One function resolves capabilities on every server: every capability on, minus the fixed set of a server with sign-in, minus `KS_DISABLE`, then the person's role. `KS_DISABLE` never turns on a capability of the fixed set. Where nobody signs in, everyone is an admin. Evidence: `internal/system/runtime_config.go:90`, `internal/system/runtime_config.go:100`.
 
 [live] A server with sign-in turns off terminal, AI session, Git, write, host, verification and workspace registration for every role. Evidence: `internal/system/runtime_config.go:41`.
 
 [live] A viewer reads only. An editor gets every capability but `system`. An admin gets every capability. Evidence: `internal/system/runtime_config.go:132`.
 
-| Role   | On a server with sign-in    | Where nobody signs in                         |
-|--------|-----------------------------|-----------------------------------------------|
-| viewer | `read`                      | No viewer: everyone is an admin               |
-| editor | `read`, `harness`           | No editor: everyone is an admin               |
-| admin  | `read`, `harness`, `system` | Every capability, minus `KODE_STREAM_DISABLE` |
+| Role   | On a server with sign-in    | Where nobody signs in                |
+|--------|-----------------------------|--------------------------------------|
+| viewer | `read`                      | No viewer: everyone is an admin      |
+| editor | `read`, `harness`           | No editor: everyone is an admin      |
+| admin  | `read`, `harness`, `system` | Every capability, minus `KS_DISABLE` |
 
 [live] The route policy is the only gate, on every server, with and without sign-in. Each protected route declares one capability. A route whose capability is off for the person answers 403 "<capability> is off for you on this server". Evidence: `internal/server/api/gin_routes.go:77`, `internal/server/api/auth.go:50`.
 
@@ -95,9 +95,9 @@ Every child still runs as the server's user in the server's container. It reads 
 
 ## Hosted Workspaces
 <!-- chunkId: platform-sign-in-reference-hosted-workspaces -->
-<!-- keywords: kode_stream_workspaces_file, hosted, clone, registry -->
+<!-- keywords: ks_workspaces_file, hosted, clone, registry -->
 
-[live] Any server with `KODE_STREAM_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:232`, `internal/workspace/hosted/sync.go:101`.
+[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:232`, `internal/workspace/hosted/sync.go:101`.
 
 [live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:110`, `internal/workstream/workstream_service.go:99`.
 

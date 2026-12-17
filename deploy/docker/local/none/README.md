@@ -1,4 +1,4 @@
-# Local Stack With `KODE_STREAM_AUTH_MODE=none`
+# Local Stack With `KS_AUTH_MODE=none`
 
 Runs Kode Stream inside Docker on `127.0.0.1:4317`. Nobody signs in, so everyone is an admin and every capability is on.
 A host directory is mounted at `/workspace`.
@@ -11,11 +11,11 @@ which checks the mount first. See the [storage reference](../../../../wiki/platf
 The repository root is mounted by default. To mount another directory:
 
 ```bash
-KODE_STREAM_LOCAL_WORKSPACE=/absolute/path/to/repository make up
+KS_LOCAL_WORKSPACE=/absolute/path/to/repository make up
 ```
 
 Register `/workspace` or a subdirectory in the app. The container needs write access to it for edits and Git.
-`KODE_STREAM_LOCAL_PORT` changes the host port.
+`KS_LOCAL_PORT` changes the host port.
 
 ## Container Limits
 
@@ -23,7 +23,7 @@ Register `/workspace` or a subdirectory in the app. The container needs write ac
 - The image holds Claude Code and Codex, signed in to nothing. The stack mounts no CLI home and passes no token, so an
   AI session or a harness run fails at the provider. See [the image](../../../README.md#the-image).
 - The host terminal, native file dialogs and path reveal are not available.
-- `KODE_STREAM_DISABLE` turns capabilities off. `KODE_STREAM_DISABLE=terminal make up` serves no terminal route and
+- `KS_DISABLE` turns capabilities off. `KS_DISABLE=terminal make up` serves no terminal route and
   shows no terminal control.
 - `/api/health` reports the store's health. `make health` probes it.
 

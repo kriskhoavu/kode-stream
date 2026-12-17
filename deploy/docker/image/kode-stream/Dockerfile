@@ -1,5 +1,5 @@
 # One image for every server: the server, Git, bash, Node and the coding CLIs. It starts as a server with sign-in and needs
-# its sign-in settings. KODE_STREAM_AUTH_MODE=none runs it without sign-in. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image.
+# its sign-in settings. KS_AUTH_MODE=none runs it without sign-in. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image.
 ARG RUNTIME_BASE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 FROM golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437 AS go-build
@@ -40,9 +40,9 @@ RUN groupadd --gid 10001 kode-stream \
  && mkdir -p /var/lib/kode-stream \
  && chown kode-stream:kode-stream /var/lib/kode-stream
 COPY --from=go-build /out/kode-stream /app/kode-stream
-ENV KODE_STREAM_AUTH_MODE=oauth2_proxy
-ENV KODE_STREAM_PORT=4317
-ENV KODE_STREAM_BIND_ADDR=0.0.0.0
+ENV KS_AUTH_MODE=oauth2_proxy
+ENV KS_PORT=4317
+ENV KS_BIND_ADDR=0.0.0.0
 EXPOSE 4317
 USER 10001:10001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["curl", "-fsS", "http://127.0.0.1:4317/api/health"]

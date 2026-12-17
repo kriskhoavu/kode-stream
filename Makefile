@@ -8,14 +8,14 @@ NPM ?= npm
 
 # Docker lane
 
-# A stack is named for the KODE_STREAM_AUTH_MODE value it runs: none (the default) or oauth2_proxy.
+# A stack is named for the KS_AUTH_MODE value it runs: none (the default) or oauth2_proxy.
 STACKS := none oauth2_proxy
 STACK ?= none
 
-# One person's server: nobody signs in, and every capability is on unless KODE_STREAM_DISABLE turns it off.
+# One person's server: nobody signs in, and every capability is on unless KS_DISABLE turns it off.
 DIR_none := deploy/docker/local/none
 FILE_none := compose.yaml
-URL_none := http://127.0.0.1:$(or $(KODE_STREAM_LOCAL_PORT),4317)
+URL_none := http://127.0.0.1:$(or $(KS_LOCAL_PORT),4317)
 PROBE_none := $(URL_none)/api/health
 # The script checks the workspace mount before compose up.
 UP_none := deploy/docker/local/none/run.sh
@@ -23,7 +23,7 @@ UP_none := deploy/docker/local/none/run.sh
 # A server with sign-in: people sign in through OAuth2Proxy and Keycloak.
 DIR_oauth2_proxy := deploy/docker/local/oauth2_proxy
 FILE_oauth2_proxy := compose.yaml
-URL_oauth2_proxy := $(or $(KODE_STREAM_PUBLIC_URL),http://kode-stream.localhost:$(or $(KODE_STREAM_LOCAL_PORT),4318))
+URL_oauth2_proxy := $(or $(KS_PUBLIC_URL),http://kode-stream.localhost:$(or $(KS_LOCAL_PORT),4318))
 PROBE_oauth2_proxy := $(URL_oauth2_proxy)/api/health
 # The script starts the stack, waits for health and turns the harness on.
 UP_oauth2_proxy := deploy/docker/local/oauth2_proxy/run.sh

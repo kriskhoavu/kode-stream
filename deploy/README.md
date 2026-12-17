@@ -16,8 +16,8 @@ build an image.
 ## The Image
 
 `docker/image/kode-stream/Dockerfile` is one image for every server. The image sets
-`KODE_STREAM_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings.
-`KODE_STREAM_AUTH_MODE=none` runs it without sign-in. [Harness server](headless-harness.md#the-image) lists what the
+`KS_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings.
+`KS_AUTH_MODE=none` runs it without sign-in. [Harness server](headless-harness.md#the-image) lists what the
 image holds. What works depends on what the container holds:
 
 | The container has                | Agent runs                                                                                    |

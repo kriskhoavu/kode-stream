@@ -27,7 +27,7 @@ func main() {
 	switch os.Args[1] {
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ExitOnError)
-		port := fs.Int("port", 0, "localhost port, defaults to 4317 or KODE_STREAM_PORT")
+		port := fs.Int("port", 0, "localhost port, defaults to 4317 or KS_PORT")
 		if err := fs.Parse(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}

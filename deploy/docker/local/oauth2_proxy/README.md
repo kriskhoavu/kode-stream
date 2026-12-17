@@ -1,7 +1,7 @@
-# Local Stack With `KODE_STREAM_AUTH_MODE=oauth2_proxy`
+# Local Stack With `KS_AUTH_MODE=oauth2_proxy`
 
 This stack runs a [server with sign-in](../../../cluster-deployment.md) on one machine. OAuth2Proxy is the browser entry,
-Keycloak serves the login page, and SQLite holds the state. Kode Stream takes `KODE_STREAM_AUTH_MODE=oauth2_proxy`
+Keycloak serves the login page, and SQLite holds the state. Kode Stream takes `KS_AUTH_MODE=oauth2_proxy`
 and listens on a private Docker network port. It runs the harness on one hosted workspace, the harness sandbox.
 
 ## Run
@@ -13,10 +13,10 @@ make up STACK=oauth2_proxy
 `make up STACK=oauth2_proxy` runs `run.sh`, which:
 
 1. Builds the sandbox in `.run/oauth2_proxy/sandbox` with `scripts/harness-sandbox.sh init`, unless it exists.
-   `KODE_STREAM_LOCAL_SANDBOX` names another folder.
+   `KS_LOCAL_SANDBOX` names another folder.
 2. Starts the Compose stack and waits for `http://kode-stream.localhost:4318/api/health`. A first start clones every
-   hosted workspace before the server listens, so the wait lasts up to ten minutes: `KODE_STREAM_LOCAL_HEALTH_ATTEMPTS`
-   (300) times `KODE_STREAM_LOCAL_HEALTH_DELAY_SECONDS` (2).
+   hosted workspace before the server listens, so the wait lasts up to ten minutes: `KS_LOCAL_HEALTH_ATTEMPTS`
+   (300) times `KS_LOCAL_HEALTH_DELAY_SECONDS` (2).
 3. Turns the harness on and polls the tasks folder, then exits. The first task runs to the plan approval.
 
 `run.sh` writes what it prints to `.run/oauth2_proxy/up.log`. The gitignored folder `.run/oauth2_proxy/` holds this
@@ -54,22 +54,22 @@ curl -s -H "Authorization: Bearer local-harness-bot-token" -H "Content-Type: app
 `feature/SANDBOX-<n>`. **Refresh** on the board fetches the sandbox and shows the new plan. The run starts from that
 branch and continues the plan in place.
 
-`KODE_STREAM_LOCAL_KEYCLOAK_PORT` moves Keycloak off port 8081 and `KODE_STREAM_LOCAL_PORT` moves OAuth2Proxy off port
-4318 when another stack holds them. `KODE_STREAM_PUBLIC_URL` follows `KODE_STREAM_LOCAL_PORT` unless you set it. The
+`KS_LOCAL_KEYCLOAK_PORT` moves Keycloak off port 8081 and `KS_LOCAL_PORT` moves OAuth2Proxy off port
+4318 when another stack holds them. `KS_PUBLIC_URL` follows `KS_LOCAL_PORT` unless you set it. The
 browser sign-in then fails, and the bot routes still work.
 
 ## Run With Claude Code
 
-`KODE_STREAM_LOCAL_ENGINE=claude` runs the image's real Claude Code instead of `sandbox/fake-claude`. Each run spends
+`KS_LOCAL_ENGINE=claude` runs the image's real Claude Code instead of `sandbox/fake-claude`. Each run spends
 from your Claude plan, inside the harness's daily budget.
 
 1. Run `claude setup-token` and copy the token it prints.
 2. Write the providers file `.run/oauth2_proxy/providers.yaml` with one entry, `claude-subscription: {token: <token>}`.
-   `KODE_STREAM_PROVIDERS_FILE` names another file.
-3. Run `make up STACK=oauth2_proxy KODE_STREAM_LOCAL_ENGINE=claude`.
+   `KS_PROVIDERS_FILE` names another file.
+3. Run `make up STACK=oauth2_proxy KS_LOCAL_ENGINE=claude`.
 
 `compose.claude.yaml` drops the fake engine's mount and mounts your providers file in place of
-`sandbox/providers.yaml`. `make up STACK=oauth2_proxy` without `KODE_STREAM_LOCAL_ENGINE` runs the fake
+`sandbox/providers.yaml`. `make up STACK=oauth2_proxy` without `KS_LOCAL_ENGINE` runs the fake
 engine again.
 
 A subscription token is for one person's own use. The stack is yours alone, so it may run on `claude-subscription`.
@@ -77,8 +77,8 @@ A subscription token is for one person's own use. The stack is yours alone, so i
 ## Add Your Own Workspaces
 
 `run.sh` mounts `.run/oauth2_proxy/workspaces.yaml` as the workspaces file when it exists, and
-`KODE_STREAM_WORKSPACES_FILE` names another file. It adds `.run/oauth2_proxy/override.yaml` to the Compose files when it
-exists, and `KODE_STREAM_LOCAL_OVERRIDE` names another file. Use them to host a repository of yours beside the sandbox,
+`KS_WORKSPACES_FILE` names another file. It adds `.run/oauth2_proxy/override.yaml` to the Compose files when it
+exists, and `KS_LOCAL_OVERRIDE` names another file. Use them to host a repository of yours beside the sandbox,
 with no change to a tracked file:
 
 1. Copy `sandbox/workspaces.yaml` to `.run/oauth2_proxy/workspaces.yaml` and declare each workspace after the sandbox. A
@@ -115,7 +115,7 @@ Use `kode-stream.localhost`, not `127.0.0.1`. The OAuth2Proxy redirect URL uses 
 | `editor` | `editor` | `editor@example.com` | viewer           |
 | `viewer` | `viewer` | `viewer@example.com` | viewer           |
 
-`KODE_STREAM_ADMIN_USERS=admin@example.com` makes `admin` an admin. Everyone else is a viewer.
+`KS_ADMIN_USERS=admin@example.com` makes `admin` an admin. Everyone else is a viewer.
 
 ## Stop Or Reset
 

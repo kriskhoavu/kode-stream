@@ -29,8 +29,8 @@ No image for a cluster is built from P1 to P4.
 ## Terminology Lock
 
 - **Store**: the SQLite file. Never "database option", "storage option" or "driver" after P3.
-- **Capability**: one name of `models.Capability`. The setting is `KODE_STREAM_DISABLE`. Never "feature flag".
-- **Server with sign-in**: a server with `KODE_STREAM_AUTH_MODE=oauth2_proxy`. Never a mode name after P2.
+- **Capability**: one name of `models.Capability`. The setting is `KS_DISABLE`. Never "feature flag".
+- **Server with sign-in**: a server with `KS_AUTH_MODE=oauth2_proxy`. Never a mode name after P2.
 - **Workspaces file**, **registry file**, **settings file**: three different files. The README's glossary defines each.
 - Chart value `disable`. The chart has no `postgres` value after P4.
 
@@ -60,11 +60,11 @@ Nothing is removed in this phase. It proves the store before the later phases de
 
 ### Deliverables
 
-- [x] `internal/system/runtime_config.go`: `KODE_STREAM_AUTH_MODE` takes `none` (the default) or `oauth2_proxy`.
-      `KODE_STREAM_DISABLE` takes a list of capability names, and an unknown name fails start. The server ignores
+- [x] `internal/system/runtime_config.go`: `KS_AUTH_MODE` takes `none` (the default) or `oauth2_proxy`.
+      `KS_DISABLE` takes a list of capability names, and an unknown name fails start. The server ignores
       `KODE_STREAM_MODE`. `RuntimeMode` and its two values go.
 - [x] Capabilities resolve in one function: every capability on, minus the fixed set of a server with sign-in, minus
-      `KODE_STREAM_DISABLE`, then the person's role. `/api/state` reports the result, the signed-in person or none,
+      `KS_DISABLE`, then the person's role. `/api/state` reports the result, the signed-in person or none,
       and no mode.
 - [x] `policyForRoute` is the only gate, on every server. The gate that matched text in a path goes. A test walks the route
       manifest: every route answers 403 when its capability is off, with and without sign-in.
@@ -72,21 +72,21 @@ Nothing is removed in this phase. It proves the store before the later phases de
       (`internal/server/server.go:96`), the providers-file-only rule (`internal/server/profiles.go:21`), and an
       engine without a profile is refused (`internal/harness/credentials.go:48`). `Config.LocalMode` and
       `Config.Headless` go, and the harness runs on every server that has a store.
-- [x] `KODE_STREAM_WORKSPACES_FILE` is accepted on every server. A server without sign-in clones the declared
+- [x] `KS_WORKSPACES_FILE` is accepted on every server. A server without sign-in clones the declared
       workspaces beside the ones registered in the browser. A hosted workspace keeps its action limits there.
 - [x] The remaining mode checks become the fact they stand for: Claude's transcripts are read where no one signs in
       (`internal/ai/claude_transcripts.go:111`), a session is authorized by workspace where people sign in
       (`internal/server/api/ai_controller.go`), and the bind address defaults to loopback unless
-      `KODE_STREAM_BIND_ADDR` says otherwise.
+      `KS_BIND_ADDR` says otherwise.
 - [x] Frontend: `runtimeContext.mode` goes. The profile menu shows the signed-in person or nothing, the Workspaces
       page reads `workspace_registration` and a workspace's access mode, and no screen names a mode.
 - [x] Still working, each with a test in this phase: `kode-stream workspaces check`, the import of a registry file,
       and the export and import of a settings file. The settings file's harness block still loads as a workspaces
       file's harness block.
-- [x] A server without sign-in and with `KODE_STREAM_DISABLE=terminal` serves no terminal route, and its UI shows no
+- [x] A server without sign-in and with `KS_DISABLE=terminal` serves no terminal route, and its UI shows no
       terminal control.
 - [ ] Both local stacks (`deploy/docker/local/none/`, `deploy/docker/local/oauth2_proxy/`) start with the new
-      settings. `make up STACK=<value>` selects one, named for the `KODE_STREAM_AUTH_MODE` value it runs.
+      settings. `make up STACK=<value>` selects one, named for the `KS_AUTH_MODE` value it runs.
 
 ## Phase P3 — One store
 
@@ -122,10 +122,10 @@ docs describe.
       and the wiki's storage and sign-in references state the one store and the three settings.
 - [x] deployment, chart `kode-stream`: `templates/postgres/` goes, with the `postgres` value, its schema entry, the
       Secret `kode-stream-postgres`, `KODE_STREAM_DATABASE_URL` and the server NetworkPolicy's rule for PostgreSQL.
-      The Deployment sets `KODE_STREAM_AUTH_MODE` and no `KODE_STREAM_MODE`, `KODE_STREAM_STORAGE_OPTION`,
+      The Deployment sets `KS_AUTH_MODE` and no `KODE_STREAM_MODE`, `KODE_STREAM_STORAGE_OPTION`,
       `KODE_STREAM_STORAGE_DRIVER` or `KODE_STREAM_MIGRATIONS`.
 - [x] deployment, chart `kode-stream`: `disable`, a list in `values.yaml` and the schema, empty by default, renders
-      `KODE_STREAM_DISABLE`. The schema refuses a name that is not a capability.
+      `KS_DISABLE`. The schema refuses a name that is not a capability.
 - [x] deployment, render checks: `scripts/verify/render/kode-stream.sh` and `tags.sh` hold that no PostgreSQL object
       and no removed setting renders, that one claim renders, and that `disable` reaches the server.
       `test/values/kode-stream.yaml` loses `postgres`. `scripts/verify/quota-covers-claims.py` still passes.

@@ -81,7 +81,7 @@ func defaultDataDirForOS(goos string, getenv func(string) string, home string) (
 
 func SetDataDir(path string) (Paths, error) {
 	if DataDirEnvironmentLocked() {
-		return Paths{}, errors.New("data directory is controlled by KODE_STREAM_DATA_DIR")
+		return Paths{}, errors.New("data directory is controlled by KS_DATA_DIR")
 	}
 	defaultDir, err := DefaultDataDir()
 	if err != nil {
@@ -116,7 +116,7 @@ type bootstrapSettings struct {
 }
 
 func resolveDataDirOverride(defaultDir string) (string, error) {
-	if env := strings.TrimSpace(environ.Get("KODE_STREAM_DATA_DIR")); env != "" {
+	if env := strings.TrimSpace(environ.Get("KS_DATA_DIR")); env != "" {
 		resolved, err := filepath.Abs(expandHome(env))
 		if err != nil {
 			return "", err
@@ -139,7 +139,7 @@ func resolveDataDirOverride(defaultDir string) (string, error) {
 }
 
 func DataDirEnvironmentLocked() bool {
-	return strings.TrimSpace(environ.Get("KODE_STREAM_DATA_DIR")) != ""
+	return strings.TrimSpace(environ.Get("KS_DATA_DIR")) != ""
 }
 
 func updateBootstrapSetting(path, key, value string) error {

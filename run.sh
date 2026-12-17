@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-PORT="${KODE_STREAM_PORT:-4317}"
+PORT="${KS_PORT:-4317}"
 BIN="$ROOT_DIR/bin/kode-stream"
 RUN_DIR="$ROOT_DIR/.run"
 PID_FILE="$RUN_DIR/kode-stream.pid"
@@ -14,11 +14,11 @@ usage() {
   cat <<EOF
 Usage: ./run.sh {start|stop|restart|status|smoke-storage}
 
-  KODE_STREAM_PORT             default 4317
-  KODE_STREAM_DATA_DIR         app-state directory, which holds the store kode-stream.db
+  KS_PORT             default 4317
+  KS_DATA_DIR         app-state directory, which holds the store kode-stream.db
 
 smoke-storage starts the server on an empty data directory of its own, on port
-KODE_STREAM_SMOKE_PORT (default 4319), and stops only that server.
+KS_SMOKE_PORT (default 4319), and stops only that server.
 
 Log: $LOG_FILE
 EOF
@@ -86,7 +86,7 @@ start_app() {
   local owner
   owner="$(port_owner)"
   if [[ -n "$owner" ]]; then
-    echo "Port $PORT is in use by PID $owner. Set KODE_STREAM_PORT or stop that process." >&2
+    echo "Port $PORT is in use by PID $owner. Set KS_PORT or stop that process." >&2
     exit 1
   fi
 
@@ -119,12 +119,12 @@ status_app() {
 
 # The smoke run keeps its own PID file and data directory, so it never stops or writes to a running server.
 smoke_storage() {
-  PORT="${KODE_STREAM_SMOKE_PORT:-4319}"
+  PORT="${KS_SMOKE_PORT:-4319}"
   SMOKE_DIR="$(mktemp -d)"
   RUN_DIR="$SMOKE_DIR/run"
   PID_FILE="$RUN_DIR/kode-stream.pid"
   LOG_FILE="$RUN_DIR/kode-stream.log"
-  export KODE_STREAM_DATA_DIR="$SMOKE_DIR/data"
+  export KS_DATA_DIR="$SMOKE_DIR/data"
   trap 'stop_app; rm -rf "$SMOKE_DIR"' EXIT
   start_app
   for _ in {1..60}; do
@@ -134,11 +134,11 @@ smoke_storage() {
   curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null
   local status
   status="$(curl -fsS "http://127.0.0.1:$PORT/api/storage/status")"
-  if [[ "$status" != *"\"path\":\"$KODE_STREAM_DATA_DIR/kode-stream.db\""* || "$status" != *'"ok":true'* ]]; then
+  if [[ "$status" != *"\"path\":\"$KS_DATA_DIR/kode-stream.db\""* || "$status" != *'"ok":true'* ]]; then
     echo "The store is not ready: $status" >&2
     exit 1
   fi
-  echo "Smoke passed: the server started on the store $KODE_STREAM_DATA_DIR/kode-stream.db."
+  echo "Smoke passed: the server started on the store $KS_DATA_DIR/kode-stream.db."
 }
 
 case "${1:-}" in

@@ -11,22 +11,22 @@ import (
 )
 
 const (
-	EnvAuthMode          = "KODE_STREAM_AUTH_MODE"
-	EnvDisable           = "KODE_STREAM_DISABLE"
-	EnvBindAddress       = "KODE_STREAM_BIND_ADDR"
-	EnvCookieSecret      = "KODE_STREAM_COOKIE_SECRET"
-	EnvOIDCIssuer        = "KODE_STREAM_OIDC_ISSUER"
-	EnvOIDCClientID      = "KODE_STREAM_OIDC_CLIENT_ID"
-	EnvOIDCClientSecret  = "KODE_STREAM_OIDC_CLIENT_SECRET"
-	EnvPublicURL         = "KODE_STREAM_PUBLIC_URL"
-	EnvAdminUsers        = "KODE_STREAM_ADMIN_USERS"
-	EnvEditorUsers       = "KODE_STREAM_EDITOR_USERS"
-	EnvTrustedProxyCIDRs = "KODE_STREAM_TRUSTED_PROXY_CIDRS"
+	EnvAuthMode          = "KS_AUTH_MODE"
+	EnvDisable           = "KS_DISABLE"
+	EnvBindAddress       = "KS_BIND_ADDR"
+	EnvCookieSecret      = "KS_COOKIE_SECRET"
+	EnvOIDCIssuer        = "KS_OIDC_ISSUER"
+	EnvOIDCClientID      = "KS_OIDC_CLIENT_ID"
+	EnvOIDCClientSecret  = "KS_OIDC_CLIENT_SECRET"
+	EnvPublicURL         = "KS_PUBLIC_URL"
+	EnvAdminUsers        = "KS_ADMIN_USERS"
+	EnvEditorUsers       = "KS_EDITOR_USERS"
+	EnvTrustedProxyCIDRs = "KS_TRUSTED_PROXY_CIDRS"
 	// EnvProxySignatureKey is OAuth2 Proxy's signature_key, in the proxy's own form: sha256:<key>.
-	EnvProxySignatureKey = "KODE_STREAM_PROXY_SIGNATURE_KEY"
-	EnvWorkspacesFile    = "KODE_STREAM_WORKSPACES_FILE"
+	EnvProxySignatureKey = "KS_PROXY_SIGNATURE_KEY"
+	EnvWorkspacesFile    = "KS_WORKSPACES_FILE"
 	// EnvProvidersFile names the providers file: the values of the provider profiles the deployment uses.
-	EnvProvidersFile = "KODE_STREAM_PROVIDERS_FILE"
+	EnvProvidersFile = "KS_PROVIDERS_FILE"
 )
 
 const (
@@ -37,7 +37,7 @@ const (
 )
 
 // A server with sign-in holds a model credential and a push token for everyone who signs in, so these capabilities are off
-// for every role there. KODE_STREAM_DISABLE turns more off. It never turns one of these on.
+// for every role there. KS_DISABLE turns more off. It never turns one of these on.
 var signInOff = []models.Capability{
 	models.CapabilityTerminal,
 	models.CapabilityAI,
@@ -48,7 +48,7 @@ var signInOff = []models.Capability{
 	models.CapabilityWorkspaceRegistration,
 }
 
-// Disableable lists the capabilities KODE_STREAM_DISABLE may name. Read and system stay on: a role limits them.
+// Disableable lists the capabilities KS_DISABLE may name. Read and system stay on: a role limits them.
 var Disableable = []models.Capability{
 	models.CapabilityTerminal,
 	models.CapabilityAI,
@@ -66,7 +66,7 @@ var AllCapabilities = append([]models.Capability{models.CapabilityRead, models.C
 type RuntimeConfig struct {
 	// AuthMode is AuthModeNone or AuthModeOAuth2Proxy.
 	AuthMode string `json:"-"`
-	// Disabled holds the capabilities KODE_STREAM_DISABLE turns off.
+	// Disabled holds the capabilities KS_DISABLE turns off.
 	Disabled          []models.Capability `json:"-"`
 	BindAddress       string              `json:"bindAddress"`
 	CookieSecret      string              `json:"-"`
@@ -86,7 +86,7 @@ type RuntimeConfig struct {
 func (c RuntimeConfig) SignIn() bool { return c.AuthMode == AuthModeOAuth2Proxy }
 
 // Capabilities is what a person with this role may do on this server: every capability, minus the fixed set of a
-// server with sign-in, minus KODE_STREAM_DISABLE, then the role. Where nobody signs in, everyone is an admin.
+// server with sign-in, minus KS_DISABLE, then the role. Where nobody signs in, everyone is an admin.
 func (c RuntimeConfig) Capabilities(role models.Role) map[models.Capability]bool {
 	result := make(map[models.Capability]bool, len(AllCapabilities))
 	for _, capability := range AllCapabilities {

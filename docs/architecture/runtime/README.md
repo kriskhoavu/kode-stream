@@ -1,7 +1,7 @@
 # Runtime Architecture
 
-One binary serves every server. Three settings describe it: `KODE_STREAM_AUTH_MODE` says whether people sign in,
-`KODE_STREAM_DISABLE` turns capabilities off, and `KODE_STREAM_WORKSPACES_FILE` declares hosted workspaces. Every
+One binary serves every server. Three settings describe it: `KS_AUTH_MODE` says whether people sign in,
+`KS_DISABLE` turns capabilities off, and `KS_WORKSPACES_FILE` declares hosted workspaces. Every
 server keeps its own state in one store.
 
 ```mermaid
@@ -24,9 +24,9 @@ Sources: [runtime.mmd](runtime.mmd), [store.mmd](store.mmd).
 
 ## Without Sign-In
 
-`KODE_STREAM_AUTH_MODE=none` is the default. Whoever reaches the server acts as an admin. The server binds to
+`KS_AUTH_MODE=none` is the default. Whoever reaches the server acts as an admin. The server binds to
 `127.0.0.1` by default and reads and writes registered repositories on the same machine. Every capability is on, minus
-what `KODE_STREAM_DISABLE` turns off. Use it for direct work with files, Git, terminals, AI, runtime commands and
+what `KS_DISABLE` turns off. Use it for direct work with files, Git, terminals, AI, runtime commands and
 verification. A workspaces file adds hosted workspaces beside the registered ones.
 
 ```bash
@@ -38,10 +38,10 @@ The Docker variant runs the server and tools in a container and mounts the host 
 
 ## With Sign-In
 
-`KODE_STREAM_AUTH_MODE=oauth2_proxy` makes a server with sign-in. People sign in through OAuth2Proxy, and the server takes an
+`KS_AUTH_MODE=oauth2_proxy` makes a server with sign-in. People sign in through OAuth2Proxy, and the server takes an
 identity only with the proxy's signature. It clones the workspaces its workspaces file declares, runs the harness in
 them, and serves a board where people read and decide. It turns off terminal, AI, Git, write, host, verification and
-workspace registration for every role. `KODE_STREAM_DISABLE` turns more off, and each person's role limits the rest.
+workspace registration for every role. `KS_DISABLE` turns more off, and each person's role limits the rest.
 
 A hosted workspace takes what a server with sign-in takes, on every server.
 

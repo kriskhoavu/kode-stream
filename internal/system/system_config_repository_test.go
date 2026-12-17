@@ -13,7 +13,7 @@ import (
 
 func TestResolvePathsIncludesKnowledgeIndexInDataDirectory(t *testing.T) {
 	directory := t.TempDir()
-	t.Setenv("KODE_STREAM_DATA_DIR", directory)
+	t.Setenv("KS_DATA_DIR", directory)
 
 	paths, err := ResolvePaths()
 	if err != nil {
@@ -27,7 +27,7 @@ func TestResolvePathsIncludesKnowledgeIndexInDataDirectory(t *testing.T) {
 func TestBootstrapUpdatePreservesUnknownFieldsAndComments(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("KODE_STREAM_DATA_DIR", "")
+	t.Setenv("KS_DATA_DIR", "")
 	defaultDir, err := DefaultDataDir()
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +88,7 @@ func TestAtomicBootstrapRenameFailureLeavesPreviousFileReadable(t *testing.T) {
 func TestConfigPathAPIReportsMalformedBootstrapWithoutSuccess(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("KODE_STREAM_DATA_DIR", "")
+	t.Setenv("KS_DATA_DIR", "")
 	defaultDir, err := DefaultDataDir()
 	if err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestConfigPathAPIReportsMalformedBootstrapWithoutSuccess(t *testing.T) {
 }
 
 func TestSetDataDirRejectsEnvironmentLockedConfiguration(t *testing.T) {
-	t.Setenv("KODE_STREAM_DATA_DIR", t.TempDir())
+	t.Setenv("KS_DATA_DIR", t.TempDir())
 	if _, err := SetDataDir(t.TempDir()); err == nil {
 		t.Fatal("expected environment lock error")
 	}
@@ -161,7 +161,7 @@ func TestDefaultDataDirForSupportedOperatingSystems(t *testing.T) {
 
 func TestResolvePathsPrefersEnvironmentOverride(t *testing.T) {
 	override := t.TempDir()
-	t.Setenv("KODE_STREAM_DATA_DIR", override)
+	t.Setenv("KS_DATA_DIR", override)
 	paths, err := ResolvePaths()
 	if err != nil {
 		t.Fatal(err)
@@ -175,7 +175,7 @@ func TestResolvePathsUsesBootstrapOverride(t *testing.T) {
 	home := t.TempDir()
 	override := filepath.Join(t.TempDir(), "custom-data")
 	t.Setenv("HOME", home)
-	t.Setenv("KODE_STREAM_DATA_DIR", "")
+	t.Setenv("KS_DATA_DIR", "")
 	defaultDir, err := DefaultDataDir()
 	if err != nil {
 		t.Fatal(err)
@@ -197,7 +197,7 @@ func TestResolvePathsUsesBootstrapOverride(t *testing.T) {
 
 func TestConfigPathsReportsTheEffectiveDataDirectory(t *testing.T) {
 	directory := t.TempDir()
-	t.Setenv("KODE_STREAM_DATA_DIR", directory)
+	t.Setenv("KS_DATA_DIR", directory)
 	mux := http.NewServeMux()
 	NewController(New()).RegisterRoutes(mux)
 	response := httptest.NewRecorder()

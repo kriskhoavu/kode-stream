@@ -24,26 +24,26 @@ docker build --file deploy/docker/image/kode-stream/Dockerfile \
 
 `make image-check` builds both bases and runs each tool as uid 10001. It probes the host's native platform only.
 
-The image sets `KODE_STREAM_AUTH_MODE=oauth2_proxy` and `KODE_STREAM_BIND_ADDR=0.0.0.0`, so a bare image starts with
-sign-in and needs its sign-in settings. `KODE_STREAM_AUTH_MODE=none` runs it without sign-in.
+The image sets `KS_AUTH_MODE=oauth2_proxy` and `KS_BIND_ADDR=0.0.0.0`, so a bare image starts with
+sign-in and needs its sign-in settings. `KS_AUTH_MODE=none` runs it without sign-in.
 
 The image holds no credential and no workspace. The deployment gives each engine credential in the providers file.
 Codex's sandbox needs unprivileged user namespaces, which a container runtime may refuse.
 
 ## Environment
 
-| Variable                                 | Value                                                                |
-|------------------------------------------|----------------------------------------------------------------------|
-| `KODE_STREAM_AUTH_MODE`                  | `oauth2_proxy`, which the image sets                                 |
-| `KODE_STREAM_WORKSPACES_FILE`            | Required on a server with sign-in. The path of the workspaces file   |
-| `KODE_STREAM_HARNESS_BOT_TOKEN`          | The bearer token of the chat bot's routes                            |
-| `KODE_STREAM_HARNESS_BOT_WEBHOOK_URL`    | Where the harness posts its events                                   |
-| `KODE_STREAM_HARNESS_BOT_WEBHOOK_SECRET` | The key of each post's HMAC signature                                |
-| `KODE_STREAM_HARNESS_DAILY_BUDGET_USD`   | Optional. No agent run starts once the day's billed cost reaches it  |
-| `GITHUB_TOKEN` or `BITBUCKET_TOKEN`      | The token Git and the pull-request adapter use for the provider      |
-| The variable a `jira` connection names   | The Jira token of that workspace                                     |
-| `KODE_STREAM_PROVIDERS_FILE`             | The providers file: the credentials of the provider profiles in use  |
-| `KODE_STREAM_CHILD_ENV`                  | Optional. More variable names a child process keeps, comma-separated |
+| Variable                               | Value                                                                |
+|----------------------------------------|----------------------------------------------------------------------|
+| `KS_AUTH_MODE`                         | `oauth2_proxy`, which the image sets                                 |
+| `KS_WORKSPACES_FILE`                   | Required on a server with sign-in. The path of the workspaces file   |
+| `KS_HARNESS_BOT_TOKEN`                 | The bearer token of the chat bot's routes                            |
+| `KS_HARNESS_BOT_WEBHOOK_URL`           | Where the harness posts its events                                   |
+| `KS_HARNESS_BOT_WEBHOOK_SECRET`        | The key of each post's HMAC signature                                |
+| `KS_HARNESS_DAILY_BUDGET_USD`          | Optional. No agent run starts once the day's billed cost reaches it  |
+| `GITHUB_TOKEN` or `BITBUCKET_TOKEN`    | The token Git and the pull-request adapter use for the provider      |
+| The variable a `jira` connection names | The Jira token of that workspace                                     |
+| `KS_PROVIDERS_FILE`                    | The providers file: the credentials of the provider profiles in use  |
+| `KS_CHILD_ENV`                         | Optional. More variable names a child process keeps, comma-separated |
 
 The workspaces file declares each workspace: its id, name, remote URL, default branch, folders, Jira connection,
 Knowledge setting and harness settings. It works on every server. A server without sign-in clones the declared
@@ -156,7 +156,7 @@ two run the repository's code, so a server with sign-in treats every child as un
 | Protection            | Rule                                                                        |
 |-----------------------|-----------------------------------------------------------------------------|
 | Sealed environment    | At start the server empties its environment of all but a build's needs      |
-| What a child inherits | A short list of names, given below. Never a `KODE_STREAM_*` setting         |
+| What a child inherits | A short list of names, given below. Never a `KS_*` setting                  |
 | Hidden memory         | No process of the same user reads the server through `/proc`                |
 | Provider profile      | An engine receives the variables of its run's profile and of no other       |
 | Git token             | Only `git fetch` and `git push` receive it, and its helper answers one host |
@@ -166,7 +166,7 @@ two run the repository's code, so a server with sign-in treats every child as un
 | Scope                 | What a verification command writes outside the scope is reverted            |
 
 A child inherits `PATH`, `HOME`, the locale, the proxy and certificate variables, the Git identity, Git's `GIT_CONFIG_*`
-variables and the toolchain homes such as `JAVA_HOME` and `GOPATH`. `KODE_STREAM_CHILD_ENV` adds names. The protected paths are `.git/`,
+variables and the toolchain homes such as `JAVA_HOME` and `GOPATH`. `KS_CHILD_ENV` adds names. The protected paths are `.git/`,
 `.harness/`, `.claude/`, `.kode-stream/` and `.github/workflows/`.
 
 These limits remain, because every child runs as the server's user in the server's container:
