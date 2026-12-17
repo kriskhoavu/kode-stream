@@ -53,7 +53,7 @@ Nothing is removed in this phase. It proves the store before the later phases de
 - [x] If the measurement asks for it, and only then: write-ahead logging and a second pool for reads, with the same
       tests. The measurement asked for it. One pool of four connections with write-ahead logging, whose transactions
       take the write lock at `BEGIN`, passes: a second pool was not needed.
-- [x] The sign-in stack (`deploy/docker/local/sign-in/`) runs on SQLite, and its compose file has no
+- [x] The `oauth2_proxy` stack (`deploy/docker/local/oauth2_proxy/`) runs on SQLite, and its compose file has no
       `postgres` service. One harness run on its fake engine passes from task to hand-off.
 
 ## Phase P2 — Three settings, no mode
@@ -85,8 +85,8 @@ Nothing is removed in this phase. It proves the store before the later phases de
       file's harness block.
 - [x] A server without sign-in and with `KODE_STREAM_DISABLE=terminal` serves no terminal route, and its UI shows no
       terminal control.
-- [ ] Both local stacks (`deploy/docker/local/no-sign-in/`, `deploy/docker/local/sign-in/`) start with the new
-      settings. Their folders are named for what they run, not for a mode.
+- [ ] Both local stacks (`deploy/docker/local/none/`, `deploy/docker/local/oauth2_proxy/`) start with the new
+      settings. `make up KODE_STREAM_AUTH_MODE=<value>` selects one by the server's own setting.
 
 ## Phase P3 — One store
 

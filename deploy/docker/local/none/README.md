@@ -1,9 +1,9 @@
-# Stack Without Sign-In
+# Local Stack With `KODE_STREAM_AUTH_MODE=none`
 
 Runs Kode Stream inside Docker on `127.0.0.1:4317`. Nobody signs in, so everyone is an admin and every capability is on.
 A host directory is mounted at `/workspace`.
 
-The app state is one SQLite file, `kode-stream.db`, in the `kode-stream-local-data` volume. `make up` runs `run.sh`,
+The app state is one SQLite file, `kode-stream.db`, in the `kode-stream-data` volume. `make up` runs `run.sh`,
 which checks the mount first. See the [storage reference](../../../../wiki/platform/storage-reference.md).
 
 ## Workspace Mount

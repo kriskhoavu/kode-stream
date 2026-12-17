@@ -34,7 +34,7 @@ kode-stream serve -port 4317
 ```
 
 The Docker variant runs the server and tools in a container and mounts the host repository at `/workspace`. See the
-[stack without sign-in](../../../deploy/docker/local/no-sign-in/README.md).
+[`none` stack](../../../deploy/docker/local/none/README.md).
 
 ## With Sign-In
 

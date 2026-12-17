@@ -2,12 +2,12 @@
 
 Operator procedures. Reference lives in [`docs/`](../docs/README.md) and the [wiki](../wiki/index.md).
 
-| Area     | Procedure                                                                                            | Drives                                           |
-|----------|------------------------------------------------------------------------------------------------------|--------------------------------------------------|
-| Docker   | [Without sign-in](docker/local/no-sign-in/README.md), [With sign-in](docker/local/sign-in/README.md) | `docker/local/<stack>/compose.yaml` and `run.sh` |
-| Cluster  | [Cluster deployment](cluster-deployment.md)                                                          | A hosted VM or container                         |
-| Harness  | [Harness server](headless-harness.md)                                                                | A server with sign-in running the harness        |
-| Homebrew | [Release](homebrew/release.md), [Tap bootstrap](homebrew/homebrew-tap-bootstrap.md)                  | `cmd/scripts/distribution/`                      |
+| Area     | Procedure                                                                                    | Drives                                           |
+|----------|----------------------------------------------------------------------------------------------|--------------------------------------------------|
+| Docker   | [`none`](docker/local/none/README.md), [`oauth2_proxy`](docker/local/oauth2_proxy/README.md) | `docker/local/<stack>/compose.yaml` and `run.sh` |
+| Cluster  | [Cluster deployment](cluster-deployment.md)                                                  | A hosted VM or container                         |
+| Harness  | [Harness server](headless-harness.md)                                                        | A server with sign-in running the harness        |
+| Homebrew | [Release](homebrew/release.md), [Tap bootstrap](homebrew/homebrew-tap-bootstrap.md)          | `cmd/scripts/distribution/`                      |
 
 `docker/image/` holds one folder per image. `docker/local/` holds the one-machine Compose stacks. Every image builds
 from the repository root. The image embeds the UI from `internal/server/frontend/`, so run `npm run build` before you
@@ -29,6 +29,6 @@ image holds. What works depends on what the container holds:
 
 A container without sign-in signs Claude Code in with a mounted `~/.claude` at `/home/kode-stream/.claude`, and Codex
 with a mounted `~/.codex` at `/home/kode-stream/.codex`. A providers file adds API key profiles beside them. The local
-stacks mount no CLI home. The sign-in stack mounts a fake `claude` over the real one, with a providers file of
+stacks mount no CLI home. The `oauth2_proxy` stack mounts a fake `claude` over the real one, with a providers file of
 made-up values.
 

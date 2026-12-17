@@ -15,6 +15,6 @@ node_modules/
 .idea/
 .DS_Store
 
-# Claude Code tokens for the local sign-in stack, wherever they are written
+# Claude Code tokens for a local stack, wherever they are written, such as .run/oauth2_proxy/claude.env
 claude-code.env
-sign-in-claude.env
+claude.env

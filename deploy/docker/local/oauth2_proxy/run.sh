@@ -2,20 +2,29 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-COMPOSE_FILE="${KODE_STREAM_SIGN_IN_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/sign-in/compose.yaml}"
-SERVER_URL="${KODE_STREAM_SIGN_IN_URL:-http://kode-stream.localhost:4318}"
-ADMIN_SUBJECT="${KODE_STREAM_SIGN_IN_ADMIN_SUBJECT:-admin}"
-ADMIN_EMAIL="${KODE_STREAM_SIGN_IN_ADMIN_EMAIL:-admin@example.com}"
+# This stack's own files, all gitignored: providers.yaml, workspaces.yaml, override.yaml, claude.env, sandbox/, up.log.
+RUN_DIR="$ROOT_DIR/.run/oauth2_proxy"
+COMPOSE_FILE="${KODE_STREAM_LOCAL_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/oauth2_proxy/compose.yaml}"
+PORT="${KODE_STREAM_LOCAL_PORT:-4318}"
+SERVER_URL="${KODE_STREAM_PUBLIC_URL:-http://kode-stream.localhost:$PORT}"
 COOKIE_SECRET="${KODE_STREAM_COOKIE_SECRET:-local-kode-stream-cookie-secret}"
-ADMIN_USERS="${KODE_STREAM_ADMIN_USERS:-$ADMIN_EMAIL}"
-SANDBOX="${KODE_STREAM_SIGN_IN_SANDBOX:-$ROOT_DIR/.run/sign-in-sandbox}"
-# fake runs the stand-in engine. claude runs the image's Claude Code on the profile PROVIDERS gives.
-ENGINE="${KODE_STREAM_SIGN_IN_ENGINE:-${ENGINE:-fake}}"
-PROVIDERS="${KODE_STREAM_SIGN_IN_PROVIDERS:-$ROOT_DIR/.run/sign-in-providers.yaml}"
-# A gitignored Compose file adds your own workspaces: their mounts, a workspaces file and the variables they name.
-OVERRIDE="${KODE_STREAM_SIGN_IN_OVERRIDE:-$ROOT_DIR/.run/sign-in.override.yaml}"
+ADMIN_USERS="${KODE_STREAM_ADMIN_USERS:-admin@example.com}"
+# The script signs its own requests as the first admin.
+ADMIN_EMAIL="${ADMIN_USERS%%,*}"
+ADMIN_SUBJECT="${KODE_STREAM_LOCAL_ADMIN_SUBJECT:-admin}"
+SANDBOX="${KODE_STREAM_LOCAL_SANDBOX:-$RUN_DIR/sandbox}"
+# fake runs the stand-in engine. claude runs the image's Claude Code on the profile the providers file gives.
+ENGINE="${KODE_STREAM_LOCAL_ENGINE:-fake}"
+PROVIDERS="${KODE_STREAM_PROVIDERS_FILE:-$RUN_DIR/providers.yaml}"
+WORKSPACES="${KODE_STREAM_WORKSPACES_FILE:-}"
+if [[ -z "$WORKSPACES" && -f "$RUN_DIR/workspaces.yaml" ]]; then WORKSPACES="$RUN_DIR/workspaces.yaml"; fi
+# A gitignored Compose file adds your own workspaces: their mounts and the variables they name.
+OVERRIDE="${KODE_STREAM_LOCAL_OVERRIDE:-$RUN_DIR/override.yaml}"
+# A first start clones every hosted workspace before the server listens, so the wait is long.
+HEALTH_ATTEMPTS="${KODE_STREAM_LOCAL_HEALTH_ATTEMPTS:-300}"
+HEALTH_DELAY="${KODE_STREAM_LOCAL_HEALTH_DELAY_SECONDS:-2}"
 
-log() { printf '[kode-stream-sign-in] %s\n' "$*"; }
+log() { printf '[kode-stream oauth2_proxy] %s\n' "$*"; }
 die() {
   local code="$1"
   shift
@@ -25,9 +34,8 @@ die() {
 
 wait_for_health() {
   local url="$1/api/health"
-  local attempts="${KODE_STREAM_SIGN_IN_HEALTH_ATTEMPTS:-90}"
-  local delay="${KODE_STREAM_SIGN_IN_HEALTH_DELAY_SECONDS:-2}"
-  log "Waiting for health at $url"
+  local attempts="$HEALTH_ATTEMPTS" delay="$HEALTH_DELAY"
+  log "Waiting for health at $url, at most $((attempts * delay)) seconds"
   for ((i = 1; i <= attempts; i++)); do
     if curl -fsS "$url" >/dev/null 2>&1; then
       log "Health check passed"
@@ -48,29 +56,34 @@ case "$ENGINE" in
 fake) ;;
 claude)
   [[ -s "$PROVIDERS" ]] ||
-    die 2 "ENGINE=claude needs the providers file $PROVIDERS, such as claude-subscription: {token: <token from claude setup-token>}."
-  export KODE_STREAM_SIGN_IN_PROVIDERS="$PROVIDERS"
+    die 2 "KODE_STREAM_LOCAL_ENGINE=claude needs the providers file $PROVIDERS, such as claude-subscription: {token: <token from claude setup-token>}."
+  export KODE_STREAM_PROVIDERS_FILE="$PROVIDERS"
   compose+=(-f "$(dirname "$COMPOSE_FILE")/compose.claude.yaml")
   ;;
-*) die 2 "ENGINE must be fake or claude; got $ENGINE." ;;
+*) die 2 "KODE_STREAM_LOCAL_ENGINE must be fake or claude; got $ENGINE." ;;
 esac
 if [[ -f "$OVERRIDE" ]]; then
   compose+=(-f "$OVERRIDE")
 fi
 
 cd "$ROOT_DIR"
+mkdir -p "$RUN_DIR"
+exec > >(tee "$RUN_DIR/up.log") 2>&1
+export KODE_STREAM_LOCAL_PORT="$PORT"
 export KODE_STREAM_PUBLIC_URL="$SERVER_URL"
 export KODE_STREAM_COOKIE_SECRET="$COOKIE_SECRET"
 export KODE_STREAM_ADMIN_USERS="$ADMIN_USERS"
 # The proxy and the server share this key. A real deployment generates its own.
 export KODE_STREAM_PROXY_SIGNATURE_KEY="${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}"
-export KODE_STREAM_SIGN_IN_SANDBOX="$SANDBOX"
+export KODE_STREAM_LOCAL_SANDBOX="$SANDBOX"
+if [[ -n "$WORKSPACES" ]]; then export KODE_STREAM_WORKSPACES_FILE="$WORKSPACES"; fi
 
 # The server hosts the harness sandbox. Its bare remote stands in for the Git host.
 [[ -d "$SANDBOX/remote.git" ]] || "$ROOT_DIR/scripts/harness-sandbox.sh" init "$SANDBOX" >/dev/null
 
 if [[ -f "$OVERRIDE" ]]; then log "Adding $OVERRIDE"; fi
-log "Starting the sign-in stack (engine: $ENGINE, sandbox: $SANDBOX)"
+if [[ -n "$WORKSPACES" ]]; then log "Workspaces file: $WORKSPACES"; fi
+log "Starting the stack (engine: $ENGINE, sandbox: $SANDBOX)"
 "${compose[@]}" up -d --build
 wait_for_health "$SERVER_URL"
 

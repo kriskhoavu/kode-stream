@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-COMPOSE_FILE="${KODE_STREAM_LOCAL_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/no-sign-in/compose.yaml}"
+COMPOSE_FILE="${KODE_STREAM_LOCAL_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/none/compose.yaml}"
 export KODE_STREAM_LOCAL_WORKSPACE="${KODE_STREAM_LOCAL_WORKSPACE:-$ROOT_DIR}"
 
 if [[ ! -d "$KODE_STREAM_LOCAL_WORKSPACE" ]]; then
@@ -10,7 +10,7 @@ if [[ ! -d "$KODE_STREAM_LOCAL_WORKSPACE" ]]; then
   exit 2
 fi
 
-printf '[kode-stream-local] Starting the stack without sign-in\n'
-printf '[kode-stream-local] Workspace mount: %s -> /workspace\n' "$KODE_STREAM_LOCAL_WORKSPACE"
+printf '[kode-stream none] Starting the stack without sign-in\n'
+printf '[kode-stream none] Workspace mount: %s -> /workspace\n' "$KODE_STREAM_LOCAL_WORKSPACE"
 docker compose -f "$COMPOSE_FILE" up -d --build
-printf '[kode-stream-local] Open http://127.0.0.1:%s\n' "${KODE_STREAM_LOCAL_PORT:-4317}"
+printf '[kode-stream none] Open http://127.0.0.1:%s\n' "${KODE_STREAM_LOCAL_PORT:-4317}"

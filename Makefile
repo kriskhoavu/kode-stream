@@ -8,27 +8,30 @@ NPM ?= npm
 
 # Docker lane
 
-STACKS := no-sign-in sign-in
-STACK ?= no-sign-in
+# The stack is the server's own setting: none (the default) or oauth2_proxy. `make up KODE_STREAM_AUTH_MODE=oauth2_proxy`
+# runs the other one. The lane's own sub-makes name the stack themselves.
+KODE_STREAM_AUTH_MODE ?= none
+STACKS := none oauth2_proxy
+STACK := $(KODE_STREAM_AUTH_MODE)
 
 # One person's server: nobody signs in, and every capability is on unless KODE_STREAM_DISABLE turns it off.
-DIR_no-sign-in := deploy/docker/local/no-sign-in
-FILE_no-sign-in := compose.yaml
-URL_no-sign-in := http://127.0.0.1:$(or $(KODE_STREAM_LOCAL_PORT),4317)
-PROBE_no-sign-in := $(URL_no-sign-in)/api/health
+DIR_none := deploy/docker/local/none
+FILE_none := compose.yaml
+URL_none := http://127.0.0.1:$(or $(KODE_STREAM_LOCAL_PORT),4317)
+PROBE_none := $(URL_none)/api/health
 # The script checks the workspace mount before compose up.
-UP_no-sign-in := deploy/docker/local/no-sign-in/run.sh
+UP_none := deploy/docker/local/none/run.sh
 
 # A server with sign-in: people sign in through OAuth2Proxy and Keycloak.
-DIR_sign-in := deploy/docker/local/sign-in
-FILE_sign-in := compose.yaml
-URL_sign-in := $(or $(KODE_STREAM_SIGN_IN_URL),http://kode-stream.localhost:4318)
-PROBE_sign-in := $(URL_sign-in)/api/health
+DIR_oauth2_proxy := deploy/docker/local/oauth2_proxy
+FILE_oauth2_proxy := compose.yaml
+URL_oauth2_proxy := $(or $(KODE_STREAM_PUBLIC_URL),http://kode-stream.localhost:$(or $(KODE_STREAM_LOCAL_PORT),4318))
+PROBE_oauth2_proxy := $(URL_oauth2_proxy)/api/health
 # The script starts the stack, waits for health and turns the harness on.
-UP_sign-in := deploy/docker/local/sign-in/run.sh
+UP_oauth2_proxy := deploy/docker/local/oauth2_proxy/run.sh
 
 # Both stacks are the same product, so `up-all` starts the server without sign-in only.
-ALL_STACKS := no-sign-in
+ALL_STACKS := none
 
 include docker-local.mk
 

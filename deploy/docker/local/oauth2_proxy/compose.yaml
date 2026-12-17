@@ -1,5 +1,5 @@
 # A server with sign-in that runs the harness on one hosted workspace, the sandbox, with a fake engine and the bot routes.
-name: kode-stream-sign-in
+name: kode-stream-oauth2_proxy
 
 services:
   kode-stream:
@@ -28,7 +28,7 @@ services:
       KODE_STREAM_EDITOR_USERS: ${KODE_STREAM_EDITOR_USERS:-}
       KODE_STREAM_WORKSPACES_FILE: /etc/kode-stream/workspaces.yaml
       KODE_STREAM_PROVIDERS_FILE: /etc/kode-stream/providers.yaml
-      KODE_STREAM_HARNESS_BOT_TOKEN: ${KODE_STREAM_HARNESS_BOT_TOKEN:-local-sign-in-bot-token}
+      KODE_STREAM_HARNESS_BOT_TOKEN: ${KODE_STREAM_HARNESS_BOT_TOKEN:-local-harness-bot-token}
       KODE_STREAM_HARNESS_DAILY_BUDGET_USD: ${KODE_STREAM_HARNESS_DAILY_BUDGET_USD:-5}
       GIT_AUTHOR_NAME: Kode Stream
       GIT_AUTHOR_EMAIL: harness@kode-stream.localhost
@@ -40,10 +40,10 @@ services:
       GIT_CONFIG_VALUE_0: "*"
     volumes:
       - kode-stream-data:/var/lib/kode-stream
-      - ./sandbox/workspaces.yaml:/etc/kode-stream/workspaces.yaml:ro
+      - ${KODE_STREAM_WORKSPACES_FILE:-./sandbox/workspaces.yaml}:/etc/kode-stream/workspaces.yaml:ro
       - ./sandbox/providers.yaml:/etc/kode-stream/providers.yaml:ro
       - ./sandbox/fake-claude:/usr/local/bin/claude:ro
-      - ${KODE_STREAM_SIGN_IN_SANDBOX:-../../../../.run/sign-in-sandbox}:/sandbox
+      - ${KODE_STREAM_LOCAL_SANDBOX:-../../../../.run/oauth2_proxy/sandbox}:/sandbox
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4317/api/health"]
       interval: 15s
@@ -60,7 +60,7 @@ services:
       - --hostname=http://keycloak.localhost:8081
       - --hostname-strict=false
     ports:
-      - "${KODE_STREAM_KEYCLOAK_PORT:-8081}:8081"
+      - "${KODE_STREAM_LOCAL_KEYCLOAK_PORT:-8081}:8081"
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
@@ -78,7 +78,7 @@ services:
       - kode-stream
       - keycloak
     ports:
-      - "${KODE_STREAM_PROXY_PORT:-4318}:4180"
+      - "${KODE_STREAM_LOCAL_PORT:-4318}:4180"
     environment:
       OAUTH2_PROXY_PROVIDER: keycloak-oidc
       OAUTH2_PROXY_PROVIDER_DISPLAY_NAME: Keycloak

@@ -6,7 +6,7 @@ Stream listens on a private port, stores metadata in its store, one SQLite file 
 harness in the hosted workspaces. What a server with sign-in can do is in the
 [sign-in reference](../wiki/platform/sign-in-reference.md). The image, the workspaces file and the harness
 settings are in [Harness server](headless-harness.md). To try it on one machine, use the
-[sign-in stack](docker/local/sign-in/README.md).
+[`oauth2_proxy` stack](docker/local/oauth2_proxy/README.md).
 
 ## Environment
 

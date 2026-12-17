@@ -80,7 +80,7 @@ KODE_STREAM_LOCAL_WORKSPACE=/absolute/path/to/your/repository make up
 ```
 
 The container mounts your repository at `/workspace`. `make logs` shows the output and `make down` stops it. See the
-[Docker stack without sign-in](deploy/docker/local/no-sign-in/README.md).
+[Docker stack without sign-in](deploy/docker/local/none/README.md).
 
 ### From source
 

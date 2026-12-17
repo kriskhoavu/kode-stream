@@ -1,4 +1,4 @@
-name: kode-stream-local
+name: kode-stream-none
 
 services:
   kode-stream:
@@ -17,7 +17,7 @@ services:
       KODE_STREAM_DATA_DIR: /var/lib/kode-stream
       KODE_STREAM_SQLITE_PATH: /var/lib/kode-stream/kode-stream.db
     volumes:
-      - kode-stream-local-data:/var/lib/kode-stream
+      - kode-stream-data:/var/lib/kode-stream
       - ${KODE_STREAM_LOCAL_WORKSPACE:-../../..}:/workspace
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4317/api/health"]
@@ -27,4 +27,4 @@ services:
       start_period: 10s
 
 volumes:
-  kode-stream-local-data:
+  kode-stream-data:
