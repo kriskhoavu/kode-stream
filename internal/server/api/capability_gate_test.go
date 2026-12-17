@@ -20,7 +20,7 @@ import (
 	"kode-stream/internal/system"
 )
 
-func cloudRequest(method, path string, role models.CloudRole) *http.Request {
+func signInRequest(method, path string, role models.Role) *http.Request {
 	request := httptest.NewRequest(method, path, strings.NewReader(`{}`))
 	request.RemoteAddr = "192.0.2.10:1234"
 	request.Header.Set("X-Forwarded-User", string(role))
@@ -53,15 +53,15 @@ func TestEveryRouteAnswers403WhenItsCapabilityIsOff(t *testing.T) {
 				t.Errorf("without sign-in, %s off: %s %s status = %d, want 403", policy.capability, route.method, route.path, response.Code)
 			}
 		}
-		shared := testCloudRuntimeConfig()
-		role := models.CloudRoleAdmin
+		shared := testSignInRuntimeConfig()
+		role := models.RoleAdmin
 		if disableable {
 			shared.Disabled = []models.Capability{policy.capability}
 		} else {
-			role = models.CloudRoleEditor // system is the admin's alone
+			role = models.RoleEditor // system is the admin's alone
 		}
 		response := httptest.NewRecorder()
-		withTestRuntime(apiHandler, shared).Routes().ServeHTTP(response, cloudRequest(route.method, routePath(route), role))
+		withTestRuntime(apiHandler, shared).Routes().ServeHTTP(response, signInRequest(route.method, routePath(route), role))
 		if response.Code != http.StatusForbidden {
 			t.Errorf("with sign-in, %s off: %s %s status = %d, want 403", policy.capability, route.method, route.path, response.Code)
 		}
@@ -73,10 +73,10 @@ func TestEveryRouteAnswers403WhenItsCapabilityIsOff(t *testing.T) {
 	}
 }
 
-// A shared server takes no change on the server's machine or in a hosted checkout: no file, Git, AI session,
+// A server with sign-in takes no change on the server's machine or in a hosted checkout: no file, Git, AI session,
 // verification or host action. Every changing route answers 403 to an admin, except these, which change only
 // the harness or a person's own board.
-var sharedServerChanges = map[string]bool{
+var signInChanges = map[string]bool{
 	"POST /saved-filters":                       true,
 	"DELETE /saved-filters/:id":                 true,
 	"POST /recent-items":                        true,
@@ -87,9 +87,9 @@ var sharedServerChanges = map[string]bool{
 	"POST /workspaces/:id/settings-file/import": true,
 }
 
-func TestASharedServerRefusesEveryOtherChangeForAnAdmin(t *testing.T) {
+func TestAServerWithSignInRefusesEveryOtherChangeForAnAdmin(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 	for _, route := range routeManifest(apiHandler) {
 		if route.access != protectedRoute || !isMutatingMethod(route.method) {
 			continue
@@ -97,22 +97,22 @@ func TestASharedServerRefusesEveryOtherChangeForAnAdmin(t *testing.T) {
 		key := route.method + " " + route.path
 		harnessChange := strings.HasPrefix(route.path, "/harness/") && !strings.HasSuffix(route.path, "/review-session")
 		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, cloudRequest(route.method, routePath(route), models.CloudRoleAdmin))
+		handler.ServeHTTP(response, signInRequest(route.method, routePath(route), models.RoleAdmin))
 		refused := response.Code == http.StatusForbidden
-		if allowed := sharedServerChanges[key] || harnessChange; allowed == refused {
+		if allowed := signInChanges[key] || harnessChange; allowed == refused {
 			t.Errorf("%s status = %d, allowed = %v", key, response.Code, allowed)
 		}
 	}
 }
 
-// The host routes act on the machine the server runs on. They declare host, which a shared server holds off.
-func TestASharedServerRefusesTheHostRoutesToAnAdmin(t *testing.T) {
+// The host routes act on the machine the server runs on. They declare host, which a server with sign-in holds off.
+func TestAServerWithSignInRefusesTheHostRoutesToAnAdmin(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 	for key := range hostRoutes {
 		method, path, _ := strings.Cut(key, " ")
 		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, cloudRequest(method, "/api"+path, models.CloudRoleAdmin))
+		handler.ServeHTTP(response, signInRequest(method, "/api"+path, models.RoleAdmin))
 		if response.Code != http.StatusForbidden {
 			t.Errorf("%s status = %d, want 403", key, response.Code)
 		}
@@ -121,9 +121,9 @@ func TestASharedServerRefusesTheHostRoutesToAnAdmin(t *testing.T) {
 
 func TestStateReportsThePersonAndCapabilitiesAndNoMode(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 	response := httptest.NewRecorder()
-	handler.ServeHTTP(response, cloudRequest(http.MethodGet, "/api/state", models.CloudRoleEditor))
+	handler.ServeHTTP(response, signInRequest(http.MethodGet, "/api/state", models.RoleEditor))
 	if response.Code != http.StatusOK {
 		t.Fatalf("state status = %d body = %s", response.Code, response.Body.String())
 	}
@@ -146,14 +146,14 @@ func TestStateReportsThePersonAndCapabilitiesAndNoMode(t *testing.T) {
 	local := httptest.NewRecorder()
 	withTestRuntime(apiHandler, system.RuntimeConfig{AuthMode: system.AuthModeNone, Disabled: []models.Capability{models.CapabilityTerminal}}).Routes().ServeHTTP(local, httptest.NewRequest(http.MethodGet, "/api/state", nil))
 	var localPayload struct {
-		User         *models.CloudUser          `json:"user"`
-		Role         models.CloudRole           `json:"role"`
+		User         *models.User               `json:"user"`
+		Role         models.Role                `json:"role"`
 		Capabilities map[models.Capability]bool `json:"capabilities"`
 	}
 	if err := json.Unmarshal(local.Body.Bytes(), &localPayload); err != nil {
 		t.Fatal(err)
 	}
-	if localPayload.User != nil || localPayload.Role != models.CloudRoleAdmin || localPayload.Capabilities[models.CapabilityTerminal] || !localPayload.Capabilities[models.CapabilityGit] {
+	if localPayload.User != nil || localPayload.Role != models.RoleAdmin || localPayload.Capabilities[models.CapabilityTerminal] || !localPayload.Capabilities[models.CapabilityGit] {
 		t.Fatalf("state without sign-in = %s", local.Body.String())
 	}
 }
@@ -188,54 +188,54 @@ func TestDisableTerminalWithoutSignInServesNoTerminalRoute(t *testing.T) {
 	}
 }
 
-func TestASharedServerTakesHarnessChangesButNoReviewSession(t *testing.T) {
+func TestAServerWithSignInTakesHarnessChangesButNoReviewSession(t *testing.T) {
 	repository, closeStore, err := storage.OpenSQLiteHarness(filepath.Join(t.TempDir(), "harness.sqlite"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = closeStore() })
-	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Config: harness.Config{SharedServer: true}})
-	cloud := New(Dependencies{Harness: service, RuntimeConfig: testCloudRuntimeConfig()}).Routes()
+	service := harness.New(harness.Dependencies{Repository: repository, Workspaces: harnessTestWorkspaces{"ws": {ID: "ws"}}, Config: harness.Config{SignIn: true}})
+	signedIn := New(Dependencies{Harness: service, RuntimeConfig: testSignInRuntimeConfig()}).Routes()
 
 	created := httptest.NewRecorder()
-	cloud.ServeHTTP(created, cloudRequestWithBody(http.MethodPost, "/api/harness/tasks", models.CloudRoleEditor, `{"workspaceId":"ws","key":"PM-9","startNow":false}`))
+	signedIn.ServeHTTP(created, signInRequestWithBody(http.MethodPost, "/api/harness/tasks", models.RoleEditor, `{"workspaceId":"ws","key":"PM-9","startNow":false}`))
 	if created.Code != http.StatusCreated {
 		t.Fatalf("create = %d body = %s", created.Code, created.Body.String())
 	}
 	session := httptest.NewRecorder()
-	cloud.ServeHTTP(session, cloudRequestWithBody(http.MethodPost, "/api/harness/runs/run-1/review-session", models.CloudRoleAdmin, `{"provider":"claude","columns":80,"rows":24}`))
+	signedIn.ServeHTTP(session, signInRequestWithBody(http.MethodPost, "/api/harness/runs/run-1/review-session", models.RoleAdmin, `{"provider":"claude","columns":80,"rows":24}`))
 	if session.Code != http.StatusForbidden {
 		t.Fatalf("review session = %d body = %s", session.Code, session.Body.String())
 	}
 
 }
 
-func TestASharedServerViewerLoadsTheBoardsPlans(t *testing.T) {
+func TestAServerWithSignInViewerLoadsTheBoardsPlans(t *testing.T) {
 	apiHandler, workspace, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 	for _, path := range []string{"/workstream/checkout", "/workstream/branch"} {
 		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, cloudRequestWithBody(http.MethodPost, "/api/workspaces/"+workspace.ID+path, models.CloudRoleViewer, `{}`))
+		handler.ServeHTTP(response, signInRequestWithBody(http.MethodPost, "/api/workspaces/"+workspace.ID+path, models.RoleViewer, `{}`))
 		if response.Code == http.StatusForbidden || response.Code == http.StatusUnauthorized {
 			t.Fatalf("%s status = %d body = %s", path, response.Code, response.Body.String())
 		}
 	}
 }
 
-func cloudRequestWithBody(method, path string, role models.CloudRole, body string) *http.Request {
-	request := cloudRequest(method, path, role)
+func signInRequestWithBody(method, path string, role models.Role, body string) *http.Request {
+	request := signInRequest(method, path, role)
 	request.Body = io.NopCloser(strings.NewReader(body))
 	request.ContentLength = int64(len(body))
 	request.Header.Set("Content-Type", "application/json")
 	return signAsProxy(request)
 }
 
-func TestASharedServerListsTheHostedWorkspacesToEveryone(t *testing.T) {
+func TestAServerWithSignInListsTheHostedWorkspacesToEveryone(t *testing.T) {
 	apiHandler, workspace, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
-	for _, person := range []models.CloudRole{models.CloudRoleViewer, models.CloudRoleEditor} {
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
+	for _, person := range []models.Role{models.RoleViewer, models.RoleEditor} {
 		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, cloudRequest(http.MethodGet, "/api/workspaces", person))
+		handler.ServeHTTP(response, signInRequest(http.MethodGet, "/api/workspaces", person))
 		if response.Code != http.StatusOK {
 			t.Fatalf("%s status = %d body = %s", person, response.Code, response.Body.String())
 		}
@@ -252,7 +252,7 @@ func TestASharedServerListsTheHostedWorkspacesToEveryone(t *testing.T) {
 // Where nobody signs in, a hosted workspace keeps its action limits beside workspaces registered in the browser.
 func TestAHostedWorkspaceKeepsItsLimitsWithoutSignIn(t *testing.T) {
 	apiHandler, registered, idx, _ := reliabilityTestAPI(t)
-	reg := apiHandler.cloud.workspaces.(interface {
+	reg := apiHandler.auth.workspaces.(interface {
 		Declare(models.WorkspaceConfig) (models.WorkspaceConfig, error)
 	})
 	hosted := registered

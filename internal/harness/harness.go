@@ -30,9 +30,9 @@ const (
 
 // Secrets live in Config and the process only, never in the database.
 type Config struct {
-	// SharedServer is a server people sign in to. It runs every engine on a provider profile, never on a CLI's own
+	// SignIn is a server people sign in to. It runs every engine on a provider profile, never on a CLI's own
 	// sign-in, because the CLI's sign-in would belong to whoever runs the server.
-	SharedServer  bool
+	SignIn        bool
 	BotToken      string
 	WebhookURL    string
 	WebhookSecret string
@@ -42,14 +42,14 @@ type Config struct {
 	DailyBudgetUSD float64
 }
 
-func ResolveConfig(getenv func(string) string, dataDir string, sharedServer bool) Config {
+func ResolveConfig(getenv func(string) string, dataDir string, signIn bool) Config {
 	root := strings.TrimSpace(getenv(EnvWorktreeRoot))
 	if root == "" && dataDir != "" {
 		root = filepath.Join(dataDir, "harness", "worktrees")
 	}
 	dashboard := strings.TrimRight(strings.TrimSpace(getenv(EnvDashboardURL)), "/")
 	return Config{
-		SharedServer:  sharedServer,
+		SignIn:        signIn,
 		BotToken:      strings.TrimSpace(getenv(EnvBotToken)),
 		WebhookURL:    strings.TrimSpace(getenv(EnvWebhookURL)),
 		WebhookSecret: getenv(EnvWebhookSecret),

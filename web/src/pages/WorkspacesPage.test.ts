@@ -24,7 +24,7 @@ describe('parseSources', () => {
 });
 
 describe('buildWorkspaceInput', () => {
-  it('builds local mode payload with path', () => {
+  it('builds a local path payload', () => {
     expect(buildWorkspaceInput({
       name: 'Local',
       registrationMode: 'local_path',

@@ -94,9 +94,9 @@ func newSessionsTestFixture(t *testing.T, authMode string) sessionsTestFixture {
 	}
 }
 
-func withCloudSession(r *http.Request, userID string) *http.Request {
-	session := cloudSession{User: models.CloudUser{ID: userID}, ExpiresAt: time.Now().Add(time.Hour)}
-	return r.WithContext(context.WithValue(r.Context(), cloudSessionContextKey{}, session))
+func withAuthSession(r *http.Request, userID string) *http.Request {
+	session := authSession{User: models.User{ID: userID}, ExpiresAt: time.Now().Add(time.Hour)}
+	return r.WithContext(context.WithValue(r.Context(), authSessionContextKey{}, session))
 }
 
 func TestSessionChangesReturnsAvailableChanges(t *testing.T) {
@@ -128,8 +128,8 @@ func TestSessionChangesReturns404ForUnknownSession(t *testing.T) {
 	}
 }
 
-// A shared server shows its hosted workspaces to everyone, so any signed-in person reads a session's changes.
-func TestSessionChangesOnASharedServerServeEveryPerson(t *testing.T) {
+// A server with sign-in shows its hosted workspaces to everyone, so any signed-in person reads a session's changes.
+func TestSessionChangesOnAServerWithSignInServeEveryPerson(t *testing.T) {
 	for _, tc := range []struct {
 		caller string
 		want   int
@@ -141,7 +141,7 @@ func TestSessionChangesOnASharedServerServeEveryPerson(t *testing.T) {
 			fixture := newSessionsTestFixture(t, system.AuthModeOAuth2Proxy)
 			req := httptest.NewRequest(http.MethodGet, "/api/sessions/session-1/changes", nil)
 			req.SetPathValue("id", "session-1")
-			req = withCloudSession(req, tc.caller)
+			req = withAuthSession(req, tc.caller)
 			recorder := httptest.NewRecorder()
 			fixture.controller.sessionChanges(recorder, req)
 			if recorder.Code != tc.want {
@@ -258,7 +258,7 @@ func fetchGlobalSessions(t *testing.T, fixture sessionsTestFixture, path, caller
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	if caller != "" {
-		req = withCloudSession(req, caller)
+		req = withAuthSession(req, caller)
 	}
 	recorder := httptest.NewRecorder()
 	fixture.controller.globalSessions(recorder, req)

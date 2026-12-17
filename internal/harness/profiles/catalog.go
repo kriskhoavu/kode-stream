@@ -330,7 +330,7 @@ func (c Catalog) OfEngine(engine string) []Profile {
 	return out
 }
 
-// Variables names every variable a profile of the catalog hands an engine. A shared server refuses each one in its
+// Variables names every variable a profile of the catalog hands an engine. A server with sign-in refuses each one in its
 // own environment, because the providers file is its only source.
 func (c Catalog) Variables() []string {
 	names := []string{}

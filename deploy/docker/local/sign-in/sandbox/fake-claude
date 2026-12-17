@@ -1,5 +1,5 @@
 #!/bin/sh
-# A stand-in for Claude Code in the shared server stack. It reads the brief on stdin, does the smallest work its role
+# A stand-in for Claude Code in the sign-in stack. It reads the brief on stdin, does the smallest work its role
 # asks for in the sandbox's greet module, and writes the harness report. It calls no model and spends nothing.
 set -eu
 

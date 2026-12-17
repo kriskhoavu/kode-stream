@@ -112,12 +112,12 @@ type Service struct {
 	sessions      sessionReader
 	harnessRuns   HarnessRunReader
 	verification  verificationReader
-	sharedServer  bool
+	signIn        bool
 	authorization map[models.Capability]bool
 }
 
-func NewService(repository Repository, workspaces registry.Repository, items itemindex.Repository, git gitReader, sessions sessionReader, verification verificationReader, sharedServer bool, authorization map[models.Capability]bool) *Service {
-	return &Service{repository: repository, workspaces: workspaces, items: items, git: git, sessions: sessions, verification: verification, sharedServer: sharedServer, authorization: authorization}
+func NewService(repository Repository, workspaces registry.Repository, items itemindex.Repository, git gitReader, sessions sessionReader, verification verificationReader, signIn bool, authorization map[models.Capability]bool) *Service {
+	return &Service{repository: repository, workspaces: workspaces, items: items, git: git, sessions: sessions, verification: verification, signIn: signIn, authorization: authorization}
 }
 
 func (s *Service) ResolveDefault(ownerUserID, workspaceID, branchKey string) (Projection, error) {

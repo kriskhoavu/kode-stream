@@ -12,7 +12,7 @@ sourceRef: |
   PM-031 (plan retired) | Gin-only transport
   PM-031 (plan retired) | Final route inventory
   PM-031 (plan retired) | Final measurements
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 ## Single Transport
@@ -52,4 +52,4 @@ Domain errors carry stable codes that the API maps to HTTP statuses: `validation
 
 ## Related pages
 
-See [[platform-application-reference]] and [[platform-cloud-runtime-reference]].
+See [[platform-application-reference]] and [[platform-sign-in-reference]].

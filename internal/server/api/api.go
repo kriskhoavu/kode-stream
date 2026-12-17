@@ -47,7 +47,7 @@ type API struct {
 	verification  *verificationController
 	canvas        *canvasController
 	storage       *storageController
-	cloud         *cloudController
+	auth          *authController
 	harness       *harnessController
 	harnessBot    *harnessBotController
 	runtimeConfig system.RuntimeConfig
@@ -133,7 +133,7 @@ func New(deps Dependencies) *API {
 	workspaceFiles := appworkspace.NewWorkspaceFileService(deps.WorkspaceRepository, workspaceFileAccess, deps.Git, deps.Audit, refresher)
 	contentSearch := appsearch.NewContentSearchService(deps.WorkspaceRepository, deps.ItemRepository, workspaceFileAccess)
 	recorder := auditRecorder{repository: deps.Audit, reader: auditReader}
-	cloud := &cloudController{runtimeConfig: runtimeConfig, available: true, workspaces: deps.WorkspaceRepository, items: deps.ItemRepository}
+	auth := &authController{runtimeConfig: runtimeConfig, available: true, workspaces: deps.WorkspaceRepository, items: deps.ItemRepository}
 	knowledge := &knowledgeController{knowledge: deps.Knowledge}
 	aiSessionsController := &aiController{aiSessions: deps.AISessions, runtimeConfig: runtimeConfig, workspaces: deps.WorkspaceRepository}
 	return &API{
@@ -145,7 +145,7 @@ func New(deps Dependencies) *API {
 		search:    &searchController{search: deps.Search},
 		audit:     &auditController{reader: auditReader},
 		navigation: navigation.NewController(deps.Navigation, itemService, func(ctx context.Context) string {
-			if session, ok := cloudSessionFromContext(ctx); ok {
+			if session, ok := authSessionFromContext(ctx); ok {
 				return session.User.ID
 			}
 			return navigation.LocalOwner
@@ -159,7 +159,7 @@ func New(deps Dependencies) *API {
 		verification:  &verificationController{workspaces: workspaceService, verification: verificationService},
 		runtimeConfig: runtimeConfig,
 		storage:       &storageController{status: deps.StorageStatus},
-		cloud:         cloud,
+		auth:          auth,
 		harness:       &harnessController{harness: deps.Harness, ai: aiSessionsController, workspaces: deps.WorkspaceRepository},
 		harnessBot:    &harnessBotController{harness: deps.Harness},
 	}
@@ -172,8 +172,8 @@ func (a *API) Routes() http.Handler {
 
 // Each controller owns its unavailable-service response, so partial fixtures stay safe.
 func (a *API) initializeControllers() {
-	if a.cloud == nil {
-		a.cloud = &cloudController{runtimeConfig: a.runtimeConfig}
+	if a.auth == nil {
+		a.auth = &authController{runtimeConfig: a.runtimeConfig}
 	}
 	if a.workspace == nil {
 		a.workspace = &workspaceController{}

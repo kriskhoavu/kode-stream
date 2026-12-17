@@ -110,7 +110,7 @@ func (a *canvasController) removeCanvasPlacement(w http.ResponseWriter, r *http.
 }
 
 func (a *canvasController) canvasOwner(r *http.Request) string {
-	if session, ok := cloudSessionFromContext(r.Context()); ok {
+	if session, ok := authSessionFromContext(r.Context()); ok {
 		return session.User.ID
 	}
 	return ""

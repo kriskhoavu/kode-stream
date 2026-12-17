@@ -8,12 +8,12 @@ import (
 
 func TestProviderAxesSeparateTopologyAndWorkspace(t *testing.T) {
 	local := ProviderAxes(false, models.WorkspaceConfig{})
-	if local.Topology != models.DeploymentTopologyLocalApplication || local.ContentProvider != models.WorkspaceContentProviderLocalCheckout || local.ExecutionProvider != models.WorkspaceExecutionProviderLocalProcess {
+	if local.Topology != models.DeploymentTopologyWithoutSignIn || local.ContentProvider != models.WorkspaceContentProviderLocalCheckout || local.ExecutionProvider != models.WorkspaceExecutionProviderLocalProcess {
 		t.Fatalf("local axes = %#v", local)
 	}
 
 	hosted := ProviderAxes(true, models.WorkspaceConfig{AccessMode: models.WorkspaceAccessModeHosted})
-	if hosted.Topology != models.DeploymentTopologySharedServer || hosted.ContentProvider != models.WorkspaceContentProviderLocalCheckout || hosted.ExecutionProvider != models.WorkspaceExecutionProviderLocalProcess {
+	if hosted.Topology != models.DeploymentTopologyWithSignIn || hosted.ContentProvider != models.WorkspaceContentProviderLocalCheckout || hosted.ExecutionProvider != models.WorkspaceExecutionProviderLocalProcess {
 		t.Fatalf("hosted axes = %#v", hosted)
 	}
 }

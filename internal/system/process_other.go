@@ -2,5 +2,5 @@
 
 package system
 
-// HideProcessMemory does nothing here: a shared server runs on Linux.
+// HideProcessMemory does nothing here: a server with sign-in runs on Linux.
 func HideProcessMemory() error { return nil }

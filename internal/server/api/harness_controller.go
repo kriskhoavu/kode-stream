@@ -49,7 +49,7 @@ func writeHarnessInvalid(w http.ResponseWriter, message string) {
 }
 
 func harnessActor(r *http.Request) domain.Actor {
-	if session, ok := cloudSessionFromContext(r.Context()); ok {
+	if session, ok := authSessionFromContext(r.Context()); ok {
 		name := session.User.Name
 		if name == "" {
 			name = session.User.Email

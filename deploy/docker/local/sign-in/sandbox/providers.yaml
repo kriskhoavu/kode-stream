@@ -1,0 +1,3 @@
+# The providers file of the sign-in stack. The fake engine runs on claude-api and never reads the value.
+claude-api:
+  apiKey: fake-engine-placeholder

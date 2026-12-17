@@ -1,5 +1,5 @@
 import { type ItemStatus } from './common';
-import { type Capability, type CloudRole, type CloudUser } from './workspace';
+import { type Capability, type Role, type User } from './workspace';
 
 export interface ItemSummary {
   id: string;
@@ -149,7 +149,7 @@ export interface AppState {
   workspaceCount: number;
   itemCount: number;
   updatedAt: string;
-  user?: CloudUser;
-  role?: CloudRole;
+  user?: User;
+  role?: Role;
   capabilities?: Record<Capability, boolean>;
 }

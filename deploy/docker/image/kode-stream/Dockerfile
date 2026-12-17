@@ -1,4 +1,4 @@
-# One image for every server: the server, Git, bash, Node and the coding CLIs. It starts as a shared server and needs
+# One image for every server: the server, Git, bash, Node and the coding CLIs. It starts as a server with sign-in and needs
 # its sign-in settings. KODE_STREAM_AUTH_MODE=none runs it without sign-in. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image.
 ARG RUNTIME_BASE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 

@@ -107,7 +107,7 @@ it first. Otherwise the tap may carry checksums from the losing build.
 
 ## Container Image
 
-1. Build and deploy the image as in [Shared server deployment](../cloud-deployment.md#upgrade-and-rollback), steps 2
+1. Build and deploy the image as in [Cluster deployment](../cluster-deployment.md#upgrade-and-rollback), steps 2
    to 4.
 2. Run `make smoke-storage`.
 

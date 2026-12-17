@@ -23,7 +23,7 @@ const maxTerminalInputBytesPerSecond = 64 << 10
 type aiController struct {
 	aiSessions    *appaisession.Service
 	runtimeConfig system.RuntimeConfig
-	// A shared server shows every workspace to everyone, so a request may name any workspace it holds.
+	// A server with sign-in shows every workspace to everyone, so a request may name any workspace it holds.
 	workspaces registry.Repository
 }
 
@@ -456,7 +456,7 @@ func (a *aiController) authorizeWorkspace(w http.ResponseWriter, r *http.Request
 	if !a.runtimeConfig.SignIn() {
 		return true
 	}
-	if _, ok := cloudSessionFromContext(r.Context()); !ok {
+	if _, ok := authSessionFromContext(r.Context()); !ok {
 		writeError(w, http.StatusUnauthorized, "sign-in is required")
 		return false
 	}

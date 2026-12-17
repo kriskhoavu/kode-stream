@@ -50,8 +50,8 @@ func (a *healthController) health(w http.ResponseWriter, r *http.Request) {
 func (a *stateController) state(w http.ResponseWriter, r *http.Request) {
 	state, err := a.workspaces.State()
 	// Where nobody signs in, there is no person and whoever reaches the server is an admin.
-	state.Role = models.CloudRoleAdmin
-	if session, ok := cloudSessionFromContext(r.Context()); ok {
+	state.Role = models.RoleAdmin
+	if session, ok := authSessionFromContext(r.Context()); ok {
 		state.User = &session.User
 		state.Role = session.User.Role
 	}
@@ -69,7 +69,7 @@ func (a *auditController) auditEvents(w http.ResponseWriter, r *http.Request) {
 		limit = 50
 	}
 	query := audit.Query{WorkspaceID: r.URL.Query().Get("workspaceId"), Limit: limit}
-	if session, ok := cloudSessionFromContext(r.Context()); ok {
+	if session, ok := authSessionFromContext(r.Context()); ok {
 		query.OwnerUserID = session.User.ID
 	}
 	events, err := a.reader.QueryContext(r.Context(), query)

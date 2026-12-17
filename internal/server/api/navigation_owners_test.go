@@ -13,7 +13,7 @@ import (
 	"kode-stream/internal/navigation"
 )
 
-func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
+func TestSignInNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 	apiHandler, workspace, index, _ := reliabilityTestAPI(t)
 	apiHandler = withTestRuntime(apiHandler, testAppOIDCRuntimeConfig())
 	appState := storagetest.Open(t, nil)
@@ -23,7 +23,7 @@ func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 		t.Fatal(err)
 	}
 	apiHandler.navigation = navigation.NewController(store, apiHandler.item.items, func(ctx context.Context) string {
-		if session, ok := cloudSessionFromContext(ctx); ok {
+		if session, ok := authSessionFromContext(ctx); ok {
 			return session.User.ID
 		}
 		return navigation.LocalOwner
@@ -34,7 +34,7 @@ func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 	}
 	handler := apiHandler.Routes()
 
-	ownerA := stableCloudUserID("owner-a")
+	ownerA := stableUserID("owner-a")
 	filter, err := store.SaveFilterForOwner(ownerA, models.SavedFilter{Name: "Private", Route: "/workstream"})
 	if err != nil {
 		t.Fatal(err)
@@ -44,16 +44,16 @@ func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 	}
 
 	for _, path := range []string{"/api/saved-filters", "/api/recent-items"} {
-		response := cloudNavigationRequest(handler, http.MethodGet, path, "", "owner-b")
+		response := signInNavigationRequest(handler, http.MethodGet, path, "", "owner-b")
 		if response.Code != http.StatusOK || response.Body.String() != "[]\n" {
 			t.Fatalf("owner-b %s status=%d body=%s", path, response.Code, response.Body.String())
 		}
 	}
-	deleted := cloudNavigationRequest(handler, http.MethodDelete, "/api/saved-filters/"+filter.ID, "", "owner-b")
+	deleted := signInNavigationRequest(handler, http.MethodDelete, "/api/saved-filters/"+filter.ID, "", "owner-b")
 	if deleted.Code != http.StatusNotFound {
 		t.Fatalf("cross-owner delete status=%d body=%s", deleted.Code, deleted.Body.String())
 	}
-	listed := cloudNavigationRequest(handler, http.MethodGet, "/api/saved-filters", "", "owner-a")
+	listed := signInNavigationRequest(handler, http.MethodGet, "/api/saved-filters", "", "owner-a")
 	if listed.Code != http.StatusOK || !strings.Contains(listed.Body.String(), filter.ID) || strings.Contains(listed.Body.String(), legacy.ID) {
 		t.Fatalf("owner-a filter disappeared: %d %s", listed.Code, listed.Body.String())
 	}
@@ -63,13 +63,13 @@ func TestSharedServerNavigationHTTPIsolatesTwoOwners(t *testing.T) {
 	}
 }
 
-func TestSharedServerViewerKeepsOwnNavigation(t *testing.T) {
+func TestSignInViewerKeepsOwnNavigation(t *testing.T) {
 	apiHandler, workspace, index, _ := reliabilityTestAPI(t)
 	apiHandler = withTestRuntime(apiHandler, testAppOIDCRuntimeConfig())
 	appState := storagetest.Open(t, nil)
 	store := appState.Navigation.(navigation.OwnedRepository)
 	apiHandler.navigation = navigation.NewController(store, apiHandler.item.items, func(ctx context.Context) string {
-		if session, ok := cloudSessionFromContext(ctx); ok {
+		if session, ok := authSessionFromContext(ctx); ok {
 			return session.User.ID
 		}
 		return navigation.LocalOwner
@@ -80,31 +80,31 @@ func TestSharedServerViewerKeepsOwnNavigation(t *testing.T) {
 	}
 	handler := apiHandler.Routes()
 
-	saved := cloudNavigationRequest(handler, http.MethodPost, "/api/saved-filters", `{"name":"Drafts","route":"/workstream"}`, "viewer")
+	saved := signInNavigationRequest(handler, http.MethodPost, "/api/saved-filters", `{"name":"Drafts","route":"/workstream"}`, "viewer")
 	if saved.Code != http.StatusCreated && saved.Code != http.StatusOK {
 		t.Fatalf("viewer save status=%d body=%s", saved.Code, saved.Body.String())
 	}
-	recorded := cloudNavigationRequest(handler, http.MethodPost, "/api/recent-items", `{"itemId":"item"}`, "viewer")
+	recorded := signInNavigationRequest(handler, http.MethodPost, "/api/recent-items", `{"itemId":"item"}`, "viewer")
 	if recorded.Code >= 300 {
 		t.Fatalf("viewer recent status=%d body=%s", recorded.Code, recorded.Body.String())
 	}
-	filters, err := store.FiltersForOwner(stableCloudUserID("viewer"))
+	filters, err := store.FiltersForOwner(stableUserID("viewer"))
 	if err != nil || len(filters) != 1 {
 		t.Fatalf("viewer filters=%#v err=%v", filters, err)
 	}
-	deleted := cloudNavigationRequest(handler, http.MethodDelete, "/api/saved-filters/"+filters[0].ID, "", "viewer")
+	deleted := signInNavigationRequest(handler, http.MethodDelete, "/api/saved-filters/"+filters[0].ID, "", "viewer")
 	if deleted.Code >= 300 {
 		t.Fatalf("viewer delete status=%d body=%s", deleted.Code, deleted.Body.String())
 	}
 }
 
-func cloudNavigationRequest(handler http.Handler, method, path, body, subject string) *httptest.ResponseRecorder {
+func signInNavigationRequest(handler http.Handler, method, path, body, subject string) *httptest.ResponseRecorder {
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("X-Forwarded-User", subject)
 	signAsProxy(request)
 	if isMutatingMethod(method) {
-		request.Header.Set(csrfHeader, stableCloudUserID(subject+":csrf"))
+		request.Header.Set(csrfHeader, stableUserID(subject+":csrf"))
 	}
 	handler.ServeHTTP(response, request)
 	return response

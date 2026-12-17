@@ -29,7 +29,7 @@ Behavior and reference pages: [[workspace-index]].
 
 ## Not written yet
 <!-- chunkId: e2e-testing-index-not-written -->
-<!-- keywords: card agents, harness board, cloud coverage -->
+<!-- keywords: card agents, harness board, sign-in coverage -->
 
 [open] Which features still need a reusable browser journey, such as card agents or the harness board?
 

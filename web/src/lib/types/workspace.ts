@@ -42,21 +42,21 @@ export interface WorkspaceInput {
 export type WorkspaceRegistrationMode = 'local_path' | 'remote_clone' | 'existing_workspace';
 export type WorkspaceLocation = 'local_path';
 export type WorkspaceAccessMode = 'hosted';
-export type CloudRole = 'admin' | 'editor' | 'viewer';
+export type Role = 'admin' | 'editor' | 'viewer';
 export type Capability = 'read' | 'write' | 'workspace_registration' | 'git' | 'system' | 'terminal' | 'ai' | 'host' | 'verification' | 'harness';
 
-export interface CloudUser {
+export interface User {
   id: string;
   email?: string;
   name?: string;
-  role: CloudRole;
+  role: Role;
   subject?: string;
 }
 
 // What the server lets this person do. A server nobody signs in to names no user.
 export interface RuntimeContext {
-  user?: CloudUser;
-  role?: CloudRole;
+  user?: User;
+  role?: Role;
   capabilities: Record<Capability, boolean>;
 }
 

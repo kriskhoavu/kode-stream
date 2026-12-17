@@ -16,34 +16,34 @@ boundaries, packages, data ownership and the main flows. Behavior details live i
 
 One binary serves every deployment. Three settings describe a server:
 
-| Setting                       | Values                                                                                  |
-|-------------------------------|-----------------------------------------------------------------------------------------|
-| `KODE_STREAM_AUTH_MODE`       | `none` (the default): nobody signs in. `oauth2_proxy`: a shared server                  |
-| `KODE_STREAM_DISABLE`         | Comma-separated capabilities to turn off. `read` and `system` stay on                   |
-| `KODE_STREAM_WORKSPACES_FILE` | Hosted workspaces the server clones. Works on every server. A shared server requires it |
+| Setting                       | Values                                                                                        |
+|-------------------------------|-----------------------------------------------------------------------------------------------|
+| `KODE_STREAM_AUTH_MODE`       | `none` (the default): nobody signs in. `oauth2_proxy`: a server with sign-in                  |
+| `KODE_STREAM_DISABLE`         | Comma-separated capabilities to turn off. `read` and `system` stay on                         |
+| `KODE_STREAM_WORKSPACES_FILE` | Hosted workspaces the server clones. Works on every server. A server with sign-in requires it |
 
 ```mermaid
 flowchart TD
   D[Choose the sign-in setting] --> N[A server nobody signs in to]
-  D --> S[A shared server]
+  D --> S[A server with sign-in]
   N --> Reg[Workspaces registered in the browser]
   N --> Hosted[Hosted workspaces from the workspaces file]
   S --> Hosted
   Hosted --> Harness[Harness runs in worktrees]
 ```
 
-| Server                      | Runs on                                        | Workspaces                                                                       |
-|-----------------------------|------------------------------------------------|----------------------------------------------------------------------------------|
-| A server nobody signs in to | User machine (Homebrew, local build or Docker) | Local paths, managed clones, and hosted workspaces when a workspaces file is set |
-| A shared server             | A container behind OAuth2Proxy                 | Hosted workspaces from the workspaces file                                       |
+| Server                   | Runs on                                        | Workspaces                                                                       |
+|--------------------------|------------------------------------------------|----------------------------------------------------------------------------------|
+| A server without sign-in | User machine (Homebrew, local build or Docker) | Local paths, managed clones, and hosted workspaces when a workspaces file is set |
+| A server with sign-in    | A container behind OAuth2Proxy                 | Hosted workspaces from the workspaces file                                       |
 
 Every server keeps its own state in one store, a SQLite file in its data directory.
 
 Capabilities decide what runs. `RuntimeConfig.Capabilities(role)` in `internal/system/runtime_config.go` turns every
-capability on, removes a shared server's fixed set, removes `KODE_STREAM_DISABLE`, then applies the person's role.
-Where nobody signs in, everyone is an admin. A hosted workspace takes what a shared server takes, on every server. The
+capability on, removes the fixed set of a server with sign-in, removes `KODE_STREAM_DISABLE`, then applies the person's role.
+Where nobody signs in, everyone is an admin. A hosted workspace takes what a server with sign-in takes, on every server. The
 route policy in `internal/server/api/gin_routes.go` is the only gate. See the
-[shared server reference](../../wiki/platform/cloud-runtime-reference.md) and the
+[sign-in reference](../../wiki/platform/sign-in-reference.md) and the
 [storage reference](../../wiki/platform/storage-reference.md).
 
 Server diagrams and the store: [runtime](runtime/README.md). The classes that read the settings and open the store:

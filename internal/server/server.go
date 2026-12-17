@@ -92,7 +92,7 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A shared server runs agents and a repository's own commands for everyone who signs in. They inherit no setting and
+	// A server with sign-in runs agents and a repository's own commands for everyone who signs in. They inherit no setting and
 	// read none from here.
 	if runtimeConfig.SignIn() {
 		if err := system.HideProcessMemory(); err != nil {
@@ -132,7 +132,7 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.SignIn(), runtimeConfig.Capabilities(models.CloudRoleAdmin)).ConfigureHarnessRuns(harnessService)
+	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.SignIn(), runtimeConfig.Capabilities(models.RoleAdmin)).ConfigureHarnessRuns(harnessService)
 	apiHandler := api.New(api.Dependencies{
 		WorkspaceRepository: reg,
 		ItemRepository:      idx,
@@ -230,7 +230,7 @@ func newHarnessService(w harnessWiring) (*harness.Service, error) {
 }
 
 // A server with a workspaces file clones the workspaces it declares, beside any registered in the browser. One that
-// fails is reported unready, and the rest start. On a shared server a role without an available profile stops start, as
+// fails is reported unready, and the rest start. On a server with sign-in a role without an available profile stops start, as
 // `kode-stream workspaces check --providers` does before an install. Where nobody signs in, a role with no profile runs
 // on the CLI's own sign-in.
 func declareHostedWorkspaces(ctx context.Context, runtimeConfig system.RuntimeConfig, paths system.Paths, state *storage.AppOwnedState, harnessService *harness.Service, profileSet *profiles.Set) error {

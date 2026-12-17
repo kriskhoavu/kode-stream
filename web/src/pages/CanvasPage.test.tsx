@@ -131,6 +131,6 @@ function sessionProjection(): CanvasProjection {
 
 function upstreamProjection(): CanvasProjection {
 	const base = projection();
-	base.nodes = [...base.nodes, { id: `workspace:${workspace.id}`, kind: 'workspace', state: 'resolved', entityRef: { kind: 'workspace', workspaceId: workspace.id }, position: { x: 0, y: 0 }, collapsed: false, revision: 1, workspace: { id: workspace.id, name: workspace.name, branch: 'main', providerAxes: { topology: 'local_application', contentProvider: 'local_checkout', executionProvider: 'local_process' }, actions: {}, git: { workspaceId: workspace.id, branch: 'main', upstream: 'origin/main', ahead: 0, behind: 4, fetchedAt: new Date().toISOString(), dirty: false, conflicted: false, changes: [] } } }];
+	base.nodes = [...base.nodes, { id: `workspace:${workspace.id}`, kind: 'workspace', state: 'resolved', entityRef: { kind: 'workspace', workspaceId: workspace.id }, position: { x: 0, y: 0 }, collapsed: false, revision: 1, workspace: { id: workspace.id, name: workspace.name, branch: 'main', providerAxes: { topology: 'without_sign_in', contentProvider: 'local_checkout', executionProvider: 'local_process' }, actions: {}, git: { workspaceId: workspace.id, branch: 'main', upstream: 'origin/main', ahead: 0, behind: 4, fetchedAt: new Date().toISOString(), dirty: false, conflicted: false, changes: [] } } }];
 	return base;
 }

@@ -2,20 +2,20 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-COMPOSE_FILE="${KODE_STREAM_CLOUD_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/shared-server/compose.yaml}"
-CLOUD_URL="${KODE_STREAM_CLOUD_URL:-http://kode-stream.localhost:4318}"
-ADMIN_SUBJECT="${KODE_STREAM_CLOUD_ADMIN_SUBJECT:-admin}"
-ADMIN_EMAIL="${KODE_STREAM_CLOUD_ADMIN_EMAIL:-admin@example.com}"
+COMPOSE_FILE="${KODE_STREAM_SIGN_IN_COMPOSE_FILE:-$ROOT_DIR/deploy/docker/local/sign-in/compose.yaml}"
+SERVER_URL="${KODE_STREAM_SIGN_IN_URL:-http://kode-stream.localhost:4318}"
+ADMIN_SUBJECT="${KODE_STREAM_SIGN_IN_ADMIN_SUBJECT:-admin}"
+ADMIN_EMAIL="${KODE_STREAM_SIGN_IN_ADMIN_EMAIL:-admin@example.com}"
 COOKIE_SECRET="${KODE_STREAM_COOKIE_SECRET:-local-kode-stream-cookie-secret}"
 ADMIN_USERS="${KODE_STREAM_ADMIN_USERS:-$ADMIN_EMAIL}"
-SANDBOX="${KODE_STREAM_CLOUD_SANDBOX:-$ROOT_DIR/.run/cloud-sandbox}"
+SANDBOX="${KODE_STREAM_SIGN_IN_SANDBOX:-$ROOT_DIR/.run/sign-in-sandbox}"
 # fake runs the stand-in engine. claude runs the image's Claude Code on the profile PROVIDERS gives.
-ENGINE="${KODE_STREAM_CLOUD_ENGINE:-${ENGINE:-fake}}"
-PROVIDERS="${KODE_STREAM_CLOUD_PROVIDERS:-$ROOT_DIR/.run/cloud-providers.yaml}"
+ENGINE="${KODE_STREAM_SIGN_IN_ENGINE:-${ENGINE:-fake}}"
+PROVIDERS="${KODE_STREAM_SIGN_IN_PROVIDERS:-$ROOT_DIR/.run/sign-in-providers.yaml}"
 # A gitignored Compose file adds your own workspaces: their mounts, a workspaces file and the variables they name.
-OVERRIDE="${KODE_STREAM_CLOUD_OVERRIDE:-$ROOT_DIR/.run/cloud.override.yaml}"
+OVERRIDE="${KODE_STREAM_SIGN_IN_OVERRIDE:-$ROOT_DIR/.run/sign-in.override.yaml}"
 
-log() { printf '[kode-stream-shared-server] %s\n' "$*"; }
+log() { printf '[kode-stream-sign-in] %s\n' "$*"; }
 die() {
   local code="$1"
   shift
@@ -25,8 +25,8 @@ die() {
 
 wait_for_health() {
   local url="$1/api/health"
-  local attempts="${KODE_STREAM_CLOUD_HEALTH_ATTEMPTS:-90}"
-  local delay="${KODE_STREAM_CLOUD_HEALTH_DELAY_SECONDS:-2}"
+  local attempts="${KODE_STREAM_SIGN_IN_HEALTH_ATTEMPTS:-90}"
+  local delay="${KODE_STREAM_SIGN_IN_HEALTH_DELAY_SECONDS:-2}"
   log "Waiting for health at $url"
   for ((i = 1; i <= attempts; i++)); do
     if curl -fsS "$url" >/dev/null 2>&1; then
@@ -49,7 +49,7 @@ fake) ;;
 claude)
   [[ -s "$PROVIDERS" ]] ||
     die 2 "ENGINE=claude needs the providers file $PROVIDERS, such as claude-subscription: {token: <token from claude setup-token>}."
-  export KODE_STREAM_CLOUD_PROVIDERS="$PROVIDERS"
+  export KODE_STREAM_SIGN_IN_PROVIDERS="$PROVIDERS"
   compose+=(-f "$(dirname "$COMPOSE_FILE")/compose.claude.yaml")
   ;;
 *) die 2 "ENGINE must be fake or claude; got $ENGINE." ;;
@@ -59,20 +59,20 @@ if [[ -f "$OVERRIDE" ]]; then
 fi
 
 cd "$ROOT_DIR"
-export KODE_STREAM_PUBLIC_URL="$CLOUD_URL"
+export KODE_STREAM_PUBLIC_URL="$SERVER_URL"
 export KODE_STREAM_COOKIE_SECRET="$COOKIE_SECRET"
 export KODE_STREAM_ADMIN_USERS="$ADMIN_USERS"
 # The proxy and the server share this key. A real deployment generates its own.
 export KODE_STREAM_PROXY_SIGNATURE_KEY="${KODE_STREAM_PROXY_SIGNATURE_KEY:-sha256:local-stack-proxy-signature-key-0000}"
-export KODE_STREAM_CLOUD_SANDBOX="$SANDBOX"
+export KODE_STREAM_SIGN_IN_SANDBOX="$SANDBOX"
 
 # The server hosts the harness sandbox. Its bare remote stands in for the Git host.
 [[ -d "$SANDBOX/remote.git" ]] || "$ROOT_DIR/scripts/harness-sandbox.sh" init "$SANDBOX" >/dev/null
 
 if [[ -f "$OVERRIDE" ]]; then log "Adding $OVERRIDE"; fi
-log "Starting the shared server stack (engine: $ENGINE, sandbox: $SANDBOX)"
+log "Starting the sign-in stack (engine: $ENGINE, sandbox: $SANDBOX)"
 "${compose[@]}" up -d --build
-wait_for_health "$CLOUD_URL"
+wait_for_health "$SERVER_URL"
 
 # The server takes an identity only with OAuth2Proxy's signature. This script holds the stack's key, so it signs a
 # request the way the proxy does: the method, eleven headers, the path and the body.
@@ -102,5 +102,5 @@ settings="$(printf '%s' "$settings" | python3 -c 'import json, sys; s = json.loa
 api PUT /api/harness/settings "$settings" >/dev/null
 # The first look at the sources happens at once, not at the scout's next interval.
 api POST /api/harness/scout/poll '{}' >/dev/null
-log "Ready at $CLOUD_URL. The harness is on and finds the sandbox's tasks."
+log "Ready at $SERVER_URL. The harness is on and finds the sandbox's tasks."
 log "Next sandbox task: scripts/harness-sandbox.sh next $SANDBOX"

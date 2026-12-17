@@ -20,13 +20,13 @@ func TestResolveRuntimeConfigDefaultsToNoSignInOnLoopback(t *testing.T) {
 		t.Fatalf("config = %#v", config)
 	}
 	for _, capability := range AllCapabilities {
-		if !config.Capabilities(models.CloudRoleViewer)[capability] {
+		if !config.Capabilities(models.RoleViewer)[capability] {
 			t.Errorf("capability %s is off on a server nobody signs in to", capability)
 		}
 	}
 }
 
-func TestResolveRuntimeConfigReadsASharedServer(t *testing.T) {
+func TestResolveRuntimeConfigReadsAServerWithSignIn(t *testing.T) {
 	config, err := ResolveRuntimeConfigFromEnv(env(map[string]string{
 		EnvAuthMode:          "oauth2_proxy",
 		EnvCookieSecret:      "secret",
@@ -48,13 +48,13 @@ func TestResolveRuntimeConfigReadsASharedServer(t *testing.T) {
 	}
 }
 
-// A shared server keeps its fixed set off for every role. The roles grant read, harness and system.
-func TestASharedServerGrantsOnlyReadHarnessAndSystem(t *testing.T) {
+// A server with sign-in keeps its fixed set off for every role. The roles grant read, harness and system.
+func TestAServerWithSignInGrantsOnlyReadHarnessAndSystem(t *testing.T) {
 	config := RuntimeConfig{AuthMode: AuthModeOAuth2Proxy}
-	cases := map[models.CloudRole][]models.Capability{
-		models.CloudRoleViewer: {models.CapabilityRead},
-		models.CloudRoleEditor: {models.CapabilityRead, models.CapabilityHarness},
-		models.CloudRoleAdmin:  {models.CapabilityRead, models.CapabilityHarness, models.CapabilitySystem},
+	cases := map[models.Role][]models.Capability{
+		models.RoleViewer: {models.CapabilityRead},
+		models.RoleEditor: {models.CapabilityRead, models.CapabilityHarness},
+		models.RoleAdmin:  {models.CapabilityRead, models.CapabilityHarness, models.CapabilitySystem},
 	}
 	for role, granted := range cases {
 		capabilities := config.Capabilities(role)
@@ -75,7 +75,7 @@ func TestDisableTurnsCapabilitiesOffAndNeverOn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	capabilities := config.Capabilities(models.CloudRoleAdmin)
+	capabilities := config.Capabilities(models.RoleAdmin)
 	if capabilities[models.CapabilityTerminal] || capabilities[models.CapabilityGit] || !capabilities[models.CapabilityAI] || !capabilities[models.CapabilityWrite] {
 		t.Fatalf("capabilities = %#v", capabilities)
 	}
@@ -83,8 +83,8 @@ func TestDisableTurnsCapabilitiesOffAndNeverOn(t *testing.T) {
 		t.Fatalf("disabled = %#v", config.Disabled)
 	}
 	shared := RuntimeConfig{AuthMode: AuthModeOAuth2Proxy, Disabled: []models.Capability{models.CapabilityHarness}}
-	if got := shared.Capabilities(models.CloudRoleAdmin); got[models.CapabilityHarness] || got[models.CapabilityTerminal] || !got[models.CapabilitySystem] {
-		t.Fatalf("shared server with harness disabled = %#v", got)
+	if got := shared.Capabilities(models.RoleAdmin); got[models.CapabilityHarness] || got[models.CapabilityTerminal] || !got[models.CapabilitySystem] {
+		t.Fatalf("sign-in with harness disabled = %#v", got)
 	}
 }
 
@@ -97,12 +97,12 @@ func TestDisableRefusesAnUnknownName(t *testing.T) {
 	}
 }
 
-// A hosted workspace takes what a shared server takes, on every server.
-func TestAHostedWorkspaceTakesWhatASharedServerTakes(t *testing.T) {
+// A hosted workspace takes what a server with sign-in takes, on every server.
+func TestAHostedWorkspaceTakesWhatAServerWithSignInTakes(t *testing.T) {
 	local := RuntimeConfig{AuthMode: AuthModeNone}
 	shared := RuntimeConfig{AuthMode: AuthModeOAuth2Proxy}
-	hosted := local.HostedCapabilities(models.CloudRoleAdmin)
-	want := shared.Capabilities(models.CloudRoleAdmin)
+	hosted := local.HostedCapabilities(models.RoleAdmin)
+	want := shared.Capabilities(models.RoleAdmin)
 	for _, capability := range AllCapabilities {
 		if hosted[capability] != want[capability] {
 			t.Errorf("hosted %s = %v, want %v", capability, hosted[capability], want[capability])
@@ -177,10 +177,10 @@ func TestResolveRuntimeConfigTakesTheWorkspacesFileWithoutSignIn(t *testing.T) {
 }
 
 // The canvas and the route gate share one hosted rule, and it leaves the granted map alone.
-func TestHostedTurnsOffTheSharedServerSetInACopy(t *testing.T) {
-	granted := (RuntimeConfig{}).Capabilities(models.CloudRoleAdmin)
+func TestHostedTurnsOffTheSignInSetInACopy(t *testing.T) {
+	granted := (RuntimeConfig{}).Capabilities(models.RoleAdmin)
 	hosted := Hosted(granted)
-	for _, capability := range sharedServerOff {
+	for _, capability := range signInOff {
 		if hosted[capability] {
 			t.Fatalf("hosted keeps %s", capability)
 		}

@@ -11,13 +11,13 @@ import (
 	"kode-stream/internal/storage/storagetest"
 )
 
-func TestASharedServerStartOnAnEmptyDataDirectoryReportsTheSQLiteStoreReady(t *testing.T) {
+func TestAServerWithSignInStartOnAnEmptyDataDirectoryReportsTheSQLiteStoreReady(t *testing.T) {
 	dir := t.TempDir()
 	paths := storagetest.Paths(dir)
-	runtime := testCloudRuntimeConfig()
+	runtime := testSignInRuntimeConfig()
 	state, err := storage.OpenAppOwnedState(paths, gitadapter.New(), func(string) string { return "" })
 	if err != nil {
-		t.Fatalf("a Cloud start with no store setting: %v", err)
+		t.Fatalf("a start with sign-in and no store setting: %v", err)
 	}
 	defer state.SQLStore.Close()
 	workspaces, err := state.Workspaces.List()

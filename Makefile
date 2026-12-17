@@ -8,7 +8,7 @@ NPM ?= npm
 
 # Docker lane
 
-STACKS := no-sign-in shared-server
+STACKS := no-sign-in sign-in
 STACK ?= no-sign-in
 
 # One person's server: nobody signs in, and every capability is on unless KODE_STREAM_DISABLE turns it off.
@@ -19,13 +19,13 @@ PROBE_no-sign-in := $(URL_no-sign-in)/api/health
 # The script checks the workspace mount before compose up.
 UP_no-sign-in := deploy/docker/local/no-sign-in/run.sh
 
-# A shared server: people sign in through OAuth2Proxy and Keycloak.
-DIR_shared-server := deploy/docker/local/shared-server
-FILE_shared-server := compose.yaml
-URL_shared-server := $(or $(KODE_STREAM_CLOUD_URL),http://kode-stream.localhost:4318)
-PROBE_shared-server := $(URL_shared-server)/api/health
+# A server with sign-in: people sign in through OAuth2Proxy and Keycloak.
+DIR_sign-in := deploy/docker/local/sign-in
+FILE_sign-in := compose.yaml
+URL_sign-in := $(or $(KODE_STREAM_SIGN_IN_URL),http://kode-stream.localhost:4318)
+PROBE_sign-in := $(URL_sign-in)/api/health
 # The script starts the stack, waits for health and turns the harness on.
-UP_shared-server := deploy/docker/local/shared-server/run.sh
+UP_sign-in := deploy/docker/local/sign-in/run.sh
 
 # Both stacks are the same product, so `up-all` starts the server without sign-in only.
 ALL_STACKS := no-sign-in
@@ -74,7 +74,7 @@ image-check:
 
 # The claim loops and the board's reads together on one SQLite store, held to the limits in plans/platform/KS-009.
 measure-store:
-	scripts/measure-shared-store.sh
+	scripts/measure-store.sh
 
 help: docker-help
 	@printf '\n'

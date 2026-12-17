@@ -1,4 +1,4 @@
-# The hosted workspace of the shared server stack: the harness sandbox, cloned from its bare remote.
+# The hosted workspace of the sign-in stack: the harness sandbox, cloned from its bare remote.
 version: 1
 workspaces:
   - id: sandbox

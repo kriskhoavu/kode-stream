@@ -14,8 +14,8 @@ import (
 	"kode-stream/internal/navigation"
 )
 
-// The measurement of SQLite on a shared server: the harness's claim loops and the board's reads together, on one
-// store. scripts/measure-shared-store.sh runs it and holds the result to the limits in plans/platform/KS-009/README.md.
+// The measurement of SQLite on a server with sign-in: the harness's claim loops and the board's reads together, on one
+// store. scripts/measure-store.sh runs it and holds the result to the limits in plans/platform/KS-009/README.md.
 //
 // The store is seeded well past the largest workspace preset: three workspaces of 500 plan items each, 1,000 tasks,
 // 300 runs with five stages and eight agent runs each, 20,000 events, and ten people's filters and recent items.
@@ -33,11 +33,11 @@ const (
 // interval between cycles and no agent work between a claim and its finish.
 var measurePools = []domain.RoleKey{domain.RoleKeyPlanner, domain.RoleKeyReviewer, domain.RoleKeyCoder, domain.RoleKeyQAFixer}
 
-func BenchmarkSharedServerClaimsAndBoardReads(b *testing.B) {
+func BenchmarkClaimsAndBoardReads(b *testing.B) {
 	ctx := context.Background()
-	state := openCloudSQLiteState(b, b.TempDir())
+	state := openSignInSQLiteState(b, b.TempDir())
 	repository := state.Harness
-	runIDs := seedSharedServer(b, ctx, state)
+	runIDs := seedSignInServer(b, ctx, state)
 
 	stop := make(chan struct{})
 	var claims atomic.Int64
@@ -251,7 +251,7 @@ func measureAgentRun(runID, stageID string, role domain.Role, agentState domain.
 	return domain.AgentRun{ID: domain.NewID("agr"), RunID: runID, StageID: stageID, Role: role, Engine: "claudecode", Model: "sonnet", State: agentState, Round: 1, Attempt: 1, WorktreePath: "/worktrees/" + runID, QueuedAt: at, CostBasis: domain.CostBilled}
 }
 
-func seedSharedServer(b *testing.B, ctx context.Context, state *AppOwnedState) []string {
+func seedSignInServer(b *testing.B, ctx context.Context, state *AppOwnedState) []string {
 	b.Helper()
 	now := time.Now().UTC()
 	workspaces := state.Workspaces.(*SQLiteWorkspaceRepository)

@@ -32,13 +32,13 @@ const (
 const (
 	// AuthModeNone is a server nobody signs in to. Whoever reaches it acts as an admin.
 	AuthModeNone = "none"
-	// AuthModeOAuth2Proxy is a shared server: OAuth2 Proxy signs each person in and the server reads the identity.
+	// AuthModeOAuth2Proxy is a server with sign-in: OAuth2 Proxy signs each person in and the server reads the identity.
 	AuthModeOAuth2Proxy = "oauth2_proxy"
 )
 
-// A shared server holds a model credential and a push token for everyone who signs in, so these capabilities are off
+// A server with sign-in holds a model credential and a push token for everyone who signs in, so these capabilities are off
 // for every role there. KODE_STREAM_DISABLE turns more off. It never turns one of these on.
-var sharedServerOff = []models.Capability{
+var signInOff = []models.Capability{
 	models.CapabilityTerminal,
 	models.CapabilityAI,
 	models.CapabilityGit,
@@ -82,22 +82,22 @@ type RuntimeConfig struct {
 	ProvidersFile     string              `json:"-"`
 }
 
-// SignIn reports a shared server: people sign in through OAuth2 Proxy.
+// SignIn reports a server with sign-in: people sign in through OAuth2 Proxy.
 func (c RuntimeConfig) SignIn() bool { return c.AuthMode == AuthModeOAuth2Proxy }
 
-// Capabilities is what a person with this role may do on this server: every capability, minus a shared server's
-// fixed set, minus KODE_STREAM_DISABLE, then the role. Where nobody signs in, everyone is an admin.
-func (c RuntimeConfig) Capabilities(role models.CloudRole) map[models.Capability]bool {
+// Capabilities is what a person with this role may do on this server: every capability, minus the fixed set of a
+// server with sign-in, minus KODE_STREAM_DISABLE, then the role. Where nobody signs in, everyone is an admin.
+func (c RuntimeConfig) Capabilities(role models.Role) map[models.Capability]bool {
 	result := make(map[models.Capability]bool, len(AllCapabilities))
 	for _, capability := range AllCapabilities {
 		result[capability] = true
 	}
 	if c.SignIn() {
-		for _, capability := range sharedServerOff {
+		for _, capability := range signInOff {
 			result[capability] = false
 		}
 	} else {
-		role = models.CloudRoleAdmin
+		role = models.RoleAdmin
 	}
 	for _, capability := range c.Disabled {
 		result[capability] = false
@@ -110,30 +110,30 @@ func (c RuntimeConfig) Capabilities(role models.CloudRole) map[models.Capability
 	return result
 }
 
-// HostedCapabilities is what a person may do in a hosted workspace: a hosted workspace takes what a shared server
+// HostedCapabilities is what a person may do in a hosted workspace: a hosted workspace takes what a server with sign-in
 // takes, on every server.
-func (c RuntimeConfig) HostedCapabilities(role models.CloudRole) map[models.Capability]bool {
+func (c RuntimeConfig) HostedCapabilities(role models.Role) map[models.Capability]bool {
 	return Hosted(c.Capabilities(role))
 }
 
-// Hosted turns off, in a copy of granted, every capability a shared server keeps off.
+// Hosted turns off, in a copy of granted, every capability a server with sign-in keeps off.
 func Hosted(granted map[models.Capability]bool) map[models.Capability]bool {
 	result := make(map[models.Capability]bool, len(granted))
 	for capability, allowed := range granted {
 		result[capability] = allowed
 	}
-	for _, capability := range sharedServerOff {
+	for _, capability := range signInOff {
 		result[capability] = false
 	}
 	return result
 }
 
 // A viewer reads. An editor also changes, and an admin also reaches the server's own settings.
-func roleGrants(role models.CloudRole, capability models.Capability) bool {
+func roleGrants(role models.Role, capability models.Capability) bool {
 	switch role {
-	case models.CloudRoleAdmin:
+	case models.RoleAdmin:
 		return true
-	case models.CloudRoleEditor:
+	case models.RoleEditor:
 		return capability != models.CapabilitySystem
 	default:
 		return capability == models.CapabilityRead
@@ -196,7 +196,7 @@ func parseDisable(value string) ([]models.Capability, error) {
 	return disabled, nil
 }
 
-// ValidateSignInConfig checks the settings a shared server needs. A server nobody signs in to needs none of them.
+// ValidateSignInConfig checks the settings a server with sign-in needs. A server nobody signs in to needs none of them.
 func ValidateSignInConfig(config RuntimeConfig) error {
 	if !config.SignIn() {
 		return nil
@@ -229,7 +229,7 @@ func ValidateSignInConfig(config RuntimeConfig) error {
 	if len(config.AdminUsers) == 0 {
 		missing = append(missing, EnvAdminUsers)
 	}
-	// Nobody registers a workspace on a shared server, so its workspaces come from the file.
+	// Nobody registers a workspace on a server with sign-in, so its workspaces come from the file.
 	if config.WorkspacesFile == "" {
 		missing = append(missing, EnvWorkspacesFile)
 	}

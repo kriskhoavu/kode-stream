@@ -80,7 +80,7 @@ func TestRouteManifestMatchesRegisteredAPIInventory(t *testing.T) {
 		}
 	}
 
-	for _, owner := range []string{"health", "cloud-auth", "audit", "navigation", "system", "storage", "canvas", "state", "search", "ai", "workspace", "workspace-files", "workspace-search", "workspace-health", "item", "item-search", "jira", "knowledge", "verification", "git", "workspace-stream", "harness", "harness-bot"} {
+	for _, owner := range []string{"health", "auth", "audit", "navigation", "system", "storage", "canvas", "state", "search", "ai", "workspace", "workspace-files", "workspace-search", "workspace-health", "item", "item-search", "jira", "knowledge", "verification", "git", "workspace-stream", "harness", "harness-bot"} {
 		if !owners[owner] {
 			t.Errorf("route family %q owns no manifest route", owner)
 		}

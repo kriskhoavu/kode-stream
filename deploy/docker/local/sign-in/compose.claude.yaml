@@ -1,0 +1,9 @@
+# Runs the sign-in stack with the image's real Claude Code instead of the fake engine. `run.sh` adds this file when
+# ENGINE=claude. The providers file is gitignored and gives one profile, such as claude-subscription with its token.
+services:
+  kode-stream:
+    volumes: !override
+      - kode-stream-data:/var/lib/kode-stream
+      - ./sandbox/workspaces.yaml:/etc/kode-stream/workspaces.yaml:ro
+      - ${KODE_STREAM_SIGN_IN_PROVIDERS:-../../../../.run/sign-in-providers.yaml}:/etc/kode-stream/providers.yaml:ro
+      - ${KODE_STREAM_SIGN_IN_SANDBOX:-../../../../.run/sign-in-sandbox}:/sandbox

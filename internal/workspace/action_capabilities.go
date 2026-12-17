@@ -16,14 +16,14 @@ type ActionCapabilityInput struct {
 	TargetBranch       string
 }
 
-func ProviderAxes(sharedServer bool, workspace models.WorkspaceConfig) models.WorkspaceProviderAxes {
+func ProviderAxes(signIn bool, workspace models.WorkspaceConfig) models.WorkspaceProviderAxes {
 	axes := models.WorkspaceProviderAxes{
-		Topology:          models.DeploymentTopologyLocalApplication,
+		Topology:          models.DeploymentTopologyWithoutSignIn,
 		ContentProvider:   models.WorkspaceContentProviderLocalCheckout,
 		ExecutionProvider: models.WorkspaceExecutionProviderLocalProcess,
 	}
-	if sharedServer {
-		axes.Topology = models.DeploymentTopologySharedServer
+	if signIn {
+		axes.Topology = models.DeploymentTopologyWithSignIn
 	}
 	return axes
 }

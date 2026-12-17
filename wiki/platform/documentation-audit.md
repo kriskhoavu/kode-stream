@@ -29,7 +29,7 @@ A fact lives in one folder. Other folders link to it.
 <!-- chunkId: platform-documentation-audit-not-supported -->
 <!-- keywords: duplicate authority, docs domain, second corpus -->
 
-`docs/` holds no product behavior. Storage, the shared server, Canvas sessions, session changes and workspace import live in [[platform-storage-reference]], [[platform-cloud-runtime-reference]], [[workspace-terminal-canvas-reference]], [[workspace-session-focus-reference]] and [[workspace-lifecycle-reference]].
+`docs/` holds no product behavior. Storage, the server with sign-in, Canvas sessions, session changes and workspace import live in [[platform-storage-reference]], [[platform-sign-in-reference]], [[workspace-terminal-canvas-reference]], [[workspace-session-focus-reference]] and [[workspace-lifecycle-reference]].
 
 ## Shared Lint Follow-up
 <!-- chunkId: platform-documentation-audit-shared-lint-follow-up -->

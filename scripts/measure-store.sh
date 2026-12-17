@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Measures SQLite on a shared server: the harness's claim loops and ten people's board reads together, on one store
-# seeded past the largest workspace preset (BenchmarkSharedServerClaimsAndBoardReads in internal/storage). Each round
+# Measures SQLite on a server with sign-in: the harness's claim loops and ten people's board reads together, on one store
+# seeded past the largest workspace preset (BenchmarkClaimsAndBoardReads in internal/storage). Each round
 # must reach the claim rate and stay under the slowest read that plans/platform/KS-009/README.md sets.
 set -euo pipefail
 
@@ -14,7 +14,7 @@ MIN_CLAIMS_PER_SECOND="${MIN_CLAIMS_PER_SECOND:-52}"
 MAX_SLOWEST_READ_MS="${MAX_SLOWEST_READ_MS:-1000}"
 
 cd "$ROOT_DIR"
-output="$(go test ./internal/storage/ -run '^$' -bench '^BenchmarkSharedServerClaimsAndBoardReads$' \
+output="$(go test ./internal/storage/ -run '^$' -bench '^BenchmarkClaimsAndBoardReads$' \
   -benchtime "${READS}x" -count "$ROUNDS")"
 printf '%s\n' "$output"
 
@@ -22,7 +22,7 @@ printf '%s\n' "$output" | python3 -c '
 import re, sys
 
 min_claims, max_slowest = float(sys.argv[1]), float(sys.argv[2])
-rounds = [line for line in sys.stdin if line.startswith("BenchmarkSharedServerClaimsAndBoardReads")]
+rounds = [line for line in sys.stdin if line.startswith("BenchmarkClaimsAndBoardReads")]
 if not rounds:
     sys.exit("no measurement in the output")
 failed = False

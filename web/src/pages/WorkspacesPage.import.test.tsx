@@ -52,7 +52,7 @@ describe('existing workspace import state', () => {
 		expect(screen.queryByRole('dialog', { name: /Add workspace/ })).not.toBeInTheDocument();
 	});
 
-	it('shows a hosted workspace without reveal or edit on a shared server', () => {
+	it('shows a hosted workspace without reveal or edit on a server with sign-in', () => {
 		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
 		render(<WorkspacesPage workspaces={[{ id: 'hosted', name: 'Hosted Repo', path: '/srv/workspaces/repo', location: 'local_path', accessMode: 'hosted', baselineBranch: 'main', sources: ['plans'], createdAt: '' }]} runtimeContext={{ role: 'admin', capabilities: { read: true, write: false, workspace_registration: false, git: false, system: true, terminal: false, ai: false, host: false, verification: false, harness: true } }} onChanged={vi.fn()} />);
 

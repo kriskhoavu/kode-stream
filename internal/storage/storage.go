@@ -146,7 +146,7 @@ func openSQLStore(path string) (*SQLStore, error) {
 }
 
 // sqliteConnections is the size of the SQLite pool. Reads run beside one write. The measurement in
-// shared_server_measure_test.go chose it: eight connections claimed a little faster and made the slowest read slower.
+// store_measure_test.go chose it: eight connections claimed a little faster and made the slowest read slower.
 const sqliteConnections = 4
 
 // sqliteDataSource sets each connection of the pool. Write-ahead logging lets reads run while a write is open. Every

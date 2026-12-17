@@ -25,12 +25,12 @@ import (
 
 const exportedTests = "make verify"
 
-// A settings file is exported from one workspace and imported into another, on a server nobody signs in to and on a
-// shared server. Its harness block has the shape of a workspaces file's, so the exported block loads as one.
+// A settings file is exported from one workspace and imported into another, on a server without sign-in and on a
+// server with sign-in. Its harness block has the shape of a workspaces file's, so the exported block loads as one.
 func TestASettingsFileExportsImportsAndLoadsAsAWorkspacesFileHarnessBlock(t *testing.T) {
 	for name, config := range map[string]system.RuntimeConfig{
 		"without sign-in": {AuthMode: system.AuthModeNone},
-		"shared server":   testCloudRuntimeConfig(),
+		"with sign-in":    testSignInRuntimeConfig(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			dataDir := t.TempDir()
@@ -58,13 +58,13 @@ func TestASettingsFileExportsImportsAndLoadsAsAWorkspacesFileHarnessBlock(t *tes
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = closeStore() })
-			service := harness.New(harness.Dependencies{Repository: repository, Workspaces: reg, Config: harness.Config{SharedServer: config.SignIn()}})
+			service := harness.New(harness.Dependencies{Repository: repository, Workspaces: reg, Config: harness.Config{SignIn: config.SignIn()}})
 			handler := withTestRuntime(New(Dependencies{WorkspaceRepository: reg, Harness: service}), config).Routes()
 			post := func(path, body string) *httptest.ResponseRecorder {
 				response := httptest.NewRecorder()
 				request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 				if config.SignIn() {
-					request = cloudRequestWithBody(http.MethodPost, path, "editor", body)
+					request = signInRequestWithBody(http.MethodPost, path, "editor", body)
 				}
 				handler.ServeHTTP(response, request)
 				return response

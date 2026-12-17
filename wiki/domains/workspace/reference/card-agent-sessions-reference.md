@@ -6,7 +6,7 @@ topics: sessions, claude, transcripts, api, canvas
 summary: Reference for Claude conversation discovery, transcript tails, resume, board polling, ephemeral Canvas session nodes, and conversation and headless run nodes on the Canvas.
 sourceRef: |
   PM-043 (plan retired) | Implementation Plan
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 ## Conversation Discovery
@@ -19,9 +19,9 @@ Each result carries the conversation ID, branch, first and last activity, the co
 
 ## Transcript Tail
 <!-- chunkId: workspace-card-agent-sessions-reference-tail -->
-<!-- keywords: last turns, uuid check, shared server 404, not stored -->
+<!-- keywords: last turns, uuid check, sign-in 404, not stored -->
 
-[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 on a shared server. Evidence: `internal/ai/claude_transcripts.go:189`, `internal/server/api/ai_controller.go:137`.
+[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 on a server with sign-in. Evidence: `internal/ai/claude_transcripts.go:189`, `internal/server/api/ai_controller.go:137`.
 
 ## Resume
 <!-- chunkId: workspace-card-agent-sessions-reference-resume -->
@@ -53,9 +53,9 @@ Each result carries the conversation ID, branch, first and last activity, the co
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-reference-not-supported -->
-<!-- keywords: transcript storage, shared server discovery, older transcripts -->
+<!-- keywords: transcript storage, sign-in discovery, older transcripts -->
 
-Transcripts older than 14 days, more than 50 transcripts, transcript storage and discovery on a shared server.
+Transcripts older than 14 days, more than 50 transcripts, transcript storage and discovery on a server with sign-in.
 
 ## Known conflicts
 <!-- chunkId: workspace-card-agent-sessions-reference-known-conflicts -->

@@ -17,23 +17,23 @@ import (
 	"kode-stream/internal/navigation"
 )
 
-// openCloudSQLiteState opens the store a shared server opens when no database URL is set: SQLite in its data directory.
-func openCloudSQLiteState(t testing.TB, dataDir string) *AppOwnedState {
+// openSignInSQLiteState opens the store a server with sign-in opens: SQLite in its data directory.
+func openSignInSQLiteState(t testing.TB, dataDir string) *AppOwnedState {
 	t.Helper()
 	state, err := OpenAppOwnedState(testPaths(dataDir), gitadapter.New(), emptyEnv)
 	if err != nil {
-		t.Fatalf("OpenAppOwnedState on a shared server: %v", err)
+		t.Fatalf("OpenAppOwnedState on a server with sign-in: %v", err)
 	}
 	t.Cleanup(func() { _ = state.SQLStore.Close() })
 	if state.Config.SQLitePath == "" || state.Harness == nil {
-		t.Fatalf("shared server state = %#v, want SQLite with a harness repository", state.Config)
+		t.Fatalf("sign-in state = %#v, want SQLite with a harness repository", state.Config)
 	}
 	return state
 }
 
 func TestSQLiteConcurrentClaimStageNeverClaimsOneStageTwice(t *testing.T) {
 	ctx := context.Background()
-	repository := openCloudSQLiteState(t, t.TempDir()).Harness
+	repository := openSignInSQLiteState(t, t.TempDir()).Harness
 	now := time.Date(2026, 11, 4, 9, 0, 0, 0, time.UTC)
 	const stages, claimers = 40, 8
 	for i := 0; i < stages; i++ {
@@ -90,7 +90,7 @@ func TestSQLiteConcurrentClaimStageNeverClaimsOneStageTwice(t *testing.T) {
 
 func TestSQLiteTwoClaimsOnOneStageClaimItOnce(t *testing.T) {
 	ctx := context.Background()
-	repository := openCloudSQLiteState(t, t.TempDir()).Harness
+	repository := openSignInSQLiteState(t, t.TempDir()).Harness
 	now := time.Date(2026, 11, 4, 9, 0, 0, 0, time.UTC)
 	for round := 0; round < 50; round++ {
 		if err := repository.InsertStage(ctx, domain.NewStage(fmt.Sprintf("run-%02d", round), domain.StageDraftPR, 1)); err != nil {
@@ -128,7 +128,7 @@ func TestSQLiteTwoClaimsOnOneStageClaimItOnce(t *testing.T) {
 
 func TestSQLiteEventSequenceIsUniqueUnderConcurrentAppends(t *testing.T) {
 	ctx := context.Background()
-	repository := openCloudSQLiteState(t, t.TempDir()).Harness
+	repository := openSignInSQLiteState(t, t.TempDir()).Harness
 	const writers, appends = 8, 50
 	start := make(chan struct{})
 	seqs := make(chan int64, writers*appends)
@@ -179,7 +179,7 @@ func TestSQLiteEventSequenceIsUniqueUnderConcurrentAppends(t *testing.T) {
 }
 
 func TestSQLiteSavedFilterStaysWithItsPerson(t *testing.T) {
-	repository := openCloudSQLiteState(t, t.TempDir()).Navigation.(navigation.OwnedRepository)
+	repository := openSignInSQLiteState(t, t.TempDir()).Navigation.(navigation.OwnedRepository)
 	ada, err := repository.SaveFilterForOwner("ada@example.com", models.SavedFilter{Name: "Ada's", Route: "/workstream"})
 	if err != nil {
 		t.Fatal(err)
@@ -213,7 +213,7 @@ func TestSQLiteSavedFilterStaysWithItsPerson(t *testing.T) {
 
 func TestAStartOnAnEmptyDataDirectoryHoldsNothing(t *testing.T) {
 	dataDir := t.TempDir()
-	state := openCloudSQLiteState(t, dataDir)
+	state := openSignInSQLiteState(t, dataDir)
 	health := state.SQLStore.Health(context.Background())
 	if !health.OK || health.MigrationVersion != len(sqliteMigrations()) {
 		t.Fatalf("health = %#v", health)

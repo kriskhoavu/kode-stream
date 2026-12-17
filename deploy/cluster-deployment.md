@@ -1,18 +1,18 @@
-# Shared Server Deployment
+# Cluster Deployment
 
-A shared server is Kode Stream with `KODE_STREAM_AUTH_MODE=oauth2_proxy`: people sign in through OAuth2Proxy.
+A server with sign-in is Kode Stream with `KODE_STREAM_AUTH_MODE=oauth2_proxy`: people sign in through OAuth2Proxy.
 OAuth2Proxy is the public endpoint. It sends users to Keycloak and forwards identity headers to Kode Stream. Kode
 Stream listens on a private port, stores metadata in its store, one SQLite file in its data directory, and runs the
-harness in the hosted workspaces. What a shared server can do is in the
-[shared server reference](../wiki/platform/cloud-runtime-reference.md). The image, the workspaces file and the harness
+harness in the hosted workspaces. What a server with sign-in can do is in the
+[sign-in reference](../wiki/platform/sign-in-reference.md). The image, the workspaces file and the harness
 settings are in [Harness server](headless-harness.md). To try it on one machine, use the
-[shared server stack](docker/local/shared-server/README.md).
+[sign-in stack](docker/local/sign-in/README.md).
 
 ## Environment
 
 | Variable                                    | Purpose                                                                               |
 |---------------------------------------------|---------------------------------------------------------------------------------------|
-| `KODE_STREAM_AUTH_MODE=oauth2_proxy`        | A shared server. The image sets it. `app_oidc` or another value fails start           |
+| `KODE_STREAM_AUTH_MODE=oauth2_proxy`        | A server with sign-in. The image sets it. `app_oidc` or another value fails start     |
 | `KODE_STREAM_DISABLE`                       | Optional. Comma-separated capabilities to turn off. An unknown name fails start       |
 | `KODE_STREAM_TRUSTED_PROXY_CIDRS`           | Required. CIDRs of the header-injecting proxy. Catch-all ranges fail startup          |
 | `KODE_STREAM_PROXY_SIGNATURE_KEY`           | Required. `sha256:<key>`, the value of OAuth2Proxy's `signature_key`                  |
@@ -58,7 +58,7 @@ No header names a role. The environment table above maps people to roles.
 
 ## On Kubernetes
 
-The FEN platform's `kode-stream` Helm chart installs a shared server as one pod with one claim:
+The FEN platform's `kode-stream` Helm chart installs a server with sign-in as one pod with one claim:
 
 | Part                | Shape                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------|

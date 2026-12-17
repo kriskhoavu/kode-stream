@@ -172,10 +172,10 @@ kode-stream doctor [--provider github|bitbucket] [--repo <path-or-url>] [--forma
 kode-stream workspaces check <workspaces.yaml> [--providers <providers.yaml>]
 ```
 
-## Shared server
+## Server with sign-in
 
-Kode Stream also runs as a shared server that people sign in to. It runs the engineering harness for a team. See
-[shared server deployment](deploy/cloud-deployment.md) and the [harness server](deploy/headless-harness.md).
+Kode Stream also runs as a server that people sign in to. It runs the engineering harness for a team. See
+[cluster deployment](deploy/cluster-deployment.md) and the [harness server](deploy/headless-harness.md).
 
 ## Documentation
 

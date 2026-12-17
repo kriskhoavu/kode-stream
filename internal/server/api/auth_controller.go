@@ -6,7 +6,7 @@ import (
 	"kode-stream/internal/workspace/registry"
 )
 
-type cloudController struct {
+type authController struct {
 	runtimeConfig system.RuntimeConfig
 	available     bool
 	workspaces    registry.Repository

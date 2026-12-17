@@ -10,7 +10,7 @@ phase marks it in `plan.yaml` (`in-progress` after the first, `done` after the l
 ## Execution Flow
 
 ```text
-P1 SQLite on a shared server ──▶ P2 three settings, no mode ──▶ P3 one store ──▶ P4 the chart, CI and CD
+P1 SQLite on a server with sign-in ──▶ P2 three settings, no mode ──▶ P3 one store ──▶ P4 the chart, CI and CD
         │                                                             ▲
         └── the measurement gates P3 ─────────────────────────────────┘
 
@@ -19,41 +19,41 @@ No image for a cluster is built from P1 to P4.
 
 ## Phases Summary
 
-| Phase | Name                      | Repository                      | Status  | Verification                        |
-|-------|---------------------------|---------------------------------|---------|-------------------------------------|
-| P1    | SQLite on a shared server | Kode Stream                     | Done    | `make verify`, the measurement      |
-| P2    | Three settings, no mode   | Kode Stream                     | Started | `make verify`, both local stacks    |
-| P3    | One store                 | Kode Stream                     | Done    | `make verify`, `make smoke-storage` |
-| P4    | The chart, CI and CD      | deployment, tenant, Kode Stream | Partial | `make verify`, the tenant's verify  |
+| Phase | Name                            | Repository                      | Status  | Verification                        |
+|-------|---------------------------------|---------------------------------|---------|-------------------------------------|
+| P1    | SQLite on a server with sign-in | Kode Stream                     | Done    | `make verify`, the measurement      |
+| P2    | Three settings, no mode         | Kode Stream                     | Started | `make verify`, both local stacks    |
+| P3    | One store                       | Kode Stream                     | Done    | `make verify`, `make smoke-storage` |
+| P4    | The chart, CI and CD            | deployment, tenant, Kode Stream | Partial | `make verify`, the tenant's verify  |
 
 ## Terminology Lock
 
 - **Store**: the SQLite file. Never "database option", "storage option" or "driver" after P3.
 - **Capability**: one name of `models.Capability`. The setting is `KODE_STREAM_DISABLE`. Never "feature flag".
-- **Shared server**: a server with `KODE_STREAM_AUTH_MODE=oauth2_proxy`. Never "Cloud mode" after P2.
+- **Server with sign-in**: a server with `KODE_STREAM_AUTH_MODE=oauth2_proxy`. Never a mode name after P2.
 - **Workspaces file**, **registry file**, **settings file**: three different files. The README's glossary defines each.
 - Chart value `disable`. The chart has no `postgres` value after P4.
 
 ---
 
-## Phase P1 — SQLite on a shared server
+## Phase P1 — SQLite on a server with sign-in
 
 Nothing is removed in this phase. It proves the store before the later phases depend on it.
 
 ### Deliverables
 
-- [x] `ResolveConfig` (`internal/storage/storage.go`) accepts SQLite in Cloud mode and makes it the default there.
+- [x] `ResolveConfig` (`internal/storage/storage.go`) accepts SQLite on a server with sign-in and makes it the default there.
       Postgres still works when `KODE_STREAM_DATABASE_URL` is set.
 - [x] Tests on SQLite for what only Postgres covered: two concurrent `ClaimStage` calls never claim one stage, an
       event's sequence is unique under concurrent appends, and a per-person saved filter stays with its person.
-- [x] A Cloud start with an empty data directory imports nothing and reports the store ready on `/api/health`.
+- [x] A start with sign-in on an empty data directory imports nothing and reports the store ready on `/api/health`.
 - [x] The measurement, as a Go benchmark or a script under `scripts/`: the harness's claim loops and the board's
       reads together, at the size of the largest workspace preset. It records the slowest read and the claims per
       second. The plan's README gains the numbers and the limit they are held to.
 - [x] If the measurement asks for it, and only then: write-ahead logging and a second pool for reads, with the same
       tests. The measurement asked for it. One pool of four connections with write-ahead logging, whose transactions
       take the write lock at `BEGIN`, passes: a second pool was not needed.
-- [x] The local Cloud stack (`deploy/docker/local/cloud-mode/`) runs on SQLite, and its compose file has no
+- [x] The sign-in stack (`deploy/docker/local/sign-in/`) runs on SQLite, and its compose file has no
       `postgres` service. One harness run on its fake engine passes from task to hand-off.
 
 ## Phase P2 — Three settings, no mode
@@ -62,13 +62,13 @@ Nothing is removed in this phase. It proves the store before the later phases de
 
 - [x] `internal/system/runtime_config.go`: `KODE_STREAM_AUTH_MODE` takes `none` (the default) or `oauth2_proxy`.
       `KODE_STREAM_DISABLE` takes a list of capability names, and an unknown name fails start. The server ignores
-      `KODE_STREAM_MODE`. `RuntimeMode`, `RuntimeModeLocal` and `RuntimeModeCloud` go.
-- [x] Capabilities resolve in one function: every capability on, minus a shared server's fixed set, minus
+      `KODE_STREAM_MODE`. `RuntimeMode` and its two values go.
+- [x] Capabilities resolve in one function: every capability on, minus the fixed set of a server with sign-in, minus
       `KODE_STREAM_DISABLE`, then the person's role. `/api/state` reports the result, the signed-in person or none,
       and no mode.
-- [x] `policyForRoute` is the only gate, on every server. `cloudHostedExecutionRoute` goes. A test walks the route
+- [x] `policyForRoute` is the only gate, on every server. The gate that matched text in a path goes. A test walks the route
       manifest: every route answers 403 when its capability is off, with and without sign-in.
-- [x] A shared server's limits follow sign-in, not a mode: the sealed environment and hidden memory
+- [x] The limits of a server with sign-in follow sign-in, not a mode: the sealed environment and hidden memory
       (`internal/server/server.go:96`), the providers-file-only rule (`internal/server/profiles.go:21`), and an
       engine without a profile is refused (`internal/harness/credentials.go:48`). `Config.LocalMode` and
       `Config.Headless` go, and the harness runs on every server that has a store.
@@ -79,13 +79,13 @@ Nothing is removed in this phase. It proves the store before the later phases de
       (`internal/server/api/ai_controller.go`), and the bind address defaults to loopback unless
       `KODE_STREAM_BIND_ADDR` says otherwise.
 - [x] Frontend: `runtimeContext.mode` goes. The profile menu shows the signed-in person or nothing, the Workspaces
-      page reads `workspace_registration` and a workspace's access mode, and no screen names Local or Cloud.
+      page reads `workspace_registration` and a workspace's access mode, and no screen names a mode.
 - [x] Still working, each with a test in this phase: `kode-stream workspaces check`, the import of a registry file,
       and the export and import of a settings file. The settings file's harness block still loads as a workspaces
       file's harness block.
 - [x] A server without sign-in and with `KODE_STREAM_DISABLE=terminal` serves no terminal route, and its UI shows no
       terminal control.
-- [ ] Both local stacks (`deploy/docker/local/local-mode/`, `deploy/docker/local/cloud-mode/`) start with the new
+- [ ] Both local stacks (`deploy/docker/local/no-sign-in/`, `deploy/docker/local/sign-in/`) start with the new
       settings. Their folders are named for what they run, not for a mode.
 
 ## Phase P3 — One store
@@ -103,7 +103,7 @@ Starts only after P1's measurement passes its limit.
       go. A test that needs a repository opens the store in a temporary folder through `storagetest`. A package that
       the store imports uses a double in a test-only package (`registrytest`, `indextest`) or a `_test.go` file.
 - [x] The server ignores `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL`,
-      `KODE_STREAM_MIGRATIONS`, `KODE_STREAM_MODE` and `KODE_STREAM_CLOUD_PROFILE`, as it ignores any unknown
+      `KODE_STREAM_MIGRATIONS`, `KODE_STREAM_MODE` and the mode's profile variable, as it ignores any unknown
       variable.
 - [x] The Storage screen shows the store's path, its size and its migration version. It offers no choice and no
       sync. The harness's "switch storage to SQLite" hint goes, with `StorageHint`.
@@ -118,8 +118,8 @@ docs describe.
 ### Deliverables
 
 - [x] Kode Stream: `docs/architecture/` (one runtime page in place of the two mode pages, and
-      `deployment-adapters.md`), `deploy/cloud-deployment.md`, `deploy/headless-harness.md`, `docs/development.md`
-      and the wiki's storage and Cloud runtime references state the one store and the three settings.
+      `deployment-adapters.md`), `deploy/cluster-deployment.md`, `deploy/headless-harness.md`, `docs/development.md`
+      and the wiki's storage and sign-in references state the one store and the three settings.
 - [x] deployment, chart `kode-stream`: `templates/postgres/` goes, with the `postgres` value, its schema entry, the
       Secret `kode-stream-postgres`, `KODE_STREAM_DATABASE_URL` and the server NetworkPolicy's rule for PostgreSQL.
       The Deployment sets `KODE_STREAM_AUTH_MODE` and no `KODE_STREAM_MODE`, `KODE_STREAM_STORAGE_OPTION`,

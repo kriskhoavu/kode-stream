@@ -31,12 +31,12 @@ fails below 52 claims per second or above a one-second board read, and takes abo
 
 ## Run It
 
-| Command                       | Starts                                                                                                                             |
-|-------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `make up`                     | A container nobody signs in to ([stack without sign-in](../deploy/docker/local/no-sign-in/README.md))                              |
-| `make up STACK=shared-server` | A shared server with the harness sandbox and a fake engine ([shared server stack](../deploy/docker/local/shared-server/README.md)) |
-| `make dev-up`                 | The server from source, in the background (`./run.sh start`)                                                                       |
-| `npm run dev`                 | The Vite frontend dev server                                                                                                       |
+| Command                 | Starts                                                                                                                   |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `make up`               | A container nobody signs in to ([stack without sign-in](../deploy/docker/local/no-sign-in/README.md))                    |
+| `make up STACK=sign-in` | A server with sign-in, the harness sandbox and a fake engine ([sign-in stack](../deploy/docker/local/sign-in/README.md)) |
+| `make dev-up`           | The server from source, in the background (`./run.sh start`)                                                             |
+| `npm run dev`           | The Vite frontend dev server                                                                                             |
 
 `make stacks` lists the stacks. `make help` lists every target.
 

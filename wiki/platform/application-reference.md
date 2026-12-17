@@ -37,13 +37,13 @@ Large surfaces may load lazily, but the production build still reports a large m
 
 [live] A tagged release builds macOS arm64 and amd64, Linux amd64 and Windows amd64 artifacts and publishes checksums. Evidence: `.github/workflows/release.yml:107`.
 
-Each binary includes the frontend. Release CI checks the lockfile's registry origin and exercises the database paths of a server without sign-in and of a shared server before it packages.
+Each binary includes the frontend. Release CI checks the lockfile's registry origin and exercises the database paths of a server without sign-in and of a server with sign-in before it packages.
 
 ## Container Image
 <!-- chunkId: platform-application-reference-container-image -->
 <!-- keywords: dockerfile, coding clis, runtime base, image check -->
 
-[live] One image serves every server: `deploy/docker/image/kode-stream/Dockerfile`. It sets `KODE_STREAM_AUTH_MODE=oauth2_proxy`, so a bare image starts as a shared server, and `KODE_STREAM_AUTH_MODE=none` runs it without sign-in. It holds Kode Stream, Git, bash, Node 24, Claude Code and Codex, each CLI pinned by version, and no credential or workspace. It runs as uid 10001 with home `/home/kode-stream`. `RUNTIME_BASE` swaps the base image to add a workspace's toolchain, and `make image-check` runs each tool in the built image. `deploy/headless-harness.md` is the procedure. Evidence: `deploy/docker/image/kode-stream/Dockerfile:3`, `deploy/docker/image/kode-stream/Dockerfile:16`, `deploy/docker/image/kode-stream/Dockerfile:43`, `deploy/docker/image/kode-stream/Dockerfile:39`, `Makefile:73`.
+[live] One image serves every server: `deploy/docker/image/kode-stream/Dockerfile`. It sets `KODE_STREAM_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in, and `KODE_STREAM_AUTH_MODE=none` runs it without sign-in. It holds Kode Stream, Git, bash, Node 24, Claude Code and Codex, each CLI pinned by version, and no credential or workspace. It runs as uid 10001 with home `/home/kode-stream`. `RUNTIME_BASE` swaps the base image to add a workspace's toolchain, and `make image-check` runs each tool in the built image. `deploy/headless-harness.md` is the procedure. Evidence: `deploy/docker/image/kode-stream/Dockerfile:3`, `deploy/docker/image/kode-stream/Dockerfile:16`, `deploy/docker/image/kode-stream/Dockerfile:43`, `deploy/docker/image/kode-stream/Dockerfile:39`, `Makefile:73`.
 
 ## Installation And Diagnosis
 <!-- chunkId: platform-application-reference-installation -->
@@ -63,7 +63,7 @@ The formula updater moves every release URL and checksum together, so a formula 
 <!-- chunkId: platform-application-reference-known-conflicts -->
 <!-- keywords: local only premise, package topology, performance review -->
 
-- "Kode Stream is local-only." It also runs as a shared server that people sign in to. See [[platform-cloud-runtime-reference]].
+- "Kode Stream is local-only." It also runs as a server with sign-in. See [[platform-sign-in-reference]].
 
 ## Related pages
 

@@ -1,6 +1,6 @@
 // Package environ is how the server reads its settings and what its child processes inherit.
 //
-// A shared server runs code it does not trust as child processes: engine CLIs, a workspace's verification commands
+// A server with sign-in runs code it does not trust as child processes: engine CLIs, a workspace's verification commands
 // and whatever Git runs from a checkout's configuration. Seal moves every variable such a child has no use for out
 // of the process environment, so a child inherits no credential unless the server hands it one by name.
 package environ

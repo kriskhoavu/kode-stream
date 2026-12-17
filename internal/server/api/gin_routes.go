@@ -41,7 +41,7 @@ func (a *API) registerGinRoutes(api *gin.RouterGroup) {
 			if !ok {
 				panic("protected API route has no authorization policy: " + route.method + " " + route.path)
 			}
-			api.Handle(route.method, route.path, a.cloud.cloudAuthMiddleware(policy), route.handler)
+			api.Handle(route.method, route.path, a.auth.authMiddleware(policy), route.handler)
 		}
 	}
 }
@@ -126,9 +126,9 @@ func policyForRoute(route routeSpec) (routePolicy, bool) {
 func routeManifest(a *API) []routeSpec {
 	return []routeSpec{
 		{http.MethodGet, "/health", "health", publicRoute, ginHTTPHandler(a.health.health)},
-		{http.MethodGet, "/auth/login", "cloud-auth", publicRoute, a.cloud.route(a.cloud.cloudLogin)},
-		{http.MethodGet, "/auth/callback", "cloud-auth", publicRoute, a.cloud.route(a.cloud.cloudCallback)},
-		{http.MethodPost, "/auth/logout", "cloud-auth", publicRoute, a.cloud.route(a.cloud.cloudLogout)},
+		{http.MethodGet, "/auth/login", "auth", publicRoute, a.auth.route(a.auth.authLogin)},
+		{http.MethodGet, "/auth/callback", "auth", publicRoute, a.auth.route(a.auth.authCallback)},
+		{http.MethodPost, "/auth/logout", "auth", publicRoute, a.auth.route(a.auth.authLogout)},
 		// The bot routes authenticate themselves with the bot's bearer token.
 		{http.MethodGet, "/harness/bot/status", "harness-bot", publicRoute, a.harnessBot.route(a.harnessBot.status)},
 		{http.MethodGet, "/harness/bot/queue", "harness-bot", publicRoute, a.harnessBot.route(a.harnessBot.queue)},
@@ -333,7 +333,7 @@ func (a *gitController) route(handler http.HandlerFunc) gin.HandlerFunc {
 	return guardedHTTPHandler(a.gitOps != nil, "Git service is unavailable", handler)
 }
 
-func (a *cloudController) route(handler http.HandlerFunc) gin.HandlerFunc {
+func (a *authController) route(handler http.HandlerFunc) gin.HandlerFunc {
 	return guardedHTTPHandler(a.available, "sign-in is unavailable", handler)
 }
 

@@ -10,11 +10,11 @@ import (
 	"kode-stream/internal/harness/ports"
 )
 
-func TestASharedServerTakesATaskFromCreateToHandOff(t *testing.T) {
+func TestAServerWithSignInTakesATaskFromCreateToHandOff(t *testing.T) {
 	ctx := context.Background()
 	fixture := newPipeline(t, happyScript, func(settings *domain.Settings) { settings.RequireReview = true })
 	origin := withOrigin(t, fixture)
-	fixture.service.config = Config{SharedServer: true}
+	fixture.service.config = Config{SignIn: true}
 	withProfiles(t, fixture.service, "claude-subscription: {token: made-up}\n")
 	pulls := &fakePulls{}
 	fixture.service.pulls = []ports.PullRequests{pulls}
@@ -67,14 +67,14 @@ func TestASharedServerTakesATaskFromCreateToHandOff(t *testing.T) {
 
 // The harness runs on every server that has a store, with sign-in and without.
 func TestTheHarnessRunsOnEveryServerWithAStore(t *testing.T) {
-	for _, shared := range []bool{false, true} {
-		service := New(Dependencies{Repository: newTestRepository(t), Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Config: Config{SharedServer: shared}})
+	for _, signIn := range []bool{false, true} {
+		service := New(Dependencies{Repository: newTestRepository(t), Workspaces: fakeWorkspaces{"ws": {ID: "ws"}}, Config: Config{SignIn: signIn}})
 		if _, err := service.CreateTask(context.Background(), CreateTaskInput{WorkspaceID: "ws", Key: "PM-1"}, domain.Actor{}, domain.ChannelDashboard); err != nil {
-			t.Fatalf("shared server %v: create err = %v", shared, err)
+			t.Fatalf("sign-in %v: create err = %v", signIn, err)
 		}
 		status, err := service.Status(context.Background())
 		if err != nil {
-			t.Fatalf("shared server %v: status = %#v err=%v", shared, status, err)
+			t.Fatalf("sign-in %v: status = %#v err=%v", signIn, status, err)
 		}
 	}
 }

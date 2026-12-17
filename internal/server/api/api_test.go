@@ -54,7 +54,7 @@ type fakeAuditEventReader struct {
 
 func withTestRuntime(api *API, config system.RuntimeConfig) *API {
 	api.runtimeConfig = config
-	api.cloud.runtimeConfig = config
+	api.auth.runtimeConfig = config
 	api.state.runtimeConfig = config
 	api.aiSessions.runtimeConfig = config
 	return api
@@ -964,7 +964,7 @@ func TestZeroValueAPIRoutesReturnUnavailableForExtractedControllers(t *testing.T
 		status int
 	}{
 		{name: "Health", owner: "health", method: http.MethodGet, path: "/api/health", status: http.StatusOK},
-		{name: "Cloud auth", owner: "cloud-auth", method: http.MethodGet, path: "/api/auth/login", status: http.StatusServiceUnavailable},
+		{name: "Sign-in", owner: "auth", method: http.MethodGet, path: "/api/auth/login", status: http.StatusServiceUnavailable},
 		{name: "Audit", owner: "audit", method: http.MethodGet, path: "/api/audit-events", status: http.StatusOK},
 		{name: "Navigation", owner: "navigation", method: http.MethodPost, path: "/api/saved-filters", body: `{}`, status: http.StatusServiceUnavailable},
 		{name: "System", owner: "system", method: http.MethodPost, path: "/api/system/select-directory", body: `{}`, status: http.StatusServiceUnavailable},

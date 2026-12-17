@@ -10,7 +10,7 @@ import (
 	"kode-stream/internal/system"
 )
 
-func TestASharedServerRefusesALooseEngineCredential(t *testing.T) {
+func TestAServerWithSignInRefusesALooseEngineCredential(t *testing.T) {
 	paths := system.Paths{Dir: t.TempDir()}
 	env := map[string]string{"ANTHROPIC_API_KEY": "made-up-loose", "PATH": "/bin"}
 	getenv := func(name string) string { return env[name] }

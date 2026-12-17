@@ -27,7 +27,7 @@ lastVerified: 2026-12-17
 
 [live] SQLite opens a pool of four connections with write-ahead logging and a busy timeout of five seconds. Reads run beside one write. Every transaction takes the write lock when it begins, so two claims never take one row. The file needs a local disk or block storage: SQLite's locks are not reliable on a network file system. Evidence: `internal/storage/storage.go:150`, `internal/storage/storage.go:155`.
 
-[live] `make measure-store` runs the harness's claim loops and ten people's board reads together on one store, seeded past the largest workspace preset, and fails below 52 claims per second or above a one-second board read. Evidence: `scripts/measure-shared-store.sh:12`, `internal/storage/shared_server_measure_test.go:36`.
+[live] `make measure-store` runs the harness's claim loops and ten people's board reads together on one store, seeded past the largest workspace preset, and fails below 52 claims per second or above a one-second board read. Evidence: `scripts/measure-store.sh:12`, `internal/storage/store_measure_test.go:36`.
 
 The data directory resolves in this order: `KODE_STREAM_DATA_DIR`, then `bootstrap.yaml` in the default OS directory, then the default OS directory. Changing `dataDir` needs a restart.
 
@@ -51,4 +51,4 @@ Repository source and Git history never enter the store. Canvas storage holds la
 
 ## Related pages
 
-See [[platform-cloud-runtime-reference]] and [[workspace-terminal-canvas-reference]].
+See [[platform-sign-in-reference]] and [[workspace-terminal-canvas-reference]].

@@ -8,7 +8,7 @@ sourceRef: |
   PM-043 (plan retired) | Overview
   PM-043 (plan retired) | Components
   PM-043 (plan retired) | Boundaries
-lastVerified: 2026-12-15
+lastVerified: 2026-12-17
 ---
 
 ## Agents On The Card
@@ -65,7 +65,7 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-not-supported -->
-<!-- keywords: cloud, other agents, external terminal, worktree -->
+<!-- keywords: sign-in, other agents, external terminal, worktree -->
 
 [live] Conversation discovery runs only on a server nobody signs in to, because the transcripts live in the home of whoever runs it. Agents other than Claude Code, and sessions in Terminal.app, iTerm2 or WezTerm, do not show on the card. Every session shares the checkout. Evidence: `internal/ai/claude_transcripts.go:111`.
 

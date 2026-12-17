@@ -131,16 +131,16 @@ type WorkspaceAccessMode string
 
 const (
 	// A hosted workspace is declared in the workspaces file and cloned by the server into its data directory. On every
-	// server it takes only what a shared server takes.
+	// server it takes only what a server with sign-in takes.
 	WorkspaceAccessModeHosted WorkspaceAccessMode = "hosted"
 )
 
-type CloudRole string
+type Role string
 
 const (
-	CloudRoleAdmin  CloudRole = "admin"
-	CloudRoleEditor CloudRole = "editor"
-	CloudRoleViewer CloudRole = "viewer"
+	RoleAdmin  Role = "admin"
+	RoleEditor Role = "editor"
+	RoleViewer Role = "viewer"
 )
 
 type Capability string
@@ -161,9 +161,9 @@ const (
 type DeploymentTopology string
 
 const (
-	DeploymentTopologyLocalApplication DeploymentTopology = "local_application"
-	// A shared server is one people sign in to.
-	DeploymentTopologySharedServer DeploymentTopology = "shared_server"
+	DeploymentTopologyWithoutSignIn DeploymentTopology = "without_sign_in"
+	// A server with sign-in is one people sign in to.
+	DeploymentTopologyWithSignIn DeploymentTopology = "with_sign_in"
 )
 
 type WorkspaceContentProvider string
@@ -217,12 +217,12 @@ type ActionCapability struct {
 	RecoveryActions []CapabilityRecoveryAction `json:"recoveryActions"`
 }
 
-type CloudUser struct {
-	ID      string    `json:"id"`
-	Email   string    `json:"email,omitempty"`
-	Name    string    `json:"name,omitempty"`
-	Role    CloudRole `json:"role"`
-	Subject string    `json:"subject,omitempty"`
+type User struct {
+	ID      string `json:"id"`
+	Email   string `json:"email,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Role    Role   `json:"role"`
+	Subject string `json:"subject,omitempty"`
 }
 
 type WorkspaceImportIssue struct {

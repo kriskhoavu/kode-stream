@@ -135,8 +135,8 @@ func TestHarnessRoutesNeedTheHarnessCapabilityToChange(t *testing.T) {
 			if policy.capability != models.CapabilityHarness {
 				t.Fatalf("%s %s policy = %#v", route.method, route.path, policy)
 			}
-			shared := testCloudRuntimeConfig()
-			if shared.Capabilities(models.CloudRoleViewer)[policy.capability] || !shared.Capabilities(models.CloudRoleEditor)[policy.capability] {
+			shared := testSignInRuntimeConfig()
+			if shared.Capabilities(models.RoleViewer)[policy.capability] || !shared.Capabilities(models.RoleEditor)[policy.capability] {
 				t.Fatalf("%s %s role matrix is wrong", route.method, route.path)
 			}
 		} else if policy.capability != models.CapabilityRead {

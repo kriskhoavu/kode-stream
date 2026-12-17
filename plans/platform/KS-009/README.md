@@ -48,11 +48,11 @@ directory's files, and no file repository stays in a production build.
 `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL` and `KODE_STREAM_MIGRATIONS` are
 removed. The server ignores them, as it ignores any variable it does not read.
 
-### SQLite on a shared server is measured first
+### SQLite on a server with sign-in is measured first
 
 P1 measures SQLite before anything is removed: the harness's claim loops and the board's reads together, at the size
-of the largest workspace preset. `make measure-store` runs the measurement (`scripts/measure-shared-store.sh`, which
-runs `BenchmarkSharedServerClaimsAndBoardReads` in `internal/storage`) and fails when a round breaks a limit.
+of the largest workspace preset. `make measure-store` runs the measurement (`scripts/measure-store.sh`, which
+runs `BenchmarkClaimsAndBoardReads` in `internal/storage`) and fails when a round breaks a limit.
 
 **The load.** The largest preset any environment declares holds three workspaces, and their plan folders hold tens of
 plans. The store is seeded well past that: three workspaces of 500 plan items each, 1,000 tasks, 300 runs with five
@@ -96,13 +96,13 @@ The data claim needs block storage. SQLite's locks are not reliable on a network
 
 ### The mode becomes three settings
 
-| Setting                       | Values                 | Replaces                                              |
-|-------------------------------|------------------------|-------------------------------------------------------|
-| `KODE_STREAM_AUTH_MODE`       | `none`, `oauth2_proxy` | The mode's sign-in. `none` is the default             |
-| `KODE_STREAM_DISABLE`         | A list of capabilities | The mode's default capabilities                       |
-| `KODE_STREAM_WORKSPACES_FILE` | A path, on any server  | "Cloud only". A server with the file declares from it |
+| Setting                       | Values                 | Replaces                                               |
+|-------------------------------|------------------------|--------------------------------------------------------|
+| `KODE_STREAM_AUTH_MODE`       | `none`, `oauth2_proxy` | The mode's sign-in. `none` is the default              |
+| `KODE_STREAM_DISABLE`         | A list of capabilities | The mode's default capabilities                        |
+| `KODE_STREAM_WORKSPACES_FILE` | A path, on any server  | One mode only. A server with the file declares from it |
 
-`KODE_STREAM_MODE` and `KODE_STREAM_CLOUD_PROFILE` are removed. The server ignores them.
+`KODE_STREAM_MODE` and its profile variable are removed. The server ignores them.
 
 `KODE_STREAM_DISABLE` names capabilities: `terminal`, `ai`, `git`, `write`, `host`, `verification`,
 `workspace_registration`, `harness`. An unknown name fails start. A capability that is off answers 403 on its routes,
@@ -110,9 +110,9 @@ and the UI hides its controls, as it does today.
 `host` covers the routes that act on the server's own machine: the folder and file pickers, opening a path, and
 the data directory setting.
 
-### A shared server keeps its limits
+### A server with sign-in keeps its limits
 
-A **shared server** is a server with sign-in. It holds a model credential and a push token for everyone who signs in,
+A **server with sign-in** holds a model credential and a push token for everyone who signs in,
 so these stay fixed and are not toggles:
 
 - Its child processes get a sealed environment, and its memory is hidden from them.
@@ -124,7 +124,7 @@ so these stay fixed and are not toggles:
 
 ### A route names its capability
 
-Today a second gate refuses a changing request by matching text in its path (`cloudHostedExecutionRoute`). Each route
+Today a second gate refuses a changing request by matching text in its path. Each route
 already declares a capability in `policyForRoute`. That declaration becomes the only gate, on every server, so a
 capability is off in one way.
 
@@ -150,7 +150,7 @@ The `kode-stream` chart drops its PostgreSQL and the settings this ticket remove
 - No move of existing Postgres data into SQLite. A deployment starts with an empty store. The workspaces file
   declares the workspaces again, and the history of past runs is not kept.
 - No upgrade path from files or from a removed setting. Every store is SQLite already.
-- No terminal, Git or file write on a shared server.
+- No terminal, Git or file write on a server with sign-in.
 - No second replica. The server stays one process.
 - No backup of the store. The claim is backed up as the deployment decides.
 - No export of a whole workspaces file from a server's registry. None exists today.
@@ -163,14 +163,14 @@ The `kode-stream` chart drops its PostgreSQL and the settings this ticket remove
 
 ## Glossary
 
-| Term            | Meaning                                                | Maps To                              |
-|-----------------|--------------------------------------------------------|--------------------------------------|
-| Store           | Where Kode Stream keeps its own state                  | `<data dir>/kode-stream.db`          |
-| Capability      | One group of routes a server can turn off              | `models.Capability`                  |
-| Shared server   | A server with sign-in                                  | `KODE_STREAM_AUTH_MODE=oauth2_proxy` |
-| Workspaces file | The file that declares a server's hosted workspaces    | `KODE_STREAM_WORKSPACES_FILE`        |
-| Registry file   | A file of registered workspaces, read by the import    | `/api/workspaces/import`             |
-| Settings file   | One workspace's shared settings, exported and imported | `.kode-stream/settings.yaml`         |
+| Term                | Meaning                                                | Maps To                              |
+|---------------------|--------------------------------------------------------|--------------------------------------|
+| Store               | Where Kode Stream keeps its own state                  | `<data dir>/kode-stream.db`          |
+| Capability          | One group of routes a server can turn off              | `models.Capability`                  |
+| Server with sign-in | A server whose people sign in through OAuth2 Proxy     | `KODE_STREAM_AUTH_MODE=oauth2_proxy` |
+| Workspaces file     | The file that declares a server's hosted workspaces    | `KODE_STREAM_WORKSPACES_FILE`        |
+| Registry file       | A file of registered workspaces, read by the import    | `/api/workspaces/import`             |
+| Settings file       | One workspace's shared settings, exported and imported | `.kode-stream/settings.yaml`         |
 
 ## Documents
 

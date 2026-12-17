@@ -1,9 +1,9 @@
-# A shared server that runs the harness on one hosted workspace, the sandbox, with a fake engine and the bot routes.
-name: kode-stream-cloud-local
+# A server with sign-in that runs the harness on one hosted workspace, the sandbox, with a fake engine and the bot routes.
+name: kode-stream-sign-in
 
 services:
   kode-stream:
-    image: kode-stream:cloud-local
+    image: kode-stream:local
     build:
       context: ../../../..
       dockerfile: deploy/docker/image/kode-stream/Dockerfile
@@ -28,7 +28,7 @@ services:
       KODE_STREAM_EDITOR_USERS: ${KODE_STREAM_EDITOR_USERS:-}
       KODE_STREAM_WORKSPACES_FILE: /etc/kode-stream/workspaces.yaml
       KODE_STREAM_PROVIDERS_FILE: /etc/kode-stream/providers.yaml
-      KODE_STREAM_HARNESS_BOT_TOKEN: ${KODE_STREAM_HARNESS_BOT_TOKEN:-local-cloud-bot-token}
+      KODE_STREAM_HARNESS_BOT_TOKEN: ${KODE_STREAM_HARNESS_BOT_TOKEN:-local-sign-in-bot-token}
       KODE_STREAM_HARNESS_DAILY_BUDGET_USD: ${KODE_STREAM_HARNESS_DAILY_BUDGET_USD:-5}
       GIT_AUTHOR_NAME: Kode Stream
       GIT_AUTHOR_EMAIL: harness@kode-stream.localhost
@@ -39,11 +39,11 @@ services:
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: "*"
     volumes:
-      - kode-stream-cloud-data:/var/lib/kode-stream
+      - kode-stream-data:/var/lib/kode-stream
       - ./sandbox/workspaces.yaml:/etc/kode-stream/workspaces.yaml:ro
       - ./sandbox/providers.yaml:/etc/kode-stream/providers.yaml:ro
       - ./sandbox/fake-claude:/usr/local/bin/claude:ro
-      - ${KODE_STREAM_CLOUD_SANDBOX:-../../../../.run/cloud-sandbox}:/sandbox
+      - ${KODE_STREAM_SIGN_IN_SANDBOX:-../../../../.run/sign-in-sandbox}:/sandbox
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4317/api/health"]
       interval: 15s
@@ -109,4 +109,4 @@ services:
           - kode-stream.localhost
 
 volumes:
-  kode-stream-cloud-data:
+  kode-stream-data:

@@ -1,9 +1,0 @@
-# Runs the shared server stack with the image's real Claude Code instead of the fake engine. `run.sh` adds this file when
-# ENGINE=claude. The providers file is gitignored and gives one profile, such as claude-subscription with its token.
-services:
-  kode-stream:
-    volumes: !override
-      - kode-stream-cloud-data:/var/lib/kode-stream
-      - ./sandbox/workspaces.yaml:/etc/kode-stream/workspaces.yaml:ro
-      - ${KODE_STREAM_CLOUD_PROVIDERS:-../../../../.run/cloud-providers.yaml}:/etc/kode-stream/providers.yaml:ro
-      - ${KODE_STREAM_CLOUD_SANDBOX:-../../../../.run/cloud-sandbox}:/sandbox

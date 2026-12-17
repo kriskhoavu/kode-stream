@@ -19,32 +19,32 @@ import (
 )
 
 const (
-	cloudSessionCookie = "kode_stream_session"
-	csrfHeader         = "X-CSRF-Token"
+	authSessionCookie = "kode_stream_session"
+	csrfHeader        = "X-CSRF-Token"
 )
 
-type cloudSession struct {
-	User      models.CloudUser `json:"user"`
-	CSRFToken string           `json:"csrfToken"`
-	ExpiresAt time.Time        `json:"expiresAt"`
+type authSession struct {
+	User      models.User `json:"user"`
+	CSRFToken string      `json:"csrfToken"`
+	ExpiresAt time.Time   `json:"expiresAt"`
 }
 
-type cloudSessionContextKey struct{}
+type authSessionContextKey struct{}
 
 // The gate on every protected route, with and without sign-in: the route's capability must be on for this person on
 // this server, and in a hosted workspace it must be one a hosted workspace takes.
-func (a *cloudController) cloudAuthMiddleware(policy routePolicy) gin.HandlerFunc {
+func (a *authController) authMiddleware(policy routePolicy) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		role := models.CloudRoleAdmin
+		role := models.RoleAdmin
 		if a.runtimeConfig.SignIn() {
-			session, ok := a.readCloudSession(c.Request)
+			session, ok := a.readAuthSession(c.Request)
 			if !ok {
 				ginJSON(c, http.StatusUnauthorized, map[string]string{"error": "sign-in is required", "code": "unauthorized"})
 				c.Abort()
 				return
 			}
 			role = session.User.Role
-			c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), cloudSessionContextKey{}, session))
+			c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), authSessionContextKey{}, session))
 		}
 		if !a.runtimeConfig.Capabilities(role)[policy.capability] {
 			ginJSON(c, http.StatusForbidden, map[string]string{"error": string(policy.capability) + " is off for you on this server", "code": "forbidden"})
@@ -61,7 +61,7 @@ func (a *cloudController) cloudAuthMiddleware(policy routePolicy) gin.HandlerFun
 }
 
 // hostedRouteWorkspace reports whether the route acts on a hosted workspace, named in its path or through an item.
-func (a *cloudController) hostedRouteWorkspace(c *gin.Context) bool {
+func (a *authController) hostedRouteWorkspace(c *gin.Context) bool {
 	path := c.FullPath()
 	switch {
 	case strings.HasPrefix(path, "/api/workspaces/:id"):
@@ -75,7 +75,7 @@ func (a *cloudController) hostedRouteWorkspace(c *gin.Context) bool {
 	return false
 }
 
-func (a *cloudController) hostedWorkspace(id string) bool {
+func (a *authController) hostedWorkspace(id string) bool {
 	if a.workspaces == nil {
 		return false
 	}
@@ -83,7 +83,7 @@ func (a *cloudController) hostedWorkspace(id string) bool {
 	return err == nil && found && workspace.AccessMode == models.WorkspaceAccessModeHosted
 }
 
-func (a *cloudController) cloudLogin(w http.ResponseWriter, r *http.Request) {
+func (a *authController) authLogin(w http.ResponseWriter, r *http.Request) {
 	if a.runtimeConfig.AuthMode == "oauth2_proxy" {
 		writeError(w, http.StatusUnauthorized, "login is handled by oauth2-proxy")
 		return
@@ -91,35 +91,35 @@ func (a *cloudController) cloudLogin(w http.ResponseWriter, r *http.Request) {
 	writeError(w, http.StatusUnauthorized, "sign-in is unavailable")
 }
 
-func (a *cloudController) cloudCallback(w http.ResponseWriter, r *http.Request) {
+func (a *authController) authCallback(w http.ResponseWriter, r *http.Request) {
 	session, ok := a.sessionFromTrustedHeaders(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "identity headers are required")
 		return
 	}
-	a.writeCloudSession(w, session)
+	a.writeAuthSession(w, session)
 	writeJSON(w, http.StatusOK, map[string]any{"user": session.User, "csrfToken": session.CSRFToken})
 }
 
-func (a *cloudController) cloudLogout(w http.ResponseWriter, r *http.Request) {
+func (a *authController) authLogout(w http.ResponseWriter, r *http.Request) {
 	if a.runtimeConfig.AuthMode == "oauth2_proxy" {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "logoutUrl": "/oauth2/sign_out"})
 		return
 	}
-	session, ok := a.readCloudSession(r)
+	session, ok := a.readAuthSession(r)
 	if !ok || r.Header.Get(csrfHeader) != session.CSRFToken {
 		writeError(w, http.StatusForbidden, "CSRF token is required")
 		return
 	}
-	http.SetCookie(w, &http.Cookie{Name: cloudSessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: authSessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // The identity comes from the two headers the proxy sets itself and signs. A header a browser or an agent can send,
 // such as a role, decides nothing.
-func (a *cloudController) sessionFromTrustedHeaders(r *http.Request) (cloudSession, bool) {
+func (a *authController) sessionFromTrustedHeaders(r *http.Request) (authSession, bool) {
 	if a.runtimeConfig.AuthMode != "oauth2_proxy" || !a.requestFromTrustedProxy(r) || !proxySigned(r, a.runtimeConfig.ProxySignatureKey) {
-		return cloudSession{}, false
+		return authSession{}, false
 	}
 	subject := firstHeader(r, "X-Forwarded-User")
 	email := firstHeader(r, "X-Forwarded-Email")
@@ -127,29 +127,29 @@ func (a *cloudController) sessionFromTrustedHeaders(r *http.Request) (cloudSessi
 		subject = email
 	}
 	if subject == "" {
-		return cloudSession{}, false
+		return authSession{}, false
 	}
 	listed := func(users []string) bool {
 		return (email != "" && slices.Contains(users, email)) || slices.Contains(users, subject)
 	}
-	role := models.CloudRoleViewer
+	role := models.RoleViewer
 	switch {
 	case listed(a.runtimeConfig.AdminUsers):
-		role = models.CloudRoleAdmin
+		role = models.RoleAdmin
 	case listed(a.runtimeConfig.EditorUsers):
-		role = models.CloudRoleEditor
+		role = models.RoleEditor
 	}
-	user := models.CloudUser{
-		ID:      stableCloudUserID(subject),
+	user := models.User{
+		ID:      stableUserID(subject),
 		Email:   email,
 		Name:    firstHeader(r, "X-Forwarded-Preferred-Username"),
 		Role:    role,
 		Subject: subject,
 	}
-	return cloudSession{User: user, CSRFToken: stableCloudUserID(subject + ":csrf"), ExpiresAt: time.Now().UTC().Add(12 * time.Hour)}, true
+	return authSession{User: user, CSRFToken: stableUserID(subject + ":csrf"), ExpiresAt: time.Now().UTC().Add(12 * time.Hour)}, true
 }
 
-func (a *cloudController) requestFromTrustedProxy(r *http.Request) bool {
+func (a *authController) requestFromTrustedProxy(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
@@ -176,23 +176,23 @@ func firstHeader(r *http.Request, names ...string) string {
 	return ""
 }
 
-func (a *cloudController) writeCloudSession(w http.ResponseWriter, session cloudSession) {
-	value := a.signCloudSession(session)
-	http.SetCookie(w, &http.Cookie{Name: cloudSessionCookie, Value: value, Path: "/", Expires: session.ExpiresAt, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+func (a *authController) writeAuthSession(w http.ResponseWriter, session authSession) {
+	value := a.signAuthSession(session)
+	http.SetCookie(w, &http.Cookie{Name: authSessionCookie, Value: value, Path: "/", Expires: session.ExpiresAt, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 }
 
-func (a *cloudController) readCloudSession(r *http.Request) (cloudSession, bool) {
+func (a *authController) readAuthSession(r *http.Request) (authSession, bool) {
 	if session, ok := a.sessionFromTrustedHeaders(r); ok {
 		return session, true
 	}
-	cookie, err := r.Cookie(cloudSessionCookie)
+	cookie, err := r.Cookie(authSessionCookie)
 	if err != nil {
-		return cloudSession{}, false
+		return authSession{}, false
 	}
-	return a.verifyCloudSession(cookie.Value)
+	return a.verifyAuthSession(cookie.Value)
 }
 
-func (a *cloudController) signCloudSession(session cloudSession) string {
+func (a *authController) signAuthSession(session authSession) string {
 	data, _ := json.Marshal(session)
 	payload := base64.RawURLEncoding.EncodeToString(data)
 	mac := hmac.New(sha256.New, []byte(a.runtimeConfig.CookieSecret))
@@ -201,34 +201,34 @@ func (a *cloudController) signCloudSession(session cloudSession) string {
 	return payload + "." + signature
 }
 
-func (a *cloudController) verifyCloudSession(value string) (cloudSession, bool) {
+func (a *authController) verifyAuthSession(value string) (authSession, bool) {
 	payload, signature, ok := strings.Cut(value, ".")
 	if !ok || payload == "" || signature == "" || a.runtimeConfig.CookieSecret == "" {
-		return cloudSession{}, false
+		return authSession{}, false
 	}
 	mac := hmac.New(sha256.New, []byte(a.runtimeConfig.CookieSecret))
 	mac.Write([]byte(payload))
 	expected := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 	if !hmac.Equal([]byte(signature), []byte(expected)) {
-		return cloudSession{}, false
+		return authSession{}, false
 	}
 	data, err := base64.RawURLEncoding.DecodeString(payload)
 	if err != nil {
-		return cloudSession{}, false
+		return authSession{}, false
 	}
-	var session cloudSession
+	var session authSession
 	if err := json.Unmarshal(data, &session); err != nil || time.Now().UTC().After(session.ExpiresAt) {
-		return cloudSession{}, false
+		return authSession{}, false
 	}
 	return session, true
 }
 
-func cloudSessionFromContext(ctx context.Context) (cloudSession, bool) {
-	session, ok := ctx.Value(cloudSessionContextKey{}).(cloudSession)
+func authSessionFromContext(ctx context.Context) (authSession, bool) {
+	session, ok := ctx.Value(authSessionContextKey{}).(authSession)
 	return session, ok
 }
 
-func stableCloudUserID(input string) string {
+func stableUserID(input string) string {
 	sum := sha256.Sum256([]byte(input))
 	return base64.RawURLEncoding.EncodeToString(sum[:])[:22]
 }

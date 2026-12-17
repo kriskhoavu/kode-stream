@@ -13,9 +13,9 @@ import (
 	"kode-stream/internal/system"
 )
 
-func TestSharedServerRequiresSessionOutsideHealthAndAuth(t *testing.T) {
+func TestSignInRequiresSessionOutsideHealthAndAuth(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 
 	health := httptest.NewRecorder()
 	handler.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/api/health", nil))
@@ -30,9 +30,9 @@ func TestSharedServerRequiresSessionOutsideHealthAndAuth(t *testing.T) {
 	}
 }
 
-func TestSharedServerDirectIdentityHeadersAreRejectedOutsideTrustedProxy(t *testing.T) {
+func TestSignInDirectIdentityHeadersAreRejectedOutsideTrustedProxy(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	config := testCloudRuntimeConfig()
+	config := testSignInRuntimeConfig()
 	config.TrustedProxyCIDRs = []string{"10.0.0.0/8"}
 	handler := withTestRuntime(apiHandler, config).Routes()
 	request := httptest.NewRequest(http.MethodGet, "/api/state", nil)
@@ -47,9 +47,9 @@ func TestSharedServerDirectIdentityHeadersAreRejectedOutsideTrustedProxy(t *test
 }
 
 // An agent runs beside the server and shares its address. Without the proxy's key it is nobody.
-func TestSharedServerIdentityHeadersNeedTheProxySignature(t *testing.T) {
+func TestSignInIdentityHeadersNeedTheProxySignature(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 	for _, forge := range []func(*http.Request){
 		func(r *http.Request) {},
 		func(r *http.Request) {
@@ -70,9 +70,9 @@ func TestSharedServerIdentityHeadersNeedTheProxySignature(t *testing.T) {
 }
 
 // The proxy passes these headers on from a browser untouched, so they must decide nothing.
-func TestSharedServerIgnoresTheIdentityABrowserCanSend(t *testing.T) {
+func TestSignInIgnoresTheIdentityABrowserCanSend(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 	request := httptest.NewRequest(http.MethodGet, "/api/state", nil)
 	request.Header.Set("X-Forwarded-User", "viewer")
 	request.Header.Set("X-Kode-Stream-Role", "admin")
@@ -83,26 +83,26 @@ func TestSharedServerIgnoresTheIdentityABrowserCanSend(t *testing.T) {
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, signAsProxy(request))
 	var payload struct {
-		User models.CloudUser `json:"user"`
-		Role models.CloudRole `json:"role"`
+		User models.User `json:"user"`
+		Role models.Role `json:"role"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if response.Code != http.StatusOK || payload.Role != models.CloudRoleViewer || payload.User.Subject != "viewer" {
+	if response.Code != http.StatusOK || payload.Role != models.RoleViewer || payload.User.Subject != "viewer" {
 		t.Fatalf("status = %d payload = %#v", response.Code, payload)
 	}
 }
 
-func TestSharedServerAuditReadsAreTenantScoped(t *testing.T) {
+func TestSignInAuditReadsAreTenantScoped(t *testing.T) {
 	apiHandler, _, _, store := reliabilityTestAPI(t)
-	owner := stableCloudUserID("editor")
-	for _, eventOwner := range []string{owner, stableCloudUserID("other"), ""} {
+	owner := stableUserID("editor")
+	for _, eventOwner := range []string{owner, stableUserID("other"), ""} {
 		if _, err := store.Append(models.AuditEvent{OwnerUserID: eventOwner, WorkspaceID: "workspace", Operation: "scan", Status: models.AuditStatusSuccess}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	apiHandler = withTestRuntime(apiHandler, testCloudRuntimeConfig())
+	apiHandler = withTestRuntime(apiHandler, testSignInRuntimeConfig())
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/audit-events?limit=10", nil)
 	request.Header.Set("X-Forwarded-User", "editor")
@@ -120,7 +120,7 @@ func TestSharedServerAuditReadsAreTenantScoped(t *testing.T) {
 	}
 }
 
-func TestSharedServerCallbackBootstrapsAdminFromAllowlist(t *testing.T) {
+func TestSignInCallbackBootstrapsAdminFromAllowlist(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
 	handler := withTestRuntime(apiHandler, testAppOIDCRuntimeConfig()).Routes()
 
@@ -143,26 +143,26 @@ func TestSharedServerCallbackBootstrapsAdminFromAllowlist(t *testing.T) {
 		t.Fatalf("state status = %d body = %s", state.Code, state.Body.String())
 	}
 	var payload struct {
-		Role         models.CloudRole           `json:"role"`
-		User         models.CloudUser           `json:"user"`
+		Role         models.Role                `json:"role"`
+		User         models.User                `json:"user"`
 		Capabilities map[models.Capability]bool `json:"capabilities"`
 	}
 	if err := json.Unmarshal(state.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload.Role != models.CloudRoleAdmin || payload.User.Email != "admin@example.com" || !payload.Capabilities[models.CapabilitySystem] {
+	if payload.Role != models.RoleAdmin || payload.User.Email != "admin@example.com" || !payload.Capabilities[models.CapabilitySystem] {
 		t.Fatalf("payload = %#v", payload)
 	}
 }
 
-func TestSharedServerViewerCannotMutateRoutes(t *testing.T) {
+func TestSignInViewerCannotMutateRoutes(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
 	handler := withTestRuntime(apiHandler, testAppOIDCRuntimeConfig()).Routes()
 
 	request := httptest.NewRequest(http.MethodPost, "/api/workspaces", strings.NewReader(`{}`))
 	request.Header.Set("X-Forwarded-User", "viewer")
 	signAsProxy(request)
-	request.Header.Set(csrfHeader, stableCloudUserID("viewer:csrf"))
+	request.Header.Set(csrfHeader, stableUserID("viewer:csrf"))
 	response := httptest.NewRecorder()
 
 	handler.ServeHTTP(response, request)
@@ -175,7 +175,7 @@ func TestSharedServerViewerCannotMutateRoutes(t *testing.T) {
 func TestSystemAndStorageRoutesTakeSystemOrRuntime(t *testing.T) {
 	apiHandler := &API{}
 	apiHandler.initializeControllers()
-	shared := testCloudRuntimeConfig()
+	shared := testSignInRuntimeConfig()
 	for _, route := range routeManifest(apiHandler) {
 		if route.access != protectedRoute || (route.owner != "system" && route.owner != "storage") {
 			continue
@@ -188,32 +188,32 @@ func TestSystemAndStorageRoutesTakeSystemOrRuntime(t *testing.T) {
 		if policy.capability != want {
 			t.Fatalf("%s %s policy = %#v, want %s", route.method, route.path, policy, want)
 		}
-		for role, allowed := range map[models.CloudRole]bool{models.CloudRoleViewer: false, models.CloudRoleEditor: false, models.CloudRoleAdmin: want == models.CapabilitySystem} {
+		for role, allowed := range map[models.Role]bool{models.RoleViewer: false, models.RoleEditor: false, models.RoleAdmin: want == models.CapabilitySystem} {
 			if got := shared.Capabilities(role)[policy.capability]; got != allowed {
-				t.Fatalf("role %q on a shared server reaches %s %s = %v, want %v", role, route.method, route.path, got, allowed)
+				t.Fatalf("role %q on a server with sign-in reaches %s %s = %v, want %v", role, route.method, route.path, got, allowed)
 			}
 		}
 	}
 }
 
 func TestDomain02SystemStorageRouteHTTPRoleMatrix(t *testing.T) {
-	cloudAPI, _, _, _ := reliabilityTestAPI(t)
-	cloudHandler := withTestRuntime(cloudAPI, testAppOIDCRuntimeConfig()).Routes()
+	signInAPI, _, _, _ := reliabilityTestAPI(t)
+	signInHandler := withTestRuntime(signInAPI, testAppOIDCRuntimeConfig()).Routes()
 	localHandler := (&API{}).Routes()
-	for _, route := range routeManifest(cloudAPI) {
+	for _, route := range routeManifest(signInAPI) {
 		if route.owner != "system" && route.owner != "storage" {
 			continue
 		}
 		path := "/api" + route.path
-		for _, role := range []models.CloudRole{models.CloudRoleViewer, models.CloudRoleEditor} {
+		for _, role := range []models.Role{models.RoleViewer, models.RoleEditor} {
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(route.method, path, strings.NewReader(`{}`))
 			request.Header.Set("X-Forwarded-User", string(role))
 			signAsProxy(request)
 			if isMutatingMethod(route.method) {
-				request.Header.Set(csrfHeader, stableCloudUserID(string(role)+":csrf"))
+				request.Header.Set(csrfHeader, stableUserID(string(role)+":csrf"))
 			}
-			cloudHandler.ServeHTTP(response, request)
+			signInHandler.ServeHTTP(response, request)
 			if response.Code != http.StatusForbidden {
 				t.Errorf("%s %s role=%s status=%d body=%s", route.method, path, role, response.Code, response.Body.String())
 			}
@@ -223,9 +223,9 @@ func TestDomain02SystemStorageRouteHTTPRoleMatrix(t *testing.T) {
 		adminRequest.Header.Set("X-Forwarded-User", "admin")
 		signAsProxy(adminRequest)
 		if isMutatingMethod(route.method) {
-			adminRequest.Header.Set(csrfHeader, stableCloudUserID("admin:csrf"))
+			adminRequest.Header.Set(csrfHeader, stableUserID("admin:csrf"))
 		}
-		cloudHandler.ServeHTTP(admin, adminRequest)
+		signInHandler.ServeHTTP(admin, adminRequest)
 		// A host route acts on the server's own machine, which nobody who signs in uses.
 		if hostRoutes[route.method+" "+route.path] {
 			if admin.Code != http.StatusForbidden {
@@ -243,7 +243,7 @@ func TestDomain02SystemStorageRouteHTTPRoleMatrix(t *testing.T) {
 	}
 }
 
-func TestSharedServerEditorMutationsUseTrustedProxyCSRF(t *testing.T) {
+func TestSignInEditorMutationsUseTrustedProxyCSRF(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
 	handler := withTestRuntime(apiHandler, testAppOIDCRuntimeConfig()).Routes()
 	// The handler answers 503 because this API has no harness: the request got past authorization.
@@ -261,16 +261,16 @@ func TestSharedServerEditorMutationsUseTrustedProxyCSRF(t *testing.T) {
 	request = httptest.NewRequest(http.MethodPost, "/api/harness/tasks", strings.NewReader(`{}`))
 	request.Header.Set("X-Forwarded-User", "editor")
 	signAsProxy(request)
-	request.Header.Set(csrfHeader, stableCloudUserID("editor:csrf"))
+	request.Header.Set(csrfHeader, stableUserID("editor:csrf"))
 	handler.ServeHTTP(withCSRF, request)
 	if withCSRF.Code != http.StatusServiceUnavailable {
 		t.Fatalf("csrf status = %d body = %s", withCSRF.Code, withCSRF.Body.String())
 	}
 }
 
-func TestSharedServerLogoutDelegatesToTrustedProxy(t *testing.T) {
+func TestSignInLogoutDelegatesToTrustedProxy(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 	logout := httptest.NewRecorder()
 	logoutRequest := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
 	handler.ServeHTTP(logout, logoutRequest)
@@ -279,9 +279,9 @@ func TestSharedServerLogoutDelegatesToTrustedProxy(t *testing.T) {
 	}
 }
 
-func TestSharedServerOauth2ProxyHeadersAuthenticateWithoutAppSession(t *testing.T) {
+func TestSignInOauth2ProxyHeadersAuthenticateWithoutAppSession(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/state", nil)
@@ -294,20 +294,20 @@ func TestSharedServerOauth2ProxyHeadersAuthenticateWithoutAppSession(t *testing.
 		t.Fatalf("status = %d body = %s", response.Code, response.Body.String())
 	}
 	var payload struct {
-		User models.CloudUser `json:"user"`
-		Role models.CloudRole `json:"role"`
+		User models.User `json:"user"`
+		Role models.Role `json:"role"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload.User.Email != "admin@example.com" || payload.User.Name != "Admin" || payload.Role != models.CloudRoleAdmin {
+	if payload.User.Email != "admin@example.com" || payload.User.Name != "Admin" || payload.Role != models.RoleAdmin {
 		t.Fatalf("payload = %#v", payload)
 	}
 }
 
-func TestSharedServerOauth2ProxyMutationsRelyOnProxyCsrf(t *testing.T) {
+func TestSignInOauth2ProxyMutationsRelyOnProxyCsrf(t *testing.T) {
 	apiHandler, _, _, _ := reliabilityTestAPI(t)
-	handler := withTestRuntime(apiHandler, testCloudRuntimeConfig()).Routes()
+	handler := withTestRuntime(apiHandler, testSignInRuntimeConfig()).Routes()
 
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/api/harness/tasks", strings.NewReader(`{}`))
@@ -335,7 +335,7 @@ func TestAServerWithoutSignInNeedsNoSession(t *testing.T) {
 
 const testProxySignatureKey = "sha256:fixture-proxy-signature-key-0123456789"
 
-func testCloudRuntimeConfig() system.RuntimeConfig {
+func testSignInRuntimeConfig() system.RuntimeConfig {
 	config := system.RuntimeConfig{
 		AuthMode:          system.AuthModeOAuth2Proxy,
 		CookieSecret:      "test-secret",
@@ -348,6 +348,6 @@ func testCloudRuntimeConfig() system.RuntimeConfig {
 }
 
 func testAppOIDCRuntimeConfig() system.RuntimeConfig {
-	config := testCloudRuntimeConfig()
+	config := testSignInRuntimeConfig()
 	return config
 }
