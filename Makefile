@@ -8,11 +8,9 @@ NPM ?= npm
 
 # Docker lane
 
-# The stack is the server's own setting: none (the default) or oauth2_proxy. `make up KODE_STREAM_AUTH_MODE=oauth2_proxy`
-# runs the other one. The lane's own sub-makes name the stack themselves.
-KODE_STREAM_AUTH_MODE ?= none
+# A stack is named for the KODE_STREAM_AUTH_MODE value it runs: none (the default) or oauth2_proxy.
 STACKS := none oauth2_proxy
-STACK := $(KODE_STREAM_AUTH_MODE)
+STACK ?= none
 
 # One person's server: nobody signs in, and every capability is on unless KODE_STREAM_DISABLE turns it off.
 DIR_none := deploy/docker/local/none

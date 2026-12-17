@@ -190,5 +190,5 @@ profile and the fields found, and starts no run on that profile until a restart.
 
 ## Try It On One Machine
 
-`make up KODE_STREAM_AUTH_MODE=oauth2_proxy` runs a server with sign-in, the harness sandbox and a fake engine. See
+`make up STACK=oauth2_proxy` runs a server with sign-in, the harness sandbox and a fake engine. See
 [the `oauth2_proxy` stack](docker/local/oauth2_proxy/README.md).

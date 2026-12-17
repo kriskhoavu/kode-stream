@@ -7,10 +7,10 @@ and listens on a private Docker network port. It runs the harness on one hosted 
 ## Run
 
 ```bash
-make up KODE_STREAM_AUTH_MODE=oauth2_proxy
+make up STACK=oauth2_proxy
 ```
 
-`make up KODE_STREAM_AUTH_MODE=oauth2_proxy` runs `run.sh`, which:
+`make up STACK=oauth2_proxy` runs `run.sh`, which:
 
 1. Builds the sandbox in `.run/oauth2_proxy/sandbox` with `scripts/harness-sandbox.sh init`, unless it exists.
    `KODE_STREAM_LOCAL_SANDBOX` names another folder.
@@ -66,10 +66,10 @@ from your Claude plan, inside the harness's daily budget.
 1. Run `claude setup-token` and copy the token it prints.
 2. Write the providers file `.run/oauth2_proxy/providers.yaml` with one entry, `claude-subscription: {token: <token>}`.
    `KODE_STREAM_PROVIDERS_FILE` names another file.
-3. Run `make up KODE_STREAM_AUTH_MODE=oauth2_proxy KODE_STREAM_LOCAL_ENGINE=claude`.
+3. Run `make up STACK=oauth2_proxy KODE_STREAM_LOCAL_ENGINE=claude`.
 
 `compose.claude.yaml` drops the fake engine's mount and mounts your providers file in place of
-`sandbox/providers.yaml`. `make up KODE_STREAM_AUTH_MODE=oauth2_proxy` without `KODE_STREAM_LOCAL_ENGINE` runs the fake
+`sandbox/providers.yaml`. `make up STACK=oauth2_proxy` without `KODE_STREAM_LOCAL_ENGINE` runs the fake
 engine again.
 
 A subscription token is for one person's own use. The stack is yours alone, so it may run on `claude-subscription`.
@@ -95,7 +95,7 @@ services:
       - /absolute/path/to/shop:/repos/shop:ro
 ```
 
-3. Run `make up KODE_STREAM_AUTH_MODE=oauth2_proxy`.
+3. Run `make up STACK=oauth2_proxy`.
 
 A read-only mount lets the server clone and fetch the repository. Hand off cannot push to it. Compose reads a
 variable such as `JIRA_API_TOKEN` from the shell that runs `make up`, so no token is in a file.
@@ -120,8 +120,8 @@ Use `kode-stream.localhost`, not `127.0.0.1`. The OAuth2Proxy redirect URL uses 
 ## Stop Or Reset
 
 ```bash
-make down KODE_STREAM_AUTH_MODE=oauth2_proxy
-make clean KODE_STREAM_AUTH_MODE=oauth2_proxy FORCE=1   # also deletes the volumes
+make down STACK=oauth2_proxy
+make clean STACK=oauth2_proxy FORCE=1   # also deletes the volumes
 ```
 
 Keycloak imports `keycloak/kode-stream-realm.json` only on first start. Reset after you change it.

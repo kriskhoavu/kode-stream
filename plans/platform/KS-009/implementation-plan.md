@@ -86,7 +86,7 @@ Nothing is removed in this phase. It proves the store before the later phases de
 - [x] A server without sign-in and with `KODE_STREAM_DISABLE=terminal` serves no terminal route, and its UI shows no
       terminal control.
 - [ ] Both local stacks (`deploy/docker/local/none/`, `deploy/docker/local/oauth2_proxy/`) start with the new
-      settings. `make up KODE_STREAM_AUTH_MODE=<value>` selects one by the server's own setting.
+      settings. `make up STACK=<value>` selects one, named for the `KODE_STREAM_AUTH_MODE` value it runs.
 
 ## Phase P3 — One store
 
