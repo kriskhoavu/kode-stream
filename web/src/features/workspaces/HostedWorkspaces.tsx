@@ -69,6 +69,7 @@ export function HostedJiraFields({ connections, value, onChange }: {
   value: HostedJiraChoice | null;
   onChange: (value: HostedJiraChoice | null) => void;
 }) {
+  const chosen = connections.find((connection) => connection.from === value?.from);
   return <section className="jira-connection-fields">
     <label className="repo-field jira-connection-toggle">
       <span className="jira-connection-title">
@@ -77,6 +78,11 @@ export function HostedJiraFields({ connections, value, onChange }: {
       </span>
     </label>
     {value && <>
+      {/* The connection fixes its type. The form shows it and does not change it. */}
+      <div className="registration-mode-toggle hosted-workspace-jira-type" role="radiogroup" aria-label="Jira deployment type" title="The connection sets its type.">
+        <button type="button" role="radio" aria-checked={chosen?.deploymentType === 'cloud'} className={chosen?.deploymentType === 'cloud' ? 'secondary active' : 'secondary'} disabled>Cloud</button>
+        <button type="button" role="radio" aria-checked={chosen?.deploymentType === 'server'} className={chosen?.deploymentType === 'server' ? 'secondary active' : 'secondary'} disabled>Server / Data Center</button>
+      </div>
       <div className="repo-field-grid">
         <label className="repo-field">Connection
           <select aria-label="Jira connection" value={value.from} onChange={(event) => onChange({ ...value, from: event.target.value })}>

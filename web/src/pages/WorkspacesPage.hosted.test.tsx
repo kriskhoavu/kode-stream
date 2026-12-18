@@ -153,6 +153,11 @@ describe('hosted workspaces', () => {
     fireEvent.click(dialog.getByRole('checkbox', { name: 'Jira integration' }));
     expect((dialog.getByLabelText('Jira connection') as HTMLSelectElement).value).toBe('main');
     expect(dialog.getByRole('option', { name: 'jira.example.com (Main)' })).toBeTruthy();
+    // The connection's type is shown and cannot be changed.
+    const server = dialog.getByRole('radio', { name: 'Server / Data Center' }) as HTMLButtonElement;
+    expect(server.getAttribute('aria-checked')).toBe('true');
+    expect(server.disabled).toBe(true);
+    expect((dialog.getByRole('radio', { name: 'Cloud' }) as HTMLButtonElement).disabled).toBe(true);
     expect(dialog.queryByLabelText('Jira base URL')).toBeNull();
     expect(dialog.queryByLabelText('Jira token environment variable')).toBeNull();
     fireEvent.change(dialog.getByLabelText('Jira project key'), { target: { value: 'ops' } });

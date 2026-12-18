@@ -49,3 +49,9 @@
   color: var(--muted);
   font-size: 12px;
 }
+
+/* The type of a reused connection is shown, not chosen: the chosen one keeps its full color. */
+.hosted-workspace-jira-type button.active:disabled {
+  opacity: 1;
+  cursor: default;
+}
