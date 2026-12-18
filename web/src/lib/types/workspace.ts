@@ -111,3 +111,27 @@ export interface WorkspaceCreateResult {
   workspace: WorkspaceConfig;
   operationLog?: string;
 }
+
+// A hosted workspace as the server holds it: one its workspaces file declares, or one an admin added from the allowed remotes.
+export interface HostedWorkspaceEntry {
+  id: string;
+  name: string;
+  remoteUrl: string;
+  defaultBranch?: string;
+  declared: boolean;
+  state: 'ready' | 'cloning' | 'failed';
+  error?: string;
+}
+
+export interface HostedWorkspaces {
+  allowedRemotes: string[];
+  workspaces: HostedWorkspaceEntry[];
+}
+
+export interface HostedWorkspaceInput {
+  remoteUrl: string;
+  id?: string;
+  name?: string;
+  defaultBranch?: string;
+  folders?: { path: string }[];
+}

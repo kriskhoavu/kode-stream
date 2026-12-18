@@ -22,22 +22,22 @@ lastVerified: 2026-12-17
 <!-- chunkId: platform-sign-in-reference-servers -->
 <!-- keywords: sign-in, ks_auth_mode, ks_disable, sqlite, store, hosted workspace, workspaces file -->
 
-Three settings describe a server. `KS_AUTH_MODE` says whether people sign in. `KS_DISABLE` turns capabilities off. `KS_WORKSPACES_FILE` declares hosted workspaces. A server with `KS_AUTH_MODE=oauth2_proxy` is a server with sign-in. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in its store, one SQLite file in its data directory.
+Four settings describe a server. `KS_AUTH_MODE` says whether people sign in. `KS_DISABLE` turns capabilities off. `KS_WORKSPACES_FILE` declares hosted workspaces. `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces. A server with `KS_AUTH_MODE=oauth2_proxy` is a server with sign-in. It clones the workspaces its workspaces file declares, runs the harness in them and serves a board where people read and decide. It stores workspace metadata, derived indexes, harness runs, audit events and settings in its store, one SQLite file in its data directory.
 
 | Server                   | Users                     | Workspaces                                                   | People can                                   |
 |--------------------------|---------------------------|--------------------------------------------------------------|----------------------------------------------|
 | A server without sign-in | Anyone who reaches it     | Registered in the browser, and hosted from a workspaces file | Everything on, minus `KS_DISABLE`            |
 | A server with sign-in    | Many, through OAuth2Proxy | Hosted, from the workspaces file                             | Read, run the harness, administer (`system`) |
 
-[live] `KS_AUTH_MODE` takes `none`, the default, or `oauth2_proxy`. Any other value, `app_oidc` included, fails start. Evidence: `internal/system/runtime_config.go:149`, `internal/system/runtime_config.go:152`.
+[live] `KS_AUTH_MODE` takes `none`, the default, or `oauth2_proxy`. Any other value, `app_oidc` included, fails start. Evidence: `internal/system/runtime_config.go:152`, `internal/system/runtime_config.go:155`.
 
-[live] `KS_DISABLE` takes a comma list of `terminal`, `ai`, `git`, `write`, `host`, `verification`, `workspace_registration` and `harness`. `read` and `system` cannot be disabled. An unknown name fails start. Evidence: `internal/system/runtime_config.go:52`, `internal/system/runtime_config.go:190`.
+[live] `KS_DISABLE` takes a comma list of `terminal`, `ai`, `git`, `write`, `host`, `verification`, `workspace_registration` and `harness`. `read` and `system` cannot be disabled. An unknown name fails start. Evidence: `internal/system/runtime_config.go:54`, `internal/system/runtime_config.go:194`.
 
-[live] The bind address defaults to `127.0.0.1` on every server. A container or a server with sign-in sets `KS_BIND_ADDR=0.0.0.0`. Evidence: `internal/system/runtime_config.go:161`, `deploy/docker/image/kode-stream/Dockerfile:45`.
+[live] The bind address defaults to `127.0.0.1` on every server. A container or a server with sign-in sets `KS_BIND_ADDR=0.0.0.0`. Evidence: `internal/system/runtime_config.go:164`, `deploy/docker/image/kode-stream/Dockerfile:45`.
 
-[live] At start, a server with sign-in needs `KS_PUBLIC_URL`, `KS_COOKIE_SECRET`, `KS_TRUSTED_PROXY_CIDRS`, `KS_PROXY_SIGNATURE_KEY`, `KS_ADMIN_USERS` and `KS_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:200`, `internal/system/runtime_config.go:237`.
+[live] At start, a server with sign-in needs `KS_PUBLIC_URL`, `KS_COOKIE_SECRET`, `KS_TRUSTED_PROXY_CIDRS`, `KS_PROXY_SIGNATURE_KEY`, `KS_ADMIN_USERS` and `KS_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:204`, `internal/system/runtime_config.go:242`.
 
-[live] At start, a server with sign-in also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:245`.
+[live] At start, a server with sign-in also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:247`.
 
 [live] The image sets `KS_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings. `KS_AUTH_MODE=none` runs it without sign-in. Evidence: `deploy/docker/image/kode-stream/Dockerfile:43`.
 
@@ -45,9 +45,9 @@ Three settings describe a server. `KS_AUTH_MODE` says whether people sign in. `K
 <!-- chunkId: platform-sign-in-reference-authentication-boundary -->
 <!-- keywords: oauth2 proxy, trusted cidr, identity headers, signature, admin users -->
 
-[live] A server with sign-in requires trusted proxy CIDRs that are not catch-all. Evidence: `internal/system/runtime_config.go:219`, `internal/server/api/auth.go:152`.
+[live] A server with sign-in requires trusted proxy CIDRs that are not catch-all. Evidence: `internal/system/runtime_config.go:223`, `internal/server/api/auth.go:152`.
 
-[live] At start, a server with sign-in needs `KS_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:226`, `internal/server/api/auth.go:121`, `internal/server/api/proxy_signature.go:28`.
+[live] At start, a server with sign-in needs `KS_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:230`, `internal/server/api/auth.go:121`, `internal/server/api/proxy_signature.go:28`.
 
 [live] The identity is `X-Forwarded-User` and `X-Forwarded-Email`, the two headers the proxy sets and signs. No header names a role: `KS_ADMIN_USERS` lists the admins, `KS_EDITOR_USERS` lists the editors, and every other signed-in person is a viewer. Evidence: `internal/server/api/auth.go:120`, `internal/server/api/auth.go:135`.
 
@@ -63,7 +63,7 @@ The chat bot's routes under `/api/harness/bot/` take the bearer token `KS_HARNES
 
 [live] An engine's process receives the variables of its run's profile and of no other. [[platform-harness]] owns the provider profile rules. Evidence: `internal/harness/work_execute.go:112`.
 
-[live] Only `git fetch` and `git push` receive the Git token, it goes to the remote's host alone, and the server's Git runs no hook from a checkout's configuration. A credential helper answers for GitHub and Bitbucket Cloud. Bitbucket Data Center refuses that helper's user, so its token travels as a bearer header that Git reads from its environment. Evidence: `internal/git/git_worktree.go:38`, `internal/git/git_worktree.go:32`, `internal/workspace/hosted/sync.go:199`, `internal/common/environ/environ.go:103`.
+[live] Only `git fetch` and `git push` receive the Git token, it goes to the remote's host alone, and the server's Git runs no hook from a checkout's configuration. A credential helper answers for GitHub and Bitbucket Cloud. Bitbucket Data Center refuses that helper's user, so its token travels as a bearer header that Git reads from its environment. Evidence: `internal/git/git_worktree.go:38`, `internal/git/git_worktree.go:32`, `internal/workspace/hosted/sync.go:228`, `internal/common/environ/environ.go:103`.
 
 [live] A commit never takes a protected path, and what a verification command writes outside the workspace's scope is reverted first. Evidence: `internal/harness/build.go:19`, `internal/harness/build.go:83`.
 
@@ -73,11 +73,11 @@ Every child still runs as the server's user in the server's container. It reads 
 <!-- chunkId: platform-sign-in-reference-capabilities -->
 <!-- keywords: role, capabilities, viewer, editor, admin, ks_disable, route policy -->
 
-[live] One function resolves capabilities on every server: every capability on, minus the fixed set of a server with sign-in, minus `KS_DISABLE`, then the person's role. `KS_DISABLE` never turns on a capability of the fixed set. Where nobody signs in, everyone is an admin. Evidence: `internal/system/runtime_config.go:90`, `internal/system/runtime_config.go:100`.
+[live] One function resolves capabilities on every server: every capability on, minus the fixed set of a server with sign-in, minus `KS_DISABLE`, then the person's role. `KS_DISABLE` never turns on a capability of the fixed set. Where nobody signs in, everyone is an admin. Evidence: `internal/system/runtime_config.go:93`, `internal/system/runtime_config.go:103`.
 
-[live] A server with sign-in turns off terminal, AI session, Git, write, host, verification and workspace registration for every role. Evidence: `internal/system/runtime_config.go:41`.
+[live] A server with sign-in turns off terminal, AI session, Git, write, host, verification and workspace registration for every role. Evidence: `internal/system/runtime_config.go:43`.
 
-[live] A viewer reads only. An editor gets every capability but `system`. An admin gets every capability. Evidence: `internal/system/runtime_config.go:132`.
+[live] A viewer reads only. An editor gets every capability but `system`. An admin gets every capability. Evidence: `internal/system/runtime_config.go:135`.
 
 | Role   | On a server with sign-in    | Where nobody signs in                |
 |--------|-----------------------------|--------------------------------------|
@@ -95,19 +95,23 @@ Every child still runs as the server's user in the server's container. It reads 
 
 ## Hosted Workspaces
 <!-- chunkId: platform-sign-in-reference-hosted-workspaces -->
-<!-- keywords: ks_workspaces_file, hosted, clone, registry -->
+<!-- keywords: ks_workspaces_file, ks_allowed_remotes, allowed remotes, add repository, hosted, clone, registry -->
 
-[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:232`, `internal/workspace/hosted/sync.go:101`.
+[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:237`, `internal/workspace/hosted/sync.go:110`.
+
+[live] `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, beside the workspaces file. An entry is the HTTP or HTTPS URL of a host, an owner, a Bitbucket Data Center project or one repository, and it holds every repository below it at a whole path part. The server refuses any other remote, an entry it cannot parse stops start, and an empty list adds nothing. Evidence: `internal/workspace/hosted/allowed.go:30`, `internal/workspace/hosted/allowed.go:54`, `internal/server/server.go:241`.
+
+[live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:88`, `internal/workspace/hosted/manager.go:81`, `internal/workspace/hosted/manager.go:119`, `internal/workspace/hosted/manager.go:185`.
 
 [live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:110`, `internal/workstream/workstream_service.go:99`.
 
-[live] The workspaces file also declares a workspace's `jira` connection and its `knowledge` setting. The server writes both to the registry at each start, so the file is their only source. The connection names the token's environment variable, and a `jira` harness source polls nothing without it. Evidence: `internal/workspace/hosted/file.go:39`, `internal/workspace/hosted/sync.go:94`, `internal/harness/adapters/scout/jira/jira.go:42`.
+[live] The workspaces file also declares a workspace's `jira` connection and its `knowledge` setting. The server writes both to the registry at each start, so the file is their only source. The connection names the token's environment variable, and a `jira` harness source polls nothing without it. Evidence: `internal/workspace/hosted/file.go:39`, `internal/workspace/hosted/sync.go:103`, `internal/harness/adapters/scout/jira/jira.go:42`.
 
 [live] `kode-stream workspaces check <file>` applies the server's rules to a workspaces file without starting the server. It also refuses a file with no workspace and a `jira` source without a `jira` connection, and prints what each workspace declares. Evidence: `cmd/kode-stream/main.go:45`, `internal/workspace/hosted/check.go:12`.
 
-[live] Every person sees every workspace, hosted or registered. Nobody registers a workspace from the browser on a server with sign-in, because `workspace_registration` is off there. Evidence: `internal/server/api/workspace_controller.go:80`, `internal/system/runtime_config.go:48`.
+[live] Every person sees every workspace, hosted or registered. Nobody registers a workspace from the browser on a server with sign-in, because `workspace_registration` is off there. Evidence: `internal/server/api/workspace_controller.go:80`, `internal/system/runtime_config.go:50`.
 
-[live] A hosted workspace takes what a server with sign-in takes, on every server: no terminal, AI session, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:115`, `internal/server/api/auth.go:55`.
+[live] A hosted workspace takes what a server with sign-in takes, on every server: no terminal, AI session, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:118`, `internal/server/api/auth.go:55`.
 
 [live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:292`, `internal/workspace/registry/registry.go:45`, `internal/server/api/response_helpers.go:54`.
 
@@ -117,7 +121,7 @@ Every child still runs as the server's user in the server's container. It reads 
 <!-- chunkId: platform-sign-in-reference-not-supported -->
 <!-- keywords: app oidc, hosted terminal, browser registration, provider write -->
 
-[live] App-owned OIDC. On a server with sign-in: a terminal or AI session, Git and file writes from the browser, and browser registration of a workspace. `hosted` is the only access mode of a declared workspace: no workspace is served by an agent on a person's machine or read through a Git provider's API. Evidence: `internal/system/runtime_config.go:152`, `internal/system/runtime_config.go:41`, `internal/common/models/workspace.go:133`.
+[live] App-owned OIDC. On a server with sign-in: a terminal or AI session, Git and file writes from the browser, and browser registration of a workspace. `hosted` is the only access mode of a declared workspace: no workspace is served by an agent on a person's machine or read through a Git provider's API. Evidence: `internal/system/runtime_config.go:155`, `internal/system/runtime_config.go:43`, `internal/common/models/workspace.go:133`.
 
 ## Known conflicts
 <!-- chunkId: platform-sign-in-reference-known-conflicts -->

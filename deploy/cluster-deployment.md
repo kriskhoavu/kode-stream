@@ -24,6 +24,7 @@ settings are in [Harness server](headless-harness.md). To try it on one machine,
 | `KS_ADMIN_USERS`                   | Required. Comma-separated admins, by email or subject                                 |
 | `KS_EDITOR_USERS`                  | Optional. Comma-separated editors, by email or subject. Everyone else reads           |
 | `KS_WORKSPACES_FILE`               | Required. The workspaces file. See [Harness server](headless-harness.md)              |
+| `KS_ALLOWED_REMOTES`               | Optional. Remotes an admin may add. See [Harness server](headless-harness.md)         |
 | `KS_PROVIDERS_FILE`                | The providers file: every engine credential, by provider profile                      |
 
 Every engine credential comes from the providers file. [Harness server](headless-harness.md#provider-profiles) lists

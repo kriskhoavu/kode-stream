@@ -12,6 +12,8 @@ services:
       # Nobody signs in, so everyone is an admin. KS_DISABLE turns capabilities off, such as terminal.
       KS_AUTH_MODE: none
       KS_DISABLE: ${KS_DISABLE:-}
+      # Remotes an admin may add as hosted workspaces, by comma. Empty adds none.
+      KS_ALLOWED_REMOTES: ${KS_ALLOWED_REMOTES:-}
       KS_PORT: "4317"
       KS_BIND_ADDR: 0.0.0.0
       KS_DATA_DIR: /var/lib/kode-stream

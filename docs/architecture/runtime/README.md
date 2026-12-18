@@ -1,8 +1,8 @@
 # Runtime Architecture
 
-One binary serves every server. Three settings describe it: `KS_AUTH_MODE` says whether people sign in,
-`KS_DISABLE` turns capabilities off, and `KS_WORKSPACES_FILE` declares hosted workspaces. Every
-server keeps its own state in one store.
+One binary serves every server. Four settings describe it: `KS_AUTH_MODE` says whether people sign in,
+`KS_DISABLE` turns capabilities off, `KS_WORKSPACES_FILE` declares hosted workspaces, and `KS_ALLOWED_REMOTES`
+lists the remotes an admin may add as hosted workspaces. Every server keeps its own state in one store.
 
 ```mermaid
 flowchart TB

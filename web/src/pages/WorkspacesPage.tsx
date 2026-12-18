@@ -16,6 +16,7 @@ import { useWorkspaceRegistrationDraft } from '../features/workspaces/useWorkspa
 import { useWorkspaceImport } from '../features/workspaces/useWorkspaceImport';
 import { WorkspaceImportReview, WorkspaceImportResults } from '../features/workspaces/workspaceImportReview';
 import { SourceSettingsDialog } from '../features/workspaces/SourceSettingsDialog';
+import { HostedRepositoriesDialog, offersHostedRepositories, useHostedWorkspaces } from '../features/workspaces/HostedRepositories';
 import { useWorkspaceEdit } from '../features/workspaces/useWorkspaceEdit';
 import { GeneralSectionActions, SourcesSectionActions, sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
 import { type WorkspaceNotice, WorkspaceNoticePanel, scanNotice, scanSummary, scanWarnings } from '../features/workspaces/workspaceNotice';
@@ -67,6 +68,9 @@ const busy = pendingOperations.length > 0;
   const canWrite = capabilities.write;
   const canRegisterWorkspace = capabilities.workspace_registration;
   const canUseHost = capabilities.host;
+  // An admin adds a repository from the server's allowed remotes. It becomes a hosted workspace.
+  const { hosted: hostedWorkspaces, reload: reloadHostedWorkspaces } = useHostedWorkspaces(capabilities.system, onChanged);
+  const [hostedOpen, setHostedOpen] = useState(false);
   const hosted = (repo: WorkspaceConfig) => repo.accessMode === 'hosted';
   const canWriteIn = (repo: WorkspaceConfig) => canWrite && !hosted(repo);
   const canRemove = (repo: WorkspaceConfig) => canRegisterWorkspace && !hosted(repo);
@@ -412,6 +416,9 @@ const busy = pendingOperations.length > 0;
           <button className="secondary" type="button" onClick={() => void scanAll()} disabled={operationBusy('scan-all') || !workspaces.some((repo) => !hosted(repo)) || !canScan}>
             <RotateCw size={16} /> Scan all
           </button>
+          {offersHostedRepositories(hostedWorkspaces) && <button className="secondary" type="button" onClick={() => setHostedOpen(true)}>
+            <FolderGit2 size={16} /> Add repository
+          </button>}
           <button className="primary" type="button" onClick={() => setRegistrationOpen(true)} disabled={!canRegisterWorkspace}>
             <Plus size={16} /> Add workspace
           </button>
@@ -529,6 +536,7 @@ const busy = pendingOperations.length > 0;
         </div>
       </div>
 
+      {hostedOpen && hostedWorkspaces && <HostedRepositoriesDialog hosted={hostedWorkspaces} onReload={reloadHostedWorkspaces} onChanged={onChanged} onClose={() => setHostedOpen(false)} />}
       {registrationOpen && <ModalLayer><section className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeRegistration(); }}>
         <div ref={registrationDialog.ref as RefObject<HTMLDivElement>} className="modal-panel workspace-registration-modal" role="dialog" aria-modal="true" aria-labelledby="add-workspace-title">
           <header>

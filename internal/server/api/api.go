@@ -25,6 +25,7 @@ import (
 	appworkspace "kode-stream/internal/workspace"
 	workspacehealth "kode-stream/internal/workspace"
 	workspaceaccess "kode-stream/internal/workspace/files"
+	"kode-stream/internal/workspace/hosted"
 	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/scanner"
 	appworkstream "kode-stream/internal/workstream"
@@ -48,6 +49,7 @@ type API struct {
 	canvas        *canvasController
 	storage       *storageController
 	auth          *authController
+	hosted        *hostedController
 	harness       *harnessController
 	harnessBot    *harnessBotController
 	runtimeConfig system.RuntimeConfig
@@ -91,6 +93,8 @@ type Dependencies struct {
 	StorageStatus       storageStatusService
 	WorkspaceCloner     appworkspace.ClonePort
 	Harness             *harness.Service
+	// HostedWorkspaces adds and removes hosted workspaces. Without one, the API answers that no remote is allowed.
+	HostedWorkspaces *hosted.Manager
 }
 
 type databaseHealthChecker interface {
@@ -118,7 +122,12 @@ func New(deps Dependencies) *API {
 	if workspaceCloner == nil {
 		workspaceCloner = deps.Git
 	}
-	workspaceService := appworkspace.New(appworkspace.ServiceDependencies{Registry: deps.WorkspaceRepository, Index: deps.ItemRepository, Scanner: deps.Scanner, Writer: deps.ItemWriter, Cloner: workspaceCloner, Audit: deps.Audit, JiraCache: deps.Jira})
+	workspaceDependencies := appworkspace.ServiceDependencies{Registry: deps.WorkspaceRepository, Index: deps.ItemRepository, Scanner: deps.Scanner, Writer: deps.ItemWriter, Cloner: workspaceCloner, Audit: deps.Audit}
+	// A nil service in an interface is not nil to its caller.
+	if deps.Jira != nil {
+		workspaceDependencies.JiraCache = deps.Jira
+	}
+	workspaceService := appworkspace.New(workspaceDependencies)
 	runtimeService := appruntime.NewService()
 	runtimeConfig := deps.RuntimeConfig
 	if runtimeConfig.AuthMode == "" {
@@ -129,6 +138,10 @@ func New(deps Dependencies) *API {
 		verificationService = appverification.NewService(deps.WorkspaceRepository, runtimeService)
 	}
 	workstreamService := appworkstream.New(deps.WorkspaceRepository, deps.ItemRepository, deps.Scanner, deps.Git)
+	hostedManager := deps.HostedWorkspaces
+	if store, ok := deps.WorkspaceRepository.(hosted.Store); ok && hostedManager == nil {
+		hostedManager = &hosted.Manager{Store: store}
+	}
 	itemService := appitem.New(deps.WorkspaceRepository, deps.ItemRepository, deps.FileAccess, deps.ItemWriter, deps.Git)
 	workspaceFiles := appworkspace.NewWorkspaceFileService(deps.WorkspaceRepository, workspaceFileAccess, deps.Git, deps.Audit, refresher)
 	contentSearch := appsearch.NewContentSearchService(deps.WorkspaceRepository, deps.ItemRepository, workspaceFileAccess)
@@ -160,6 +173,7 @@ func New(deps Dependencies) *API {
 		runtimeConfig: runtimeConfig,
 		storage:       &storageController{status: deps.StorageStatus},
 		auth:          auth,
+		hosted:        &hostedController{manager: hostedManager, workspaces: workspaceService},
 		harness:       &harnessController{harness: deps.Harness, ai: aiSessionsController, workspaces: deps.WorkspaceRepository},
 		harnessBot:    &harnessBotController{harness: deps.Harness},
 	}
@@ -177,6 +191,9 @@ func (a *API) initializeControllers() {
 	}
 	if a.workspace == nil {
 		a.workspace = &workspaceController{}
+	}
+	if a.hosted == nil {
+		a.hosted = &hostedController{}
 	}
 	if a.item == nil {
 		a.item = &itemController{}

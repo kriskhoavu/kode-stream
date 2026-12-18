@@ -56,7 +56,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 
 [live] A run whose tests pass waits at Review while `requireReview` is on, the default. The person opens a session in the run's worktree from the Review step in Agent Space, tries the change and edits it. Evidence: `internal/harness/pipeline.go:299`.
 
-[live] Opening that session needs the `terminal` capability. A server with sign-in turns it off for everyone, so its Review step reads "Sessions are off on this server" and keeps the three decisions below. `KS_DISABLE=terminal` does the same on any server. To edit by hand, a person checks the `harness/*` branch out on their own machine. Evidence: `internal/server/api/gin_routes.go:103`, `internal/system/runtime_config.go:42`, `web/src/features/sessions/HarnessReviewPanel.tsx:111`.
+[live] Opening that session needs the `terminal` capability. A server with sign-in turns it off for everyone, so its Review step reads "Sessions are off on this server" and keeps the three decisions below. `KS_DISABLE=terminal` does the same on any server. To edit by hand, a person checks the `harness/*` branch out on their own machine. Evidence: `internal/server/api/gin_routes.go:103`, `internal/system/runtime_config.go:44`, `web/src/features/sessions/HarnessReviewPanel.tsx:111`.
 
 - **Hand off** commits the person's changes and opens the draft pull request. It reruns the tests first if anything changed since they passed.
 - **Back to Build** and **Back to Plan** send the person's words to the Builder or Planner as a must-fix finding. The run returns to Review once its tests pass.
@@ -74,9 +74,9 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 <!-- chunkId: platform-harness-where-it-runs -->
 <!-- keywords: sign-in, hosted workspace, service identity, provider profile, providers file -->
 
-[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs on every server, with or without sign-in. Evidence: `internal/harness/lifecycle.go:13`, `internal/server/server.go:198`.
+[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs on every server, with or without sign-in. Evidence: `internal/harness/lifecycle.go:13`, `internal/server/server.go:203`.
 
-[live] A server with sign-in runs the harness as one service identity. Its workspaces are hosted: `KS_WORKSPACES_FILE` declares them, and the server clones each one into its data directory at start, or fetches it. A server without sign-in clones the declared workspaces beside the ones people register in the browser. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:41`, `internal/server/server.go:232`.
+[live] A server with sign-in runs the harness as one service identity. Its workspaces are hosted: `KS_WORKSPACES_FILE` declares them, an admin adds more from `KS_ALLOWED_REMOTES`, and the server clones each one into its data directory at start, or fetches it. A server without sign-in clones the declared workspaces beside the ones people register in the browser. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:42`, `internal/server/server.go:237`.
 
 - The file's harness settings apply at every start. The board shows them, and saving a change to one returns 409 `declared`.
 - Each run fetches the workspace's default branch before it cuts its worktree.
@@ -87,7 +87,7 @@ A gate can be decided on the Workstream board or from Webex through the bot. The
 [live] A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A role that names an engine runs on that engine's one configured profile. Evidence: `internal/harness/credentials.go:42`, `internal/harness/profiles/set.go:128`.
 
 - On a server nobody signs in to, an engine with no configured profile runs on the CLI's own sign-in. An engine with several stops, and **Needs you** names the profiles to choose from, never a value.
-- On a server with sign-in, an engine with no configured profile also stops. A role of the workspaces file on an unknown, not configured or stopped profile, or on an engine with none or several, stops start. Evidence: `internal/harness/credentials.go:48`, `internal/server/server.go:245`, `internal/workspace/hosted/providers.go:33`.
+- On a server with sign-in, an engine with no configured profile also stops. A role of the workspaces file on an unknown, not configured or stopped profile, or on an engine with none or several, stops start. Evidence: `internal/harness/credentials.go:48`, `internal/server/server.go:247`, `internal/workspace/hosted/providers.go:33`.
 - `kode-stream workspaces check <file> --providers <file>` applies the start rule of a server with sign-in before an install.
 
 [live] A server reads the providers file once, at start. A server with sign-in reads it before it seals its environment, and refuses to start while a profile's variable, such as `ANTHROPIC_API_KEY`, is in its own environment. An engine's process receives the variables of its run's profile and of no other profile. Evidence: `internal/server/profiles.go:20`, `internal/harness/work_execute.go:112`.

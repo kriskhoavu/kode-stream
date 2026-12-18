@@ -981,6 +981,7 @@ func TestZeroValueAPIRoutesReturnUnavailableForExtractedControllers(t *testing.T
 		{name: "Verification", owner: "verification", method: http.MethodPost, path: "/api/workspaces/ws/verification-jobs", body: `{}`, status: http.StatusServiceUnavailable},
 		{name: "Canvas", owner: "canvas", method: http.MethodGet, path: "/api/canvas/layouts/layout-1", status: http.StatusServiceUnavailable},
 		{name: "Workspace", owner: "workspace", method: http.MethodGet, path: "/api/workspaces", status: http.StatusServiceUnavailable},
+		{name: "Hosted workspace", owner: "hosted-workspace", method: http.MethodGet, path: "/api/hosted-workspaces", status: http.StatusServiceUnavailable},
 		{name: "Workspace files", owner: "workspace-files", method: http.MethodGet, path: "/api/workspaces/ws/tree", status: http.StatusServiceUnavailable},
 		{name: "Workspace search", owner: "workspace-search", method: http.MethodGet, path: "/api/workspaces/files/content-search?q=x", status: http.StatusServiceUnavailable},
 		{name: "Workspace health", owner: "workspace-health", method: http.MethodGet, path: "/api/workspaces/ws/health", status: http.StatusServiceUnavailable},

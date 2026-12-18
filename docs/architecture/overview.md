@@ -21,6 +21,7 @@ One binary serves every deployment. Three settings describe a server:
 | `KS_AUTH_MODE`       | `none` (the default): nobody signs in. `oauth2_proxy`: a server with sign-in                  |
 | `KS_DISABLE`         | Comma-separated capabilities to turn off. `read` and `system` stay on                         |
 | `KS_WORKSPACES_FILE` | Hosted workspaces the server clones. Works on every server. A server with sign-in requires it |
+| `KS_ALLOWED_REMOTES` | Remotes an admin may add as hosted workspaces, beside the file. Empty adds none               |
 
 ```mermaid
 flowchart TD

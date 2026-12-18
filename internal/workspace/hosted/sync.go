@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"kode-stream/internal/common/environ"
 	"net/url"
 	"os"
@@ -83,6 +84,14 @@ func (s Syncer) syncOne(ctx context.Context, workspace Workspace) (models.Worksp
 	if err := s.git(ctx, dir, nil, "fetch", "--prune", "origin"); err != nil {
 		return models.WorkspaceConfig{}, fmt.Errorf("fetch: %w", err)
 	}
+	// A workspace an admin adds may name no branch. It then follows the remote's own default.
+	if workspace.DefaultBranch == "" {
+		branch, err := s.remoteHead(ctx, dir)
+		if err != nil {
+			return models.WorkspaceConfig{}, err
+		}
+		workspace.DefaultBranch = branch
+	}
 	if err := s.git(ctx, dir, nil, "checkout", "--force", "-B", workspace.DefaultBranch, "origin/"+workspace.DefaultBranch); err != nil {
 		return models.WorkspaceConfig{}, fmt.Errorf("check out %s: %w", workspace.DefaultBranch, err)
 	}
@@ -104,7 +113,26 @@ func (s Syncer) syncOne(ctx context.Context, workspace Workspace) (models.Worksp
 	return s.Registry.Declare(config)
 }
 
+func (s Syncer) remoteHead(ctx context.Context, dir string) (string, error) {
+	if err := s.git(ctx, dir, nil, "remote", "set-head", "origin", "--auto"); err != nil {
+		return "", fmt.Errorf("read the remote's default branch: %w", err)
+	}
+	var head bytes.Buffer
+	if err := s.gitTo(ctx, &head, dir, nil, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err != nil {
+		return "", fmt.Errorf("read the remote's default branch: %w", err)
+	}
+	branch := strings.TrimPrefix(strings.TrimSpace(head.String()), "origin/")
+	if !branchPattern.MatchString(branch) || strings.Contains(branch, "..") {
+		return "", fmt.Errorf("the remote's default branch %q is not a branch name", branch)
+	}
+	return branch, nil
+}
+
 func (s Syncer) git(ctx context.Context, dir string, flags []string, args ...string) error {
+	return s.gitTo(ctx, nil, dir, flags, args...)
+}
+
+func (s Syncer) gitTo(ctx context.Context, stdout io.Writer, dir string, flags []string, args ...string) error {
 	timeout := s.Timeout
 	if timeout <= 0 {
 		timeout = 10 * time.Minute
@@ -114,6 +142,7 @@ func (s Syncer) git(ctx context.Context, dir string, flags []string, args ...str
 	cmd := exec.CommandContext(ctx, "git", append(append(append([]string{}, unattended...), flags...), args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(environ.ForGit(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Stdout = stdout
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {

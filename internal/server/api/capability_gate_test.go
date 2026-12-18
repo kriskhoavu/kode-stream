@@ -75,8 +75,10 @@ func TestEveryRouteAnswers403WhenItsCapabilityIsOff(t *testing.T) {
 
 // A server with sign-in takes no change on the server's machine or in a hosted checkout: no file, Git, AI session,
 // verification or host action. Every changing route answers 403 to an admin, except these, which change only
-// the harness or a person's own board.
+// the harness or a person's own board, or remove a hosted workspace an admin added. Adding one answers 403 until
+// KS_ALLOWED_REMOTES lists a remote.
 var signInChanges = map[string]bool{
+	"DELETE /hosted-workspaces/:id":             true,
 	"POST /saved-filters":                       true,
 	"DELETE /saved-filters/:id":                 true,
 	"POST /recent-items":                        true,

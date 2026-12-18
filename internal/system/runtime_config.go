@@ -27,6 +27,8 @@ const (
 	EnvWorkspacesFile    = "KS_WORKSPACES_FILE"
 	// EnvProvidersFile names the providers file: the values of the provider profiles the deployment uses.
 	EnvProvidersFile = "KS_PROVIDERS_FILE"
+	// EnvAllowedRemotes lists the remotes an admin may add as a hosted workspace, beside the workspaces file.
+	EnvAllowedRemotes = "KS_ALLOWED_REMOTES"
 )
 
 const (
@@ -80,6 +82,7 @@ type RuntimeConfig struct {
 	ProxySignatureKey string              `json:"-"`
 	WorkspacesFile    string              `json:"-"`
 	ProvidersFile     string              `json:"-"`
+	AllowedRemotes    []string            `json:"-"`
 }
 
 // SignIn reports a server with sign-in: people sign in through OAuth2 Proxy.
@@ -175,6 +178,7 @@ func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, err
 		ProxySignatureKey: strings.TrimSpace(getenv(EnvProxySignatureKey)),
 		WorkspacesFile:    strings.TrimSpace(getenv(EnvWorkspacesFile)),
 		ProvidersFile:     strings.TrimSpace(getenv(EnvProvidersFile)),
+		AllowedRemotes:    splitList(getenv(EnvAllowedRemotes)),
 	}, nil
 }
 
@@ -229,7 +233,8 @@ func ValidateSignInConfig(config RuntimeConfig) error {
 	if len(config.AdminUsers) == 0 {
 		missing = append(missing, EnvAdminUsers)
 	}
-	// Nobody registers a workspace on a server with sign-in, so its workspaces come from the file.
+	// Nobody registers a workspace on a server with sign-in, so its workspaces come from the file. An admin adds more
+	// only from KS_ALLOWED_REMOTES.
 	if config.WorkspacesFile == "" {
 		missing = append(missing, EnvWorkspacesFile)
 	}

@@ -133,6 +133,10 @@ func NewServer(port int) (*Server, error) {
 		return nil, err
 	}
 	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.SignIn(), runtimeConfig.Capabilities(models.RoleAdmin)).ConfigureHarnessRuns(harnessService)
+	hostedManager, hostedFile, err := newHostedManager(runtimeConfig, paths, state, harnessService, profileSet)
+	if err != nil {
+		return nil, err
+	}
 	apiHandler := api.New(api.Dependencies{
 		WorkspaceRepository: reg,
 		ItemRepository:      idx,
@@ -155,10 +159,11 @@ func NewServer(port int) (*Server, error) {
 		StorageStatus:       state.StatusService,
 		WorkspaceCloner:     git,
 		Harness:             harnessService,
+		HostedWorkspaces:    hostedManager,
 	})
 
-	if err := declareHostedWorkspaces(context.Background(), runtimeConfig, paths, state, harnessService, profileSet); err != nil {
-		return nil, err
+	if hostedManager != nil {
+		hostedManager.Start(context.Background(), hostedFile)
 	}
 
 	// Harness settings move to each workspace before any run reads them.
@@ -229,39 +234,46 @@ func newHarnessService(w harnessWiring) (*harness.Service, error) {
 	}), nil
 }
 
-// A server with a workspaces file clones the workspaces it declares, beside any registered in the browser. One that
-// fails is reported unready, and the rest start. On a server with sign-in a role without an available profile stops start, as
-// `kode-stream workspaces check --providers` does before an install. Where nobody signs in, a role with no profile runs
-// on the CLI's own sign-in.
-func declareHostedWorkspaces(ctx context.Context, runtimeConfig system.RuntimeConfig, paths system.Paths, state *storage.AppOwnedState, harnessService *harness.Service, profileSet *profiles.Set) error {
-	if runtimeConfig.WorkspacesFile == "" {
-		return nil
-	}
-	file, err := hosted.Load(runtimeConfig.WorkspacesFile)
+// A server clones the workspaces its workspaces file declares, beside any registered in the browser, then fetches the
+// ones an admin added from the allowed remotes. One that fails is reported unready, and the rest start. On a server with
+// sign-in a role without an available profile stops start, as `kode-stream workspaces check --providers` does before an
+// install. Where nobody signs in, a role with no profile runs on the CLI's own sign-in.
+func newHostedManager(runtimeConfig system.RuntimeConfig, paths system.Paths, state *storage.AppOwnedState, harnessService *harness.Service, profileSet *profiles.Set) (*hosted.Manager, hosted.File, error) {
+	file := hosted.File{Version: 1}
+	allowed, err := hosted.ParseAllowed(runtimeConfig.AllowedRemotes)
 	if err != nil {
-		return err
+		return nil, file, err
 	}
-	if runtimeConfig.SignIn() {
-		if _, err := hosted.RoleProfiles(file, profileSet); err != nil {
-			return err
+	if runtimeConfig.WorkspacesFile != "" {
+		if file, err = hosted.Load(runtimeConfig.WorkspacesFile); err != nil {
+			return nil, file, err
+		}
+		if runtimeConfig.SignIn() {
+			if _, err := hosted.RoleProfiles(file, profileSet); err != nil {
+				return nil, file, err
+			}
 		}
 	}
-	registry, ok := state.Workspaces.(hosted.Registry)
+	store, ok := state.Workspaces.(hosted.Store)
 	if !ok {
-		return fmt.Errorf("%s needs a workspace registry that accepts declared workspaces", hosted.EnvWorkspacesFile)
-	}
-	results := hosted.Syncer{Root: filepath.Join(paths.Dir, "hosted"), Registry: registry, Getenv: environ.Get}.Sync(ctx, file)
-	declared := make([]harness.DeclaredWorkspace, 0, len(results))
-	for _, result := range results {
-		if !result.Ready {
-			log.Printf("hosted workspace %s is not ready: %s", result.Workspace.ID, result.Error)
+		if runtimeConfig.WorkspacesFile == "" && allowed.Empty() {
+			return nil, file, nil
 		}
-		declared = append(declared, harness.DeclaredWorkspace{WorkspaceID: result.Workspace.ID, Harness: result.Workspace.Harness, Parts: result.Workspace.Parts(), Ready: result.Ready, Error: result.Error})
+		return nil, file, fmt.Errorf("%s and %s need a workspace registry that accepts declared workspaces", hosted.EnvWorkspacesFile, hosted.EnvAllowedRemotes)
 	}
-	if err := harnessService.Declare(ctx, declared); err != nil {
-		log.Printf("harness: applying the declared workspace settings: %v", err)
+	report := func(ctx context.Context, results []hosted.Result) {
+		declared := make([]harness.DeclaredWorkspace, 0, len(results))
+		for _, result := range results {
+			if !result.Ready {
+				log.Printf("hosted workspace %s is not ready: %s", result.Workspace.ID, result.Error)
+			}
+			declared = append(declared, harness.DeclaredWorkspace{WorkspaceID: result.Workspace.ID, Harness: result.Workspace.Harness, Parts: result.Workspace.Parts(), Ready: result.Ready, Error: result.Error})
+		}
+		if err := harnessService.Declare(ctx, declared); err != nil {
+			log.Printf("harness: applying the declared workspace settings: %v", err)
+		}
 	}
-	return nil
+	return &hosted.Manager{Syncer: hosted.Syncer{Root: filepath.Join(paths.Dir, "hosted"), Registry: store, Getenv: environ.Get}, Allowed: allowed, Store: store, Report: report}, file, nil
 }
 
 func harnessTranscripts(path string, limit int) ([]domain.TranscriptTurn, error) {

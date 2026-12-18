@@ -1,4 +1,4 @@
-import type { WorkstreamBranchLoadResult, ReviewedPlanImportInput, JiraConnection, JiraConnectionTest, JiraIssueState, WorkspaceConfig, WorkspaceCreateResult, WorkspaceInput, WorkspaceHealth, WorkspaceImportPreview, WorkspaceImportRequest, WorkspaceImportResult, SourceStructureSettings, ScanResult, WorkspaceRuntimeConfig, SourceSettingsResult, WriteResult } from '../../lib/types';
+import type { HostedWorkspaceEntry, HostedWorkspaceInput, HostedWorkspaces, WorkstreamBranchLoadResult, ReviewedPlanImportInput, JiraConnection, JiraConnectionTest, JiraIssueState, WorkspaceConfig, WorkspaceCreateResult, WorkspaceInput, WorkspaceHealth, WorkspaceImportPreview, WorkspaceImportRequest, WorkspaceImportResult, SourceStructureSettings, ScanResult, WorkspaceRuntimeConfig, SourceSettingsResult, WriteResult } from '../../lib/types';
 import { ApiError, maxSSEBufferBytes, maxSSETotalBytes, ApiResponseError, request, stringField, readJSONResponse, parseSSEMessage } from './http';
 import { normalizeWorkspace, normalizeWorkspaceImportPreview, normalizeWorkspaceImportResult, isWorkspaceCreateResult, normalizeWorkstreamBranchLoadResult, normalizeWorkspaceHealth } from './normalize';
 
@@ -117,5 +117,9 @@ export const workspaceApi = {
       body: JSON.stringify(settings)
     }),
   resetSourceStructure: (workspaceId: string, directory: string) =>
-    request<SourceSettingsResult>(`/api/workspaces/${workspaceId}/source-structure?directory=${encodeURIComponent(directory)}`, { method: 'DELETE' })
+    request<SourceSettingsResult>(`/api/workspaces/${workspaceId}/source-structure?directory=${encodeURIComponent(directory)}`, { method: 'DELETE' }),
+  hostedWorkspaces: (signal?: AbortSignal) =>
+    request<HostedWorkspaces>('/api/hosted-workspaces', { signal }, !signal).then((payload) => ({ allowedRemotes: payload?.allowedRemotes ?? [], workspaces: payload?.workspaces ?? [] })),
+  addHostedWorkspace: (input: HostedWorkspaceInput) => request<HostedWorkspaceEntry>('/api/hosted-workspaces', { method: 'POST', body: JSON.stringify(input) }),
+  removeHostedWorkspace: (id: string) => request<{ ok: boolean }>(`/api/hosted-workspaces/${encodeURIComponent(id)}`, { method: 'DELETE' })
 };

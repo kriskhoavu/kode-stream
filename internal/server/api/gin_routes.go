@@ -85,7 +85,8 @@ func policyForRoute(route routeSpec) (routePolicy, bool) {
 		return policy, true
 	}
 	switch route.owner {
-	case "system", "storage":
+	case "system", "storage", "hosted-workspace":
+		// Only an admin adds or removes a hosted workspace, and only from the allowed remotes.
 		policy.capability = models.CapabilitySystem
 	case "ai":
 		if isMutatingMethod(route.method) {
@@ -191,6 +192,9 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodPost, "/workspaces/import", "workspace", protectedRoute, a.workspace.route(a.workspace.importWorkspaces)},
 		{http.MethodPut, "/workspaces/:id", "workspace", protectedRoute, a.workspace.route(a.workspace.updateWorkspace)},
 		{http.MethodDelete, "/workspaces/:id", "workspace", protectedRoute, a.workspace.route(a.workspace.deleteWorkspace)},
+		{http.MethodGet, "/hosted-workspaces", "hosted-workspace", protectedRoute, a.hosted.route(a.hosted.list)},
+		{http.MethodPost, "/hosted-workspaces", "hosted-workspace", protectedRoute, a.hosted.route(a.hosted.add)},
+		{http.MethodDelete, "/hosted-workspaces/:id", "hosted-workspace", protectedRoute, a.hosted.route(a.hosted.remove)},
 		{http.MethodPost, "/workspaces/:id/scan", "workspace", protectedRoute, a.workspace.route(a.workspace.scanWorkspace)},
 		{http.MethodPost, "/workspaces/:id/jira/test", "jira", protectedRoute, ginHTTPHandler(a.jira.testJiraConnection)},
 		{http.MethodPut, "/workspaces/:id/runtime", "verification", protectedRoute, ginHTTPHandler(a.verification.saveWorkspaceRuntime)},
@@ -335,6 +339,10 @@ func (a *gitController) route(handler http.HandlerFunc) gin.HandlerFunc {
 
 func (a *authController) route(handler http.HandlerFunc) gin.HandlerFunc {
 	return guardedHTTPHandler(a.available, "sign-in is unavailable", handler)
+}
+
+func (a *hostedController) route(handler http.HandlerFunc) gin.HandlerFunc {
+	return guardedHTTPHandler(a != nil && a.manager != nil && a.workspaces != nil, "hosted workspaces are unavailable", handler)
 }
 
 func (a *stateController) route(handler http.HandlerFunc) gin.HandlerFunc {

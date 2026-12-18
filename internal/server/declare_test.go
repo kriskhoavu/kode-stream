@@ -77,9 +77,11 @@ func TestAServerWithoutSignInDeclaresItsWorkspacesBesideRegisteredOnes(t *testin
 		t.Fatal(err)
 	}
 	service := harness.New(harness.Dependencies{Repository: state.Harness, Workspaces: state.Workspaces, Profiles: profileSet})
-	if err := declareHostedWorkspaces(context.Background(), config, paths, state, service, profileSet); err != nil {
+	manager, declared, err := newHostedManager(config, paths, state, service, profileSet)
+	if err != nil {
 		t.Fatal(err)
 	}
+	manager.Start(context.Background(), declared)
 
 	all, err := state.Workspaces.List()
 	if err != nil {

@@ -36,6 +36,7 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 |----------------------------------------|----------------------------------------------------------------------|
 | `KS_AUTH_MODE`                         | `oauth2_proxy`, which the image sets                                 |
 | `KS_WORKSPACES_FILE`                   | Required on a server with sign-in. The path of the workspaces file   |
+| `KS_ALLOWED_REMOTES`                   | Optional. Remotes an admin may add as hosted workspaces, by comma    |
 | `KS_HARNESS_BOT_TOKEN`                 | The bearer token of the chat bot's routes                            |
 | `KS_HARNESS_BOT_WEBHOOK_URL`           | Where the harness posts its events                                   |
 | `KS_HARNESS_BOT_WEBHOOK_SECRET`        | The key of each post's HMAC signature                                |
@@ -96,6 +97,26 @@ workspaces:
 `autoStart: true` starts each task the sources find. `askQuestions: false` lets a run go on with nobody to answer: an
 agent takes the best option itself, and its choices show at plan approval and at Review. A person still approves the
 plan.
+
+## Adding A Repository
+
+`KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, separated by commas. The workspaces file
+still declares its own. Empty, the server adds none.
+
+Each entry is an HTTP or HTTPS URL: a host, an owner, one repository, or a Bitbucket Data Center project such as
+`https://git.example.com/projects/SHOP`. An entry holds every repository below it, and only at a whole path part:
+`/team` does not hold `/team-other`.
+
+An admin opens **Workspaces**, then **Add repository**, and gives the repository's URL and the folders that hold its
+plans or knowledge. The URL is a clone URL or a Bitbucket Data Center repository page
+(`/projects/<key>/repos/<name>`). The server clones in the background and lists the result.
+
+- The workspace is hosted, with the limits of a declared one, and clones with the same token.
+- It follows the remote's default branch unless the admin names one.
+- Its record is in the store, so the server fetches it again at each start. A workspace whose remote left the list
+  keeps its record and is not fetched.
+- The board sets its harness. No file declares it.
+- An admin removes it with its checkout. Only the workspaces file removes a workspace it declares.
 
 ## Provider Profiles
 
