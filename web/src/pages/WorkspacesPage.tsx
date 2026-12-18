@@ -5,7 +5,7 @@ import { WorkspaceHealthPanel } from '../components/ReliabilityPanels';
 import { api } from '../shared/api';
 import type { HostedWorkspaceEntry, RuntimeContext, WorkspaceConfig, SourceSurface, SystemConfigPaths } from '../lib/types';
 import { workspaceSources } from '../lib/sources';
-import { lastPathSegment } from '../features/workspaces/sourceSettings';
+import { lastPathSegment, parseSources } from '../features/workspaces/sourceSettings';
 import { notifyReliabilityChanged } from '../features/reliability/hooks';
 import { WorkspaceList } from '../features/workspaces/WorkspaceManagerShell';
 import { WorkspaceOwnSettings } from '../features/workspaces/WorkspaceOwnSettings';
@@ -16,7 +16,7 @@ import { useWorkspaceRegistrationDraft } from '../features/workspaces/useWorkspa
 import { useWorkspaceImport } from '../features/workspaces/useWorkspaceImport';
 import { WorkspaceImportReview, WorkspaceImportResults } from '../features/workspaces/workspaceImportReview';
 import { SourceSettingsDialog } from '../features/workspaces/SourceSettingsDialog';
-import { HostedWorkspaceForm, addsHostedWorkspaces, useHostedWorkspaces } from '../features/workspaces/HostedWorkspaces';
+import { AllowedRemotes, addsHostedWorkspaces, useHostedWorkspaces } from '../features/workspaces/HostedWorkspaces';
 import { useWorkspaceEdit } from '../features/workspaces/useWorkspaceEdit';
 import { GeneralSectionActions, SourcesSectionActions, sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
 import { type WorkspaceNotice, WorkspaceNoticePanel, scanNotice, scanSummary, scanWarnings } from '../features/workspaces/workspaceNotice';
@@ -27,6 +27,7 @@ import { type WorkspaceDetailTab, detailTabs, detailTabLabels, type OverviewSect
 
 
 const maxRegistrationLogChars = 256 * 1024;
+const signInOnlyRemote = 'A server with sign-in adds a workspace from a remote alone.';
 const openRuntimeContext: RuntimeContext = {
   role: 'admin',
   capabilities: { read: true, write: true, workspace_registration: true, git: true, system: true, terminal: true, ai: true, host: true, verification: true, harness: true }
@@ -76,6 +77,7 @@ const busy = pendingOperations.length > 0;
   const pendingHosted = hostedEntries.filter((entry) => entry.state !== 'ready' && !workspaces.some((workspace) => workspace.id === entry.id));
   const notFetched = Object.fromEntries(hostedEntries.filter((entry) => entry.state === 'failed' && workspaces.some((workspace) => workspace.id === entry.id)).map((entry) => [entry.id, entry.error ?? 'The server could not fetch this workspace.']));
   const [pendingToRemove, setPendingToRemove] = useState<HostedWorkspaceEntry | null>(null);
+  const [hostedError, setHostedError] = useState('');
   const hosted = (repo: WorkspaceConfig) => repo.accessMode === 'hosted';
   const canWriteIn = (repo: WorkspaceConfig) => canWrite && !hosted(repo);
   const canRemove = (repo: WorkspaceConfig) => hosted(repo) ? addedHosted.has(repo.id) : canRegisterWorkspace;
@@ -238,8 +240,18 @@ const busy = pendingOperations.length > 0;
     registrationController.current?.abort();
     draft.reset(systemConfig?.cloneRootDir ?? '');
 	resetWorkspaceImport();
+    setHostedError('');
     setRegistrationOpen(false);
   }
+
+  // A server with sign-in takes a remote alone, and follows the remote's default branch unless one is named.
+  const openRegistration = () => {
+    if (addsHosted) {
+      setRegistrationMode('remote_clone');
+      setBaselineBranch('');
+    }
+    setRegistrationOpen(true);
+  };
 
   const advanceRegistration = (event: FormEvent) => {
     event.preventDefault();
@@ -248,6 +260,10 @@ const busy = pendingOperations.length > 0;
 		return;
 	}
     if (!registrationLocationReady || !name.trim()) return;
+    if (addsHosted) {
+      void addHosted();
+      return;
+    }
     setRegistrationStep(2);
   };
 
@@ -300,11 +316,26 @@ const busy = pendingOperations.length > 0;
     }
   };
 
-  // The clone runs on the server. The list shows it until the workspace is ready.
-  const hostedAdded = async (entry: HostedWorkspaceEntry) => {
-    setRegistrationOpen(false);
-    setNotice(null);
-    await reloadHostedWorkspaces(entry.id);
+  // The server clones in the background. The list shows the clone until the workspace is ready.
+  const addHosted = async () => {
+    setBusy(true);
+    setHostedError('');
+    try {
+      const entry = await api.addHostedWorkspace({
+        remoteUrl: remoteUrl.trim(),
+        name: name.trim(),
+        defaultBranch: baselineBranch.trim() || undefined,
+        folders: parseSources(sources).map((path) => ({ path }))
+      });
+      draft.reset(systemConfig?.cloneRootDir ?? '');
+      setRegistrationOpen(false);
+      setNotice(null);
+      await reloadHostedWorkspaces(entry.id);
+    } catch (err) {
+      setHostedError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const removePendingHosted = async (entry: HostedWorkspaceEntry) => {
@@ -444,7 +475,7 @@ const busy = pendingOperations.length > 0;
           <button className="secondary" type="button" onClick={() => void scanAll()} disabled={operationBusy('scan-all') || !workspaces.some((repo) => !hosted(repo)) || !canScan}>
             <RotateCw size={16} /> Scan all
           </button>
-          <button className="primary" type="button" onClick={() => setRegistrationOpen(true)} disabled={!canRegisterWorkspace && !addsHosted}>
+          <button className="primary" type="button" onClick={openRegistration} disabled={!canRegisterWorkspace && !addsHosted}>
             <Plus size={16} /> Add workspace
           </button>
         </div>
@@ -570,22 +601,21 @@ const busy = pendingOperations.length > 0;
             <div><h2 id="add-workspace-title">Add workspace</h2><span>{addsHosted ? 'The server clones the repository and hosts the workspace.' : 'Register, clone, or import existing workspace definitions.'}</span></div>
             <button className="icon-button" type="button" onClick={closeRegistration} aria-label="Close add workspace"><X size={16} /></button>
           </header>
-          {addsHosted && hostedWorkspaces ? <HostedWorkspaceForm hosted={hostedWorkspaces} onAdded={hostedAdded} onCancel={closeRegistration} /> : <>
           {registrationMode !== 'existing_workspace' && <ol className="workspace-registration-steps" aria-label="Workspace registration progress">
             <li className={registrationStep === 1 ? 'active' : 'complete'}><span>1</span><div><strong>Repository</strong><small>Location and content</small></div></li>
-            <li className={registrationStep === 2 ? 'active' : ''}><span>2</span><div><strong>Jira</strong><small>Optional integration</small></div></li>
+            <li className={addsHosted ? 'unavailable' : registrationStep === 2 ? 'active' : ''} aria-disabled={addsHosted || undefined}><span>2</span><div><strong>Jira</strong><small>{addsHosted ? 'Not available with sign-in' : 'Optional integration'}</small></div></li>
           </ol>}
           <form className="workspace-registration-form" onSubmit={registrationStep === 1 ? advanceRegistration : submit}>
             {registrationStep === 1 ? <>
               <div className="registration-mode-toggle" role="radiogroup" aria-label="Workspace registration mode">
-                <button className={registrationMode === 'local_path' ? 'secondary active' : 'secondary'} type="button" role="radio" aria-checked={registrationMode === 'local_path'} onClick={() => {
+                <button className={registrationMode === 'local_path' ? 'secondary active' : 'secondary'} type="button" role="radio" aria-checked={registrationMode === 'local_path'} disabled={addsHosted} title={addsHosted ? signInOnlyRemote : undefined} onClick={() => {
                   setRegistrationMode('local_path'); setPathDragging(false); setRegistrationNameEdited(false); setName(lastPathSegment(path));
                 }}>Local Path</button>
                 <button className={registrationMode === 'remote_clone' ? 'secondary active' : 'secondary'} type="button" role="radio" aria-checked={registrationMode === 'remote_clone'} onClick={() => {
                   setRegistrationMode('remote_clone'); setPathDragging(false); setRegistrationNameEdited(false); setName(inferWorkspaceNameFromRemoteURL(remoteUrl));
                   if (!cloneRoot && systemConfig?.cloneRootDir) setCloneRoot(systemConfig.cloneRootDir);
                 }}>Remote Git URL</button>
-				<button className={registrationMode === 'existing_workspace' ? 'secondary active' : 'secondary'} type="button" role="radio" aria-checked={registrationMode === 'existing_workspace'} onClick={() => {
+				<button className={registrationMode === 'existing_workspace' ? 'secondary active' : 'secondary'} type="button" role="radio" aria-checked={registrationMode === 'existing_workspace'} disabled={addsHosted} title={addsHosted ? signInOnlyRemote : undefined} onClick={() => {
 					setRegistrationMode('existing_workspace'); setPathDragging(false); setRegistrationNameEdited(false); setName('');
 				}}>Existing Workspaces</button>
               </div>
@@ -614,11 +644,12 @@ const busy = pendingOperations.length > 0;
                 </div>
               </label> : <label className="repo-field">Remote Git URL<input value={remoteUrl} onChange={(event) => {
                 const next = event.target.value; setRemoteUrl(next); if (!registrationNameEdited) setName(inferWorkspaceNameFromRemoteURL(next));
-              }} placeholder="git@bitbucket.org:team/repo.git" autoFocus /></label>}
+              }} placeholder={addsHosted ? 'https://bitbucket.org/team/repo.git' : 'git@bitbucket.org:team/repo.git'} autoFocus /></label>}
+              {addsHosted && hostedWorkspaces && <AllowedRemotes hosted={hostedWorkspaces} />}
 
               {registrationLocationReady && <div className="workspace-registration-revealed">
                 <label className="repo-field">Workspace Name<input value={name} onChange={(event) => { setName(event.target.value); setRegistrationNameEdited(true); }} placeholder="Discovery" /></label>
-                {registrationMode === 'remote_clone' && <>
+                {registrationMode === 'remote_clone' && !addsHosted && <>
                   <label className="repo-field">Clone Root
                     <div className="path-input-row">
                       <input value={cloneRoot} onChange={(event) => setCloneRoot(event.target.value)} placeholder={systemConfig?.cloneRootDir ?? '/path/to/kode-stream/clone-root'} />
@@ -628,11 +659,14 @@ const busy = pendingOperations.length > 0;
                   </label>
                   {systemConfig && <span className="repo-remote-default">Default clone root: {systemConfig.cloneRootDir}</span>}
                 </>}
-                <div className="repo-field-grid"><BranchField value={baselineBranch} onChange={setBaselineBranch} /><SourcesField value={sources} onChange={setSources} /></div>
+                <div className="repo-field-grid"><BranchField value={baselineBranch} onChange={setBaselineBranch} placeholder={addsHosted ? "The remote's default" : undefined} /><SourcesField value={sources} onChange={setSources} /></div>
               </div>}
+              {hostedError && <p className="hosted-workspace-error" role="alert">{hostedError}</p>}
               <div className="workspace-registration-actions">
                 <button className="secondary" type="button" onClick={closeRegistration}>Cancel</button>
-                <button className="primary" type="submit" disabled={!registrationLocationReady || !name.trim()}>Next: Jira <span aria-hidden="true">→</span></button>
+                {addsHosted
+                  ? <button className="primary" type="submit" disabled={busy || !registrationLocationReady || !name.trim()}><FolderGit2 size={16} /> {busy ? 'Adding...' : 'Add workspace'}</button>
+                  : <button className="primary" type="submit" disabled={!registrationLocationReady || !name.trim()}>Next: Jira <span aria-hidden="true">→</span></button>}
               </div>
 				</>}
             </> : <>
@@ -645,7 +679,6 @@ const busy = pendingOperations.length > 0;
               </div>
             </>}
           </form>
-          </>}
         </div>
       </section></ModalLayer>}
       {pendingToRemove && <ConfirmDialog

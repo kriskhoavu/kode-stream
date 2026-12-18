@@ -38,19 +38,26 @@ describe('hosted workspaces', () => {
     });
     render(<WorkspacesPage workspaces={[hostedWorkspace('main', 'Main')]} runtimeContext={signedIn('admin')} onChanged={vi.fn()} />);
 
-    // Registration of a path stays off on a server with sign-in. The dialog offers the remote alone.
+    // The dialog is the one a server without sign-in shows. Registration of a path stays off here, so the remote is
+    // the one way in, and the Jira step is not taken.
     await waitFor(() => expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
-    expect(screen.getByRole('radio', { name: 'Remote Git URL' })).toBeTruthy();
-    expect(screen.queryByRole('radio', { name: 'Local Path' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'Existing Workspaces' })).toBeNull();
-    expect(screen.getByText(allowed)).toBeTruthy();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('radio', { name: 'Remote Git URL' }).getAttribute('aria-checked')).toBe('true');
+    expect((dialog.getByRole('radio', { name: 'Local Path' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((dialog.getByRole('radio', { name: 'Existing Workspaces' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(dialog.getByText('Not available with sign-in')).toBeTruthy();
+    expect(dialog.getByText(allowed)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('Remote Git URL'), { target: { value: ' https://git.example.com/projects/SHOP/repos/deployment ' } });
-    expect((screen.getByLabelText('Workspace Name') as HTMLInputElement).value).toBe('deployment');
-    fireEvent.click(within(screen.getByRole('dialog')).getByText('wiki'));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add workspace' }).at(-1)!);
+    fireEvent.change(dialog.getByLabelText('Remote Git URL'), { target: { value: ' https://git.example.com/projects/SHOP/repos/deployment ' } });
+    expect((dialog.getByLabelText('Workspace Name') as HTMLInputElement).value).toBe('deployment');
+    expect(dialog.queryByText('Clone Root')).toBeNull();
+    fireEvent.click(dialog.getByText('plans'));
+    fireEvent.click(dialog.getByText('wiki'));
+    expect(dialog.queryByRole('button', { name: /Next: Jira/ })).toBeNull();
+    fireEvent.click(dialog.getByRole('button', { name: 'Add workspace' }));
     await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    // No branch is named, so the workspace follows the remote's default.
     expect(add.mock.calls[0][0]).toEqual({ remoteUrl: 'https://git.example.com/projects/SHOP/repos/deployment', name: 'deployment', defaultBranch: undefined, folders: [{ path: 'plans' }, { path: 'wiki' }] });
 
     // The dialog closes. The list holds the workspace the server could not make ready, with the reason.
@@ -98,7 +105,7 @@ describe('hosted workspaces', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
     fireEvent.change(screen.getByLabelText('Remote Git URL'), { target: { value: 'https://git.example.com/projects/OTHER/repos/x' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add workspace' }).at(-1)!);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add workspace' }));
     expect((await screen.findByRole('alert')).textContent).toContain('KS_ALLOWED_REMOTES');
     // The dialog stays open, so the admin corrects the URL.
     expect(screen.getByRole('dialog')).toBeTruthy();
@@ -123,8 +130,9 @@ describe('hosted workspaces', () => {
     render(<WorkspacesPage workspaces={[]} onChanged={vi.fn()} />);
     await waitFor(() => expect(list).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
-    expect(screen.getByRole('radio', { name: 'Local Path' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Existing Workspaces' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: 'Local Path' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('radio', { name: 'Existing Workspaces' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText('Optional integration')).toBeTruthy();
     expect(screen.queryByText(allowed)).toBeNull();
   });
 });

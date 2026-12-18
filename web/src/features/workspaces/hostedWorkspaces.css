@@ -1,20 +1,8 @@
 .hosted-workspace-allowed {
   display: grid;
-  gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-soft);
-  padding: 10px 12px;
+  gap: 4px;
   color: var(--muted);
-  font-size: 13px;
-}
-
-.hosted-workspace-allowed ul {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: 12px;
 }
 
 .hosted-workspace-allowed code {
@@ -31,6 +19,11 @@
   color: var(--danger, #b42318);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+/* A step a server with sign-in does not take. */
+.workspace-registration-steps li.unavailable {
+  opacity: 0.5;
 }
 
 .workspace-manager-list-item.hosted-workspace-pending {

@@ -1,10 +1,7 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { HostedWorkspaceEntry, HostedWorkspaces } from '../../lib/types';
-import { parseSources } from './sourceSettings';
-import { inferWorkspaceNameFromRemoteURL } from './workspaceDraft';
-import { BranchField, SourcesField } from './workspaceFields';
 import './hostedWorkspaces.css';
 
 const pollMs = 2000;
@@ -54,60 +51,12 @@ export function addsHostedWorkspaces(hosted: HostedWorkspaces | null): boolean {
 
 const stateLabels: Record<HostedWorkspaceEntry['state'], string> = { ready: 'Ready', cloning: 'Cloning', failed: 'Not ready' };
 
-// The Remote Git URL form of a server with sign-in. The server clones the repository and hosts the workspace.
-export function HostedWorkspaceForm({ hosted, onAdded, onCancel }: {
-  hosted: HostedWorkspaces;
-  onAdded: (entry: HostedWorkspaceEntry) => void | Promise<void>;
-  onCancel: () => void;
-}) {
-  const [remoteUrl, setRemoteUrl] = useState('');
-  const [name, setName] = useState('');
-  const [nameEdited, setNameEdited] = useState(false);
-  const [branch, setBranch] = useState('');
-  const [sources, setSources] = useState('plans');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      const entry = await api.addHostedWorkspace({
-        remoteUrl: remoteUrl.trim(),
-        name: name.trim() || undefined,
-        defaultBranch: branch.trim() || undefined,
-        folders: parseSources(sources).map((path) => ({ path }))
-      });
-      await onAdded(entry);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The workspace was not added.');
-      setBusy(false);
-    }
-  };
-
-  return <form className="workspace-registration-form" onSubmit={submit}>
-    <div className="registration-mode-toggle" role="radiogroup" aria-label="Workspace registration mode">
-      <button className="secondary active" type="button" role="radio" aria-checked="true">Remote Git URL</button>
-    </div>
-    <div className="hosted-workspace-allowed">
-      <span>This server clones only from its allowed remotes:</span>
-      <ul>{hosted.allowedRemotes.map((remote) => <li key={remote}><code>{remote}</code></li>)}</ul>
-    </div>
-    <label className="repo-field">Remote Git URL<input value={remoteUrl} onChange={(event) => {
-      const next = event.target.value; setRemoteUrl(next); if (!nameEdited) setName(inferWorkspaceNameFromRemoteURL(next));
-    }} placeholder="https://git.example.com/projects/KEY/repos/name" disabled={busy} autoComplete="off" spellCheck={false} autoFocus /></label>
-
-    {remoteUrl.trim() && <div className="workspace-registration-revealed">
-      <label className="repo-field">Workspace Name<input value={name} onChange={(event) => { setName(event.target.value); setNameEdited(true); }} placeholder="Discovery" disabled={busy} /></label>
-      <div className="repo-field-grid"><BranchField value={branch} onChange={setBranch} placeholder="The remote's default" /><SourcesField value={sources} onChange={setSources} /></div>
-    </div>}
-    {error && <p className="hosted-workspace-error" role="alert">{error}</p>}
-    <div className="workspace-registration-actions">
-      <button className="secondary" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
-      <button className="primary" type="submit" disabled={busy || !remoteUrl.trim() || !name.trim()}>{busy ? 'Adding...' : 'Add workspace'}</button>
-    </div>
-  </form>;
+// The remotes a server with sign-in clones from, shown below the URL field.
+export function AllowedRemotes({ hosted }: { hosted: HostedWorkspaces }) {
+  return <div className="hosted-workspace-allowed">
+    <span>This server clones only from its allowed remotes:</span>
+    {hosted.allowedRemotes.map((remote) => <code key={remote}>{remote}</code>)}
+  </div>;
 }
 
 // A hosted workspace the board does not hold yet: its clone runs, or it failed.
