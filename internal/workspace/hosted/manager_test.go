@@ -128,6 +128,15 @@ func TestAnAdminAddsAHostedWorkspaceFromAnAllowedRemote(t *testing.T) {
 	if len(narrowed.Entries()) != 0 {
 		t.Fatalf("entries after a removal = %#v", narrowed.Entries())
 	}
+
+	// The id follows the name an admin gives, so one repository serves a second workspace under another name.
+	named, err := manager.Add(AddInput{RemoteURL: origin + "/team/sandbox.git", Name: "Shop Sandbox"})
+	if err != nil || named.ID != "shop-sandbox" || named.Name != "Shop Sandbox" {
+		t.Fatalf("a named add = %#v, %v", named, err)
+	}
+	if entry := settled(t, manager, "shop-sandbox"); entry.State != StateReady {
+		t.Fatalf("the named workspace = %#v", entry)
+	}
 }
 
 func TestAddRefusesARemoteOutsideTheListAndLeavesNoCheckoutAfterAFailedClone(t *testing.T) {

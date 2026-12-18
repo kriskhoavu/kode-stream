@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../shared/api';
-import type { HostedWorkspaces, RuntimeContext } from '../lib/types';
+import type { HostedWorkspaceEntry, HostedWorkspaces, RuntimeContext, WorkspaceConfig } from '../lib/types';
 import { WorkspacesPage } from './WorkspacesPage';
 
 afterEach(() => {
@@ -16,66 +16,115 @@ const signedIn = (role: 'admin' | 'editor'): RuntimeContext => ({
 });
 
 const paths = { dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' };
+const allowed = 'https://git.example.com/projects/SHOP';
+const declared: HostedWorkspaceEntry = { id: 'main', name: 'Main', remoteUrl: 'https://git.example.com/scm/shop/main.git', declared: true, state: 'ready' };
+const hostedWorkspace = (id: string, name: string): WorkspaceConfig => ({
+  id, name, path: `/data/hosted/${id}`, baselineBranch: 'master', sources: ['plans'], createdAt: '', accessMode: 'hosted'
+} as WorkspaceConfig);
 
-describe('hosted repositories', () => {
-  it('lets an admin add a repository from the allowed remotes and remove it', async () => {
+describe('hosted workspaces', () => {
+  it('lets an admin add a workspace from the allowed remotes in the Add workspace dialog', async () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
-    let listed: HostedWorkspaces = { allowedRemotes: ['https://git.example.com/projects/SHOP'], workspaces: [{ id: 'main', name: 'Main', remoteUrl: 'https://git.example.com/scm/shop/main.git', declared: true, state: 'ready' }] };
+    let listed: HostedWorkspaces = { allowedRemotes: [allowed], workspaces: [declared] };
     vi.spyOn(api, 'hostedWorkspaces').mockImplementation(async () => listed);
-    const add = vi.spyOn(api, 'addHostedWorkspace').mockImplementation(async (input) => {
-      const entry = { id: 'deployment', name: 'deployment', remoteUrl: 'https://git.example.com/scm/shop/deployment.git', declared: false, state: 'ready' as const };
+    const add = vi.spyOn(api, 'addHostedWorkspace').mockImplementation(async () => {
+      const entry: HostedWorkspaceEntry = { id: 'deployment', name: 'deployment', remoteUrl: 'https://git.example.com/scm/shop/deployment.git', declared: false, state: 'failed', error: 'source "helm" does not exist' };
       listed = { ...listed, workspaces: [...listed.workspaces, entry] };
-      expect(input.remoteUrl).toBe('https://git.example.com/projects/SHOP/repos/deployment');
       return entry;
     });
     const remove = vi.spyOn(api, 'removeHostedWorkspace').mockImplementation(async () => {
       listed = { ...listed, workspaces: listed.workspaces.filter((entry) => entry.declared) };
       return { ok: true };
     });
-    const onChanged = vi.fn();
-    render(<WorkspacesPage workspaces={[]} runtimeContext={signedIn('admin')} onChanged={onChanged} />);
+    render(<WorkspacesPage workspaces={[hostedWorkspace('main', 'Main')]} runtimeContext={signedIn('admin')} onChanged={vi.fn()} />);
 
-    // Registration stays off on a server with sign-in. The allowed remotes are the one way in.
-    expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(await screen.findByRole('button', { name: 'Add repository' }));
-    expect(screen.getByText('https://git.example.com/projects/SHOP')).toBeTruthy();
-    // A workspace the file declares is not listed for removal.
-    expect(screen.queryByText('Added repositories')).toBeNull();
+    // Registration of a path stays off on a server with sign-in. The dialog offers the remote alone.
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
+    expect(screen.getByRole('radio', { name: 'Remote Git URL' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Local Path' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Existing Workspaces' })).toBeNull();
+    expect(screen.getByText(allowed)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('Repository URL'), { target: { value: ' https://git.example.com/projects/SHOP/repos/deployment ' } });
-    fireEvent.change(screen.getByLabelText('Folders'), { target: { value: 'helm, docs' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add repository' }).at(-1)!);
+    fireEvent.change(screen.getByLabelText('Remote Git URL'), { target: { value: ' https://git.example.com/projects/SHOP/repos/deployment ' } });
+    expect((screen.getByLabelText('Workspace Name') as HTMLInputElement).value).toBe('deployment');
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('wiki'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add workspace' }).at(-1)!);
     await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
-    expect(add.mock.calls[0][0].folders).toEqual([{ path: 'helm' }, { path: 'docs' }]);
+    expect(add.mock.calls[0][0]).toEqual({ remoteUrl: 'https://git.example.com/projects/SHOP/repos/deployment', name: 'deployment', defaultBranch: undefined, folders: [{ path: 'plans' }, { path: 'wiki' }] });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove deployment' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    // The dialog closes. The list holds the workspace the server could not make ready, with the reason.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('Not ready')).toBeTruthy();
+    expect(screen.getByText('source "helm" does not exist')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove deployment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove workspace' }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith('deployment'));
+    await waitFor(() => expect(screen.queryByText('Not ready')).toBeNull());
+  });
+
+  it('shows a clone that runs, and removes only a workspace that was added', async () => {
+    vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
+    const added: HostedWorkspaceEntry = { id: 'deployment', name: 'Deployment', remoteUrl: 'https://git.example.com/scm/shop/deployment.git', declared: false, state: 'ready' };
+    const cloning: HostedWorkspaceEntry = { id: 'docs', name: 'Docs', remoteUrl: 'https://git.example.com/scm/shop/docs.git', declared: false, state: 'cloning' };
+    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], workspaces: [declared, added, cloning] });
+    const remove = vi.spyOn(api, 'removeHostedWorkspace').mockResolvedValue({ ok: true });
+    const deleteWorkspace = vi.spyOn(api, 'deleteWorkspace');
+    const onChanged = vi.fn();
+    render(<WorkspacesPage workspaces={[hostedWorkspace('main', 'Main'), hostedWorkspace('deployment', 'Deployment')]} runtimeContext={signedIn('admin')} onChanged={onChanged} />);
+
+    // A clone that runs is listed and cannot be removed yet.
+    expect(await screen.findByText('Cloning')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove Docs' })).toBeNull();
+
+    // The workspaces file declares Main, so the browser does not remove it.
+    expect((screen.getByRole('button', { name: 'Remove' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Deployment/ }));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Remove' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.getByText(/The server also deletes its checkout\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove workspace' }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('deployment'));
+    expect(deleteWorkspace).not.toHaveBeenCalled();
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByText('Added repositories')).toBeNull());
   });
 
   it('shows the server\'s refusal of a remote outside the list', async () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
-    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: ['https://git.example.com/projects/SHOP'], workspaces: [] });
+    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], workspaces: [] });
     vi.spyOn(api, 'addHostedWorkspace').mockRejectedValue(new Error('KS_ALLOWED_REMOTES lists no entry that holds https://git.example.com/projects/OTHER/repos/x'));
     render(<WorkspacesPage workspaces={[]} runtimeContext={signedIn('admin')} onChanged={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Add repository' }));
-    fireEvent.change(screen.getByLabelText('Repository URL'), { target: { value: 'https://git.example.com/projects/OTHER/repos/x' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add repository' }).at(-1)!);
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
+    fireEvent.change(screen.getByLabelText('Remote Git URL'), { target: { value: 'https://git.example.com/projects/OTHER/repos/x' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add workspace' }).at(-1)!);
     expect((await screen.findByRole('alert')).textContent).toContain('KS_ALLOWED_REMOTES');
+    // The dialog stays open, so the admin corrects the URL.
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
-  it('offers nothing to an editor, and nothing where the server lists no remote', async () => {
+  it('adds nothing for an editor, and nothing where the server lists no remote', async () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
     const list = vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [], workspaces: [] });
     const first = render(<WorkspacesPage workspaces={[]} runtimeContext={signedIn('editor')} onChanged={vi.fn()} />);
     expect(list).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Add repository' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(true);
     first.unmount();
 
     render(<WorkspacesPage workspaces={[]} runtimeContext={signedIn('admin')} onChanged={vi.fn()} />);
     await waitFor(() => expect(list).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: 'Add repository' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('keeps the three ways of a server without sign-in', async () => {
+    vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
+    const list = vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], workspaces: [] });
+    render(<WorkspacesPage workspaces={[]} onChanged={vi.fn()} />);
+    await waitFor(() => expect(list).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
+    expect(screen.getByRole('radio', { name: 'Local Path' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Existing Workspaces' })).toBeTruthy();
+    expect(screen.queryByText(allowed)).toBeNull();
   });
 });

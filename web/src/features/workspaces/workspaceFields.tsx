@@ -54,7 +54,7 @@ export function SourcesField({ value, onChange }: { value: string; onChange: (va
   );
 }
 
-export function BranchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function BranchField({ value, onChange, placeholder = 'Base branch' }: { value: string; onChange: (value: string) => void; placeholder?: string }) {
   const normalized = value.trim().toLowerCase();
   return (
     <label className="repo-field">Base Branch
@@ -69,7 +69,7 @@ export function BranchField({ value, onChange }: { value: string; onChange: (val
             main
           </button>
         </div>
-        <input value={value} onChange={(event) => onChange(event.target.value)} placeholder="Base branch" />
+        <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
       </div>
     </label>
   );

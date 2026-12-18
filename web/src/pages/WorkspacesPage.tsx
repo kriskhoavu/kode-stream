@@ -3,7 +3,7 @@ import { ArrowLeft, CheckCircle2, Download, ExternalLink, FolderGit2, FolderOpen
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { WorkspaceHealthPanel } from '../components/ReliabilityPanels';
 import { api } from '../shared/api';
-import type { RuntimeContext, WorkspaceConfig, SourceSurface, SystemConfigPaths } from '../lib/types';
+import type { HostedWorkspaceEntry, RuntimeContext, WorkspaceConfig, SourceSurface, SystemConfigPaths } from '../lib/types';
 import { workspaceSources } from '../lib/sources';
 import { lastPathSegment } from '../features/workspaces/sourceSettings';
 import { notifyReliabilityChanged } from '../features/reliability/hooks';
@@ -16,7 +16,7 @@ import { useWorkspaceRegistrationDraft } from '../features/workspaces/useWorkspa
 import { useWorkspaceImport } from '../features/workspaces/useWorkspaceImport';
 import { WorkspaceImportReview, WorkspaceImportResults } from '../features/workspaces/workspaceImportReview';
 import { SourceSettingsDialog } from '../features/workspaces/SourceSettingsDialog';
-import { HostedRepositoriesDialog, offersHostedRepositories, useHostedWorkspaces } from '../features/workspaces/HostedRepositories';
+import { HostedWorkspaceForm, addsHostedWorkspaces, useHostedWorkspaces } from '../features/workspaces/HostedWorkspaces';
 import { useWorkspaceEdit } from '../features/workspaces/useWorkspaceEdit';
 import { GeneralSectionActions, SourcesSectionActions, sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
 import { type WorkspaceNotice, WorkspaceNoticePanel, scanNotice, scanSummary, scanWarnings } from '../features/workspaces/workspaceNotice';
@@ -61,19 +61,24 @@ export function WorkspacesPage({ workspaces, runtimeContext = openRuntimeContext
 const busy = pendingOperations.length > 0;
   const registrationLocationReady = registrationMode === 'local_path' ? Boolean(path.trim()) : registrationMode === 'remote_clone' ? Boolean(remoteUrl.trim()) : Boolean(importSourcePath.trim());
   const operationBusy = (operation: string) => pendingOperations.includes(operation);
-  // Each control follows the capability of the route it calls. A hosted workspace takes no write and is not removed
-  // from the browser: its workspaces file declares it.
+  // Each control follows the capability of the route it calls. A hosted workspace takes no write. An admin removes one
+  // that was added from the allowed remotes, and the workspaces file alone removes one it declares.
   const { capabilities } = runtimeContext;
   const canScan = capabilities.write;
   const canWrite = capabilities.write;
   const canRegisterWorkspace = capabilities.workspace_registration;
   const canUseHost = capabilities.host;
-  // An admin adds a repository from the server's allowed remotes. It becomes a hosted workspace.
+  // Where registration is off, an admin adds a workspace from the server's allowed remotes, and the server hosts it.
   const { hosted: hostedWorkspaces, reload: reloadHostedWorkspaces } = useHostedWorkspaces(capabilities.system, onChanged);
-  const [hostedOpen, setHostedOpen] = useState(false);
+  const addsHosted = !canRegisterWorkspace && addsHostedWorkspaces(hostedWorkspaces);
+  const hostedEntries = hostedWorkspaces?.workspaces ?? [];
+  const addedHosted = new Set(hostedEntries.filter((entry) => !entry.declared).map((entry) => entry.id));
+  const pendingHosted = hostedEntries.filter((entry) => entry.state !== 'ready' && !workspaces.some((workspace) => workspace.id === entry.id));
+  const notFetched = Object.fromEntries(hostedEntries.filter((entry) => entry.state === 'failed' && workspaces.some((workspace) => workspace.id === entry.id)).map((entry) => [entry.id, entry.error ?? 'The server could not fetch this workspace.']));
+  const [pendingToRemove, setPendingToRemove] = useState<HostedWorkspaceEntry | null>(null);
   const hosted = (repo: WorkspaceConfig) => repo.accessMode === 'hosted';
   const canWriteIn = (repo: WorkspaceConfig) => canWrite && !hosted(repo);
-  const canRemove = (repo: WorkspaceConfig) => canRegisterWorkspace && !hosted(repo);
+  const canRemove = (repo: WorkspaceConfig) => hosted(repo) ? addedHosted.has(repo.id) : canRegisterWorkspace;
   const setBusy = (pending: boolean, operation = 'workspace-form') => {
     setPendingOperations((current) => pending
       ? current.includes(operation) ? current : [...current, operation]
@@ -260,7 +265,7 @@ const busy = pendingOperations.length > 0;
     try {
       for (const workspace of targets) {
         try {
-          await api.deleteWorkspace(workspace.id);
+          await (hosted(workspace) ? api.removeHostedWorkspace(workspace.id) : api.deleteWorkspace(workspace.id));
           removedCount += 1;
         } catch (err) {
           failureCount += 1;
@@ -286,11 +291,34 @@ const busy = pendingOperations.length > 0;
         });
       }
       if (removedCount > 0) {
+        if (targets.some(hosted)) await reloadHostedWorkspaces();
         await onChanged();
       }
     } finally {
       setBusy(false);
       setWorkspacesToRemove(null);
+    }
+  };
+
+  // The clone runs on the server. The list shows it until the workspace is ready.
+  const hostedAdded = async (entry: HostedWorkspaceEntry) => {
+    setRegistrationOpen(false);
+    setNotice(null);
+    await reloadHostedWorkspaces(entry.id);
+  };
+
+  const removePendingHosted = async (entry: HostedWorkspaceEntry) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.removeHostedWorkspace(entry.id);
+      setNotice({ tone: 'success', title: 'Workspace removed', details: [entry.name] });
+      await reloadHostedWorkspaces();
+    } catch (err) {
+      setNotice({ tone: 'error', title: `Could not remove ${entry.name}`, details: [errorMessage(err)] });
+    } finally {
+      setBusy(false);
+      setPendingToRemove(null);
     }
   };
 
@@ -416,10 +444,7 @@ const busy = pendingOperations.length > 0;
           <button className="secondary" type="button" onClick={() => void scanAll()} disabled={operationBusy('scan-all') || !workspaces.some((repo) => !hosted(repo)) || !canScan}>
             <RotateCw size={16} /> Scan all
           </button>
-          {offersHostedRepositories(hostedWorkspaces) && <button className="secondary" type="button" onClick={() => setHostedOpen(true)}>
-            <FolderGit2 size={16} /> Add repository
-          </button>}
-          <button className="primary" type="button" onClick={() => setRegistrationOpen(true)} disabled={!canRegisterWorkspace}>
+          <button className="primary" type="button" onClick={() => setRegistrationOpen(true)} disabled={!canRegisterWorkspace && !addsHosted}>
             <Plus size={16} /> Add workspace
           </button>
         </div>
@@ -439,6 +464,9 @@ const busy = pendingOperations.length > 0;
             setSelectedWorkspaceIds([]);
           }}
           onToggleSelection={toggleWorkspaceSelection}
+          pending={pendingHosted}
+          notFetched={notFetched}
+          onRemovePending={setPendingToRemove}
         />
 
         <div className="repo-list-panel workspace-manager-detail">
@@ -536,13 +564,13 @@ const busy = pendingOperations.length > 0;
         </div>
       </div>
 
-      {hostedOpen && hostedWorkspaces && <HostedRepositoriesDialog hosted={hostedWorkspaces} onReload={reloadHostedWorkspaces} onChanged={onChanged} onClose={() => setHostedOpen(false)} />}
       {registrationOpen && <ModalLayer><section className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeRegistration(); }}>
         <div ref={registrationDialog.ref as RefObject<HTMLDivElement>} className="modal-panel workspace-registration-modal" role="dialog" aria-modal="true" aria-labelledby="add-workspace-title">
           <header>
-            <div><h2 id="add-workspace-title">Add workspace</h2><span>Register, clone, or import existing workspace definitions.</span></div>
+            <div><h2 id="add-workspace-title">Add workspace</h2><span>{addsHosted ? 'The server clones the repository and hosts the workspace.' : 'Register, clone, or import existing workspace definitions.'}</span></div>
             <button className="icon-button" type="button" onClick={closeRegistration} aria-label="Close add workspace"><X size={16} /></button>
           </header>
+          {addsHosted && hostedWorkspaces ? <HostedWorkspaceForm hosted={hostedWorkspaces} onAdded={hostedAdded} onCancel={closeRegistration} /> : <>
           {registrationMode !== 'existing_workspace' && <ol className="workspace-registration-steps" aria-label="Workspace registration progress">
             <li className={registrationStep === 1 ? 'active' : 'complete'}><span>1</span><div><strong>Repository</strong><small>Location and content</small></div></li>
             <li className={registrationStep === 2 ? 'active' : ''}><span>2</span><div><strong>Jira</strong><small>Optional integration</small></div></li>
@@ -617,8 +645,18 @@ const busy = pendingOperations.length > 0;
               </div>
             </>}
           </form>
+          </>}
         </div>
       </section></ModalLayer>}
+      {pendingToRemove && <ConfirmDialog
+        title="Remove workspace"
+        message={`Remove ${pendingToRemove.name}? The server deletes its record and what it cloned. The remote repository stays as it is.`}
+        confirmLabel={busy ? 'Removing...' : 'Remove workspace'}
+        busy={busy}
+        danger
+        onCancel={() => setPendingToRemove(null)}
+        onConfirm={() => void removePendingHosted(pendingToRemove)}
+      />}
 		{importConfirmOpen && <ConfirmDialog
 			title="Import selected workspaces"
 			message={`Import ${importSelection.length} workspace${importSelection.length === 1 ? '' : 's'} into ${importPreview?.destinationPath ?? 'the effective registry'} and start indexing?`}

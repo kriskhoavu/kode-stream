@@ -1,6 +1,7 @@
 import { Search, SquareCheckBig } from 'lucide-react';
-import type { WorkspaceConfig } from '../../lib/types';
+import type { HostedWorkspaceEntry, WorkspaceConfig } from '../../lib/types';
 import { sourcePaths } from '../../lib/sources';
+import { PendingHostedWorkspace } from './HostedWorkspaces';
 
 export function filterWorkspaces(workspaces: WorkspaceConfig[], query: string): WorkspaceConfig[] {
   const normalized = query.trim().toLocaleLowerCase();
@@ -18,7 +19,10 @@ export function WorkspaceList({
   onQueryChange,
   onSelect,
   onToggleBulkMode,
-  onToggleSelection
+  onToggleSelection,
+  pending = [],
+  notFetched = {},
+  onRemovePending
 }: {
   workspaces: WorkspaceConfig[];
   selectedWorkspaceId: string;
@@ -29,8 +33,15 @@ export function WorkspaceList({
   onSelect: (workspaceId: string) => void;
   onToggleBulkMode: () => void;
   onToggleSelection: (workspaceId: string) => void;
+  // Hosted workspaces the board does not hold yet: a clone that runs, or one that failed.
+  pending?: HostedWorkspaceEntry[];
+  // Why the server could not fetch a hosted workspace it holds, by workspace id.
+  notFetched?: Record<string, string>;
+  onRemovePending?: (entry: HostedWorkspaceEntry) => void;
 }) {
   const visibleWorkspaces = filterWorkspaces(workspaces, query);
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visiblePending = pending.filter((entry) => !normalizedQuery || [entry.name, entry.remoteUrl].some((value) => value.toLocaleLowerCase().includes(normalizedQuery)));
 
   return <aside className="workspace-manager-list" aria-label="Registered workspaces">
     <div className="workspace-manager-list-header">
@@ -68,13 +79,14 @@ export function WorkspaceList({
             </span>
             <span className="workspace-manager-item-path" title={workspace.path}>{workspace.path}</span>
             <span className="workspace-manager-item-meta">
-              {workspace.accessMode === 'hosted' ? 'Hosted' : workspace.registrationMode === 'remote_clone' ? 'Remote' : workspace.registrationMode === 'existing_workspace' ? 'Imported' : 'Local'} · {sourcePaths(workspace).length} source{sourcePaths(workspace).length === 1 ? '' : 's'}
+              {workspace.accessMode === 'hosted' ? (workspace.id in notFetched ? <span title={notFetched[workspace.id]}>Hosted, not fetched</span> : 'Hosted') : workspace.registrationMode === 'remote_clone' ? 'Remote' : workspace.registrationMode === 'existing_workspace' ? 'Imported' : 'Local'} · {sourcePaths(workspace).length} source{sourcePaths(workspace).length === 1 ? '' : 's'}
             </span>
           </button>
         </div>;
       })}
-      {visibleWorkspaces.length === 0 && <div className="workspace-manager-list-empty">
-        {workspaces.length === 0 ? 'No workspaces registered.' : 'No workspaces match your search.'}
+      {visiblePending.map((entry) => <PendingHostedWorkspace key={entry.id} entry={entry} onRemove={onRemovePending} />)}
+      {visibleWorkspaces.length === 0 && visiblePending.length === 0 && <div className="workspace-manager-list-empty">
+        {workspaces.length === 0 && pending.length === 0 ? 'No workspaces registered.' : 'No workspaces match your search.'}
       </div>}
     </div>
   </aside>;

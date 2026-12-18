@@ -1,0 +1,58 @@
+.hosted-workspace-allowed {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-soft);
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hosted-workspace-allowed ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hosted-workspace-allowed code {
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.hosted-workspace-error {
+  margin: 0;
+  border: 1px solid var(--danger, #b42318);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--danger, #b42318);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.workspace-manager-list-item.hosted-workspace-pending {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px;
+  border: 1px dashed var(--line);
+  padding: 10px;
+}
+
+.hosted-workspace-pending-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hosted-workspace-pending-error {
+  color: var(--danger, #b42318);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.workspace-manager-state.hosted-workspace-failed {
+  color: var(--danger, #b42318);
+}

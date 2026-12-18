@@ -90,12 +90,14 @@ export function inferWorkspaceNameFromRemoteURL(remoteUrl: string): string {
 
 export function workspaceRemovalMessage(workspaces: WorkspaceConfig[]): string {
   if (workspaces.length === 0) return 'No workspaces selected.';
+  // The server deletes the checkout of a hosted workspace it removes. The remote repository stays as it is.
+  const hostedCount = workspaces.filter((workspace) => workspace.accessMode === 'hosted').length;
   if (workspaces.length === 1) {
     const [workspace] = workspaces;
-		return `Remove ${workspace.name}? Cached items will be removed from the board${workspace.clonePathManaged && workspace.managedCloneVerified ? ', and the server-verified managed cloned repository folder will be deleted.' : '.'}`;
+		return `Remove ${workspace.name}? Cached items will be removed from the board${workspace.clonePathManaged && workspace.managedCloneVerified ? ', and the server-verified managed cloned repository folder will be deleted.' : '.'}${hostedCount > 0 ? ' The server also deletes its checkout.' : ''}`;
   }
 	const managedCloneCount = workspaces.filter((workspace) => workspace.clonePathManaged && workspace.managedCloneVerified).length;
-  return `Remove ${workspaces.length} selected workspaces? Cached items will be removed from the board${managedCloneCount > 0 ? `, and ${managedCloneCount} managed cloned repository folder${managedCloneCount === 1 ? '' : 's'} will be deleted.` : '.'}`;
+  return `Remove ${workspaces.length} selected workspaces? Cached items will be removed from the board${managedCloneCount > 0 ? `, and ${managedCloneCount} managed cloned repository folder${managedCloneCount === 1 ? '' : 's'} will be deleted.` : '.'}${hostedCount > 0 ? ` The server also deletes the checkout of ${hostedCount} hosted workspace${hostedCount === 1 ? '' : 's'}.` : ''}`;
 }
 
 export function pathFromDrop(event: DragEvent<HTMLElement>): string {

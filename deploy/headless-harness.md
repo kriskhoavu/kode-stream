@@ -107,16 +107,22 @@ Each entry is an HTTP or HTTPS URL: a host, an owner, one repository, or a Bitbu
 `https://git.example.com/projects/SHOP`. An entry holds every repository below it, and only at a whole path part:
 `/team` does not hold `/team-other`.
 
-An admin opens **Workspaces**, then **Add repository**, and gives the repository's URL and the folders that hold its
-plans or knowledge. The URL is a clone URL or a Bitbucket Data Center repository page
-(`/projects/<key>/repos/<name>`). The server clones in the background and lists the result.
+On a server with sign-in, an admin opens **Workspaces**, then **Add workspace**, and gives the repository's URL, a
+name and the folders that hold its plans or knowledge. The URL is a clone URL or a Bitbucket Data Center repository
+page (`/projects/<key>/repos/<name>`). The server clones in the background, and the list shows the clone until the
+workspace is ready, or why it is not.
+
+A server without sign-in keeps its own **Add workspace**, which registers a path or clones any remote. There the
+route `POST /api/hosted-workspaces` adds a hosted workspace.
 
 - The workspace is hosted, with the limits of a declared one, and clones with the same token.
+- Its id follows its name, so a second workspace of one repository takes another name.
 - It follows the remote's default branch unless the admin names one.
 - Its record is in the store, so the server fetches it again at each start. A workspace whose remote left the list
   keeps its record and is not fetched.
 - The board sets its harness. No file declares it.
-- An admin removes it with its checkout. Only the workspaces file removes a workspace it declares.
+- An admin removes it with its checkout, with **Remove** on the workspace. Only the workspaces file removes a
+  workspace it declares.
 
 ## Provider Profiles
 

@@ -126,11 +126,12 @@ func (m *Manager) Add(input AddInput) (Entry, error) {
 	}
 	name := repositoryName(clone)
 	workspace := Workspace{ID: strings.TrimSpace(input.ID), Name: strings.TrimSpace(input.Name), RemoteURL: clone, DefaultBranch: strings.TrimSpace(input.DefaultBranch), Folders: input.Folders}
-	if workspace.ID == "" {
-		workspace.ID = idFrom(name)
-	}
 	if workspace.Name == "" {
 		workspace.Name = name
+	}
+	// The id follows the name, so a second workspace of one repository takes another name.
+	if workspace.ID == "" {
+		workspace.ID = idFrom(workspace.Name)
 	}
 	followsRemote := workspace.DefaultBranch == ""
 	if err := workspace.normalize(); err != nil {
