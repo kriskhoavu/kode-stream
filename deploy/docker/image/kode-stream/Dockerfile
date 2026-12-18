@@ -2,14 +2,24 @@
 # its sign-in settings. KS_AUTH_MODE=none runs it without sign-in. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image.
 ARG RUNTIME_BASE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
+FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS node
+
+# Git tracks the web app's entry page and not its scripts, so the image builds them from the source.
+FROM node AS web-build
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci --no-fund --no-audit
+COPY tsconfig.json vite.config.ts ./
+COPY web web
+RUN npm run build
+
 FROM golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437 AS go-build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+COPY --from=web-build /src/internal/server/frontend internal/server/frontend
 RUN CGO_ENABLED=0 go build -o /out/kode-stream ./cmd/kode-stream
-
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS node
 
 FROM ${RUNTIME_BASE}
 # A new CLI version is a commit, so one tag always holds the same CLIs.
