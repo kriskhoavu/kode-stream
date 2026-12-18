@@ -273,7 +273,7 @@ func newHostedManager(runtimeConfig system.RuntimeConfig, paths system.Paths, st
 			log.Printf("harness: applying the declared workspace settings: %v", err)
 		}
 	}
-	return &hosted.Manager{Syncer: hosted.Syncer{Root: filepath.Join(paths.Dir, "hosted"), Registry: store, Getenv: environ.Get}, Allowed: allowed, Store: store, Report: report}, file, nil
+	return &hosted.Manager{Syncer: hosted.Syncer{Root: filepath.Join(paths.Dir, "hosted"), Registry: store, Getenv: environ.Get}, Allowed: allowed, Store: store, Report: report, Forget: harnessService.Forget}, file, nil
 }
 
 func harnessTranscripts(path string, limit int) ([]domain.TranscriptTurn, error) {

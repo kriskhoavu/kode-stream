@@ -64,6 +64,8 @@ func (s *Service) DashboardSettings(ctx context.Context) (DashboardSettings, err
 	if err != nil {
 		return DashboardSettings{}, err
 	}
+	// A workspace that left the registry is not shown, so a save does not send it back.
+	s.dropUnregistered(&settings)
 	view := DashboardSettings{Revision: settings.Revision, WorkspaceModels: settings.WorkspaceModels, Enabled: settings.Enabled, AutoStart: settings.AutoStart, RequireReview: settings.RequireReview, AskQuestions: settings.QuestionGate(domain.Task{}),
 		Slots:  map[string]int{"scout": 1, "sorter": 1, "planner": settings.Slots.Planner, "reviewer": settings.Slots.Reviewer, "coder": settings.Slots.Coder, "qa": settings.Slots.QAFixer},
 		Paused: map[string]bool{}, Sources: []DashboardSource{}, Workspaces: []DashboardWorkspace{}, ModelPolicy: map[domain.Role]DashboardRolePolicy{}}
@@ -110,6 +112,7 @@ func (s *Service) DashboardSettings(ctx context.Context) (DashboardSettings, err
 // Settings the dashboard does not show keep their stored values.
 func (s *Service) SaveDashboardSettings(ctx context.Context, view DashboardSettings, actor domain.Actor) (DashboardSettings, error) {
 	settings := s.settingsNow(ctx)
+	s.dropUnregistered(&settings)
 	expected := view.Revision
 	if view.ExpectedRevision != nil {
 		expected = *view.ExpectedRevision

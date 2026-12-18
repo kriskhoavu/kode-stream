@@ -80,3 +80,64 @@ func TestHarnessSettingsRefuseADeclaredFieldAndKeepTheRest(t *testing.T) {
 		t.Fatalf("status = %s", status.Body.String())
 	}
 }
+
+// A removed workspace leaves the settings. A save builds on the stored settings and refuses a workspace nobody
+// registered, so one that stayed would refuse every later save.
+func TestHarnessSettingsDropARemovedWorkspace(t *testing.T) {
+	service, _ := newHarnessTestService(t)
+	ctx := context.Background()
+	ids := func() string {
+		settings, err := service.Settings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		names := make([]string, 0, len(settings.Workspaces))
+		for _, workspace := range settings.Workspaces {
+			names = append(names, workspace.WorkspaceID)
+		}
+		return strings.Join(names, ",")
+	}
+	// The registry holds ws alone.
+	if err := service.Declare(ctx, []harness.DeclaredWorkspace{{WorkspaceID: "ws", Ready: true}, {WorkspaceID: "removed", Ready: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(); got != "ws,removed" {
+		t.Fatalf("declared workspaces = %q", got)
+	}
+	if err := service.Forget(ctx, "removed"); err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(); got != "ws" {
+		t.Fatalf("after a removal = %q", got)
+	}
+	// A workspace the settings do not hold is no error.
+	if err := service.Forget(ctx, "never-there"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Settings that still name a workspace the registry lost: the dashboard's save drops it and goes through.
+	if err := service.Declare(ctx, []harness.DeclaredWorkspace{{WorkspaceID: "ws", Ready: true}, {WorkspaceID: "lost", Ready: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Declare(ctx, []harness.DeclaredWorkspace{{WorkspaceID: "ws", Ready: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(); got != "ws,lost" {
+		t.Fatalf("stored workspaces = %q", got)
+	}
+	handler := New(Dependencies{Harness: service}).Routes()
+	get := serveHarness(handler, http.MethodGet, "/api/harness/settings", "")
+	var view harness.DashboardSettings
+	if get.Code != http.StatusOK || json.Unmarshal(get.Body.Bytes(), &view) != nil {
+		t.Fatalf("get = %d body = %s", get.Code, get.Body.String())
+	}
+	revision := view.Revision
+	view.ExpectedRevision = &revision
+	body, _ := json.Marshal(view)
+	if put := serveHarness(handler, http.MethodPut, "/api/harness/settings", string(body)); put.Code != http.StatusOK {
+		t.Fatalf("a save after a workspace left = %d body = %s", put.Code, put.Body.String())
+	}
+	if got := ids(); got != "ws" {
+		t.Fatalf("after the save = %q", got)
+	}
+}

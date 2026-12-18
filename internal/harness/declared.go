@@ -74,6 +74,41 @@ func (s *Service) Declare(ctx context.Context, workspaces []DeclaredWorkspace) e
 	return nil
 }
 
+// Forget drops a workspace's own settings once the workspace has left the registry. A save refuses settings that name
+// a workspace nobody registered, so a removed workspace must not stay in them.
+func (s *Service) Forget(ctx context.Context, workspaceID string) error {
+	settings := s.settingsNow(ctx)
+	kept := slices.DeleteFunc(slices.Clone(settings.Workspaces), func(workspace domain.WorkspaceSettings) bool {
+		return workspace.WorkspaceID == workspaceID
+	})
+	if len(kept) == len(settings.Workspaces) {
+		return nil
+	}
+	settings.Workspaces = kept
+	normalized, err := settings.Normalize()
+	if err != nil {
+		return err
+	}
+	saved, err := s.repository.SaveSettings(ctx, normalized, settings.Revision)
+	if err != nil {
+		return err
+	}
+	s.emit(ctx, domain.Event{Kind: domain.EventSettingsUpdated, Actor: &domain.Actor{ActorID: "harness", DisplayName: "Kode Stream"}, Payload: payload(map[string]any{"revision": saved.Revision, "enabled": saved.Enabled, "forgot": workspaceID})})
+	return nil
+}
+
+// dropUnregistered removes the stored settings of workspaces the registry no longer holds. The dashboard's save builds
+// on the stored settings, so without this one removed workspace would refuse every later save.
+func (s *Service) dropUnregistered(settings *domain.Settings) {
+	if s.workspaces == nil {
+		return
+	}
+	settings.Workspaces = slices.DeleteFunc(slices.Clone(settings.Workspaces), func(workspace domain.WorkspaceSettings) bool {
+		_, found, err := s.workspaces.Get(workspace.WorkspaceID)
+		return err == nil && !found
+	})
+}
+
 func withoutProvider(parts []string) []string {
 	return slices.DeleteFunc(slices.Clone(parts), func(part string) bool { return part == settingsfile.PartProvider })
 }

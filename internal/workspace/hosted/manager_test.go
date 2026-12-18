@@ -118,9 +118,14 @@ func TestAnAdminAddsAHostedWorkspaceFromAnAllowedRemote(t *testing.T) {
 		t.Fatalf("after the list narrowed = %#v", entries)
 	}
 
-	removed := ""
+	removed, forgot := "", ""
+	narrowed.Forget = func(_ context.Context, id string) error { forgot = id; return nil }
 	if err := narrowed.Remove(context.Background(), "sandbox", func(id string) error { removed = id; return nil }); err != nil || removed != "sandbox" {
 		t.Fatalf("remove = %v, removed %q", err, removed)
+	}
+	// The harness drops the workspace's settings, or its next save names a workspace nobody registered.
+	if forgot != "sandbox" {
+		t.Fatalf("the harness was not told to forget the workspace: %q", forgot)
 	}
 	if _, err := os.Stat(filepath.Join(manager.Syncer.Root, "sandbox")); !os.IsNotExist(err) {
 		t.Fatalf("the checkout must be gone: %v", err)

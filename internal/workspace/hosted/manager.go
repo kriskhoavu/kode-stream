@@ -68,6 +68,8 @@ type Manager struct {
 	Store   Store
 	// Report receives every settled workspace after a change, so the harness knows which are ready.
 	Report func(context.Context, []Result)
+	// Forget drops what the harness holds for a workspace that was removed.
+	Forget func(context.Context, string) error
 
 	mu      sync.Mutex
 	order   []string
@@ -228,6 +230,11 @@ func (m *Manager) Remove(ctx context.Context, id string, remove func(string) err
 	}
 	m.mu.Unlock()
 	m.report(ctx)
+	if m.Forget != nil {
+		if err := m.Forget(ctx, id); err != nil {
+			return fmt.Errorf("drop the harness settings of %s: %w", id, err)
+		}
+	}
 	return nil
 }
 
