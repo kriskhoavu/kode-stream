@@ -114,6 +114,7 @@ func ValidateJiraConnection(input *models.JiraConnection) (*models.JiraConnectio
 		return nil, nil
 	}
 	connection := *input
+	connection.Integration = strings.TrimSpace(connection.Integration)
 	connection.DeploymentType = strings.ToLower(strings.TrimSpace(connection.DeploymentType))
 	connection.BaseURL = strings.TrimRight(strings.TrimSpace(connection.BaseURL), "/")
 	connection.ProjectKey = strings.ToUpper(strings.TrimSpace(connection.ProjectKey))

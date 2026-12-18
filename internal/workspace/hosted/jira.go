@@ -4,73 +4,58 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"sort"
 	"strings"
 
 	"kode-stream/internal/common/models"
 )
 
-// ErrNoJira reports a Jira choice that names no connection of the workspaces file.
-var ErrNoJira = errors.New("the workspaces file declares no such Jira connection")
+// ErrNoJira reports a Jira choice that names no integration of the workspaces file.
+var ErrNoJira = errors.New("the workspaces file declares no such Jira integration")
 
-// JiraOption is one Jira connection of the workspaces file, as an admin may choose it for an added workspace. It shows
+// JiraOption is one Jira integration of the workspaces file, as an admin may choose it for an added workspace. It shows
 // the host and never the token's variable: a connection names an environment variable and a host, so one a browser
 // wrote could send any secret of the server to any host.
 type JiraOption struct {
-	// From is the declared workspace that holds the connection.
-	From           string `json:"from"`
-	Name           string `json:"name"`
+	ID             string `json:"id"`
 	Host           string `json:"host"`
 	DeploymentType string `json:"deploymentType"`
-	// ProjectKey is that workspace's own project, a default for the form.
-	ProjectKey string `json:"projectKey"`
 
-	connection models.JiraConnection
+	integration JiraIntegration
 }
 
-// declaredJira lists the Jira connection of each declared workspace that has one.
-func declaredJira(file File) []JiraOption {
-	options := []JiraOption{}
-	for _, workspace := range file.Workspaces {
-		if workspace.Jira == nil {
-			continue
-		}
-		host := workspace.Jira.BaseURL
-		if parsed, err := url.Parse(workspace.Jira.BaseURL); err == nil && parsed.Host != "" {
+// jiraOptions lists the file's Jira integrations by id.
+func jiraOptions(file File) []JiraOption {
+	ids := make([]string, 0, len(file.Integrations.Jira))
+	for id := range file.Integrations.Jira {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	options := make([]JiraOption, 0, len(ids))
+	for _, id := range ids {
+		integration := file.Integrations.Jira[id]
+		host := integration.BaseURL
+		if parsed, err := url.Parse(integration.BaseURL); err == nil && parsed.Host != "" {
 			host = parsed.Host
 		}
-		options = append(options, JiraOption{From: workspace.ID, Name: workspace.Name, Host: host, DeploymentType: workspace.Jira.DeploymentType, ProjectKey: workspace.Jira.ProjectKey, connection: *workspace.Jira})
+		options = append(options, JiraOption{ID: id, Host: host, DeploymentType: integration.DeploymentType, integration: integration})
 	}
 	return options
 }
 
-// sameJira compares two connections without their project: the host, the account and the token's variable.
-func sameJira(a, b models.JiraConnection) bool {
-	return a.DeploymentType == b.DeploymentType && a.BaseURL == b.BaseURL && a.AccountEmail == b.AccountEmail && a.TokenEnvVar == b.TokenEnvVar
-}
-
-// JiraOptions lists each distinct Jira connection of the workspaces file once, under the first workspace that holds it.
+// JiraOptions lists the Jira integrations an added workspace may use.
 func (m *Manager) JiraOptions() []JiraOption {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	options := []JiraOption{}
-	for _, option := range m.jira {
-		known := false
-		for _, listed := range options {
-			known = known || sameJira(listed.connection, option.connection)
-		}
-		if !known {
-			options = append(options, option)
-		}
-	}
-	return options
+	return append([]JiraOption{}, m.jira...)
 }
 
-// jiraFor copies the connection of the declared workspace `from` and gives it another project. Neither names it: none.
-func (m *Manager) jiraFor(from, projectKey string) (*models.JiraConnection, error) {
-	from, projectKey = strings.TrimSpace(from), strings.TrimSpace(projectKey)
-	if from == "" {
+// jiraFor is the connection of a workspace that uses the integration id for its own project. Neither is named: none.
+func (m *Manager) jiraFor(id, projectKey string) (*models.JiraConnection, error) {
+	id, projectKey = strings.TrimSpace(id), strings.TrimSpace(projectKey)
+	if id == "" {
 		if projectKey != "" {
-			return nil, fmt.Errorf("%w: jiraProjectKey needs jiraFrom, a workspace of the file", ErrNoJira)
+			return nil, fmt.Errorf("%w: jiraProjectKey needs jiraIntegration", ErrNoJira)
 		}
 		return nil, nil
 	}
@@ -80,23 +65,18 @@ func (m *Manager) jiraFor(from, projectKey string) (*models.JiraConnection, erro
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, option := range m.jira {
-		if option.From == from {
-			connection := option.connection
-			connection.ProjectKey = projectKey
-			return &connection, nil
+		if option.ID == id {
+			return option.integration.connection(id, projectKey), nil
 		}
 	}
-	return nil, fmt.Errorf("%w: workspace %s", ErrNoJira, from)
+	return nil, fmt.Errorf("%w: %s", ErrNoJira, id)
 }
 
-// holdsJira reports whether a declared workspace still has this connection.
-func (m *Manager) holdsJira(connection models.JiraConnection) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for _, option := range m.jira {
-		if sameJira(option.connection, connection) {
-			return true
-		}
+// currentJira is a stored connection as the file declares its integration now, or nil once the file declares none.
+func (m *Manager) currentJira(stored models.JiraConnection) *models.JiraConnection {
+	connection, err := m.jiraFor(stored.Integration, stored.ProjectKey)
+	if err != nil {
+		return nil
 	}
-	return false
+	return connection
 }

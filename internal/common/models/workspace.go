@@ -106,6 +106,9 @@ type KnowledgeSettings struct {
 }
 
 type JiraConnection struct {
+	// Integration names the Jira integration of a server's workspaces file that the connection comes from. The server
+	// then takes the host, the account and the token's variable from that integration.
+	Integration    string `json:"integration,omitempty" yaml:"integration,omitempty"`
 	DeploymentType string `json:"deploymentType" yaml:"deploymentType"`
 	BaseURL        string `json:"baseUrl" yaml:"baseUrl"`
 	ProjectKey     string `json:"projectKey" yaml:"projectKey"`

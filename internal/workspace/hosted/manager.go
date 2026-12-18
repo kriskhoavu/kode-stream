@@ -59,10 +59,10 @@ type AddInput struct {
 	Name          string                   `json:"name"`
 	DefaultBranch string                   `json:"defaultBranch"`
 	Folders       []models.WorkspaceSource `json:"folders"`
-	// JiraFrom names a declared workspace whose Jira connection the new workspace reuses, for the project
-	// JiraProjectKey. The input names no host and no token: both come from the workspaces file.
-	JiraFrom       string `json:"jiraFrom"`
-	JiraProjectKey string `json:"jiraProjectKey"`
+	// JiraIntegration names a Jira integration of the workspaces file, and JiraProjectKey the workspace's project.
+	// The input names no host and no token: both come from the file.
+	JiraIntegration string `json:"jiraIntegration"`
+	JiraProjectKey  string `json:"jiraProjectKey"`
 }
 
 // Manager keeps a server's hosted workspaces: those the workspaces file declares, and those an admin adds from the
@@ -79,17 +79,18 @@ type Manager struct {
 	mu      sync.Mutex
 	order   []string
 	entries map[string]*Entry
-	// The Jira connections of the workspaces file. An added workspace reuses one of them or has none.
+	// The Jira integrations of the workspaces file. An added workspace uses one of them or has no Jira.
 	jira []JiraOption
 	// One clone runs at a time.
 	work sync.Mutex
 }
 
 // Start syncs the declared workspaces, then every added workspace the registry holds. One whose remote left the allowed
-// list keeps its record and is not fetched. One whose Jira connection left the workspaces file loses it.
+// list keeps its record and is not fetched. Its Jira connection follows the file's integration, and is dropped once
+// the file declares that integration no more.
 func (m *Manager) Start(ctx context.Context, file File) {
 	m.mu.Lock()
-	m.order, m.entries, m.jira = nil, map[string]*Entry{}, declaredJira(file)
+	m.order, m.entries, m.jira = nil, map[string]*Entry{}, jiraOptions(file)
 	m.mu.Unlock()
 	for _, result := range m.Syncer.Sync(ctx, file) {
 		m.settle(result.Workspace, true, result.Error)
@@ -102,11 +103,16 @@ func (m *Manager) Start(ctx context.Context, file File) {
 		if record.AccessMode != models.WorkspaceAccessModeHosted || m.known(record.ID) {
 			continue
 		}
-		if record.Jira != nil && !m.holdsJira(*record.Jira) {
-			log.Printf("hosted workspace %s: the workspaces file no longer declares its Jira connection, so the workspace has none", record.ID)
-			record.Jira = nil
-			if _, err := m.Store.Declare(record); err != nil {
-				log.Printf("hosted workspace %s: dropping its Jira connection: %v", record.ID, err)
+		if record.Jira != nil {
+			current := m.currentJira(*record.Jira)
+			if current == nil {
+				log.Printf("hosted workspace %s: the workspaces file declares no Jira integration %q, so the workspace has no Jira", record.ID, record.Jira.Integration)
+			}
+			if current == nil || *current != *record.Jira {
+				record.Jira = current
+				if _, err := m.Store.Declare(record); err != nil {
+					log.Printf("hosted workspace %s: updating its Jira connection: %v", record.ID, err)
+				}
 			}
 		}
 		workspace := Workspace{ID: record.ID, Name: record.Name, RemoteURL: record.RemoteURL, DefaultBranch: record.BaselineBranch, Folders: record.Sources, Jira: record.Jira, Knowledge: record.Knowledge}
@@ -140,7 +146,7 @@ func (m *Manager) Add(input AddInput) (Entry, error) {
 	if err != nil {
 		return Entry{}, err
 	}
-	jira, err := m.jiraFor(input.JiraFrom, input.JiraProjectKey)
+	jira, err := m.jiraFor(input.JiraIntegration, input.JiraProjectKey)
 	if err != nil {
 		return Entry{}, err
 	}

@@ -18,13 +18,13 @@ type hostedController struct {
 
 type hostedWorkspaces struct {
 	AllowedRemotes []string `json:"allowedRemotes"`
-	// JiraConnections are the connections of the workspaces file. An added workspace reuses one or has none.
-	JiraConnections []hosted.JiraOption `json:"jiraConnections"`
-	Workspaces      []hosted.Entry      `json:"workspaces"`
+	// JiraIntegrations are the Jira integrations of the workspaces file. An added workspace uses one or has no Jira.
+	JiraIntegrations []hosted.JiraOption `json:"jiraIntegrations"`
+	Workspaces       []hosted.Entry      `json:"workspaces"`
 }
 
 func (a *hostedController) list(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, hostedWorkspaces{AllowedRemotes: a.manager.Allowed.Entries(), JiraConnections: a.manager.JiraOptions(), Workspaces: a.manager.Entries()})
+	writeJSON(w, http.StatusOK, hostedWorkspaces{AllowedRemotes: a.manager.Allowed.Entries(), JiraIntegrations: a.manager.JiraOptions(), Workspaces: a.manager.Entries()})
 }
 
 // add answers 202: the clone runs on, and the list reports how it went.

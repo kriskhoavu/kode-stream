@@ -60,18 +60,63 @@ func TestParseReadsWorkspacesAndTheirDeclaredParts(t *testing.T) {
 	}
 }
 
+func TestParseFillsAJiraConnectionFromItsIntegration(t *testing.T) {
+	file, err := Parse([]byte(`version: 1
+integrations:
+  jira:
+    main: {deploymentType: Cloud, baseUrl: "https://jira.example.com/", accountEmail: bot@example.com, tokenEnvVar: JIRA_TOKEN}
+workspaces:
+  - id: shop
+    remoteUrl: /srv/git/shop.git
+    jira: {integration: main, projectKey: shop}
+  - id: ops
+    remoteUrl: /srv/git/ops.git
+    jira: {integration: main, projectKey: OPS}
+  - id: own
+    remoteUrl: /srv/git/own.git
+    jira: {deploymentType: server, baseUrl: "https://tracker.example.com", projectKey: OWN, tokenEnvVar: OWN_TOKEN}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := models.JiraConnection{Integration: "main", DeploymentType: "cloud", BaseURL: "https://jira.example.com", ProjectKey: "SHOP", AccountEmail: "bot@example.com", TokenEnvVar: "JIRA_TOKEN"}
+	if got := file.Workspaces[0].Jira; got == nil || *got != want {
+		t.Fatalf("shop jira = %#v", got)
+	}
+	want.ProjectKey = "OPS"
+	if got := file.Workspaces[1].Jira; got == nil || *got != want {
+		t.Fatalf("ops jira = %#v", got)
+	}
+	// A workspace may still hold a whole connection of its own.
+	if got := file.Workspaces[2].Jira; got == nil || got.Integration != "" || got.BaseURL != "https://tracker.example.com" {
+		t.Fatalf("own jira = %#v", got)
+	}
+	if main := file.Integrations.Jira["main"]; main.DeploymentType != "cloud" || main.BaseURL != "https://jira.example.com" {
+		t.Fatalf("integration = %#v", main)
+	}
+}
+
 func TestParseRefusesWhatTheFileMayNotHold(t *testing.T) {
+	const integration = "version: 1\nintegrations:\n  jira:\n    main: {deploymentType: server, baseUrl: \"https://jira.example.com\", tokenEnvVar: JIRA_TOKEN}\n"
 	cases := map[string]string{
-		"unknown key":         "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    token: x\n",
-		"unknown harness key": "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    harness: {shell: true}\n",
-		"duplicate id":        "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n  - id: a\n    remoteUrl: /s.git\n",
-		"token in url":        "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: https://bot:secret@git.example.com/r.git\n",
-		"bad id":              "version: 1\nworkspaces:\n  - id: A b\n    remoteUrl: /r.git\n",
-		"no remote":           "version: 1\nworkspaces:\n  - id: a\n",
-		"wrong version":       "version: 2\nworkspaces: []\n",
-		"jira over http":      "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {deploymentType: server, baseUrl: \"http://jira.example.com\", projectKey: A, tokenEnvVar: JIRA_TOKEN}\n",
-		"jira token in file":  "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {deploymentType: server, baseUrl: \"https://jira.example.com\", projectKey: A, token: secret}\n",
-		"unknown engine":      "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    harness:\n      models: {planner: {engine: shell}}\n",
+		"unknown integration":         integration + "workspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {integration: other, projectKey: A}\n",
+		"integration and its own url": integration + "workspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {integration: main, projectKey: A, baseUrl: \"https://other.example.com\"}\n",
+		"integration and no project":  integration + "workspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {integration: main}\n",
+		"integration with a project":  "version: 1\nintegrations:\n  jira:\n    main: {deploymentType: server, baseUrl: \"https://jira.example.com\", projectKey: A, tokenEnvVar: JIRA_TOKEN}\nworkspaces: []\n",
+		"integration over http":       "version: 1\nintegrations:\n  jira:\n    main: {deploymentType: server, baseUrl: \"http://jira.example.com\", tokenEnvVar: JIRA_TOKEN}\nworkspaces: []\n",
+		"integration token in file":   "version: 1\nintegrations:\n  jira:\n    main: {deploymentType: server, baseUrl: \"https://jira.example.com\", token: secret}\nworkspaces: []\n",
+		"bad integration id":          "version: 1\nintegrations:\n  jira:\n    Main Jira: {deploymentType: server, baseUrl: \"https://jira.example.com\", tokenEnvVar: JIRA_TOKEN}\nworkspaces: []\n",
+		"unknown integration kind":    "version: 1\nintegrations:\n  bitbucket: {}\nworkspaces: []\n",
+		"unknown key":                 "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    token: x\n",
+		"unknown harness key":         "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    harness: {shell: true}\n",
+		"duplicate id":                "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n  - id: a\n    remoteUrl: /s.git\n",
+		"token in url":                "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: https://bot:secret@git.example.com/r.git\n",
+		"bad id":                      "version: 1\nworkspaces:\n  - id: A b\n    remoteUrl: /r.git\n",
+		"no remote":                   "version: 1\nworkspaces:\n  - id: a\n",
+		"wrong version":               "version: 2\nworkspaces: []\n",
+		"jira over http":              "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {deploymentType: server, baseUrl: \"http://jira.example.com\", projectKey: A, tokenEnvVar: JIRA_TOKEN}\n",
+		"jira token in file":          "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    jira: {deploymentType: server, baseUrl: \"https://jira.example.com\", projectKey: A, token: secret}\n",
+		"unknown engine":              "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    harness:\n      models: {planner: {engine: shell}}\n",
 	}
 	for name, data := range cases {
 		if _, err := Parse([]byte(data)); err == nil {

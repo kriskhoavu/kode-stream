@@ -25,8 +25,28 @@ const maxFileBytes = 256 << 10
 
 // File is the workspaces file. Its harness block has the shape of .kode-stream/settings.yaml's.
 type File struct {
-	Version    int         `yaml:"version"`
-	Workspaces []Workspace `yaml:"workspaces"`
+	Version      int          `yaml:"version"`
+	Integrations Integrations `yaml:"integrations,omitempty"`
+	Workspaces   []Workspace  `yaml:"workspaces"`
+}
+
+// Integrations are the outside systems the server's workspaces use, each declared once under an id. A workspace names
+// one and adds what is its own.
+type Integrations struct {
+	Jira map[string]JiraIntegration `yaml:"jira,omitempty"`
+}
+
+// JiraIntegration is one Jira site and the account that reads it. It names the token's variable, never the token.
+type JiraIntegration struct {
+	DeploymentType string `yaml:"deploymentType"`
+	BaseURL        string `yaml:"baseUrl"`
+	AccountEmail   string `yaml:"accountEmail,omitempty"`
+	TokenEnvVar    string `yaml:"tokenEnvVar"`
+}
+
+// connection is the integration as one workspace uses it, for that workspace's project.
+func (j JiraIntegration) connection(id, projectKey string) *models.JiraConnection {
+	return &models.JiraConnection{Integration: id, DeploymentType: j.DeploymentType, BaseURL: j.BaseURL, ProjectKey: projectKey, AccountEmail: j.AccountEmail, TokenEnvVar: j.TokenEnvVar}
 }
 
 type Workspace struct {
@@ -35,7 +55,8 @@ type Workspace struct {
 	RemoteURL     string                   `yaml:"remoteUrl"`
 	DefaultBranch string                   `yaml:"defaultBranch"`
 	Folders       []models.WorkspaceSource `yaml:"folders,omitempty"`
-	// Jira names the token's environment variable, never the token. A Jira source needs this connection.
+	// Jira names an integration of the file and the workspace's project: {integration, projectKey}. It may instead
+	// hold a whole connection of its own. A Jira source needs it.
 	Jira      *models.JiraConnection    `yaml:"jira,omitempty"`
 	Knowledge *models.KnowledgeSettings `yaml:"knowledge,omitempty"`
 	Harness   *settingsfile.Harness     `yaml:"harness,omitempty"`
@@ -73,9 +94,15 @@ func Parse(data []byte) (File, error) {
 	if file.Version != 1 {
 		return File{}, fmt.Errorf("%s: version must be 1", EnvWorkspacesFile)
 	}
+	if err := file.Integrations.normalize(); err != nil {
+		return File{}, fmt.Errorf("%s: %w", EnvWorkspacesFile, err)
+	}
 	seen := map[string]bool{}
 	for i := range file.Workspaces {
 		workspace := &file.Workspaces[i]
+		if err := workspace.useIntegrations(file.Integrations); err != nil {
+			return File{}, fmt.Errorf("%s: %w", EnvWorkspacesFile, err)
+		}
 		if err := workspace.normalize(); err != nil {
 			return File{}, fmt.Errorf("%s: %w", EnvWorkspacesFile, err)
 		}
@@ -85,6 +112,39 @@ func Parse(data []byte) (File, error) {
 		seen[workspace.ID] = true
 	}
 	return file, nil
+}
+
+// normalize checks each integration as the connection a workspace would get from it.
+func (i *Integrations) normalize() error {
+	for id, integration := range i.Jira {
+		if !idPattern.MatchString(id) {
+			return fmt.Errorf("integrations.jira: id %q must be lower-case letters, digits and -", id)
+		}
+		// The project is the workspace's own, so the check runs with a stand-in.
+		checked, err := registry.ValidateJiraConnection(integration.connection(id, "KS"))
+		if err != nil {
+			return fmt.Errorf("integrations.jira.%s: %w", id, err)
+		}
+		i.Jira[id] = JiraIntegration{DeploymentType: checked.DeploymentType, BaseURL: checked.BaseURL, AccountEmail: checked.AccountEmail, TokenEnvVar: checked.TokenEnvVar}
+	}
+	return nil
+}
+
+// useIntegrations fills a connection that names an integration. Such a connection sets its project alone.
+func (w *Workspace) useIntegrations(integrations Integrations) error {
+	if w.Jira == nil || strings.TrimSpace(w.Jira.Integration) == "" {
+		return nil
+	}
+	id := strings.TrimSpace(w.Jira.Integration)
+	if w.Jira.DeploymentType != "" || w.Jira.BaseURL != "" || w.Jira.AccountEmail != "" || w.Jira.TokenEnvVar != "" {
+		return fmt.Errorf("workspace %s: jira names the integration %s, so it sets projectKey alone", strings.TrimSpace(w.ID), id)
+	}
+	integration, ok := integrations.Jira[id]
+	if !ok {
+		return fmt.Errorf("workspace %s: integrations.jira declares no %s", strings.TrimSpace(w.ID), id)
+	}
+	w.Jira = integration.connection(id, w.Jira.ProjectKey)
+	return nil
 }
 
 func (w *Workspace) normalize() error {

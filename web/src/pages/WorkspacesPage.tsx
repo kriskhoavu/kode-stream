@@ -80,9 +80,9 @@ const busy = pendingOperations.length > 0;
   const notFetched = Object.fromEntries(hostedEntries.filter((entry) => entry.state === 'failed' && workspaces.some((workspace) => workspace.id === entry.id)).map((entry) => [entry.id, entry.error ?? 'The server could not fetch this workspace.']));
   const [pendingToRemove, setPendingToRemove] = useState<HostedWorkspaceEntry | null>(null);
   const [hostedError, setHostedError] = useState('');
-  // An added workspace reuses a Jira connection of the workspaces file. A server whose file declares none offers none.
-  const hostedJiraConnections = hostedWorkspaces?.jiraConnections ?? [];
-  const hostedOffersJira = addsHosted && hostedJiraConnections.length > 0;
+  // An added workspace uses a Jira integration of the workspaces file. A server whose file declares none offers none.
+  const hostedJiraIntegrations = hostedWorkspaces?.jiraIntegrations ?? [];
+  const hostedOffersJira = addsHosted && hostedJiraIntegrations.length > 0;
   const [hostedJira, setHostedJira] = useState<HostedJiraChoice | null>(null);
   const hosted = (repo: WorkspaceConfig) => repo.accessMode === 'hosted';
   const canWriteIn = (repo: WorkspaceConfig) => canWrite && !hosted(repo);
@@ -337,7 +337,7 @@ const busy = pendingOperations.length > 0;
         name: name.trim(),
         defaultBranch: baselineBranch.trim() || undefined,
         folders: parseSources(sources).map((path) => ({ path })),
-        ...(hostedJira ? { jiraFrom: hostedJira.from, jiraProjectKey: hostedJira.projectKey.trim() } : {})
+        ...(hostedJira ? { jiraIntegration: hostedJira.integration, jiraProjectKey: hostedJira.projectKey.trim() } : {})
       });
       draft.reset(systemConfig?.cloneRootDir ?? '');
       setHostedJira(null);
@@ -683,8 +683,8 @@ const busy = pendingOperations.length > 0;
               </div>
 				</>}
             </> : <>
-              <div className="workspace-registration-step-heading"><span>Optional</span><h3>Connect Jira</h3><p>{addsHosted ? 'Use a Jira connection of this server, or leave it disabled.' : 'Configure Jira now, or leave it disabled and connect later from Integrations.'}</p></div>
-              {addsHosted ? <HostedJiraFields connections={hostedJiraConnections} value={hostedJira} onChange={setHostedJira} /> : <JiraConnectionFields value={jira} onChange={setJira} />}
+              <div className="workspace-registration-step-heading"><span>Optional</span><h3>Connect Jira</h3><p>{addsHosted ? 'Use a Jira integration of this server, or leave it disabled.' : 'Configure Jira now, or leave it disabled and connect later from Integrations.'}</p></div>
+              {addsHosted ? <HostedJiraFields integrations={hostedJiraIntegrations} value={hostedJira} onChange={setHostedJira} /> : <JiraConnectionFields value={jira} onChange={setJira} />}
               {hostedError && <p className="hosted-workspace-error" role="alert">{hostedError}</p>}
               {registrationLog && <section className="registration-log-panel"><button className="secondary" type="button" onClick={() => setRegistrationLogOpen((open) => !open)}>{registrationLogOpen ? 'Hide logs' : 'Show logs'}</button>{registrationLogOpen && <pre>{registrationLog}</pre>}</section>}
               <div className="workspace-registration-actions">

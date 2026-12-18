@@ -123,19 +123,16 @@ export interface HostedWorkspaceEntry {
   error?: string;
 }
 
-// A Jira connection of the workspaces file. An added workspace reuses one for its own project, or has none.
-export interface HostedJiraConnection {
-  // The declared workspace that holds the connection.
-  from: string;
-  name: string;
+// A Jira integration of the server's workspaces file. An added workspace uses one for its own project, or has no Jira.
+export interface HostedJiraIntegration {
+  id: string;
   host: string;
   deploymentType: 'cloud' | 'server';
-  projectKey: string;
 }
 
 export interface HostedWorkspaces {
   allowedRemotes: string[];
-  jiraConnections: HostedJiraConnection[];
+  jiraIntegrations: HostedJiraIntegration[];
   workspaces: HostedWorkspaceEntry[];
 }
 
@@ -145,7 +142,7 @@ export interface HostedWorkspaceInput {
   name?: string;
   defaultBranch?: string;
   folders?: { path: string }[];
-  // The declared workspace whose Jira connection the new workspace reuses, and the new workspace's project.
-  jiraFrom?: string;
+  // The Jira integration of the workspaces file the new workspace uses, and the new workspace's project.
+  jiraIntegration?: string;
   jiraProjectKey?: string;
 }

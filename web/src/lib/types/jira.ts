@@ -1,4 +1,6 @@
 export interface JiraConnection {
+  // The Jira integration of the server's workspaces file this connection comes from, if any.
+  integration?: string;
   deploymentType: 'cloud' | 'server';
   baseUrl: string;
   projectKey: string;

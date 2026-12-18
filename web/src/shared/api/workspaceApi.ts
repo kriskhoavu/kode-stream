@@ -119,7 +119,7 @@ export const workspaceApi = {
   resetSourceStructure: (workspaceId: string, directory: string) =>
     request<SourceSettingsResult>(`/api/workspaces/${workspaceId}/source-structure?directory=${encodeURIComponent(directory)}`, { method: 'DELETE' }),
   hostedWorkspaces: (signal?: AbortSignal) =>
-    request<HostedWorkspaces>('/api/hosted-workspaces', { signal }, !signal).then((payload): HostedWorkspaces => ({ allowedRemotes: payload?.allowedRemotes ?? [], jiraConnections: payload?.jiraConnections ?? [], workspaces: payload?.workspaces ?? [] })),
+    request<HostedWorkspaces>('/api/hosted-workspaces', { signal }, !signal).then((payload): HostedWorkspaces => ({ allowedRemotes: payload?.allowedRemotes ?? [], jiraIntegrations: payload?.jiraIntegrations ?? [], workspaces: payload?.workspaces ?? [] })),
   addHostedWorkspace: (input: HostedWorkspaceInput) => request<HostedWorkspaceEntry>('/api/hosted-workspaces', { method: 'POST', body: JSON.stringify(input) }),
   removeHostedWorkspace: (id: string) => request<{ ok: boolean }>(`/api/hosted-workspaces/${encodeURIComponent(id)}`, { method: 'DELETE' })
 };

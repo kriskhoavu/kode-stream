@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { api } from '../../shared/api';
-import type { HostedJiraConnection, HostedWorkspaceEntry, HostedWorkspaces } from '../../lib/types';
+import type { HostedJiraIntegration, HostedWorkspaceEntry, HostedWorkspaces } from '../../lib/types';
 import './hostedWorkspaces.css';
 
 const pollMs = 2000;
@@ -59,39 +59,39 @@ export function AllowedRemotes({ hosted }: { hosted: HostedWorkspaces }) {
   </div>;
 }
 
-// The Jira choice of a workspace added with sign-in: a connection of the workspaces file, and the workspace's project.
-export interface HostedJiraChoice { from: string; projectKey: string }
+// The Jira choice of a workspace added with sign-in: an integration of the workspaces file, and the workspace's project.
+export interface HostedJiraChoice { integration: string; projectKey: string }
 
-// The Jira step of a server with sign-in. The server keeps each connection's host and token, so the form offers the
-// connections its workspaces file declares and asks for the project alone.
-export function HostedJiraFields({ connections, value, onChange }: {
-  connections: HostedJiraConnection[];
+// The Jira step of a server with sign-in. The server keeps each integration's host and token, so the form offers the
+// integrations its workspaces file declares and asks for the project alone.
+export function HostedJiraFields({ integrations, value, onChange }: {
+  integrations: HostedJiraIntegration[];
   value: HostedJiraChoice | null;
   onChange: (value: HostedJiraChoice | null) => void;
 }) {
-  const chosen = connections.find((connection) => connection.from === value?.from);
+  const chosen = integrations.find((integration) => integration.id === value?.integration);
   return <section className="jira-connection-fields">
     <label className="repo-field jira-connection-toggle">
       <span className="jira-connection-title">
-        <input type="checkbox" checked={value !== null} onChange={(event) => onChange(event.target.checked ? { from: connections[0].from, projectKey: connections[0].projectKey } : null)} />
+        <input type="checkbox" checked={value !== null} onChange={(event) => onChange(event.target.checked ? { integration: integrations[0].id, projectKey: '' } : null)} />
         Jira integration
       </span>
     </label>
     {value && <>
-      {/* The connection fixes its type. The form shows it and does not change it. */}
-      <div className="registration-mode-toggle hosted-workspace-jira-type" role="radiogroup" aria-label="Jira deployment type" title="The connection sets its type.">
+      {/* The integration fixes its type. The form shows it and does not change it. */}
+      <div className="registration-mode-toggle hosted-workspace-jira-type" role="radiogroup" aria-label="Jira deployment type" title="The integration sets its type.">
         <button type="button" role="radio" aria-checked={chosen?.deploymentType === 'cloud'} className={chosen?.deploymentType === 'cloud' ? 'secondary active' : 'secondary'} disabled>Cloud</button>
         <button type="button" role="radio" aria-checked={chosen?.deploymentType === 'server'} className={chosen?.deploymentType === 'server' ? 'secondary active' : 'secondary'} disabled>Server / Data Center</button>
       </div>
       <div className="repo-field-grid">
-        <label className="repo-field">Connection
-          <select aria-label="Jira connection" value={value.from} onChange={(event) => onChange({ ...value, from: event.target.value })}>
-            {connections.map((connection) => <option key={connection.from} value={connection.from}>{connection.host} ({connection.name})</option>)}
+        <label className="repo-field">Integration
+          <select aria-label="Jira integration name" value={value.integration} onChange={(event) => onChange({ ...value, integration: event.target.value })}>
+            {integrations.map((integration) => <option key={integration.id} value={integration.id}>{integration.id} ({integration.host})</option>)}
           </select>
         </label>
         <label className="repo-field">Project Key<input aria-label="Jira project key" value={value.projectKey} onChange={(event) => onChange({ ...value, projectKey: event.target.value.toUpperCase() })} placeholder="DI" /></label>
       </div>
-      <small className="hosted-workspace-jira-note">The workspace uses a connection of the server's workspaces file. Its host and token stay on the server.</small>
+      <small className="hosted-workspace-jira-note">The workspace uses a Jira integration of the server's workspaces file. Its host and token stay on the server.</small>
     </>}
   </section>;
 }

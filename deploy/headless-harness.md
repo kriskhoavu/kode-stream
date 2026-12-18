@@ -42,12 +42,12 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 | `KS_HARNESS_BOT_WEBHOOK_SECRET`        | The key of each post's HMAC signature                                |
 | `KS_HARNESS_DAILY_BUDGET_USD`          | Optional. No agent run starts once the day's billed cost reaches it  |
 | `GITHUB_TOKEN` or `BITBUCKET_TOKEN`    | The token Git and the pull-request adapter use for the provider      |
-| The variable a `jira` connection names | The Jira token of that workspace                                     |
+| The variable a Jira integration names  | The Jira token of that integration                                   |
 | `KS_PROVIDERS_FILE`                    | The providers file: the credentials of the provider profiles in use  |
 | `KS_CHILD_ENV`                         | Optional. More variable names a child process keeps, comma-separated |
 
-The workspaces file declares each workspace: its id, name, remote URL, default branch, folders, Jira connection,
-Knowledge setting and harness settings. It works on every server. A server without sign-in clones the declared
+The workspaces file declares the server's integrations and each workspace: its id, name, remote URL, default branch,
+folders, Jira connection, Knowledge setting and harness settings. It works on every server. A server without sign-in clones the declared
 workspaces beside the ones people register in the browser. A declared workspace is hosted: it takes no terminal, AI
 session, Git, write, runtime or verification action on any server. The harness settings take the shape of
 `.kode-stream/settings.yaml`. An unknown key fails start. A remote URL never holds a token.
@@ -62,12 +62,21 @@ deployment installs, before the install:
 kode-stream workspaces check /etc/kode-stream/workspaces.yaml --providers /etc/kode-stream-providers/providers.yaml
 ```
 
-A `jira` source needs the workspace's `jira` connection. The connection names the variable that holds the token, and
-the deployment passes that variable to the server. `knowledge.enabled` turns the Knowledge view on for the folders
-shown in it.
+`integrations.jira` declares each Jira site once, under an id: its type, base URL, account and the variable that holds
+its token. The deployment passes that variable to the server. A workspace's `jira` names an integration and the
+workspace's project. A workspace may instead hold a whole connection of its own, with the integration's fields beside
+`projectKey`. A `jira` source needs the workspace's `jira`. `knowledge.enabled` turns the Knowledge view on for the
+folders shown in it.
 
 ```yaml
 version: 1
+integrations:
+  jira:
+    team:
+      deploymentType: cloud
+      baseUrl: https://team.atlassian.net
+      accountEmail: bot@team.example
+      tokenEnvVar: JIRA_API_TOKEN
 workspaces:
   - id: shop
     name: Shop
@@ -76,12 +85,7 @@ workspaces:
     folders:
       - {path: plans, shownIn: [workstream]}
       - {path: wiki, shownIn: [knowledge]}
-    jira:
-      deploymentType: cloud
-      baseUrl: https://team.atlassian.net
-      projectKey: SHOP
-      accountEmail: bot@team.example
-      tokenEnvVar: JIRA_API_TOKEN
+    jira: {integration: team, projectKey: SHOP}
     knowledge: {enabled: true}
     harness:
       autoStart: true
@@ -121,11 +125,11 @@ route `POST /api/hosted-workspaces` adds a hosted workspace.
 - Its record is in the store, so the server fetches it again at each start. A workspace whose remote left the list
   keeps its record and is not fetched.
 - The board sets its harness. No file declares it.
-- It may reuse a Jira connection of the workspaces file for its own project. The form offers each connection by its
-  host, and the server copies the base URL, the account and the token's variable from the file. The browser sets
-  neither, because a connection that named any variable and any host could send a secret of the server away. A
-  server whose file declares no Jira offers none. Once the file drops a connection, a workspace that reused it has
-  no Jira from the next start.
+- It may use a Jira integration of the workspaces file for its own project. The form offers each integration by its id
+  and host, and the server takes the base URL, the account and the token's variable from the file. The browser sets
+  none of them, because a connection that named any variable and any host could send a secret of the server away. A
+  server whose file declares no Jira integration offers none. The workspace follows its integration at each start,
+  and has no Jira once the file declares that integration no more.
 - An admin removes it with its checkout, with **Remove** on the workspace. Only the workspaces file removes a
   workspace it declares.
 

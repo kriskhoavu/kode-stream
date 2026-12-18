@@ -212,16 +212,17 @@ func TestRemoveRefusesADeclaredWorkspaceAndAnUnknownOne(t *testing.T) {
 	}
 }
 
-func TestAnAddedWorkspaceReusesAJiraConnectionOfTheWorkspacesFile(t *testing.T) {
+func TestAnAddedWorkspaceUsesAJiraIntegrationOfTheWorkspacesFile(t *testing.T) {
 	origin, _, _ := httpRemote(t)
 	manager, store, _ := newManager(t, origin+"/team")
-	jira := &models.JiraConnection{DeploymentType: "server", BaseURL: "https://jira.example.com", ProjectKey: "SHOP", TokenEnvVar: "JIRA_API_TOKEN"}
-	declared := Workspace{ID: "main", Name: "Main", RemoteURL: origin + "/team/sandbox.git", DefaultBranch: "trunk", Folders: []models.WorkspaceSource{{Path: "plans"}}, Jira: jira}
-	manager.Start(context.Background(), File{Workspaces: []Workspace{declared}})
+	file := func(baseURL string) File {
+		return File{Version: 1, Integrations: Integrations{Jira: map[string]JiraIntegration{"main": {DeploymentType: "server", BaseURL: baseURL, TokenEnvVar: "JIRA_API_TOKEN"}}}}
+	}
+	manager.Start(context.Background(), file("https://jira.example.com"))
 
-	// The list names the host and the workspace. It never carries the token's variable.
+	// The list names the integration and its host. It never carries the token's variable.
 	options := manager.JiraOptions()
-	if len(options) != 1 || options[0].From != "main" || options[0].Host != "jira.example.com" || options[0].ProjectKey != "SHOP" {
+	if len(options) != 1 || options[0].ID != "main" || options[0].Host != "jira.example.com" || options[0].DeploymentType != "server" {
 		t.Fatalf("options = %#v", options)
 	}
 	if raw, err := json.Marshal(options); err != nil || strings.Contains(string(raw), "JIRA_API_TOKEN") || strings.Contains(string(raw), "https://") {
@@ -229,44 +230,44 @@ func TestAnAddedWorkspaceReusesAJiraConnectionOfTheWorkspacesFile(t *testing.T) 
 	}
 
 	for name, input := range map[string]AddInput{
-		"a workspace that declares no Jira": {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraFrom: "other", JiraProjectKey: "OPS"},
-		"a project with no connection":      {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraProjectKey: "OPS"},
+		"an integration the file does not declare": {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraIntegration: "other", JiraProjectKey: "OPS"},
+		"a project with no integration":            {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraProjectKey: "OPS"},
 	} {
 		if _, err := manager.Add(input); !errors.Is(err, ErrNoJira) {
 			t.Fatalf("add with %s = %v", name, err)
 		}
 	}
 	for name, input := range map[string]AddInput{
-		"no project":         {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraFrom: "main"},
-		"an invalid project": {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraFrom: "main", JiraProjectKey: "not a key"},
+		"no project":         {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraIntegration: "main"},
+		"an invalid project": {RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraIntegration: "main", JiraProjectKey: "not a key"},
 	} {
 		if _, err := manager.Add(input); err == nil {
 			t.Fatalf("add with %s was accepted", name)
 		}
 	}
 
-	if _, err := manager.Add(AddInput{RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraFrom: "main", JiraProjectKey: "OPS"}); err != nil {
+	if _, err := manager.Add(AddInput{RemoteURL: origin + "/team/sandbox.git", Name: "Ops", JiraIntegration: "main", JiraProjectKey: "ops"}); err != nil {
 		t.Fatal(err)
 	}
 	if entry := settled(t, manager, "ops"); entry.State != StateReady {
 		t.Fatalf("settled = %#v", entry)
 	}
 	stored, _, err := store.Get("ops")
-	want := models.JiraConnection{DeploymentType: "server", BaseURL: "https://jira.example.com", ProjectKey: "OPS", TokenEnvVar: "JIRA_API_TOKEN"}
+	want := models.JiraConnection{Integration: "main", DeploymentType: "server", BaseURL: "https://jira.example.com", ProjectKey: "OPS", TokenEnvVar: "JIRA_API_TOKEN"}
 	if err != nil || stored.Jira == nil || *stored.Jira != want {
 		t.Fatalf("stored Jira = %#v, %v", stored.Jira, err)
 	}
 
-	// A restart keeps the connection while the file declares it.
-	manager.Start(context.Background(), File{Workspaces: []Workspace{declared}})
+	// The workspace follows its integration: a host the file changes reaches it at the next start.
+	manager.Start(context.Background(), file("https://tracker.example.com"))
+	want.BaseURL = "https://tracker.example.com"
 	if stored, _, _ := store.Get("ops"); stored.Jira == nil || *stored.Jira != want {
-		t.Fatalf("after a restart with the connection, Jira = %#v", stored.Jira)
+		t.Fatalf("after the file changed the host, Jira = %#v", stored.Jira)
 	}
-	// Once the file drops the connection, the added workspace has none.
-	declared.Jira = nil
-	manager.Start(context.Background(), File{Workspaces: []Workspace{declared}})
+	// Once the file declares the integration no more, the workspace has no Jira.
+	manager.Start(context.Background(), File{Version: 1})
 	if stored, found, err := store.Get("ops"); err != nil || !found || stored.Jira != nil {
-		t.Fatalf("after the file dropped the connection: %#v found=%v err=%v", stored.Jira, found, err)
+		t.Fatalf("after the file dropped the integration: %#v found=%v err=%v", stored.Jira, found, err)
 	}
 	if len(manager.JiraOptions()) != 0 {
 		t.Fatalf("options = %#v", manager.JiraOptions())
