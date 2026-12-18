@@ -84,8 +84,21 @@ func TestAnAdminAddsAndRemovesAHostedWorkspaceFromAnAllowedRemote(t *testing.T) 
 			t.Fatalf("%s adds a workspace: status = %d", role, response.Code)
 		}
 	}
-	if listed := list(); len(listed.AllowedRemotes) != 1 || len(listed.Workspaces) != 0 {
+	if listed := list(); len(listed.AllowedRemotes) != 1 || len(listed.Workspaces) != 0 || listed.JiraConnections == nil || len(listed.JiraConnections) != 0 {
 		t.Fatalf("listed = %#v", listed)
+	}
+	// A body brings no Jira host and no token variable: the server takes both from its workspaces file alone.
+	for _, body := range []string{
+		`{"remoteUrl":"` + origin + `/team/sandbox.git","jira":{"deploymentType":"server","baseUrl":"https://jira.example.org","projectKey":"OPS","tokenEnvVar":"KS_PROXY_SIGNATURE_KEY"}}`,
+		`{"remoteUrl":"` + origin + `/team/sandbox.git","jiraFrom":"main","jiraProjectKey":"OPS","tokenEnvVar":"KS_PROXY_SIGNATURE_KEY"}`,
+		`{"remoteUrl":"` + origin + `/team/sandbox.git","jiraFrom":"main","jiraProjectKey":"OPS"}`,
+	} {
+		if response := call(models.RoleAdmin, http.MethodPost, "/api/hosted-workspaces", body); response.Code != http.StatusBadRequest {
+			t.Fatalf("add with %s: status = %d body = %s", body, response.Code, response.Body.String())
+		}
+	}
+	if listed := list(); len(listed.Workspaces) != 0 {
+		t.Fatalf("a refused add left a workspace: %#v", listed.Workspaces)
 	}
 	response := call(models.RoleAdmin, http.MethodPost, "/api/hosted-workspaces", `{"remoteUrl":"`+origin+`/other/sandbox.git"}`)
 	if response.Code != http.StatusForbidden || !strings.Contains(response.Body.String(), "remote_not_allowed") {

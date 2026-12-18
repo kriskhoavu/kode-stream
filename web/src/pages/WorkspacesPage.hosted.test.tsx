@@ -25,7 +25,7 @@ const hostedWorkspace = (id: string, name: string): WorkspaceConfig => ({
 describe('hosted workspaces', () => {
   it('lets an admin add a workspace from the allowed remotes in the Add workspace dialog', async () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
-    let listed: HostedWorkspaces = { allowedRemotes: [allowed], workspaces: [declared] };
+    let listed: HostedWorkspaces = { allowedRemotes: [allowed], jiraConnections: [], workspaces: [declared] };
     vi.spyOn(api, 'hostedWorkspaces').mockImplementation(async () => listed);
     const add = vi.spyOn(api, 'addHostedWorkspace').mockImplementation(async () => {
       const entry: HostedWorkspaceEntry = { id: 'deployment', name: 'deployment', remoteUrl: 'https://git.example.com/scm/shop/deployment.git', declared: false, state: 'failed', error: 'source "helm" does not exist' };
@@ -46,7 +46,7 @@ describe('hosted workspaces', () => {
     expect(dialog.getByRole('radio', { name: 'Remote Git URL' }).getAttribute('aria-checked')).toBe('true');
     expect((dialog.getByRole('radio', { name: 'Local Path' }) as HTMLButtonElement).disabled).toBe(true);
     expect((dialog.getByRole('radio', { name: 'Existing Workspaces' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(dialog.getByText('Not available with sign-in')).toBeTruthy();
+    expect(dialog.getByText('No Jira on this server')).toBeTruthy();
     expect(dialog.getByText(allowed)).toBeTruthy();
 
     fireEvent.change(dialog.getByLabelText('Remote Git URL'), { target: { value: ' https://git.example.com/projects/SHOP/repos/deployment ' } });
@@ -75,7 +75,7 @@ describe('hosted workspaces', () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
     const added: HostedWorkspaceEntry = { id: 'deployment', name: 'Deployment', remoteUrl: 'https://git.example.com/scm/shop/deployment.git', declared: false, state: 'ready' };
     const cloning: HostedWorkspaceEntry = { id: 'docs', name: 'Docs', remoteUrl: 'https://git.example.com/scm/shop/docs.git', declared: false, state: 'cloning' };
-    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], workspaces: [declared, added, cloning] });
+    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], jiraConnections: [], workspaces: [declared, added, cloning] });
     const remove = vi.spyOn(api, 'removeHostedWorkspace').mockResolvedValue({ ok: true });
     const deleteWorkspace = vi.spyOn(api, 'deleteWorkspace');
     const onChanged = vi.fn();
@@ -99,7 +99,7 @@ describe('hosted workspaces', () => {
 
   it('shows the server\'s refusal of a remote outside the list', async () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
-    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], workspaces: [] });
+    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], jiraConnections: [], workspaces: [] });
     vi.spyOn(api, 'addHostedWorkspace').mockRejectedValue(new Error('KS_ALLOWED_REMOTES lists no entry that holds https://git.example.com/projects/OTHER/repos/x'));
     render(<WorkspacesPage workspaces={[]} runtimeContext={signedIn('admin')} onChanged={vi.fn()} />);
     await waitFor(() => expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(false));
@@ -113,7 +113,7 @@ describe('hosted workspaces', () => {
 
   it('adds nothing for an editor, and nothing where the server lists no remote', async () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
-    const list = vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [], workspaces: [] });
+    const list = vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [], jiraConnections: [], workspaces: [] });
     const first = render(<WorkspacesPage workspaces={[]} runtimeContext={signedIn('editor')} onChanged={vi.fn()} />);
     expect(list).not.toHaveBeenCalled();
     expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(true);
@@ -126,7 +126,7 @@ describe('hosted workspaces', () => {
 
   it('keeps the three ways of a server without sign-in', async () => {
     vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
-    const list = vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], workspaces: [] });
+    const list = vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], jiraConnections: [], workspaces: [] });
     render(<WorkspacesPage workspaces={[]} onChanged={vi.fn()} />);
     await waitFor(() => expect(list).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
@@ -135,4 +135,30 @@ describe('hosted workspaces', () => {
     expect(screen.getByText('Optional integration')).toBeTruthy();
     expect(screen.queryByText(allowed)).toBeNull();
   });
+  it('lets an admin reuse a Jira connection of the workspaces file for another project', async () => {
+    vi.spyOn(api, 'systemConfigPaths').mockResolvedValue(paths);
+    const connection = { from: 'main', name: 'Main', host: 'jira.example.com', deploymentType: 'server' as const, projectKey: 'SHOP' };
+    vi.spyOn(api, 'hostedWorkspaces').mockResolvedValue({ allowedRemotes: [allowed], jiraConnections: [connection], workspaces: [declared] });
+    const add = vi.spyOn(api, 'addHostedWorkspace').mockResolvedValue({ id: 'deployment', name: 'deployment', remoteUrl: 'https://git.example.com/scm/shop/deployment.git', declared: false, state: 'cloning' });
+    render(<WorkspacesPage workspaces={[hostedWorkspace('main', 'Main')]} runtimeContext={signedIn('admin')} onChanged={vi.fn()} />);
+
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Add workspace' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('Optional integration')).toBeTruthy();
+    fireEvent.change(dialog.getByLabelText('Remote Git URL'), { target: { value: 'https://git.example.com/projects/SHOP/repos/deployment' } });
+    fireEvent.click(dialog.getByRole('button', { name: /Next: Jira/ }));
+
+    // The step offers the server's connections. It has no field for a host or a token.
+    fireEvent.click(dialog.getByRole('checkbox', { name: 'Jira integration' }));
+    expect((dialog.getByLabelText('Jira connection') as HTMLSelectElement).value).toBe('main');
+    expect(dialog.getByRole('option', { name: 'jira.example.com (Main)' })).toBeTruthy();
+    expect(dialog.queryByLabelText('Jira base URL')).toBeNull();
+    expect(dialog.queryByLabelText('Jira token environment variable')).toBeNull();
+    fireEvent.change(dialog.getByLabelText('Jira project key'), { target: { value: 'ops' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Add with Jira' }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    expect(add.mock.calls[0][0]).toMatchObject({ remoteUrl: 'https://git.example.com/projects/SHOP/repos/deployment', jiraFrom: 'main', jiraProjectKey: 'OPS' });
+  });
+
 });

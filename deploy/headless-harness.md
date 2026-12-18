@@ -121,6 +121,11 @@ route `POST /api/hosted-workspaces` adds a hosted workspace.
 - Its record is in the store, so the server fetches it again at each start. A workspace whose remote left the list
   keeps its record and is not fetched.
 - The board sets its harness. No file declares it.
+- It may reuse a Jira connection of the workspaces file for its own project. The form offers each connection by its
+  host, and the server copies the base URL, the account and the token's variable from the file. The browser sets
+  neither, because a connection that named any variable and any host could send a secret of the server away. A
+  server whose file declares no Jira offers none. Once the file drops a connection, a workspace that reused it has
+  no Jira from the next start.
 - An admin removes it with its checkout, with **Remove** on the workspace. Only the workspaces file removes a
   workspace it declares.
 

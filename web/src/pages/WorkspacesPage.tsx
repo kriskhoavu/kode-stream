@@ -16,7 +16,7 @@ import { useWorkspaceRegistrationDraft } from '../features/workspaces/useWorkspa
 import { useWorkspaceImport } from '../features/workspaces/useWorkspaceImport';
 import { WorkspaceImportReview, WorkspaceImportResults } from '../features/workspaces/workspaceImportReview';
 import { SourceSettingsDialog } from '../features/workspaces/SourceSettingsDialog';
-import { AllowedRemotes, addsHostedWorkspaces, useHostedWorkspaces } from '../features/workspaces/HostedWorkspaces';
+import { AllowedRemotes, HostedJiraFields, type HostedJiraChoice, addsHostedWorkspaces, useHostedWorkspaces } from '../features/workspaces/HostedWorkspaces';
 import { useWorkspaceEdit } from '../features/workspaces/useWorkspaceEdit';
 import { GeneralSectionActions, SourcesSectionActions, sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
 import { type WorkspaceNotice, WorkspaceNoticePanel, scanNotice, scanSummary, scanWarnings } from '../features/workspaces/workspaceNotice';
@@ -28,6 +28,7 @@ import { type WorkspaceDetailTab, detailTabs, detailTabLabels, type OverviewSect
 
 const maxRegistrationLogChars = 256 * 1024;
 const signInOnlyRemote = 'A server with sign-in adds a workspace from a remote alone.';
+const noHostedJira = 'No Jira on this server';
 const openRuntimeContext: RuntimeContext = {
   role: 'admin',
   capabilities: { read: true, write: true, workspace_registration: true, git: true, system: true, terminal: true, ai: true, host: true, verification: true, harness: true }
@@ -78,6 +79,10 @@ const busy = pendingOperations.length > 0;
   const notFetched = Object.fromEntries(hostedEntries.filter((entry) => entry.state === 'failed' && workspaces.some((workspace) => workspace.id === entry.id)).map((entry) => [entry.id, entry.error ?? 'The server could not fetch this workspace.']));
   const [pendingToRemove, setPendingToRemove] = useState<HostedWorkspaceEntry | null>(null);
   const [hostedError, setHostedError] = useState('');
+  // An added workspace reuses a Jira connection of the workspaces file. A server whose file declares none offers none.
+  const hostedJiraConnections = hostedWorkspaces?.jiraConnections ?? [];
+  const hostedOffersJira = addsHosted && hostedJiraConnections.length > 0;
+  const [hostedJira, setHostedJira] = useState<HostedJiraChoice | null>(null);
   const hosted = (repo: WorkspaceConfig) => repo.accessMode === 'hosted';
   const canWriteIn = (repo: WorkspaceConfig) => canWrite && !hosted(repo);
   const canRemove = (repo: WorkspaceConfig) => hosted(repo) ? addedHosted.has(repo.id) : canRegisterWorkspace;
@@ -115,6 +120,10 @@ const busy = pendingOperations.length > 0;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (addsHosted) {
+      void addHosted();
+      return;
+    }
 	if (registrationMode === 'existing_workspace') {
 		void previewExistingWorkspaces();
 		return;
@@ -241,6 +250,7 @@ const busy = pendingOperations.length > 0;
     draft.reset(systemConfig?.cloneRootDir ?? '');
 	resetWorkspaceImport();
     setHostedError('');
+    setHostedJira(null);
     setRegistrationOpen(false);
   }
 
@@ -260,7 +270,7 @@ const busy = pendingOperations.length > 0;
 		return;
 	}
     if (!registrationLocationReady || !name.trim()) return;
-    if (addsHosted) {
+    if (addsHosted && !hostedOffersJira) {
       void addHosted();
       return;
     }
@@ -325,9 +335,11 @@ const busy = pendingOperations.length > 0;
         remoteUrl: remoteUrl.trim(),
         name: name.trim(),
         defaultBranch: baselineBranch.trim() || undefined,
-        folders: parseSources(sources).map((path) => ({ path }))
+        folders: parseSources(sources).map((path) => ({ path })),
+        ...(hostedJira ? { jiraFrom: hostedJira.from, jiraProjectKey: hostedJira.projectKey.trim() } : {})
       });
       draft.reset(systemConfig?.cloneRootDir ?? '');
+      setHostedJira(null);
       setRegistrationOpen(false);
       setNotice(null);
       await reloadHostedWorkspaces(entry.id);
@@ -603,7 +615,7 @@ const busy = pendingOperations.length > 0;
           </header>
           {registrationMode !== 'existing_workspace' && <ol className="workspace-registration-steps" aria-label="Workspace registration progress">
             <li className={registrationStep === 1 ? 'active' : 'complete'}><span>1</span><div><strong>Repository</strong><small>Location and content</small></div></li>
-            <li className={addsHosted ? 'unavailable' : registrationStep === 2 ? 'active' : ''} aria-disabled={addsHosted || undefined}><span>2</span><div><strong>Jira</strong><small>{addsHosted ? 'Not available with sign-in' : 'Optional integration'}</small></div></li>
+            <li className={addsHosted && !hostedOffersJira ? 'unavailable' : registrationStep === 2 ? 'active' : ''} aria-disabled={(addsHosted && !hostedOffersJira) || undefined}><span>2</span><div><strong>Jira</strong><small>{addsHosted && !hostedOffersJira ? noHostedJira : 'Optional integration'}</small></div></li>
           </ol>}
           <form className="workspace-registration-form" onSubmit={registrationStep === 1 ? advanceRegistration : submit}>
             {registrationStep === 1 ? <>
@@ -664,18 +676,21 @@ const busy = pendingOperations.length > 0;
               {hostedError && <p className="hosted-workspace-error" role="alert">{hostedError}</p>}
               <div className="workspace-registration-actions">
                 <button className="secondary" type="button" onClick={closeRegistration}>Cancel</button>
-                {addsHosted
+                {addsHosted && !hostedOffersJira
                   ? <button className="primary" type="submit" disabled={busy || !registrationLocationReady || !name.trim()}><FolderGit2 size={16} /> {busy ? 'Adding...' : 'Add workspace'}</button>
                   : <button className="primary" type="submit" disabled={!registrationLocationReady || !name.trim()}>Next: Jira <span aria-hidden="true">→</span></button>}
               </div>
 				</>}
             </> : <>
-              <div className="workspace-registration-step-heading"><span>Optional</span><h3>Connect Jira</h3><p>Configure Jira now, or leave it disabled and connect later from Integrations.</p></div>
-              <JiraConnectionFields value={jira} onChange={setJira} />
+              <div className="workspace-registration-step-heading"><span>Optional</span><h3>Connect Jira</h3><p>{addsHosted ? 'Use a Jira connection of this server, or leave it disabled.' : 'Configure Jira now, or leave it disabled and connect later from Integrations.'}</p></div>
+              {addsHosted ? <HostedJiraFields connections={hostedJiraConnections} value={hostedJira} onChange={setHostedJira} /> : <JiraConnectionFields value={jira} onChange={setJira} />}
+              {hostedError && <p className="hosted-workspace-error" role="alert">{hostedError}</p>}
               {registrationLog && <section className="registration-log-panel"><button className="secondary" type="button" onClick={() => setRegistrationLogOpen((open) => !open)}>{registrationLogOpen ? 'Hide logs' : 'Show logs'}</button>{registrationLogOpen && <pre>{registrationLog}</pre>}</section>}
               <div className="workspace-registration-actions">
                 <button className="secondary" type="button" onClick={() => setRegistrationStep(1)} disabled={busy}>Back</button>
-                <button className="primary" type="submit" disabled={busy}><FolderGit2 size={16} /> {jira ? 'Register with Jira' : 'Register workspace'}</button>
+                {addsHosted
+                  ? <button className="primary" type="submit" disabled={busy || Boolean(hostedJira && !hostedJira.projectKey.trim())}><FolderGit2 size={16} /> {busy ? 'Adding...' : hostedJira ? 'Add with Jira' : 'Add workspace'}</button>
+                  : <button className="primary" type="submit" disabled={busy}><FolderGit2 size={16} /> {jira ? 'Register with Jira' : 'Register workspace'}</button>}
               </div>
             </>}
           </form>

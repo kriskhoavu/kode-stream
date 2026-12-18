@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -58,6 +59,10 @@ type AddInput struct {
 	Name          string                   `json:"name"`
 	DefaultBranch string                   `json:"defaultBranch"`
 	Folders       []models.WorkspaceSource `json:"folders"`
+	// JiraFrom names a declared workspace whose Jira connection the new workspace reuses, for the project
+	// JiraProjectKey. The input names no host and no token: both come from the workspaces file.
+	JiraFrom       string `json:"jiraFrom"`
+	JiraProjectKey string `json:"jiraProjectKey"`
 }
 
 // Manager keeps a server's hosted workspaces: those the workspaces file declares, and those an admin adds from the
@@ -74,15 +79,17 @@ type Manager struct {
 	mu      sync.Mutex
 	order   []string
 	entries map[string]*Entry
+	// The Jira connections of the workspaces file. An added workspace reuses one of them or has none.
+	jira []JiraOption
 	// One clone runs at a time.
 	work sync.Mutex
 }
 
 // Start syncs the declared workspaces, then every added workspace the registry holds. One whose remote left the allowed
-// list keeps its record and is not fetched.
+// list keeps its record and is not fetched. One whose Jira connection left the workspaces file loses it.
 func (m *Manager) Start(ctx context.Context, file File) {
 	m.mu.Lock()
-	m.order, m.entries = nil, map[string]*Entry{}
+	m.order, m.entries, m.jira = nil, map[string]*Entry{}, declaredJira(file)
 	m.mu.Unlock()
 	for _, result := range m.Syncer.Sync(ctx, file) {
 		m.settle(result.Workspace, true, result.Error)
@@ -94,6 +101,13 @@ func (m *Manager) Start(ctx context.Context, file File) {
 	for _, record := range records {
 		if record.AccessMode != models.WorkspaceAccessModeHosted || m.known(record.ID) {
 			continue
+		}
+		if record.Jira != nil && !m.holdsJira(*record.Jira) {
+			log.Printf("hosted workspace %s: the workspaces file no longer declares its Jira connection, so the workspace has none", record.ID)
+			record.Jira = nil
+			if _, err := m.Store.Declare(record); err != nil {
+				log.Printf("hosted workspace %s: dropping its Jira connection: %v", record.ID, err)
+			}
 		}
 		workspace := Workspace{ID: record.ID, Name: record.Name, RemoteURL: record.RemoteURL, DefaultBranch: record.BaselineBranch, Folders: record.Sources, Jira: record.Jira, Knowledge: record.Knowledge}
 		if !m.Allowed.Holds(record.RemoteURL) {
@@ -126,8 +140,12 @@ func (m *Manager) Add(input AddInput) (Entry, error) {
 	if err != nil {
 		return Entry{}, err
 	}
+	jira, err := m.jiraFor(input.JiraFrom, input.JiraProjectKey)
+	if err != nil {
+		return Entry{}, err
+	}
 	name := repositoryName(clone)
-	workspace := Workspace{ID: strings.TrimSpace(input.ID), Name: strings.TrimSpace(input.Name), RemoteURL: clone, DefaultBranch: strings.TrimSpace(input.DefaultBranch), Folders: input.Folders}
+	workspace := Workspace{ID: strings.TrimSpace(input.ID), Name: strings.TrimSpace(input.Name), RemoteURL: clone, DefaultBranch: strings.TrimSpace(input.DefaultBranch), Folders: input.Folders, Jira: jira}
 	if workspace.Name == "" {
 		workspace.Name = name
 	}

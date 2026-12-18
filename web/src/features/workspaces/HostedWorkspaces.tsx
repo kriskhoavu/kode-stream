@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { api } from '../../shared/api';
-import type { HostedWorkspaceEntry, HostedWorkspaces } from '../../lib/types';
+import type { HostedJiraConnection, HostedWorkspaceEntry, HostedWorkspaces } from '../../lib/types';
 import './hostedWorkspaces.css';
 
 const pollMs = 2000;
@@ -57,6 +57,37 @@ export function AllowedRemotes({ hosted }: { hosted: HostedWorkspaces }) {
     <span>This server clones only from its allowed remotes:</span>
     {hosted.allowedRemotes.map((remote) => <code key={remote}>{remote}</code>)}
   </div>;
+}
+
+// The Jira choice of a workspace added with sign-in: a connection of the workspaces file, and the workspace's project.
+export interface HostedJiraChoice { from: string; projectKey: string }
+
+// The Jira step of a server with sign-in. The server keeps each connection's host and token, so the form offers the
+// connections its workspaces file declares and asks for the project alone.
+export function HostedJiraFields({ connections, value, onChange }: {
+  connections: HostedJiraConnection[];
+  value: HostedJiraChoice | null;
+  onChange: (value: HostedJiraChoice | null) => void;
+}) {
+  return <section className="jira-connection-fields">
+    <label className="repo-field jira-connection-toggle">
+      <span className="jira-connection-title">
+        <input type="checkbox" checked={value !== null} onChange={(event) => onChange(event.target.checked ? { from: connections[0].from, projectKey: connections[0].projectKey } : null)} />
+        Jira integration
+      </span>
+    </label>
+    {value && <>
+      <div className="repo-field-grid">
+        <label className="repo-field">Connection
+          <select aria-label="Jira connection" value={value.from} onChange={(event) => onChange({ ...value, from: event.target.value })}>
+            {connections.map((connection) => <option key={connection.from} value={connection.from}>{connection.host} ({connection.name})</option>)}
+          </select>
+        </label>
+        <label className="repo-field">Project Key<input aria-label="Jira project key" value={value.projectKey} onChange={(event) => onChange({ ...value, projectKey: event.target.value.toUpperCase() })} placeholder="DI" /></label>
+      </div>
+      <small className="hosted-workspace-jira-note">The workspace uses a connection of the server's workspaces file. Its host and token stay on the server.</small>
+    </>}
+  </section>;
 }
 
 // A hosted workspace the board does not hold yet: its clone runs, or it failed.

@@ -49,3 +49,8 @@
 .workspace-manager-state.hosted-workspace-failed {
   color: var(--danger, #b42318);
 }
+
+.hosted-workspace-jira-note {
+  color: var(--muted);
+  font-size: 12px;
+}
