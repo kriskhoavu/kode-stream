@@ -1,0 +1,19 @@
+/* The Add workspace dialog keeps its top edge where it opened and grows downward as fields appear. A dialog centered
+   on the screen moved up with every field. */
+.modal-backdrop > .modal-panel.workspace-registration-modal {
+  --registration-top: clamp(0px, 10vh, 96px);
+  align-self: start;
+  margin-top: var(--registration-top);
+  max-height: min(900px, calc(100vh - 40px - var(--registration-top)));
+}
+
+@media (max-width: 640px), (max-height: 640px) {
+  .modal-backdrop > .modal-panel.workspace-registration-modal {
+    --registration-top: 0px;
+  }
+}
+
+/* A step a server with sign-in does not take. */
+.workspace-registration-steps li.unavailable {
+  opacity: 0.5;
+}

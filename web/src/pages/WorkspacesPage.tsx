@@ -12,6 +12,7 @@ import { WorkspaceOwnSettings } from '../features/workspaces/WorkspaceOwnSetting
 import { SettingsFileDialog, type SettingsFileMode } from '../features/settings/SettingsFileDialog';
 import { useModalDialog } from '../components/overlay';
 import { ModalLayer } from '../components/ModalLayer';
+import '../features/workspaces/workspaceRegistration.css';
 import { useWorkspaceRegistrationDraft } from '../features/workspaces/useWorkspaceRegistrationDraft';
 import { useWorkspaceImport } from '../features/workspaces/useWorkspaceImport';
 import { WorkspaceImportReview, WorkspaceImportResults } from '../features/workspaces/workspaceImportReview';

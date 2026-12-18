@@ -21,11 +21,6 @@
   overflow-wrap: anywhere;
 }
 
-/* A step a server with sign-in does not take. */
-.workspace-registration-steps li.unavailable {
-  opacity: 0.5;
-}
-
 .workspace-manager-list-item.hosted-workspace-pending {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
