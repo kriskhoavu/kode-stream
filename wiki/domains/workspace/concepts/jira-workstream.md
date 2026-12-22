@@ -7,7 +7,7 @@ summary: A workspace can read Jira issue context and use it to seed a local Work
 sourceRef: |
   PM-019 (plan retired) | Read-only Jira integration
   PM-025 (plan retired) | Jira-first Workstream
-lastVerified: 2026-12-15
+lastVerified: 2026-12-19
 ---
 
 # Jira-First Workstream Intake
@@ -16,7 +16,9 @@ lastVerified: 2026-12-15
 <!-- chunkId: workspace-jira-workstream-context -->
 <!-- keywords: issue key, item creation, local plan, seed fields -->
 
-[live] Workstream looks up an issue through the workspace's Jira settings. It can seed a new local item from the summary, description, status, type, assignee and labels. Evidence: `internal/jira/jira_service.go:109`, `web/src/features/workstream/NewWorkItemDialog.tsx:45`.
+[live] Workstream looks up an issue through the workspace's Jira settings. It can seed a new local item from the summary, description, status, type, assignee and labels. Evidence: `internal/jira/jira_service.go:109`, `web/src/features/workstream/NewWorkItemDialog.tsx:46`.
+
+A hosted workspace may take its connection from a Jira integration of the server, with its own project. See [[workspace-jira-workstream-reference]].
 
 The item belongs to the repository and follows its source-structure rules. Jira stays the origin reference, never the store for planning state.
 
@@ -36,7 +38,7 @@ The item belongs to the repository and follows its source-structure rules. Jira 
 <!-- chunkId: workspace-jira-workstream-not-supported -->
 <!-- keywords: Jira mutation, status sync, attachment upload -->
 
-[live] Editing issues, changing Jira status and uploading attachments. Evidence: `internal/server/api/gin_routes.go:179`.
+[live] Editing issues, changing Jira status and uploading attachments. Evidence: `internal/server/api/gin_routes.go:180`.
 
 ## Known conflicts
 <!-- chunkId: workspace-jira-workstream-known-conflicts -->

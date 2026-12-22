@@ -545,6 +545,11 @@ button.hx-workbench-step:hover { background: var(--panel-soft); }
 	.workspace-header.key-header { grid-template-columns: minmax(0, 1fr) auto; }
 	.key-header .workspace-header-title { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* A phone has no room for Back's words beside the tabs: Back keeps its arrow. */
+@media (max-width: 560px) {
+	.key-header-back-label { display: none; }
+}
 .workspace-header-title .hx-path-part { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
 .workspace-header-title .hx-path-part > * { display: inline-flex; }
 

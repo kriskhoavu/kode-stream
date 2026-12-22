@@ -31,7 +31,7 @@ Cards group by workflow status. Dragging a card between columns does the same as
 <!-- chunkId: workspace-workstream-explorer-context -->
 <!-- keywords: embedded explorer, sources mode, all files, lazy tree -->
 
-[live] The repository explorer is embedded in Item Workspace, with a configured-sources mode and an all-files mode. Evidence: `web/src/pages/WorkstreamExplorer.tsx:29`.
+[live] The repository explorer is embedded in Item Workspace, with a configured-sources mode and an all-files mode. Evidence: `web/src/pages/WorkstreamExplorer.tsx:30`.
 
 The tree loads directories lazily and offers Git state, path search, scoped content search, preview and guarded editing. It never changes the app's route context.
 

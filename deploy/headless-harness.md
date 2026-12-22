@@ -32,19 +32,19 @@ Codex's sandbox needs unprivileged user namespaces, which a container runtime ma
 
 ## Environment
 
-| Variable                               | Value                                                                |
-|----------------------------------------|----------------------------------------------------------------------|
-| `KS_AUTH_MODE`                         | `oauth2_proxy`, which the image sets                                 |
-| `KS_WORKSPACES_FILE`                   | Required on a server with sign-in. The path of the workspaces file   |
-| `KS_ALLOWED_REMOTES`                   | Optional. Remotes an admin may add as hosted workspaces, by comma    |
-| `KS_HARNESS_BOT_TOKEN`                 | The bearer token of the chat bot's routes                            |
-| `KS_HARNESS_BOT_WEBHOOK_URL`           | Where the harness posts its events                                   |
-| `KS_HARNESS_BOT_WEBHOOK_SECRET`        | The key of each post's HMAC signature                                |
-| `KS_HARNESS_DAILY_BUDGET_USD`          | Optional. No agent run starts once the day's billed cost reaches it  |
-| `GITHUB_TOKEN` or `BITBUCKET_TOKEN`    | The token Git and the pull-request adapter use for the provider      |
-| The variable a Jira integration names  | The Jira token of that integration                                   |
-| `KS_PROVIDERS_FILE`                    | The providers file: the credentials of the provider profiles in use  |
-| `KS_CHILD_ENV`                         | Optional. More variable names a child process keeps, comma-separated |
+| Variable                              | Value                                                                |
+|---------------------------------------|----------------------------------------------------------------------|
+| `KS_AUTH_MODE`                        | `oauth2_proxy`, which the image sets                                 |
+| `KS_WORKSPACES_FILE`                  | Required on a server with sign-in. The path of the workspaces file   |
+| `KS_ALLOWED_REMOTES`                  | Optional. Remotes an admin may add as hosted workspaces, by comma    |
+| `KS_HARNESS_BOT_TOKEN`                | The bearer token of the chat bot's routes                            |
+| `KS_HARNESS_BOT_WEBHOOK_URL`          | Where the harness posts its events                                   |
+| `KS_HARNESS_BOT_WEBHOOK_SECRET`       | The key of each post's HMAC signature                                |
+| `KS_HARNESS_DAILY_BUDGET_USD`         | Optional. No agent run starts once the day's billed cost reaches it  |
+| `GITHUB_TOKEN` or `BITBUCKET_TOKEN`   | The token Git and the pull-request adapter use for the provider      |
+| The variable a Jira integration names | The Jira token of that integration                                   |
+| `KS_PROVIDERS_FILE`                   | The providers file: the credentials of the provider profiles in use  |
+| `KS_CHILD_ENV`                        | Optional. More variable names a child process keeps, comma-separated |
 
 The workspaces file declares the server's integrations and each workspace: its id, name, remote URL, default branch,
 folders, Jira connection, Knowledge setting and harness settings. It works on every server. A server without sign-in clones the declared
@@ -208,6 +208,8 @@ variables and the toolchain homes such as `JAVA_HOME` and `GOPATH`. `KS_CHILD_EN
 These limits remain, because every child runs as the server's user in the server's container:
 
 - An engine holds its profile's credential, and so does the code its tools run. Give the credential a spending limit.
+- A child reads the workspaces file and the providers file, because both are mounted for the server's user. It reads
+  every profile's credential there, so give each one a spending limit.
 - A child reads and writes every file under the data directory and the home directory, so one workspace's agent can
   read another workspace's checkout.
 - A child that rewrites a checkout's Git configuration can still make a later `git push` send the token elsewhere.

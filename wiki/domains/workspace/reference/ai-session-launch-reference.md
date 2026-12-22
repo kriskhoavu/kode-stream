@@ -47,7 +47,7 @@ Closing a normal embedded window cancels its process unless the owning surface k
 <!-- chunkId: workspace-ai-launch-reference-not-supported -->
 <!-- keywords: shell injection, request executable, branch mutation -->
 
-[live] A request cannot name an executable. A branch mismatch never triggers a checkout. Evidence: `internal/ai/ai_external_launch.go:104`.
+[live] A request cannot name an executable. A branch mismatch never triggers a checkout. Evidence: `internal/ai/ai_external_launch.go:105`.
 
 ## Known conflicts
 <!-- chunkId: workspace-ai-launch-reference-known-conflicts -->

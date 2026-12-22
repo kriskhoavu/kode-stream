@@ -90,6 +90,17 @@
 	grid-template-rows: minmax(0, 1fr);
 }
 
+/* Too narrow for two columns: the Work Item panel goes under the document,
+ * as the page's own narrow layout puts it. */
+@media (max-width: 1020px) {
+	.plan-drawer-body,
+	.plan-drawer-body.agents-open {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
+		grid-auto-rows: max-content;
+	}
+}
+
 .drawer-work-item .side-panel-tabs button {
 	padding: 0 6px;
 }

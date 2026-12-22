@@ -322,17 +322,17 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
           <aside className="drawer-meta drawer-work-item">
             <h3><Info size={15} /> Work Item<button type="button" className="icon-button drawer-work-item-collapse" aria-label="Collapse work item panel" title="Collapse work item panel" onClick={() => collapseWorkItem(true)}><PanelRightClose size={15} /></button></h3>
             <SlidingGroup className="side-panel-tabs" role="tablist" aria-label="Work item side panel">
-              <button type="button" className={sideTab === 'info' ? 'active' : ''} onClick={() => setSideTab('info')}>
-                <Info size={14} /> Info
+              <button type="button" className={sideTab === 'info' ? 'active' : ''} title="Info" onClick={() => setSideTab('info')}>
+                <Info size={14} /> <span className="side-panel-tab-label">Info</span>
               </button>
-              <button type="button" className={sideTab === 'git' ? 'active' : ''} onClick={() => setSideTab('git')}>
-                <GitBranch size={14} /> Git
+              <button type="button" className={sideTab === 'git' ? 'active' : ''} title="Git" onClick={() => setSideTab('git')}>
+                <GitBranch size={14} /> <span className="side-panel-tab-label">Git</span>
               </button>
-              <button type="button" className={sideTab === 'jira' ? 'active' : ''} onClick={() => setSideTab('jira')}>
-                <Ticket size={14} /> Jira
+              <button type="button" className={sideTab === 'jira' ? 'active' : ''} title="Jira" onClick={() => setSideTab('jira')}>
+                <Ticket size={14} /> <span className="side-panel-tab-label">Jira</span>
               </button>
-              <button type="button" className={sideTab === 'agents' ? 'active' : ''} onClick={() => setSideTab('agents')}>
-                <Bot size={14} /> Agents{(agents?.live.length ?? 0) > 0 && <span className="side-tab-count" aria-label={`${agents?.live.length} live`}>{agents?.live.length}</span>}
+              <button type="button" className={sideTab === 'agents' ? 'active' : ''} title="Agents" onClick={() => setSideTab('agents')}>
+                <Bot size={14} /> <span className="side-panel-tab-label">Agents</span>{(agents?.live.length ?? 0) > 0 && <span className="side-tab-count" aria-label={`${agents?.live.length} live`}>{agents?.live.length}</span>}
               </button>
             </SlidingGroup>
             <div className="drawer-work-item-content">

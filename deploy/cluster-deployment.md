@@ -8,6 +8,27 @@ harness in the hosted workspaces. What a server with sign-in can do is in the
 settings are in [Harness server](headless-harness.md). To try it on one machine, use the
 [`oauth2_proxy` stack](docker/local/oauth2_proxy/README.md).
 
+## Rules Of A Server With Sign-In
+
+Every server with sign-in keeps these rules. No setting turns one off.
+
+| Rule               | Detail                                                                                                      |
+|--------------------|-------------------------------------------------------------------------------------------------------------|
+| Identity           | Counts only from a trusted proxy range, with the proxy's signature. No header names a role                  |
+| Roles              | A viewer reads. An editor also runs the harness. An admin also administers                                  |
+| Fixed capabilities | Terminal, AI session, Git, write, host, verification and browser registration are off for every role        |
+| Workspaces         | Hosted only: declared in the workspaces file, or added by an admin from `KS_ALLOWED_REMOTES`                |
+| Jira               | The browser names an integration and a project key. The file gives the host, account and token variable     |
+| Engine credentials | From the providers file only. One in the server's environment stops start                                   |
+| Child processes    | A sealed environment and hidden memory. One profile for an engine. The Git token for fetch and push only    |
+| Start checks       | A missing sign-in setting, an unknown key, a remote it cannot parse or a role without a profile stops start |
+
+`KS_DISABLE` has one use there: `harness` turns the harness off. The settings a deployment chooses are in the
+environment table below.
+
+Every child process still runs as the server's user in the server's container.
+[Harness server](headless-harness.md#what-a-child-process-can-reach) lists what a child reaches.
+
 ## Environment
 
 | Variable                           | Purpose                                                                               |

@@ -4,8 +4,8 @@
 .branch-review-header p { margin: 0; color: var(--muted); }
 .branch-review-context, .branch-review-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .branch-review-toolbar { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.branch-review-toolbar label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.branch-review-toolbar select { min-width: 240px; }
+.branch-review-toolbar label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; font-weight: 600; }
+.branch-review-toolbar select { min-width: min(240px, 100%); max-width: 100%; }
 .branch-context-chip.review code { opacity: .75; }
 .branch-review-grid { display: grid; grid-template-columns: minmax(220px, 280px) minmax(220px, 300px) minmax(0, 1fr); flex: 1; min-height: 520px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
 .branch-review-plans, .branch-review-files { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-right: 1px solid var(--line); overflow: auto; }

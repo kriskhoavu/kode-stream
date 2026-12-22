@@ -17,7 +17,7 @@ lastVerified: 2026-12-17
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:119`, `internal/storage/storage.go:45`, `internal/canvas/agent_nodes.go:9`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:213`, `internal/storage/storage.go:45`, `internal/canvas/agent_nodes.go:9`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
@@ -57,7 +57,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 <!-- chunkId: platform-harness-reference-settings -->
 <!-- keywords: workspaces entry, workspaceModels, settings file parts -->
 
-[live] `GET /api/harness/settings` returns the defaults plus `workspaces`, one entry per workspace: `enabled`, `autoStart`, `requireReview`, `askQuestions`, `verificationCommands`, `scope`, `models` and `procedure`. An absent switch follows the default. Evidence: `internal/harness/dashboard_settings.go:25`.
+[live] `GET /api/harness/settings` returns the defaults plus `workspaces`, one entry per workspace: `enabled`, `autoStart`, `requireReview`, `askQuestions`, `verificationCommands`, `scope`, `models` and `procedure`. An absent switch follows the default. Evidence: `internal/harness/dashboard_settings.go:26`.
 
 - With `workspaceModels` true, `models` holds every role, and `modelPolicy` is only what a new workspace starts from.
 - A save that omits `workspaces` keeps the stored ones.
@@ -143,13 +143,13 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 <!-- chunkId: platform-harness-reference-scope -->
 <!-- keywords: protected paths, plans folder, revert, advisory finding -->
 
-[live] The planner may change only `plans/`. A builder and a tester may change the workspace's scope plus the plan folder. `.git/`, `.harness/`, `.claude/`, `.kode-stream/` and `.github/workflows/` are never in scope. Reverted paths become an advisory finding. Evidence: `internal/harness/build.go:18`.
+[live] The planner may change only `plans/`. A builder and a tester may change the workspace's scope plus the plan folder. `.git/`, `.harness/`, `.claude/`, `.kode-stream/` and `.github/workflows/` are never in scope. Reverted paths become an advisory finding. Evidence: `internal/harness/build.go:19`.
 
 ## Board API
 <!-- chunkId: platform-harness-reference-api -->
 <!-- keywords: capability, event stream, last-event-id, transcript -->
 
-[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability, and the review session needs `terminal`. Evidence: `internal/server/api/gin_routes.go:98`, `internal/server/api/gin_routes.go:103`.
+[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability, and the review session needs `terminal`. Evidence: `internal/server/api/gin_routes.go:99`, `internal/server/api/gin_routes.go:104`.
 
 | Route                                                | Behavior                                                                                                                                     |
 |------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|

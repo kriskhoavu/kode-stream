@@ -36,7 +36,7 @@ export function KeyHeader({ title, path, tabs, actions, onBack }: { title: strin
 	return (
 		<header className="workspace-header key-header">
 			<div className="workspace-header-main">
-				<button className="ghost" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to the board</button>
+				<button className="ghost" type="button" aria-label="Back to the board" title="Back to the board" onClick={onBack}><ArrowLeft size={16} /> <span className="key-header-back-label">Back to the board</span></button>
 			</div>
 			<div className="workspace-header-title">
 				<h1>{title}</h1>

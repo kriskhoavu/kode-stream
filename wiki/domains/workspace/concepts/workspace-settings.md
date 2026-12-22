@@ -31,7 +31,7 @@ lastVerified: 2026-12-15
 | Models         | Each role's engine or profile, model, hard model and most turns  | Tool permissions and allowed tools                                      |
 | Work           | Test command, paths the Builder may change, role skills, sources | —                                                                       |
 
-[live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings_repository.go:54`.
+[live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings.go:49`.
 
 [live] Role skills name the repository's own skill, and its track, that a role follows. If a repository still holds `.kode-stream/harness.yaml`, Kode Stream moves its role skills into the workspace's settings once, on start, and never reads the file again. Evidence: `internal/harness/teamfile.go:106`.
 

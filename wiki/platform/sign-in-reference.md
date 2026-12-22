@@ -15,7 +15,7 @@ sourceRef: |
   KS-009 | The mode becomes three settings
   KS-009 | A server with sign-in keeps its limits
   KS-009 | A route names its capability
-lastVerified: 2026-12-17
+lastVerified: 2026-12-19
 ---
 
 ## Server Settings
@@ -59,7 +59,7 @@ The chat bot's routes under `/api/harness/bot/` take the bearer token `KS_HARNES
 <!-- chunkId: platform-sign-in-reference-child-processes -->
 <!-- keywords: sealed environment, child process, git token, proc environ, verification command -->
 
-[live] A server with sign-in hides its memory from other processes of its user, then moves every variable a build does not need out of its environment. A child process inherits no `KS_*` setting and no credential. `KS_CHILD_ENV` names more variables to leave. Evidence: `internal/server/server.go:97`, `internal/common/environ/environ.go:58`, `internal/system/process_linux.go:9`.
+[live] A server with sign-in hides its memory from other processes of its user, then moves every variable a build does not need out of its environment. A child process inherits no `KS_*` setting and no credential. `KS_CHILD_ENV` names more variables to leave. Evidence: `internal/server/server.go:97`, `internal/common/environ/environ.go:61`, `internal/system/process_linux.go:9`.
 
 [live] An engine's process receives the variables of its run's profile and of no other. [[platform-harness]] owns the provider profile rules. Evidence: `internal/harness/work_execute.go:112`.
 
@@ -95,19 +95,19 @@ Every child still runs as the server's user in the server's container. It reads 
 
 ## Hosted Workspaces
 <!-- chunkId: platform-sign-in-reference-hosted-workspaces -->
-<!-- keywords: ks_workspaces_file, ks_allowed_remotes, allowed remotes, add repository, hosted, clone, registry -->
+<!-- keywords: ks_workspaces_file, ks_allowed_remotes, allowed remotes, add workspace, jira integration, hosted, clone, registry -->
 
-[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:237`, `internal/workspace/hosted/sync.go:110`.
+[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:237`, `internal/workspace/hosted/sync.go:112`.
 
 [live] `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, beside the workspaces file. An entry is the HTTP or HTTPS URL of a host, an owner, a Bitbucket Data Center project or one repository, and it holds every repository below it at a whole path part. The server refuses any other remote, an entry it cannot parse stops start, and an empty list adds nothing. Evidence: `internal/workspace/hosted/allowed.go:30`, `internal/workspace/hosted/allowed.go:54`, `internal/server/server.go:241`.
 
-[live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:88`, `internal/workspace/hosted/manager.go:90`, `internal/workspace/hosted/manager.go:135`, `internal/workspace/hosted/manager.go:206`.
+[live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:88`, `internal/workspace/hosted/manager.go:91`, `internal/workspace/hosted/manager.go:141`, `internal/workspace/hosted/manager.go:212`.
 
 [live] The workspaces file declares each Jira site once in `integrations.jira`, under an id: type, base URL, account and the token's variable. A workspace's `jira` names an integration and its own project, or holds a whole connection of its own. A workspace an admin adds may use an integration: the request names it (`jiraIntegration`) and a project key (`jiraProjectKey`), and the server takes every other field from the file. The route refuses a body with any other field, so a browser sets no Jira host and no token variable. The list shows each integration by its id and host, never its token variable. At each start an added workspace follows its integration, and has no Jira once the file declares that integration no more. Evidence: `internal/workspace/hosted/file.go:35`, `internal/workspace/hosted/file.go:134`, `internal/workspace/hosted/jira.go:54`, `internal/server/api/hosted_controller.go:35`, `internal/workspace/hosted/manager.go:109`.
 
-[live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:110`, `internal/workstream/workstream_service.go:99`.
+[live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:171`, `internal/workstream/workstream_service.go:99`.
 
-[live] The workspaces file also declares a workspace's `jira` connection and its `knowledge` setting. The server writes both to the registry at each start, so the file is their only source. The connection names the token's environment variable, and a `jira` harness source polls nothing without it. Evidence: `internal/workspace/hosted/file.go:39`, `internal/workspace/hosted/sync.go:103`, `internal/harness/adapters/scout/jira/jira.go:42`.
+[live] The workspaces file also declares a workspace's `jira` connection and its `knowledge` setting. The server writes both to the registry at each start, so the file is their only source. The connection names the token's environment variable, and a `jira` harness source polls nothing without it. Evidence: `internal/workspace/hosted/file.go:60`, `internal/workspace/hosted/sync.go:105`, `internal/harness/adapters/scout/jira/jira.go:39`.
 
 [live] `kode-stream workspaces check <file>` applies the server's rules to a workspaces file without starting the server. It also refuses a file with no workspace and a `jira` source without a `jira` connection, and prints what each workspace declares. Evidence: `cmd/kode-stream/main.go:45`, `internal/workspace/hosted/check.go:12`.
 

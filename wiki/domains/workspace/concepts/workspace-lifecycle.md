@@ -12,18 +12,20 @@ sourceRef: |
   PM-016 (plan retired) | Remote clone registration
   PM-024 (plan retired) | Existing workspace import
   PM-044 (plan retired) | Sources say where they show
-lastVerified: 2026-12-17
+lastVerified: 2026-12-19
 ---
 
 # Workspace Lifecycle And Safe Changes
 
 ## Ways A Workspace Enters The Application
 <!-- chunkId: workspace-lifecycle-registration -->
-<!-- keywords: local path, remote clone, registry import, managed root -->
+<!-- keywords: local path, remote clone, registry import, managed root, add workspace, hosted, allowed remotes -->
 
 [live] A workspace is registered from an existing local path, cloned from a Git URL into a managed root, or imported from another Kode Stream registry file. Evidence: `internal/workspace/workspace_lifecycle_service.go:46`, `internal/workspace/workspace_import_service.go:26`.
 
-Registering, importing and removing a workspace need the `workspace_registration` capability. A server with sign-in turns it off, so its workspaces come from the workspaces file. See [[platform-sign-in-reference]].
+Registering, importing and removing a workspace need the `workspace_registration` capability. A server with sign-in turns it off. Its workspaces come from the workspaces file, and an admin adds more from the allowed remotes. See [[platform-sign-in-reference]].
+
+[live] **Add workspace** on the Workspaces page is one form on every server. Where people register, it takes a local path, a Git URL or a registry file to import. On a server with sign-in an admin gives a Git URL of the allowed remotes, the other two choices are off, and the server clones and hosts the workspace. The form's second step connects Jira: a whole connection where people register, and a Jira integration of the server with a project key on a server with sign-in. Evidence: `web/src/pages/WorkspacesPage.tsx:76`, `web/src/pages/WorkspacesPage.tsx:331`, `web/src/features/workspaces/HostedWorkspaces.tsx:67`.
 
 A managed clone records its origin and managed root, so removal can tell Kode Stream's clone from a user's checkout. Import starts with a preview of candidates, duplicates and invalid records. A person then picks which to register.
 

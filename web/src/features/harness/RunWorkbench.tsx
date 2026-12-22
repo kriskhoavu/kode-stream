@@ -103,7 +103,7 @@ export function RunWorkbench({ client, detail, request, readerOnly = false }: { 
 				<SlidingGroup className="side-panel-tabs" role="tablist" aria-label="Task panel">
 					{(['info', 'jira', 'checker', 'steps'] as Side[]).map((candidate) => {
 						const Icon = sideIcons[candidate];
-						return <button key={candidate} type="button" role="tab" className={side === candidate ? 'active' : ''} aria-selected={side === candidate} onClick={() => setSide(candidate)}><Icon size={14} aria-hidden="true" /> {sideLabels[candidate]}</button>;
+						return <button key={candidate} type="button" role="tab" className={side === candidate ? 'active' : ''} aria-selected={side === candidate} title={sideLabels[candidate]} onClick={() => setSide(candidate)}><Icon size={14} aria-hidden="true" /> <span className="side-panel-tab-label">{sideLabels[candidate]}</span></button>;
 					})}
 				</SlidingGroup>
 				{side === 'info' && <TaskInfo detail={detail} planCount={planFiles.length} codeFiles={codeFiles} from={changes.value?.from ?? plan.value?.from} />}

@@ -34,7 +34,7 @@ A URL with credentials is never persisted. Deleting a managed clone requires the
 <!-- chunkId: workspace-lifecycle-reference-import -->
 <!-- keywords: preview, candidate key, registry yaml, scan failed -->
 
-[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:179`.
+[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:191`.
 
 | Method | Path                             | Purpose                                      |
 |--------|----------------------------------|----------------------------------------------|
@@ -89,7 +89,7 @@ Audit records keep workspace, item, path, operation, duration, status, message, 
 <!-- chunkId: workspace-lifecycle-reference-not-supported -->
 <!-- keywords: credential URL, overwrite, unguarded mutation -->
 
-[live] A hosted workspace whose remote URL holds a password or token is refused, so no credential is persisted. Import never overwrites an existing registration. Evidence: `internal/workspace/hosted/file.go:136`, `internal/workspace/workspace_import_service.go:82`.
+[live] A hosted workspace whose remote URL holds a password or token is refused, so no credential is persisted. Import never overwrites an existing registration. Evidence: `internal/workspace/hosted/file.go:197`, `internal/workspace/workspace_import_service.go:82`.
 
 ## Known conflicts
 <!-- chunkId: workspace-lifecycle-reference-known-conflicts -->

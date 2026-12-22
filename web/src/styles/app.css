@@ -2767,7 +2767,8 @@ select:disabled {
 
 .verification-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two buttons a row, or one when a narrow panel cannot fit two labels. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 8px;
 }
 
@@ -3947,6 +3948,11 @@ body.is-resizing-drawer {
   margin: 12px 24px 0;
 }
 
+/* An error takes a row of its own between the header and the body. */
+.plan-drawer:has(> .drawer-error) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
 .plan-drawer-body {
   min-height: 0;
   overflow: auto;
@@ -4152,6 +4158,7 @@ body.is-resizing-drawer {
 .drawer-tabs {
   min-height: 42px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -7498,6 +7505,8 @@ body.is-resizing-panel {
   gap: 6px;
   padding: 0 8px;
   white-space: nowrap;
+  /* A label never spills into the next tab: what does not fit is cut. */
+  overflow: hidden;
 }
 
 /* A tab's icon keeps its size; a long label must not squeeze it away. */
@@ -7505,10 +7514,18 @@ body.is-resizing-panel {
   flex: none;
 }
 
-/* The Work Item panels (the card drawer's and the item page's) are the
- * container for their tab bar's layout. */
+/* A label that does not fit ends in an ellipsis, and the tab's title names it. */
+.side-panel-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The Work Item panels (the card drawer's, the item page's and the canvas
+ * workbench's) are the container for their tab bar's layout. */
 .drawer-work-item,
-.metadata-panel {
+.metadata-panel,
+.canvas-item-panel {
   container: work-item / inline-size;
 }
 
@@ -7520,6 +7537,35 @@ body.is-resizing-panel {
 
   .side-panel-tabs:has(> button:nth-of-type(4)) > button:nth-of-type(odd)::before {
     display: none;
+  }
+}
+
+/* Too narrow for three labelled tabs: the other tabs show their icon only, and
+ * the chosen tab keeps its label. */
+@container work-item (max-width: 300px) {
+  .side-panel-tabs:has(> button:nth-of-type(3)):not(:has(> button:nth-of-type(4))) {
+    grid-auto-columns: minmax(34px, auto);
+  }
+
+  .side-panel-tabs:has(> button:nth-of-type(3)):not(:has(> button:nth-of-type(4))) > button:not(.active) .side-panel-tab-label {
+    display: none;
+  }
+
+  .side-panel-tabs:has(> button:nth-of-type(3)):not(:has(> button:nth-of-type(4))) > button.active {
+    min-width: 0;
+  }
+}
+
+/* Too narrow for a label column beside its value: each fact stacks its label
+ * over its value. */
+@container work-item (max-width: 250px) {
+  .metadata-panel dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .metadata-panel dd + dt {
+    margin-top: 8px;
   }
 }
 
@@ -8542,7 +8588,7 @@ body.is-resizing-panel {
     right: 12px;
   }
 
-  .search-trigger span {
+  .search-trigger span:not(.global-search-icon) {
     display: none;
   }
 
@@ -8592,6 +8638,8 @@ body.is-resizing-panel {
   .bottom-nav {
     position: sticky;
     bottom: 0;
+    /* Above the page, which raises its own layer, and below drawers and dialogs. */
+    z-index: 30;
     grid-row: 3;
     display: grid;
     grid-template-columns: repeat(5, 1fr);

@@ -35,6 +35,8 @@
 
 .agent-turn-body {
 	display: grid;
+	/* One column as wide as the turn, so a long code line scrolls in its block instead of widening the turn. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 6px;
 	min-width: 0;
 }

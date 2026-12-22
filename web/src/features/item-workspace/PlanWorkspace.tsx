@@ -150,7 +150,7 @@ function RunChanges({ changes, active, onOpen }: { changes: Loaded<SessionChange
 // WorkItemContent is the Work Item panel's tabs and the chosen tab's content.
 export function WorkItemContent({ tab, onTabChange, ticketLabel = 'Jira', info, ticket, quality, footer }: { tab: RightPanelTab; onTabChange: (tab: RightPanelTab) => void; ticketLabel?: string; info: ReactNode; ticket: ReactNode; quality: ReactNode; footer?: ReactNode }) {
 	const tabs = useSlidingMarker();
-	const button = (value: RightPanelTab, icon: ReactNode, label: string) => <button type="button" className={tab === value ? 'active' : ''} onClick={() => onTabChange(value)}>{icon} {label}</button>;
+	const button = (value: RightPanelTab, icon: ReactNode, label: string) => <button type="button" className={tab === value ? 'active' : ''} title={label} onClick={() => onTabChange(value)}>{icon} <span className="side-panel-tab-label">{label}</span></button>;
 	return <>
 		<div {...tabs.group} className="side-panel-tabs has-sliding-marker" role="tablist" aria-label="Item side panel">
 			{tabs.marker}

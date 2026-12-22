@@ -23,7 +23,7 @@ lastVerified: 2026-12-17
 | `KS_DATA_DIR`    | The data directory. It holds the store and the knowledge index |
 | `KS_SQLITE_PATH` | Optional. Moves the store's file out of the data directory     |
 
-[live] The store applies its migrations at start, in one transaction each. Evidence: `internal/storage/storage.go:125`, `internal/storage/storage_migrations.go:16`.
+[live] The store applies its migrations at start, in one transaction each. Evidence: `internal/storage/storage.go:125`, `internal/storage/storage_migrations.go:17`.
 
 [live] SQLite opens a pool of four connections with write-ahead logging and a busy timeout of five seconds. Reads run beside one write. Every transaction takes the write lock when it begins, so two claims never take one row. The file needs a local disk or block storage: SQLite's locks are not reliable on a network file system. Evidence: `internal/storage/storage.go:150`, `internal/storage/storage.go:155`.
 

@@ -21,7 +21,7 @@ lastVerified: 2026-12-15
 | Terminal    | `GET /api/workspaces/{id}/claude-transcripts?branch=` for the checked-out branch; a failure lists none | A reload after Continue here and the Canvas refresh          |
 | Harness     | `GET /api/harness/runs`, then `GET /api/harness/runs/{id}` for the 12 newest runs, working first       | The harness event feed: a run whose revision moves is reread |
 
-A harness row is one ticket: its runs among those 12, newest first, with their agent runs. A run without a task is a row of its own. A queued agent run is not shown. While the harness is off or its storage is unsupported, the list shows interactive sessions only. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:104`, `web/src/features/sessions/agentSessions.ts:7`.
+A harness row is one ticket: its runs among those 12, newest first, with their agent runs. A run without a task is a row of its own. A queued agent run is not shown. While the harness is off or its storage is unsupported, the list shows interactive sessions only. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:104`, `web/src/features/sessions/agentSessions.ts:8`.
 
 ## Grouping And Filters
 <!-- chunkId: workspace-agent-sessions-reference-grouping -->

@@ -206,7 +206,9 @@ opencode-openai: {apiKey: made-up-opencode-openai}
 		t.Fatal(err)
 	}
 	set := profiles.NewSet(catalog, values, t.TempDir())
-	getenv := func(name string) string { return map[string]string{"PATH": os.Getenv("PATH"), "HOME": t.TempDir()}[name] }
+	getenv := func(name string) string {
+		return map[string]string{"PATH": os.Getenv("PATH"), "HOME": t.TempDir()}[name]
+	}
 	cases := []struct {
 		profile string
 		engine  ports.Engine

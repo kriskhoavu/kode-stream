@@ -104,9 +104,10 @@
 
 /* ── Detail: header ────────────────────────────────────────────────────── */
 
-.session-browser .session-browser-detail-header { align-items: center; gap: 12px; padding: 10px 20px; }
+/* A narrow pane puts the actions under the heading rather than squeezing the title away. */
+.session-browser .session-browser-detail-header { align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; }
 /* One line: the agent's face, its title, then its facts, separated by dots. Each fact's name is read aloud only. */
-.session-browser-detail-heading { display: flex; align-items: center; gap: 6px 14px; flex: 1; flex-wrap: wrap; min-width: 0; }
+.session-browser-detail-heading { display: flex; align-items: center; gap: 6px 14px; flex: 1 1 260px; flex-wrap: wrap; min-width: 0; }
 
 .session-browser .session-browser-detail-header h3 { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-size: 15px; line-height: 1.3; }
 .session-browser .session-browser-detail-header h3 > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
