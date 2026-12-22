@@ -7,6 +7,7 @@ import '@xterm/xterm/css/xterm.css';
 import { api } from '../../shared/api';
 import type { EmbeddedAISessionResult, EmbeddedAISessionState } from '../../lib/types';
 import { notifyEmbeddedSessionEnded } from './terminalSessions';
+import { readTerminalTheme, watchTheme } from './terminalTheme';
 
 type ServerFrame = { type: 'output' | 'state' | 'warning' | 'exit'; data?: string; encoding?: string; state?: EmbeddedAISessionState; exitCode?: number; message?: string };
 
@@ -44,7 +45,7 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 		if (!hostRef.current) return;
 		setConnection('connecting');
 		setMessage('');
-		let disposed = false; let retry: number | undefined; let terminal: Terminal | undefined; let observer: ResizeObserver | undefined; let dataDisposable: { dispose(): void } | undefined; let resizeDisposable: { dispose(): void } | undefined;
+		let disposed = false; let retry: number | undefined; let terminal: Terminal | undefined; let observer: ResizeObserver | undefined; let dataDisposable: { dispose(): void } | undefined; let resizeDisposable: { dispose(): void } | undefined; let stopTheme: (() => void) | undefined;
 		// The reconnect window restarts at each disconnect, so a long-watched session survives a drop.
 		let deadline = 0; let token = grantToken;
 		const send = (value: unknown) => { if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(value)); };
@@ -76,13 +77,14 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 		};
 		void Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit')]).then(([terminalModule, fitModule]) => {
 			if (disposed || !hostRef.current) return;
-			terminal = new terminalModule.Terminal({ convertEol: true, cursorBlink: true, fontSize: 12, lineHeight: 1.15, scrollback: 5000, theme: { background: '#090d18' } });
+			terminal = new terminalModule.Terminal({ convertEol: true, cursorBlink: true, fontSize: 12, lineHeight: 1.15, scrollback: 5000, theme: readTerminalTheme() });
+			const themed = terminal; stopTheme = watchTheme(() => { themed.options.theme = readTerminalTheme(); });
 			const fit = new fitModule.FitAddon(); fitRef.current = fit; terminal.loadAddon(fit); terminal.open(hostRef.current); fit.fit(); terminal.focus(); terminalRef.current = terminal;
 			dataDisposable = terminal.onData((data) => send({ type: 'input', data: btoa(unescape(encodeURIComponent(data))) }));
 			resizeDisposable = terminal.onResize(({ cols, rows }) => sendResize(cols, rows));
 			observer = new ResizeObserver(() => fit.fit()); observer.observe(hostRef.current); connect(terminal);
 		}).catch(() => setMessage('The terminal emulator could not be loaded.'));
-		return () => { disposed = true; if (retry) window.clearTimeout(retry); observer?.disconnect(); dataDisposable?.dispose(); resizeDisposable?.dispose(); socketRef.current?.close(); terminal?.dispose(); terminalRef.current = null; fitRef.current = null; };
+		return () => { disposed = true; stopTheme?.(); if (retry) window.clearTimeout(retry); observer?.disconnect(); dataDisposable?.dispose(); resizeDisposable?.dispose(); socketRef.current?.close(); terminal?.dispose(); terminalRef.current = null; fitRef.current = null; };
 	}, [grantToken, sessionId]);
 
 	useEffect(() => {

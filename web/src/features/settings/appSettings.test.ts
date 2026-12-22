@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { preferenceKey } from '../../shared/preferences/store';
 import { defaultAppSettings, loadAppSettings } from './appSettings';
-import { backdropVariants, defaultBackdropVariant } from '../../components/HeaderBackdrop';
+import { themeIds } from '../../app/theme';
 
 const storageKey = preferenceKey('planManager.appSettings');
 
@@ -12,30 +12,32 @@ function store(settings: unknown) {
 afterEach(() => localStorage.clear());
 
 describe('app settings', () => {
-  it('defaults the backdrop to the built-in default when nothing is stored', () => {
-    expect(loadAppSettings().headerBackdrop).toBe(defaultBackdropVariant);
+  it('defaults the theme to lattice when nothing is stored', () => {
+    expect(loadAppSettings().theme).toBe('lattice');
   });
 
-  it('round-trips every valid variant', () => {
-    for (const variant of backdropVariants) {
-      store({ headerBackdrop: variant });
-      expect(loadAppSettings().headerBackdrop).toBe(variant);
+  it('round-trips every theme', () => {
+    for (const theme of themeIds) {
+      store({ theme });
+      expect(loadAppSettings().theme).toBe(theme);
     }
   });
 
-  it('falls back to the default when the stored variant is absent, unknown or not a string', () => {
-    for (const stored of [undefined, 'sunset', 42, null, { name: 'neon' }, ['neon']]) {
-      store({ headerBackdrop: stored });
-      expect(loadAppSettings().headerBackdrop).toBe(defaultBackdropVariant);
-    }
+  it('takes the theme from a header backdrop stored before themes', () => {
+    store({ headerBackdrop: 'none' });
+    expect(loadAppSettings().theme).toBe('plain');
+    store({ headerBackdrop: 'neon' });
+    expect(loadAppSettings().theme).toBe('neon');
+    store({ theme: 'aurora', headerBackdrop: 'neon' });
+    expect(loadAppSettings().theme).toBe('aurora');
   });
 
-  it('adds the backdrop without disturbing the statuses stored beside it', () => {
-    store({ visibleWorkstreamStatuses: ['in_progress'], headerBackdrop: 'neon' });
+  it('keeps the statuses stored beside the theme', () => {
+    store({ visibleWorkstreamStatuses: ['in_progress'], theme: 'neon' });
     const settings = loadAppSettings();
 
     expect(settings.visibleWorkstreamStatuses).toEqual(['in_progress']);
-    expect(settings.headerBackdrop).toBe('neon');
+    expect(settings.theme).toBe('neon');
   });
 
   it('shows agent faces unless they were turned off', () => {

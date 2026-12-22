@@ -11,6 +11,7 @@ import { HeaderBackdrop, bandClasses } from './components/HeaderBackdrop';
 import { SearchDialog } from './components/SearchDialog';
 import { useQuickSwitcher } from './features/search/hooks';
 import { useAppSettings } from './features/settings/appSettings';
+import { applyTheme, bandOf } from './app/theme';
 import { EmbeddedTerminalDock } from './features/ai-session/EmbeddedTerminalDock';
 import { readStringPreference, writePreference } from './shared/preferences/store';
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
@@ -81,14 +82,16 @@ export function App() {
     return next;
   });
 
-  const band = bandClasses(route.name, appSettings.headerBackdrop);
+  useEffect(() => applyTheme(appSettings.theme), [appSettings.theme]);
+
+  const band = bandClasses(route.name, bandOf(appSettings.theme));
   const shellClasses = ['app-shell', leftNavCollapsed ? 'left-nav-collapsed' : '', band, appSettings.agentFaces ? '' : 'plain-agent-status'].filter(Boolean).join(' ');
 
   return (
     <RuntimeContextProvider value={runtimeContext}>
     <ToastProvider>
     <div className={shellClasses}>
-      {band && <HeaderBackdrop variant={appSettings.headerBackdrop} />}
+      {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
       <LeftNav route={route} navigate={navigate} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed} onToggle={toggleLeftNav} />
 
       <header className="topbar">
@@ -125,7 +128,7 @@ export function App() {
           }}>
             <Bell size={17} />
           </button>
-          <button className="icon-button topbar-icon" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label="Toggle theme">
+          <button className="icon-button topbar-icon" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
             {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
           </button>
           <div className="profile-menu-wrapper" ref={profileMenuRef}>

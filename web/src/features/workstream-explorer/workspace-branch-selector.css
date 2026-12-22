@@ -13,9 +13,9 @@
   min-width: 96px;
   height: 30px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   padding: 0 24px 0 8px;
-  background-color: var(--panel);
+  background-color: var(--surface);
   color: var(--muted);
   font-size: 12px;
   text-overflow: ellipsis;
@@ -37,7 +37,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: color-mix(in srgb, #dc2626 12%, var(--panel));
-  color: #dc2626;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
   font-weight: 800;
 }

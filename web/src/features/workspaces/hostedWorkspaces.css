@@ -13,10 +13,10 @@
 
 .hosted-workspace-error {
   margin: 0;
-  border: 1px solid var(--danger, #b42318);
-  border-radius: 8px;
+  border: 1px solid var(--danger);
+  border-radius: calc(8px * var(--radius-scale));
   padding: 8px 10px;
-  color: var(--danger, #b42318);
+  color: var(--danger);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -36,13 +36,13 @@
 }
 
 .hosted-workspace-pending-error {
-  color: var(--danger, #b42318);
+  color: var(--danger);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .workspace-manager-state.hosted-workspace-failed {
-  color: var(--danger, #b42318);
+  color: var(--danger);
 }
 
 .hosted-workspace-jira-note {

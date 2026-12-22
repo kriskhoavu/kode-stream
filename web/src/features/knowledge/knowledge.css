@@ -19,8 +19,8 @@
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
 }
 
@@ -37,7 +37,7 @@
 }
 
 .knowledge-status.error {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .knowledge-notification {
@@ -54,26 +54,26 @@
   max-width: min(440px, calc(100vw - 40px));
   padding: 10px 10px 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
+  border-radius: calc(12px * var(--radius-scale));
+  background: var(--surface);
   box-shadow: var(--sheet-shadow);
 }
 
-.knowledge-notification.success { border-color: color-mix(in srgb, var(--green) 42%, var(--line)); }
-.knowledge-notification.error { border-color: color-mix(in srgb, #b91c1c 42%, var(--line)); }
+.knowledge-notification.success { border-color: color-mix(in srgb, var(--success) 42%, var(--line)); }
+.knowledge-notification.error { border-color: color-mix(in srgb, var(--danger) 42%, var(--line)); }
 .knowledge-notification strong { display: flex; align-items: center; gap: 7px; font-size: 13px; }
-.knowledge-notification.success strong { color: var(--green); }
-.knowledge-notification.error strong { color: #b91c1c; }
+.knowledge-notification.success strong { color: var(--success); }
+.knowledge-notification.error strong { color: var(--danger); }
 .knowledge-notification > .icon-button { width: 30px; height: 30px; border-color: transparent; background: transparent; }
-.knowledge-notification > .icon-button:hover { border-color: var(--line); background: var(--panel-soft); }
+.knowledge-notification > .icon-button:hover { border-color: var(--line); background: var(--surface-2); }
 .knowledge-notification details { margin-top: 8px; color: var(--muted); font-size: 12px; }
 .knowledge-notification pre { max-height: 12rem; max-width: 50rem; overflow: auto; white-space: pre-wrap; }
 
 .knowledge-status {
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
+  border-radius: calc(8px * var(--radius-scale));
+  background: var(--surface);
   color: var(--muted);
   font-size: 13px;
 }
@@ -85,8 +85,8 @@
   min-height: 580px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
 }
 
@@ -117,7 +117,7 @@ body.is-resizing-panel .knowledge-browser {
   min-height: 0;
   overflow: auto;
   border-right: 1px solid var(--line);
-  background: color-mix(in srgb, var(--panel-soft) 62%, var(--panel));
+  background: color-mix(in srgb, var(--surface-2) 62%, var(--surface));
   padding: 14px;
 }
 
@@ -136,14 +136,14 @@ body.is-resizing-panel .knowledge-browser {
   margin-bottom: 12px;
   padding: 0 11px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
+  border-radius: calc(8px * var(--radius-scale));
+  background: var(--surface);
   color: var(--muted);
 }
 
 .knowledge-search:focus-within {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 12%, transparent);
+  border-color: var(--info);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 12%, transparent);
 }
 
 .knowledge-search input {
@@ -177,7 +177,7 @@ body.is-resizing-panel .knowledge-browser {
   min-height: 30px;
   padding: 0 7px 0 calc(var(--knowledge-depth, 0) * 16px);
   border: 0;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -203,7 +203,7 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .knowledge-tree-row.active {
-  background: color-mix(in srgb, var(--selection-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--selection) 16%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -219,7 +219,7 @@ body.is-resizing-panel .knowledge-browser {
 
 .knowledge-tree-row:focus-visible,
 .knowledge-tree-row:has(:focus-visible) {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blue) 60%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--info) 60%, transparent);
 }
 
 .knowledge-tree-spacer {
@@ -322,13 +322,13 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .knowledge-page-warning {
-  color: #b76a05;
+  color: var(--warning);
 }
 
 .knowledge-content-pane {
   min-width: 0;
   overflow: auto;
-  background: var(--panel);
+  background: var(--surface);
 }
 
 .knowledge-welcome {
@@ -361,9 +361,9 @@ body.is-resizing-panel .knowledge-browser {
   max-width: 760px;
   margin-top: 24px;
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, #d97706 24%, var(--line));
-  border-radius: 8px;
-  background: color-mix(in srgb, #f59e0b 8%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--warning) 24%, var(--line));
+  border-radius: calc(8px * var(--radius-scale));
+  background: color-mix(in srgb, var(--warning) 8%, var(--surface));
 }
 
 .knowledge-warnings strong,
@@ -371,7 +371,7 @@ body.is-resizing-panel .knowledge-browser {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #9a5b08;
+  color: var(--warning);
   font-weight: 700;
 }
 
@@ -415,7 +415,7 @@ body.is-resizing-panel .knowledge-browser {
   overflow: auto;
   border: 0;
   border-radius: 0;
-  background: var(--panel);
+  background: var(--surface);
   box-shadow: none;
 }
 
@@ -440,7 +440,7 @@ body.is-resizing-panel .knowledge-browser {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--blue);
+  color: var(--info);
   cursor: pointer;
   text-align: left;
 }
@@ -456,8 +456,8 @@ body.is-resizing-panel .knowledge-browser {
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
 }
 
@@ -466,7 +466,7 @@ body.is-resizing-panel .knowledge-browser {
   height: 100vh;
   border: 0;
   border-radius: 0;
-  background: var(--panel);
+  background: var(--surface);
 }
 
 .knowledge-graph-filters {
@@ -477,7 +477,7 @@ body.is-resizing-panel .knowledge-browser {
   padding: 14px;
   border-bottom: 1px solid var(--line);
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-soft) 58%, var(--panel)), var(--panel));
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 58%, var(--surface)), var(--surface));
 }
 
 .knowledge-graph-filters input,
@@ -486,8 +486,8 @@ body.is-resizing-panel .knowledge-browser {
   min-height: 38px;
   width: 100%;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background-color: var(--panel);
+  border-radius: calc(8px * var(--radius-scale));
+  background-color: var(--surface);
   color: var(--text);
   padding: 0 10px;
 }
@@ -499,13 +499,13 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .knowledge-graph-filters button:hover:not(:disabled) {
-  border-color: var(--blue);
+  border-color: var(--info);
 }
 
 .knowledge-graph-filters button.active {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  color: var(--blue);
+  border-color: var(--info);
+  background: color-mix(in srgb, var(--info) 12%, var(--surface));
+  color: var(--info);
 }
 
 .knowledge-graph-filters :disabled {
@@ -517,7 +517,7 @@ body.is-resizing-panel .knowledge-browser {
   /* React Flow requires a definite parent height before it can measure its viewport. */
   height: 100%;
   min-height: 0;
-  background: var(--panel-soft);
+  background: var(--surface-2);
 }
 
 .knowledge-graph-layout {
@@ -533,7 +533,7 @@ body.is-resizing-panel .knowledge-browser {
   align-items: center;
   padding: 9px 14px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--panel-soft) 45%, var(--panel));
+  background: color-mix(in srgb, var(--surface-2) 45%, var(--surface));
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
@@ -545,13 +545,13 @@ body.is-resizing-panel .knowledge-browser {
   gap: 5px;
 }
 
-.knowledge-legend-root { color: var(--button-accent); }
-.knowledge-legend-domain { color: var(--blue); }
-.knowledge-legend-parent { color: var(--blue); }
+.knowledge-legend-root { color: var(--accent); }
+.knowledge-legend-domain { color: var(--info); }
+.knowledge-legend-parent { color: var(--info); }
 .knowledge-legend-leaf { color: var(--muted); }
 .knowledge-graph-legend i { width: 24px; border-top: 2px solid var(--muted); }
-.knowledge-graph-legend .knowledge-legend-selected { color: var(--button-accent); }
-.knowledge-graph-legend .knowledge-legend-selected i { border-color: var(--button-accent); }
+.knowledge-graph-legend .knowledge-legend-selected { color: var(--accent); }
+.knowledge-graph-legend .knowledge-legend-selected i { border-color: var(--accent); }
 
 .knowledge-graph-stage {
   position: relative;
@@ -566,8 +566,8 @@ body.is-resizing-panel .knowledge-browser {
 
 .react-flow__node {
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
+  border-radius: calc(8px * var(--radius-scale));
+  background: var(--surface);
   color: var(--text);
   padding: 10px;
   box-shadow: var(--shadow-soft);
@@ -603,7 +603,7 @@ body.is-resizing-panel .knowledge-browser {
   flex: 0 0 auto;
   padding: 2px 5px;
   border-radius: 999px;
-  background: var(--panel-soft);
+  background: var(--surface-2);
   color: var(--muted);
   font-size: 8px;
   font-weight: 800;
@@ -611,7 +611,7 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .knowledge-flow-node-card:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--blue) 62%, white);
+  outline: 2px solid color-mix(in srgb, var(--focus) 62%, var(--highlight-ink));
   outline-offset: -2px;
 }
 
@@ -646,8 +646,8 @@ body.is-resizing-panel .knowledge-browser {
   max-width: 100%;
   padding: 1px 7px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  color: color-mix(in srgb, var(--blue) 85%, var(--text));
+  background: color-mix(in srgb, var(--info) 12%, var(--surface));
+  color: color-mix(in srgb, var(--info) 85%, var(--text));
 }
 
 .react-flow__edge-path,
@@ -657,7 +657,7 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .react-flow__edge.hierarchy path {
-  stroke: var(--blue);
+  stroke: var(--info);
   stroke-width: 2;
 }
 
@@ -668,7 +668,7 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .react-flow__edge.selected-link path {
-  stroke: var(--button-accent);
+  stroke: var(--accent);
   stroke-width: 2.5;
   opacity: 1;
 }
@@ -686,8 +686,8 @@ body.is-resizing-panel .knowledge-browser {
 .react-flow__handle {
   width: 7px;
   height: 7px;
-  border-color: var(--panel);
-  background: var(--blue);
+  border-color: var(--surface);
+  background: var(--info);
 }
 
 .knowledge-graph-controls-panel {
@@ -698,8 +698,8 @@ body.is-resizing-panel .knowledge-browser {
   flex-direction: row;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
   z-index: 7;
 }
@@ -713,7 +713,7 @@ body.is-resizing-panel .knowledge-browser {
   padding: 0;
   border: 0;
   border-right: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
@@ -723,7 +723,7 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .knowledge-graph-control-button:hover {
-  background: var(--panel-soft);
+  background: var(--surface-2);
 }
 
 .knowledge-graph-control-button:disabled {
@@ -736,59 +736,59 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 :root[data-theme="dark"] .react-flow__node {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 38%, transparent);
 }
 
 .react-flow__node.selected {
-  border: 2px solid var(--button-accent) !important;
+  border: 2px solid var(--accent) !important;
   z-index: 40 !important;
 }
 
 .react-flow__node.neighbor {
-  border-color: var(--blue);
+  border-color: var(--info);
 }
 
 .react-flow__node.knowledge-root {
-  border: 2px solid var(--button-accent);
+  border: 2px solid var(--accent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--button-accent) 9%, var(--panel));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
 }
 
 .react-flow__node.knowledge-domain {
-  border: 2px solid var(--blue);
+  border: 2px solid var(--info);
   border-radius: 12px 12px 3px 3px;
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  background: color-mix(in srgb, var(--info) 12%, var(--surface));
 }
 
 .react-flow__node.knowledge-domain .knowledge-flow-node-role {
-  background: var(--blue);
-  color: white;
+  background: var(--info);
+  color: var(--on-info);
 }
 
 .react-flow__node.knowledge-root .knowledge-flow-node-role {
-  background: var(--button-accent);
-  color: var(--accent-contrast);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .react-flow__node.knowledge-parent {
-  border: 2px solid color-mix(in srgb, var(--blue) 72%, var(--line));
+  border: 2px solid color-mix(in srgb, var(--info) 72%, var(--line));
   border-radius: 12px 12px 5px 5px;
 }
 
 .react-flow__node.knowledge-parent .knowledge-flow-node-role {
-  background: color-mix(in srgb, var(--blue) 15%, var(--panel));
-  color: var(--blue);
+  background: color-mix(in srgb, var(--info) 15%, var(--surface));
+  color: var(--info);
 }
 
 .react-flow__node.knowledge-leaf {
   border-color: color-mix(in srgb, var(--muted) 68%, var(--line));
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   box-shadow: none;
 }
 
 .react-flow__node.knowledge-leaf .knowledge-flow-node-role {
   background: var(--muted);
-  color: var(--panel);
+  color: var(--surface);
 }
 
 .react-flow__node.knowledge-related {
@@ -796,7 +796,7 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .react-flow__edge.neighbor path {
-  stroke: var(--blue);
+  stroke: var(--info);
   stroke-width: 2;
 }
 
@@ -814,7 +814,7 @@ body.is-resizing-panel .knowledge-browser {
   border: 1px solid var(--line);
   border-width: 0 0 0 1px;
   border-radius: 0;
-  background: var(--panel);
+  background: var(--surface);
   box-shadow: var(--sheet-shadow);
 }
 
@@ -827,7 +827,7 @@ body.is-resizing-panel .knowledge-browser {
   padding: 14px 16px;
   border-bottom: 1px solid var(--line);
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-soft) 62%, var(--panel)), var(--panel));
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 62%, var(--surface)), var(--surface));
 }
 
 .knowledge-graph-panel h2 {
@@ -866,15 +866,15 @@ body.is-resizing-panel .knowledge-browser {
 }
 
 .knowledge-graph-panel-header-actions .knowledge-graph-open-details {
-  border-color: var(--button-accent);
-  background: var(--button-accent);
-  color: var(--accent-contrast);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .knowledge-graph-panel-header-actions .knowledge-graph-open-details:hover {
-  border-color: color-mix(in srgb, var(--button-accent) 82%, black);
-  background: color-mix(in srgb, var(--button-accent) 88%, black);
-  color: var(--accent-contrast);
+  border-color: color-mix(in srgb, var(--accent) 82%, var(--shadow-ink));
+  background: color-mix(in srgb, var(--accent) 88%, var(--shadow-ink));
+  color: var(--on-accent);
 }
 
 .knowledge-graph-panel-close {
@@ -886,14 +886,14 @@ body.is-resizing-panel .knowledge-browser {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--muted);
   cursor: pointer;
 }
 
 .knowledge-graph-panel-close:hover {
-  border-color: var(--blue);
-  color: var(--blue);
+  border-color: var(--info);
+  color: var(--info);
 }
 
 .knowledge-graph-panel > .knowledge-reader {
@@ -961,7 +961,7 @@ body.is-resizing-panel .knowledge-browser {
     width: auto;
     max-height: min(76vh, 680px);
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: calc(14px * var(--radius-scale));
   }
 
   .knowledge-graph-filters {
@@ -1015,7 +1015,7 @@ body.is-resizing-panel .knowledge-browser {
   margin-left: 6px;
   padding: 1px 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--muted) 16%, var(--panel));
+  background: color-mix(in srgb, var(--muted) 16%, var(--surface));
   color: var(--muted);
   font-size: 9px;
   font-weight: 700;
@@ -1027,22 +1027,22 @@ body.is-resizing-panel .knowledge-browser {
    27 of 27 pages, so the badge restated the folder above it. */
 
 .knowledge-domain-link.tier-concepts .file-kind-folder {
-  --file-kind: color-mix(in srgb, var(--green) 80%, var(--text));
+  --file-kind: color-mix(in srgb, var(--success) 80%, var(--text));
 }
 
 .knowledge-domain-link.tier-reference .file-kind-folder {
-  --file-kind: color-mix(in srgb, var(--purple) 88%, var(--text));
+  --file-kind: color-mix(in srgb, var(--accent-2) 88%, var(--text));
 }
 
 /* Same marking on a graph node's tier badge, so both views agree. */
 .knowledge-flow-node-tier.tier-concepts {
-  background: color-mix(in srgb, var(--green) 16%, var(--panel));
-  color: color-mix(in srgb, var(--green) 80%, var(--text));
+  background: color-mix(in srgb, var(--success) 16%, var(--surface));
+  color: color-mix(in srgb, var(--success) 80%, var(--text));
 }
 
 .knowledge-flow-node-tier.tier-reference {
-  background: color-mix(in srgb, var(--purple) 16%, var(--panel));
-  color: color-mix(in srgb, var(--purple) 88%, var(--text));
+  background: color-mix(in srgb, var(--accent-2) 16%, var(--surface));
+  color: color-mix(in srgb, var(--accent-2) 88%, var(--text));
 }
 
 /* A page title sits inside <strong>, which browsers bold by default. The row is

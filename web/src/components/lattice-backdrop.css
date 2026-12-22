@@ -1,78 +1,41 @@
 /*
- * Lattice variant: a blueprint grid, a node network built along it, and one
- * light sweep crossing both.
+ * Lattice variant: a blueprint grid, a network of stars built along it, and one
+ * light sweep crossing both. LatticeBackdrop.tsx paints the grid and the network
+ * on a canvas and reads its two colours from the custom properties below.
  *
- * Grid and network share one SVG group and one transform, so they are locked by
- * construction. Only the sweep animates separately, on its own 14s beat, which
- * the junction highlights share.
- *
- * Every layer draws from `--lattice-ink`. In dark theme that is `--orange`
- * lifted a little toward white — enough to read as light on a near-black
- * ground, not enough to wash the orange out of it. Weight is the alpha of each
- * layer, kept separate from the ink so the two tune independently.
- *
- * Per-mark opacity is set inline by the generator: walks fade along their
- * length and the field fades toward its top and bottom, so a mark near a crop
- * boundary is already faint and nothing ends on a hard edge.
+ * `--lattice-ink` is the light: connectors, halos and grid. `--lattice-core` is
+ * the heart of a bright star. On a dark ground the core burns toward white. On a
+ * light ground white would vanish, so the core is the ink at full strength.
  */
 
 :root {
-  --lattice-ink: var(--orange);
+  --lattice-ink: var(--accent-text);
+  --lattice-core: var(--accent-text);
 }
 
 :root[data-theme="dark"] {
-  --lattice-ink: color-mix(in srgb, #fff 14%, var(--orange));
+  --lattice-ink: color-mix(in srgb, var(--nav-text) 14%, var(--accent-text));
+  --lattice-core: color-mix(in srgb, var(--nav-text) 78%, var(--accent-text));
 }
 
 .lattice-field,
 .lattice-sweep {
   position: absolute;
   inset: 0;
+}
+
+.lattice-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
+  opacity: 0;
+  transition: opacity 0.8s;
 }
 
-/* Grid and network travel as one body: one cell of the coarse grid, seamlessly. */
-.lattice-drift {
-  animation: lattice-drift 60s linear infinite;
-}
-
-.lattice-rule-fine {
-  stroke: color-mix(in srgb, var(--lattice-ink) 7%, transparent);
-  stroke-width: 1;
-}
-
-.lattice-rule-coarse {
-  stroke: color-mix(in srgb, var(--lattice-ink) 16%, transparent);
-  stroke-width: 1;
-}
-
-.lattice-edges line {
-  stroke: color-mix(in srgb, var(--lattice-ink) 46%, transparent);
-  stroke-width: 1.1;
-}
-
-.lattice-node {
-  fill: color-mix(in srgb, var(--lattice-ink) 72%, transparent);
-}
-
-/*
- * One halo for the whole node set. Applying drop-shadow per circle would mean
- * ~70 filter regions where a single group needs one.
- */
-.lattice-nodes {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--lattice-ink) 55%, transparent));
-}
-
-/*
- * Junctions are the field's highlights: full ink, a brighter core, and a halo
- * that swells and fades with the sweep, so the field reads as lit rather than
- * drawn. They sit on coarse-grid intersections, so the light marks structure.
- */
-.lattice-pulse {
-  fill: color-mix(in srgb, #fff 22%, var(--lattice-ink));
-  animation: lattice-glow 14s ease-in-out infinite;
-  will-change: filter;
+.lattice-canvas[data-shown] {
+  opacity: 1;
 }
 
 .lattice-sweep {
@@ -85,43 +48,6 @@
   animation: lattice-sweep 14s ease-in-out infinite alternate;
 }
 
-:root[data-theme="dark"] .lattice-edges line {
-  stroke: color-mix(in srgb, var(--lattice-ink) 62%, transparent);
-}
-
-/*
- * `:not(.lattice-pulse)` is load-bearing. A junction carries both classes, and
- * this themed selector outranks the single-class `.lattice-pulse`, so without
- * the exclusion it repaints junctions at the ordinary node weight and they lose
- * the brighter core that makes them junctions.
- */
-:root[data-theme="dark"] .lattice-node:not(.lattice-pulse) {
-  fill: color-mix(in srgb, var(--lattice-ink) 92%, transparent);
-}
-
-/* A halo carries further on a dark ground, so it can afford to be wider. */
-:root[data-theme="dark"] .lattice-nodes {
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--lattice-ink) 70%, transparent));
-}
-
-@keyframes lattice-drift {
-  to {
-    transform: translate3d(96px, 96px, 0);
-  }
-}
-
-@keyframes lattice-glow {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--lattice-ink) 70%, transparent));
-  }
-  50% {
-    filter:
-      drop-shadow(0 0 4px var(--lattice-ink))
-      drop-shadow(0 0 13px color-mix(in srgb, var(--lattice-ink) 80%, transparent));
-  }
-}
-
 @keyframes lattice-sweep {
   from {
     transform: translateX(-60%);
@@ -131,16 +57,10 @@
   }
 }
 
+/* Reduced motion: the script draws one still frame, and the canvas appears without a fade. */
 @media (prefers-reduced-motion: reduce) {
-  .lattice-drift,
-  .lattice-pulse,
-  .lattice-sweep {
-    animation: none;
-  }
-
-  /* Frozen mid-breath a junction would keep whichever halo it happened to hold. */
-  .lattice-pulse {
-    filter: drop-shadow(0 0 4px var(--lattice-ink));
+  .lattice-canvas {
+    transition: none;
   }
 
   /*
@@ -149,6 +69,7 @@
    * it is pinned back to where it starts.
    */
   .lattice-sweep {
+    animation: none;
     transform: translateX(-60%);
   }
 }

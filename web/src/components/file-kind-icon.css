@@ -24,13 +24,13 @@
 	fill: color-mix(in srgb, var(--file-kind) 22%, transparent);
 }
 
-.file-kind-ts { --file-kind: var(--blue); }
+.file-kind-ts { --file-kind: var(--info); }
 .file-kind-js { --file-kind: var(--warning); }
-.file-kind-css { --file-kind: color-mix(in srgb, var(--blue) 50%, var(--danger)); }
-.file-kind-html { --file-kind: var(--button-accent); }
-.file-kind-code { --file-kind: color-mix(in srgb, var(--green) 60%, var(--blue)); }
-.file-kind-image { --file-kind: var(--green); }
-.file-kind-doc { --file-kind: color-mix(in srgb, var(--blue) 70%, var(--muted)); }
+.file-kind-css { --file-kind: color-mix(in srgb, var(--info) 50%, var(--danger)); }
+.file-kind-html { --file-kind: var(--accent); }
+.file-kind-code { --file-kind: color-mix(in srgb, var(--success) 60%, var(--info)); }
+.file-kind-image { --file-kind: var(--success); }
+.file-kind-doc { --file-kind: color-mix(in srgb, var(--info) 70%, var(--muted)); }
 .file-kind-config { --file-kind: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {

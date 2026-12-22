@@ -37,8 +37,8 @@
 	align-items: center;
 	gap: 6px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
 	color: var(--muted);
 	padding: 5px 10px;
 	font-size: 12px;

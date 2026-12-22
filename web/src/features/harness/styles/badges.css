@@ -14,7 +14,7 @@
 	white-space: nowrap;
 	justify-self: start;
 	color: var(--hx-tone);
-	background: color-mix(in srgb, var(--hx-tone) var(--hx-mix), var(--panel));
+	background: color-mix(in srgb, var(--hx-tone) var(--hx-mix), var(--surface));
 }
 
 .hx-badge svg {
@@ -68,8 +68,8 @@
 	height: 22px;
 	padding: 0 8px;
 	border: 1px solid var(--line);
-	border-radius: 6px;
-	background: var(--panel-soft);
+	border-radius: calc(6px * var(--radius-scale));
+	background: var(--surface-2);
 	color: var(--text);
 	font-size: 12px;
 	font-weight: 600;

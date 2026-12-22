@@ -50,7 +50,7 @@ export function adaptKnowledgeGraph(graph: KnowledgeGraph, selectedSlug?: string
 			id: edgeKey(edge), source: edge.source, target: edge.target,
 			animated: selectedRelationship,
 			className: [selectedRelationship ? 'selected-link' : domainRelationship ? 'domain-link' : primary ? 'hierarchy' : 'secondary'].filter(Boolean).join(' '),
-			markerEnd: selectedRelationship ? { type: 'arrowclosed' as MarkerType, color: 'var(--button-accent)' } : undefined
+			markerEnd: selectedRelationship ? { type: 'arrowclosed' as MarkerType, color: 'var(--accent)' } : undefined
 		} satisfies Edge;
 	});
 	return { nodes, edges, neighbors };

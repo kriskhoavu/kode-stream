@@ -14,7 +14,7 @@
 	margin: 0 0 0 -6px;
 	padding: 3px 8px 3px 6px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: calc(8px * var(--radius-scale));
 	background: none;
 	color: inherit;
 	font: inherit;

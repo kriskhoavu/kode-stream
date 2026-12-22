@@ -8,8 +8,8 @@
 .plan-list-empty {
 	padding: 28px 16px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
 	color: var(--muted);
 	text-align: center;
 }
@@ -102,7 +102,7 @@
 	padding: 1px 7px;
 	border: 1px solid var(--line);
 	border-radius: 999px;
-	background: var(--panel-soft);
+	background: var(--surface-2);
 	color: var(--text);
 	font-size: 11px;
 	font-weight: 600;
@@ -203,7 +203,7 @@
 	padding: 0 10px;
 	border-color: color-mix(in srgb, var(--plan-status) 40%, var(--line));
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--plan-status) 12%, var(--panel));
+	background: color-mix(in srgb, var(--plan-status) 12%, var(--surface));
 	font-size: 12px;
 	font-weight: 650;
 	justify-content: flex-start;
@@ -215,11 +215,11 @@
 }
 
 .status-move-control.toned .status-move-trigger:hover {
-	background: color-mix(in srgb, var(--plan-status) 20%, var(--panel));
+	background: color-mix(in srgb, var(--plan-status) 20%, var(--surface));
 }
 
 .status-move-control.toned .status-move-popover {
-	border-radius: 10px;
+	border-radius: calc(10px * var(--radius-scale));
 }
 
 .status-move-control.toned .status-move-popover button {
@@ -233,7 +233,7 @@
 .status-move-control.toned .status-move-popover button.active {
 	color: var(--text);
 	font-weight: 650;
-	background: color-mix(in srgb, var(--plan-status) 14%, var(--panel));
+	background: color-mix(in srgb, var(--plan-status) 14%, var(--surface));
 }
 
 .status-pill {
@@ -242,7 +242,7 @@
 	gap: 8px;
 	padding: 4px 10px;
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--plan-status) 12%, var(--panel));
+	background: color-mix(in srgb, var(--plan-status) 12%, var(--surface));
 	font-size: 12px;
 	font-weight: 650;
 }

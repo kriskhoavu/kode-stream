@@ -2,7 +2,7 @@
 
 .settings-file-state { margin: 0 0 14px; padding: 0 4px; color: var(--muted); font-size: 13px; }
 
-.settings-file-parts { display: grid; gap: 8px; align-content: start; min-width: 0; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.settings-file-parts { display: grid; gap: 8px; align-content: start; min-width: 0; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: calc(10px * var(--radius-scale)); }
 .settings-file-parts legend { padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .settings-file-parts > button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
 .settings-file-part { display: flex; align-items: flex-start; gap: 10px; min-width: 0; font-size: 13px; }
@@ -52,8 +52,8 @@
 	margin-top: 10px;
 	padding: 10px 12px;
 	border: 1px dashed color-mix(in srgb, var(--hx-waiting) 45%, var(--line));
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--hx-waiting) 6%, var(--panel));
+	border-radius: calc(8px * var(--radius-scale));
+	background: color-mix(in srgb, var(--hx-waiting) 6%, var(--surface));
 }
 
 .hx-gate-draft header {
@@ -96,8 +96,8 @@
 	gap: 8px;
 	padding: 10px 12px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel-soft);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface-2);
 }
 
 .hx-ready-check .hx-field {
@@ -149,8 +149,8 @@
 	justify-items: center;
 	padding: 8px 6px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel-soft);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface-2);
 	cursor: pointer;
 	transition: border-color 0.15s var(--hx-ease), background 0.15s var(--hx-ease);
 }
@@ -171,7 +171,7 @@
 
 .hx-settings .settings-toggle-row .hx-choice-card.on {
 	border-color: var(--accent-text);
-	background: color-mix(in srgb, var(--accent-text) 12%, var(--panel));
+	background: color-mix(in srgb, var(--accent-text) 12%, var(--surface));
 	box-shadow: 0 0 0 1px var(--accent-text);
 }
 

@@ -45,14 +45,14 @@
 
 /* A segmented control's drop is the accent fill its chosen button had. */
 .sliding-marker path {
-	fill: var(--button-accent);
-	filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--button-accent) 35%, transparent));
+	fill: var(--accent);
+	filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--accent) 35%, transparent));
 }
 
 /* The labels' copy, above the buttons and cut to the drop, turns each label where the drop covers it. */
 .sliding-marker-labels {
 	z-index: 3;
-	color: var(--accent-contrast);
+	color: var(--on-accent);
 }
 
 /* The copies take the layer's colour, whatever the page sets on spans around them. */
@@ -82,7 +82,7 @@
 /* A side panel's chosen tab keeps its own white fill, and only an accent ring flows between tabs.
    The ring sits above the tabs, so the fill never covers it. */
 .side-panel-tabs.has-sliding-marker[data-marked] > button.active {
-	background: var(--panel);
+	background: var(--surface);
 }
 
 .side-panel-tabs.has-sliding-marker > button {
@@ -91,28 +91,28 @@
 
 .side-panel-tabs > .sliding-marker path {
 	fill: none;
-	stroke: var(--button-accent);
+	stroke: var(--accent);
 	stroke-width: 1.5;
 	filter: none;
 }
 
 .side-panel-tabs > .sliding-marker-labels {
-	color: var(--button-accent);
+	color: var(--accent);
 }
 
 /* A file view switch's drop is the soft accent tint its chosen mode had, with accent labels. */
 .editor-view-switch > .sliding-marker path {
-	fill: color-mix(in srgb, var(--button-accent) 10%, var(--panel));
+	fill: color-mix(in srgb, var(--accent) 10%, var(--surface));
 	filter: none;
 }
 
 .editor-view-switch > .sliding-marker-labels {
-	color: var(--button-accent);
+	color: var(--accent);
 }
 
 /* A viewer's mode switch keeps its raised, outlined segment as the drop. */
 .viewer-mode-toolbar > .sliding-marker path {
-	fill: var(--panel);
+	fill: var(--surface);
 	stroke: var(--tab-selected-mark);
 	stroke-width: 1;
 	filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--text) 12%, transparent));
@@ -135,7 +135,7 @@
 .sliding-marker-ghost {
 	position: absolute;
 	z-index: 0;
-	border-radius: 6px;
+	border-radius: calc(6px * var(--radius-scale));
 	pointer-events: none;
 	opacity: 0;
 	background: color-mix(in srgb, var(--text) 7%, transparent);

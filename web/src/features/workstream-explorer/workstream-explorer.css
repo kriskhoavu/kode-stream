@@ -50,9 +50,9 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   box-shadow: var(--shadow-soft);
 }
 
@@ -89,8 +89,8 @@
   gap: 7px;
   padding: 0 9px;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--panel-soft);
+  border-radius: calc(7px * var(--radius-scale));
+  background: var(--surface-2);
   color: var(--muted);
 }
 
@@ -105,15 +105,15 @@
 }
 
 .explorer-toolbar .icon-button.active {
-  color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  color: var(--info);
+  background: color-mix(in srgb, var(--info) 12%, var(--surface));
 }
 
 .explorer-toolbar select {
   min-height: 34px;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background-color: var(--panel-soft);
+  border-radius: calc(7px * var(--radius-scale));
+  background-color: var(--surface-2);
   color: var(--text);
   padding: 0 24px 0 7px;
 }
@@ -209,8 +209,8 @@
   max-width: 170px;
   min-height: 32px;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background-color: var(--panel-soft);
+  border-radius: calc(7px * var(--radius-scale));
+  background-color: var(--surface-2);
   color: var(--text);
   padding: 0 24px 0 8px;
   font-size: 12px;
@@ -221,7 +221,7 @@
   display: flex;
   align-items: center;
   padding: 5px 10px 0;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
@@ -236,7 +236,7 @@
 }
 
 .explorer-tree:focus-visible {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blue) 60%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--info) 60%, transparent);
 }
 
 /* Rows in the manner of SenUI's File Tree (https://senui.app/components/file-tree/), MIT License,
@@ -245,7 +245,7 @@
   position: relative;
   min-height: 30px;
   padding-left: calc(var(--explorer-depth) * 16px);
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   transition: background-color 0.15s;
   animation: explorer-row-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -268,7 +268,7 @@
 }
 
 .explorer-tree-row.selected {
-  background: color-mix(in srgb, var(--selection-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--selection) 16%, transparent);
 }
 
 .explorer-chevron {
@@ -364,7 +364,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(15, 23, 42, 0.48);
+  background: var(--scrim);
 }
 
 .explorer-path-dialog {
@@ -372,10 +372,10 @@
   display: grid;
   gap: 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--surface);
   color: var(--text);
-  box-shadow: 0 26px 80px rgba(15, 23, 42, 0.36);
+  box-shadow: 0 26px 80px color-mix(in srgb, var(--shadow-ink) 36%, transparent);
   padding: 16px;
 }
 
@@ -393,8 +393,8 @@
 .explorer-path-dialog h2 { font-size: 18px; }
 .explorer-path-dialog p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .explorer-path-dialog label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
-.explorer-path-dialog input { min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-soft); color: var(--text); padding: 0 10px; }
-.explorer-path-dialog input:focus { outline: 2px solid color-mix(in srgb, var(--blue) 45%, transparent); border-color: var(--blue); }
+.explorer-path-dialog input { min-height: 40px; border: 1px solid var(--line); border-radius: calc(7px * var(--radius-scale)); background: var(--surface-2); color: var(--text); padding: 0 10px; }
+.explorer-path-dialog input:focus { outline: 2px solid color-mix(in srgb, var(--focus) 45%, transparent); border-color: var(--focus); }
 
 .explorer-breadcrumbs {
   min-height: 50px;
@@ -520,7 +520,7 @@
   cursor: col-resize;
 }
 
-.explorer-resize-handle:hover { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+.explorer-resize-handle:hover { background: color-mix(in srgb, var(--info) 18%, transparent); }
 .explorer-resize-handle.left { right: -4px; }
 .explorer-resize-handle.right { left: -4px; }
 
@@ -596,14 +596,14 @@
 
 /* An item page's Work Item panel scrolls its tab's content under a header that stays. */
 .explorer-inspector.metadata-panel { overflow-x: hidden; overflow-y: auto; }
-.explorer-inspector.metadata-panel > .panel-header { position: sticky; top: -14px; z-index: 2; margin-top: -14px; padding-top: 14px; background: var(--panel); }
+.explorer-inspector.metadata-panel > .panel-header { position: sticky; top: -14px; z-index: 2; margin-top: -14px; padding-top: 14px; background: var(--surface); }
 
 .explorer-source-notice {
   margin: 0 10px 8px;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   border: 1px solid color-mix(in srgb, var(--warning) 36%, var(--line));
-  background: color-mix(in srgb, var(--warning) 10%, var(--panel));
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
   color: color-mix(in srgb, var(--warning) 82%, var(--text));
   font-size: 12px;
   line-height: 1.4;

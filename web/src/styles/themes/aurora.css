@@ -1,0 +1,73 @@
+@import "@fontsource/manrope/latin-400.css";
+@import "@fontsource/manrope/latin-500.css";
+@import "@fontsource/manrope/latin-600.css";
+@import "@fontsource/manrope/latin-700.css";
+/*
+ * The aurora theme. Dusk: amber, dark red and violet, with soft corners.
+ * It sets every role token for both modes. The rules never change here: only values.
+ */
+:root[data-theme-identity="aurora"] {
+  color-scheme: light;
+  --canvas: #fff6f2;
+  --surface: #ffffff;
+  --surface-2: #fbeee8;
+  --raised: #ffffff;
+  --text: #241812;
+  --muted: #6f5a51;
+  --line: #ecdcd5;
+  --line-strong: #d8c2b9;
+  --nav-bg: #fbede6;
+  --nav-active: #f5d9cf;
+  --nav-text: #34211e;
+  --nav-muted: #765c56;
+  --accent: #b4423a;
+  --accent-hover: #9c2b26;
+  --on-accent: #ffffff;
+  --accent-text: #a4332d;
+  --accent-soft: #feebe9;
+  --focus: #7a5fc5;
+  --info: #7459bf;
+  --success: #2e734d;
+  --warning: #8d5304;
+  --danger: #af2843;
+  --on-info: #ffffff;
+  --accent-2: #62519c;
+  --selection: var(--accent);
+  --focus-glow: 0 0 0 4px color-mix(in srgb, var(--focus) 22%, transparent);
+  --shadow-ink: #2a1420;
+  --radius-scale: 1.5;
+  --font-display: Manrope, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-label: Manrope, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --canvas-texture: none;
+  --terminal-background: #151221;
+}
+
+:root[data-theme-identity="aurora"][data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1c1b26;
+  --surface: #25222f;
+  --surface-2: #2c2a38;
+  --raised: #323040;
+  --text: #f0eff8;
+  --muted: #b1aec2;
+  --line: #3d3b4b;
+  --line-strong: #545165;
+  --nav-bg: #151221;
+  --nav-active: #2e2a43;
+  --nav-text: #efedf6;
+  --nav-muted: #b4adc2;
+  --accent: #bd423a;
+  --accent-hover: #a83630;
+  --on-accent: #ffffff;
+  --accent-text: #feaca2;
+  --accent-soft: #472021;
+  --focus: #c0adf2;
+  --info: #c0adf2;
+  --success: #63cb97;
+  --warning: #f3ba70;
+  --danger: #ea808a;
+  --on-info: #1c1b26;
+  --accent-2: #bcaae8;
+  --selection: var(--accent);
+  --focus-glow: 0 0 0 4px color-mix(in srgb, var(--focus) 22%, transparent);
+}

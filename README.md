@@ -36,6 +36,7 @@ change in Git, so your work stays reviewable, portable and yours.
 | **Knowledge**    | A browsable wiki with a relationship graph built from front matter and `[[links]]`.                         |
 | **Verification** | Test and browser checks per workspace, with status and artifacts.                                           |
 | **Jira**         | Read-only ticket context that seeds a plan. Kode Stream never writes to Jira.                               |
+| **Themes**       | Five themes, each in a light and a dark mode, that colour every screen. Chosen in Settings → Appearance.    |
 
 
 ## Install

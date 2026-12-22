@@ -35,7 +35,7 @@
 
 .configure-readonly-note {
 	margin: 8px 0;
-	color: var(--muted, #667085);
+	color: var(--muted);
 }
 
 .configure-hosted-sources {

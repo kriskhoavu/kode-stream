@@ -1,24 +1,16 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LatticeBackdrop, buildLattice } from './LatticeBackdrop';
+import { LatticeBackdrop, buildLattice, buildNetwork, crossing, pullToward, reach, stepLink, stepStar, twinkle } from './LatticeBackdrop';
 
 afterEach(cleanup);
 
-function edges(container: HTMLElement) {
-  return [...container.querySelectorAll('line')].map((line) => ({
-    x1: Number(line.getAttribute('x1')), y1: Number(line.getAttribute('y1')),
-    x2: Number(line.getAttribute('x2')), y2: Number(line.getAttribute('y2'))
-  }));
-}
-
 describe('LatticeBackdrop', () => {
-  it('paints a network of edges and nodes', () => {
+  it('renders the field and the sweep, and no canvas where the browser has none', () => {
     const { container } = render(<LatticeBackdrop />);
 
-    expect(container.querySelector('.lattice-grid')).toBeTruthy();
+    expect(container.querySelector('.lattice-field')).toBeTruthy();
     expect(container.querySelector('.lattice-sweep')).toBeTruthy();
-    expect(edges(container).length).toBeGreaterThan(20);
-    expect(container.querySelectorAll('.lattice-node').length).toBeGreaterThan(20);
+    expect(container.querySelector('canvas')).toBeNull();
   });
 
   it('places every node on the fine grid', () => {
@@ -42,13 +34,9 @@ describe('LatticeBackdrop', () => {
     }
   });
 
-  it('renders the same field twice, so the shell re-rendering never reshuffles it', () => {
-    const first = render(<LatticeBackdrop />);
-    const before = edges(first.container);
-    cleanup();
-    const second = render(<LatticeBackdrop />);
-
-    expect(edges(second.container)).toEqual(before);
+  it('builds the same field twice, so a new mount never reshuffles it', () => {
+    expect(buildLattice()).toEqual(buildLattice());
+    expect(buildNetwork(buildLattice())).toEqual(buildNetwork(buildLattice()));
   });
 
   it('highlights nodes where edges converge, or coarse-grid landmarks', () => {
@@ -71,10 +59,60 @@ describe('LatticeBackdrop', () => {
     expect(Math.max(...plain.map((n) => n.r))).toBeLessThan(Math.min(...junctions.map((n) => n.r)));
   });
 
-  it('renders a highlight class for every junction', () => {
-    const { container } = render(<LatticeBackdrop />);
-    const expected = buildLattice().nodes.filter((n) => n.junction).length;
-    expect(container.querySelectorAll('.lattice-pulse').length).toBe(expected);
+  it('joins two stars once, and lists each link at both of its stars', () => {
+    const { stars, links, around } = buildNetwork(buildLattice());
+    const pairs = links.map(({ a, b }) => [a, b].sort((x, y) => x - y).join('-'));
+
+    expect(new Set(pairs).size).toBe(links.length);
+    expect(stars.length).toBeGreaterThan(20);
+    links.forEach(({ a, b }, index) => {
+      expect(around[a]).toContain(index);
+      expect(around[b]).toContain(index);
+    });
+  });
+
+  it('pulls a star toward the pointer, within its reach only', () => {
+    expect(pullToward(100, 50, 60, 50)[0]).toBeGreaterThan(0);
+    expect(pullToward(100, 50, 140, 50)[0]).toBeLessThan(0);
+    expect(pullToward(100, 50, 100 + reach, 50)).toEqual([0, 0]);
+    expect(pullToward(100, 50, 100, 50)).toEqual([0, 0]);
+  });
+
+  it('lets a pulled star lean and then settle back on the grid', () => {
+    const [star] = buildNetwork(buildLattice()).stars;
+    for (let index = 0; index < 60; index += 1) stepStar(star, 0.016, [420, 0]);
+    expect(star.ox).toBeGreaterThan(5);
+    expect(star.ox).toBeLessThan(30);
+    for (let index = 0; index < 400; index += 1) stepStar(star, 0.016);
+    expect(Math.abs(star.ox)).toBeLessThan(0.1);
+  });
+
+  it('swings a plucked link to both sides and lets it settle, even at the longest frame', () => {
+    const [link] = buildNetwork(buildLattice()).links;
+    link.speed = 170;
+    const bends: number[] = [];
+    for (let index = 0; index < 200; index += 1) {
+      stepLink(link, 0.033);
+      bends.push(link.bend);
+    }
+    expect(Math.max(...bends)).toBeGreaterThan(2);
+    expect(Math.min(...bends)).toBeLessThan(-1);
+    expect(Math.abs(link.bend)).toBeLessThan(0.1);
+  });
+
+  it('plucks a link only when the pointer crosses it, in the direction of the move', () => {
+    const a = { x: 0, y: 0 }, b = { x: 100, y: 0 };
+    expect(crossing({ x: 50, y: -10 }, { x: 50, y: 10 }, a, b)).toBe(1);
+    expect(crossing({ x: 50, y: 10 }, { x: 50, y: -10 }, a, b)).toBe(-1);
+    expect(crossing({ x: 150, y: -10 }, { x: 150, y: 10 }, a, b)).toBe(0);
+    expect(crossing({ x: 50, y: 5 }, { x: 50, y: 10 }, a, b)).toBe(0);
+  });
+
+  it('twinkles within bounds', () => {
+    for (let time = 0; time < 60; time += 0.37) {
+      expect(twinkle(time, 1.3)).toBeGreaterThanOrEqual(0.6);
+      expect(twinkle(time, 1.3)).toBeLessThanOrEqual(1);
+    }
   });
 
   it('spreads walks across the field rather than clumping', () => {

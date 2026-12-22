@@ -28,8 +28,8 @@
 	align-items: center;
 	padding: 12px 14px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
 	box-shadow: var(--hx-card-shadow);
 }
 

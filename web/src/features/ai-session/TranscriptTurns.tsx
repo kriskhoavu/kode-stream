@@ -13,7 +13,7 @@ function plural(count: number, one: string): string { return `${count} ${count =
 // Within this many pixels of the end, the list follows new turns.
 const followSlack = 48;
 
-export function TranscriptTurns({ turns, label, placeholder, names = { user: 'You', assistant: 'Claude' }, className, userFoldLabel, live = false, assistantTone = 'var(--purple)' }: {
+export function TranscriptTurns({ turns, label, placeholder, names = { user: 'You', assistant: 'Claude' }, className, userFoldLabel, live = false, assistantTone = 'var(--accent-2)' }: {
 	turns?: ClaudeTurn[];
 	label: string;
 	placeholder?: ReactNode;

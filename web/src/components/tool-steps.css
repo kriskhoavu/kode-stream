@@ -1,7 +1,7 @@
 /* Adapted from SenUI's Tool Steps (https://senui.app/components/tool-steps/).
    MIT License, Copyright (c) 2026 Nguyễn Văn Rin. See THIRD_PARTY_NOTICES.md. */
 .tool-steps {
-	--tool-steps-done: var(--green);
+	--tool-steps-done: var(--success);
 	--tool-steps-live: var(--accent-text);
 	--tool-steps-dim: var(--muted);
 	--tool-steps-gap: 10px;
@@ -87,7 +87,7 @@
 	margin: 0 0 0 -6px;
 	padding: 1px 6px;
 	border: 0;
-	border-radius: 7px;
+	border-radius: calc(7px * var(--radius-scale));
 	background: none;
 	color: inherit;
 	font: inherit;
@@ -119,8 +119,8 @@ button.tool-step-head:hover { background: color-mix(in srgb, currentColor 6%, tr
 .tool-step-tool {
 	flex: none;
 	padding: 1px 6px;
-	border-radius: 5px;
-	background: var(--panel-soft);
+	border-radius: calc(5px * var(--radius-scale));
+	background: var(--surface-2);
 	border: 1px solid var(--line);
 	color: var(--tool-steps-dim);
 	font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -162,14 +162,14 @@ button.tool-step-head:hover { background: color-mix(in srgb, currentColor 6%, tr
 	margin: 4px 0 2px;
 	padding: 8px 10px;
 	overflow: auto;
-	border-radius: 8px;
-	background: var(--panel-soft);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface-2);
 	font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
 
-.tool-step[data-status='error'] .tool-step-detail { background: color-mix(in srgb, var(--danger) 9%, var(--panel)); }
+.tool-step[data-status='error'] .tool-step-detail { background: color-mix(in srgb, var(--danger) 9%, var(--surface)); }
 
 @keyframes tool-step-pop { from { opacity: 0; transform: scale(.4); } }
 @keyframes tool-step-spin { to { transform: rotate(1turn); } }

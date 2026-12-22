@@ -2,7 +2,7 @@
 
 .plan-card.needs-you-card {
 	border-color: color-mix(in srgb, var(--hx-waiting) 55%, var(--line));
-	box-shadow: var(--hx-ring), 0 8px 18px rgba(17, 24, 39, 0.06);
+	box-shadow: var(--hx-ring), 0 8px 18px color-mix(in srgb, var(--shadow-ink) 6%, transparent);
 }
 
 .plan-card.harness-card.no-plan {
@@ -24,13 +24,13 @@
 	position: absolute;
 	inset: -4px;
 	border: 2px solid var(--hx-running);
-	border-radius: 12px;
+	border-radius: calc(12px * var(--radius-scale));
 	pointer-events: none;
 	animation: hx-card-pulse 1.8s ease-in-out infinite;
 }
 
 @keyframes hx-card-pulse {
-	0%, 100% { opacity: .9; inset: -4px; border-radius: 12px; }
+	0%, 100% { opacity: .9; inset: -4px; border-radius: calc(12px * var(--radius-scale)); }
 	50% { opacity: .25; inset: -7px; border-radius: 15px; }
 }
 
@@ -101,8 +101,8 @@
 	margin: 0 0 12px;
 	padding: 10px 12px;
 	border: 1px solid color-mix(in srgb, var(--hx-waiting) 50%, var(--line));
-	border-radius: 10px;
-	background: color-mix(in srgb, var(--hx-waiting) 8%, var(--panel));
+	border-radius: calc(10px * var(--radius-scale));
+	background: color-mix(in srgb, var(--hx-waiting) 8%, var(--surface));
 	display: grid;
 	gap: 8px;
 }
@@ -138,8 +138,8 @@
 	gap: 8px 16px;
 	padding: 8px 10px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
 }
 
 .needs-you-text {
@@ -215,7 +215,7 @@
 }
 
 .hx-queue-row.selected {
-	border-color: color-mix(in srgb, var(--button-accent) 55%, var(--line));
+	border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
 .hx-queue-grip {
@@ -350,7 +350,7 @@
 	padding: 0 9px;
 	min-height: 28px;
 	height: 28px;
-	border-radius: 7px;
+	border-radius: calc(7px * var(--radius-scale));
 	white-space: nowrap;
 }
 
@@ -376,15 +376,15 @@
 }
 
 .plan-card.plan-kind-card::before {
-	background: var(--button-accent);
+	background: var(--accent);
 }
 
 .plan-card.ticket-card::before {
-	background: repeating-linear-gradient(45deg, var(--hx-running) 0 3px, color-mix(in srgb, var(--hx-running) 18%, var(--panel)) 3px 6px);
+	background: repeating-linear-gradient(45deg, var(--hx-running) 0 3px, color-mix(in srgb, var(--hx-running) 18%, var(--surface)) 3px 6px);
 }
 
 .plan-card.ticket-card {
-	background: color-mix(in srgb, var(--hx-running) 4%, var(--panel));
+	background: color-mix(in srgb, var(--hx-running) 4%, var(--surface));
 }
 
 .card-kind-row {
@@ -412,7 +412,7 @@
 }
 
 .card-kind.plan {
-	color: var(--button-accent);
+	color: var(--accent);
 }
 
 .card-kind.ticket {
@@ -461,7 +461,7 @@ button.card-kind-key {
 
 button.card-kind-key:hover,
 button.card-kind-key:focus-visible {
-	color: var(--button-accent);
+	color: var(--accent);
 	text-decoration: underline;
 }
 

@@ -21,8 +21,8 @@
   gap: 4px;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--surface);
 }
 
 .settings-nav button {
@@ -33,7 +33,7 @@
   min-height: 0;
   padding: 9px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: transparent;
   color: var(--muted);
   text-align: left;
@@ -46,8 +46,8 @@
 .settings-nav button small { font-size: 11.5px; line-height: 1.35; }
 .settings-nav button:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 .settings-nav button.active {
-  border-color: color-mix(in srgb, var(--button-accent) 45%, var(--line));
-  background: color-mix(in srgb, var(--button-accent) 8%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 .settings-nav button.active svg { color: var(--accent-text); }
 
@@ -94,14 +94,29 @@
   min-height: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   align-items: flex-start;
 }
 
 .settings-toggle-grid .settings-toggle-row:has(input:checked) {
-  border-color: color-mix(in srgb, var(--button-accent) 55%, var(--line));
-  background: color-mix(in srgb, var(--button-accent) 6%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 }
+
+/* A theme: a strip of its canvas, nav, surface and accent above its name. */
+.settings-theme-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.settings-theme-grid .settings-theme-option { flex-wrap: wrap; row-gap: 10px; }
+.settings-toggle-row .settings-theme-preview {
+  display: flex;
+  gap: 0;
+  flex: 1 0 100%;
+  height: 28px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: calc(6px * var(--radius-scale));
+}
+.settings-theme-preview i { flex: 1; }
+.settings-theme-preview i:first-child { flex: 2; }
 
 /* The roles to pause: two to a row once there is room. */
 .settings-toggle-list.hx-role-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }

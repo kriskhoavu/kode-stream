@@ -24,23 +24,23 @@ describe('AgentFace', () => {
 	});
 
 	it('is decoration unless it is given a label, and floats a z only while asleep', () => {
-		const { container, rerender } = render(<AgentFace status="working" tone="var(--blue)" />);
+		const { container, rerender } = render(<AgentFace status="working" tone="var(--info)" />);
 		const face = container.querySelector('.agent-face')!;
 		expect(face).toHaveAttribute('aria-hidden', 'true');
 		expect(face).toHaveAttribute('data-mood', 'working');
 		expect(face.querySelector('.agent-face-z')).toBeNull();
-		rerender(<AgentFace status="idle" tone="var(--blue)" label="Planner, idle" />);
+		rerender(<AgentFace status="idle" tone="var(--info)" label="Planner, idle" />);
 		expect(screen.getByRole('img', { name: 'Planner, idle' })).toHaveAttribute('data-mood', 'sleepy');
 		expect(screen.getByRole('img').querySelector('.agent-face-z')).not.toBeNull();
 	});
 
 	it('gives each role and provider a colour from the theme', () => {
-		expect(roleTone('planner')).toBe('var(--purple)');
-		expect(roleTone('coder')).toBe('var(--button-accent)');
-		expect(roleTone('qa_fixer')).toBe('var(--green)');
+		expect(roleTone('planner')).toBe('var(--accent-2)');
+		expect(roleTone('coder')).toBe('var(--accent)');
+		expect(roleTone('qa_fixer')).toBe('var(--success)');
 		expect(roleTone('code_reviewer')).toBe(roleTone('plan_reviewer'));
-		expect(providerTone('codex')).toBe('var(--green)');
-		expect(providerTone('claude')).toBe('var(--purple)');
+		expect(providerTone('codex')).toBe('var(--success)');
+		expect(providerTone('claude')).toBe('var(--accent-2)');
 	});
 
 	it('uses theme tokens only, holds still under reduced motion and hides under plain status', async () => {

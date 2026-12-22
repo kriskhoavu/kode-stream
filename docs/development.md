@@ -29,6 +29,22 @@ health and path through `/api/health` and `/api/storage/status`.
 fails below 52 claims per second or above a one-second board read, and takes about a minute. See the
 [storage reference](../wiki/platform/storage-reference.md).
 
+## Themes
+
+No colour lives in a rule. Every rule reads a role token (`--surface`, `--accent`, `--success`…), and
+`web/src/styles/tokens.test.ts` fails on a colour outside the two token blocks of `web/src/styles/app.css` and
+`web/src/styles/themes/`. The token blocks hold the default theme, `lattice`, so the console's vendored tokens stay
+one extraction.
+
+To add a theme:
+
+1. Copy `web/src/styles/themes/neon.css` to `<theme>.css`, set every value for both modes, and import it in `app.css`.
+2. Add the id, name, description, band and preview swatches to `web/src/app/theme.ts`.
+3. Run `npm test`. `web/src/styles/themes/contrast.test.ts` holds every text pair of every theme at 4.5:1 and the
+   focus ring at 3:1, and `web/src/app/theme.test.ts` holds the swatches equal to the file.
+
+See [appearance](../wiki/domains/workspace/concepts/appearance.md).
+
 ## Run It
 
 | Command                      | Starts                                                                                                                               |

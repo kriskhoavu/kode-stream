@@ -18,11 +18,11 @@
 .session-browser .session-browser-live-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .session-browser .session-browser-live-toggle::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 45%, transparent); }
 .session-browser .session-browser-live-toggle.active {
-	background: var(--panel);
+	background: var(--surface);
 	border-color: color-mix(in srgb, var(--text) 30%, var(--line));
 	color: var(--text);
 }
-.session-browser .session-browser-live-toggle.active::before { background: var(--green); }
+.session-browser .session-browser-live-toggle.active::before { background: var(--success); }
 .session-browser .session-browser-filter { min-height: 32px; }
 
 /* The kind filter is the harness's segmented control, as on a task's details: it spans the list. */
@@ -30,25 +30,25 @@
 .session-browser .session-browser-kinds { display: flex; width: 100%; box-sizing: border-box; }
 .session-browser .session-browser-kinds button { flex: 1 1 auto; justify-content: center; min-width: 0; padding-inline: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Its chosen kind reads as a task's details mark a chosen tab: in the tab-selection colour, on a light accent wash. */
-.session-browser .session-browser-kinds button.on { background: color-mix(in srgb, var(--button-accent) 12%, var(--panel)); color: var(--accent-text); }
+.session-browser .session-browser-kinds button.on { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-text); }
 .session-browser .session-browser-kinds button:not(.on):hover { color: var(--text); }
 
 /* A section is how the agents run, or the branch they work on. Its groups sit under it. */
 .session-browser .session-browser-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .session-browser .session-browser-section + .session-browser-section { padding-top: 6px; border-top: 1px solid var(--line); }
 .session-browser .session-browser-section-title { margin: 0; min-width: 0; }
-.session-browser .session-browser-section-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 24px; padding: 2px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.session-browser .session-browser-section-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 24px; padding: 2px; border: 0; border-radius: calc(6px * var(--radius-scale)); background: transparent; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; text-align: left; cursor: pointer; }
 .session-browser .session-browser-section-toggle:hover { color: var(--text); }
 /* A mode or a branch is a band across the list, and its plans sit indented under it, so a plan never reads as one more mode. */
-.session-browser .session-browser-section-toggle { min-height: 28px; padding: 4px 8px; background: var(--panel-soft); color: var(--text); }
-.session-browser .session-browser-section-toggle:hover { background: color-mix(in srgb, var(--muted) 12%, var(--panel-soft)); }
+.session-browser .session-browser-section-toggle { min-height: 28px; padding: 4px 8px; background: var(--surface-2); color: var(--text); }
+.session-browser .session-browser-section-toggle:hover { background: color-mix(in srgb, var(--muted) 12%, var(--surface-2)); }
 .session-browser .session-browser-section[aria-label] > .session-browser-group { margin-left: 12px; }
 .session-browser .session-browser-section[aria-label] > .session-browser-group:not(:has(> .session-browser-group-title)) { margin-left: 6px; }
 .session-browser .session-browser-section-toggle > span:not(.session-browser-group-count) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .session-browser .session-browser-section-toggle code { flex: 0 1 auto; flex-shrink: 0; max-width: calc(100% - 60px); min-width: 0; overflow: hidden; padding: 0; background: none; color: var(--text); font-size: 11.5px; letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
 .session-browser .session-browser-checked-out { flex: 1; display: inline-flex; align-items: center; min-width: 8px; }
 /* A green dot marks the checked-out branch. Its word is for screen readers, so the branch name keeps the room. */
-.session-browser .session-browser-checked-out::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.session-browser .session-browser-checked-out::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
 .session-browser .session-browser-checked-out > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .session-browser-section-toggle[aria-expanded="true"] .session-browser-group-chevron { transform: rotate(90deg); }
 /* Under a section, a plan's agents hang from a rail, so a run's rounds read as one. */
@@ -59,12 +59,12 @@
 .session-browser .session-browser-cards { grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; }
 
 .session-browser .session-browser-group-title { margin: 0; min-width: 0; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.session-browser .session-browser-group-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 22px; padding: 2px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.session-browser .session-browser-group-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 22px; padding: 2px; border: 0; border-radius: calc(6px * var(--radius-scale)); background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
 .session-browser .session-browser-group-toggle:hover { color: var(--text); }
 .session-browser .session-browser-group-toggle > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .session-browser-group-chevron { flex: none; transition: transform 120ms ease; }
 .session-browser-group-toggle[aria-expanded="true"] .session-browser-group-chevron { transform: rotate(90deg); }
-.session-browser-group-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 9px; background: color-mix(in srgb, var(--muted) 14%, transparent); font-size: 10.5px; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.session-browser-group-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: calc(9px * var(--radius-scale)); background: color-mix(in srgb, var(--muted) 14%, transparent); font-size: 10.5px; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 
 .session-browser .session-card {
 	display: flex;
@@ -73,20 +73,20 @@
 	gap: 10px;
 	padding: 7px 10px;
 	border-color: var(--line);
-	border-radius: 8px;
-	background: var(--panel);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
 	color: var(--text);
 	white-space: nowrap;
 	overflow: hidden;
 }
 
 .session-browser .session-card-item:has(.session-card-remove) .session-card { padding-right: 36px; }
-.session-browser .session-card:hover { border-color: color-mix(in srgb, var(--button-accent) 35%, var(--line)); }
+.session-browser .session-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 
 .session-browser .session-card.selected,
 .session-browser .session-card[aria-current="true"] {
-	border-color: color-mix(in srgb, var(--button-accent) 60%, var(--line));
-	background: color-mix(in srgb, var(--button-accent) 6%, var(--panel));
+	border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+	background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 	box-shadow: none;
 }
 
@@ -120,7 +120,7 @@
 .session-browser .session-browser-detail-header dd code { padding: 0; background: none; color: var(--text); font-size: 11.5px; }
 
 .session-browser .session-browser-detail-actions { flex-direction: row; align-items: center; gap: 8px; }
-.session-browser .session-browser-detail-actions button { min-height: 30px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; white-space: nowrap; }
+.session-browser .session-browser-detail-actions button { min-height: 30px; padding: 0 12px; border-radius: calc(7px * var(--radius-scale)); font-size: 12.5px; white-space: nowrap; }
 
 .session-browser-detail-header .session-harness-run-picker {
 	height: 20px;
@@ -128,8 +128,8 @@
 	max-width: 100%;
 	padding: 0 4px;
 	border: 1px solid var(--line);
-	border-radius: 5px;
-	background: var(--panel);
+	border-radius: calc(5px * var(--radius-scale));
+	background: var(--surface);
 	color: var(--text);
 	font: inherit;
 	font-size: 12px;
@@ -158,14 +158,14 @@
 
 /* Groups share the width and one height; a group's cards sit at its middle, the connectors at theirs. */
 .session-harness-steps .hx-stepper { align-items: stretch; width: 100%; max-width: 100%; margin: 0; padding: 0 0 2px; }
-.session-harness-steps .hx-step-group { flex: 1 1 0; justify-content: center; min-width: 124px; gap: 8px; padding: 30px 10px 10px; border-radius: 10px; }
+.session-harness-steps .hx-step-group { flex: 1 1 0; justify-content: center; min-width: 124px; gap: 8px; padding: 30px 10px 10px; border-radius: calc(10px * var(--radius-scale)); }
 .session-harness-steps .hx-step-group-label { top: 10px; left: 11px; right: 8px; overflow: hidden; font-size: 10px; letter-spacing: .01em; text-overflow: ellipsis; }
 .session-harness-steps .hx-conn { align-self: center; width: 18px; }
 
 /* The run page's step colours as they are; only the size is compact here. */
-.session-harness-steps .hx-stage { width: 100%; min-height: 0; gap: 3px; padding: 9px 10px 10px; border-radius: 8px; box-shadow: none; }
+.session-harness-steps .hx-stage { width: 100%; min-height: 0; gap: 3px; padding: 9px 10px 10px; border-radius: calc(8px * var(--radius-scale)); box-shadow: none; }
 /* The chosen step reads at a glance, in the tab-selection colour, whatever its state's border colour is. */
-.session-harness-steps .hx-stage.selected { outline: 2px solid var(--accent-text); outline-offset: 2px; background: color-mix(in srgb, var(--button-accent) 10%, var(--panel)); }
+.session-harness-steps .hx-stage.selected { outline: 2px solid var(--accent-text); outline-offset: 2px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .session-harness-steps .hx-stage:not(.static):hover { transform: none; }
 
 .session-harness-steps .hx-stage-status { gap: 4px; font-size: 10.5px; font-weight: 700; }
@@ -209,15 +209,15 @@
 	padding: 0 9px;
 	border: 1px solid var(--line);
 	border-radius: 999px;
-	background: var(--panel);
+	background: var(--surface);
 	color: var(--muted);
 	font-size: 12px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 }
 
-.session-harness-round:hover { color: var(--text); border-color: color-mix(in srgb, var(--button-accent) 35%, var(--line)); }
-.session-harness-round.active { border-color: color-mix(in srgb, var(--button-accent) 60%, var(--line)); background: color-mix(in srgb, var(--button-accent) 8%, var(--panel)); color: var(--text); }
+.session-harness-round:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.session-harness-round.active { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); color: var(--text); }
 .session-harness-round .hx-swatch { width: 8px; height: 8px; border-radius: 50%; }
 
 /* ── Harness detail: Review, the person's own session ───────────────────── */
@@ -246,8 +246,8 @@
 .session-terminal-warning {
 	margin: 0;
 	padding: 8px 10px;
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--warning, var(--orange)) 12%, var(--panel));
+	border-radius: calc(8px * var(--radius-scale));
+	background: color-mix(in srgb, var(--warning) 12%, var(--surface));
 	color: var(--text);
 	font-size: 12px;
 }

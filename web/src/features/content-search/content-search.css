@@ -4,12 +4,12 @@
   gap: 6px;
   padding: 8px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--surface);
 }
 
 .content-search-input .icon-button.active {
-  color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  color: var(--info);
+  background: color-mix(in srgb, var(--info) 12%, var(--surface));
 }
 
 .content-search-input > label:first-child {
@@ -20,8 +20,8 @@
   gap: 6px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--panel-soft);
+  border-radius: calc(7px * var(--radius-scale));
+  background: var(--surface-2);
   color: var(--muted);
 }
 
@@ -41,11 +41,11 @@
   max-height: min(320px, 42vh);
   overflow: auto;
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--surface);
 }
 
 .content-search-results:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--blue) 60%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--focus) 60%, transparent);
   outline-offset: -2px;
 }
 
@@ -63,11 +63,11 @@
 
 .content-search-result:hover,
 .content-search-result.active {
-  background: color-mix(in srgb, var(--blue) 10%, var(--panel));
+  background: color-mix(in srgb, var(--info) 10%, var(--surface));
 }
 
 .content-search-result:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -90,7 +90,7 @@
 .content-search-line {
   flex: 0 0 auto;
   border-radius: 999px;
-  background: var(--panel-soft);
+  background: var(--surface-2);
   color: var(--muted);
   padding: 2px 6px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -104,8 +104,8 @@
 
 .content-search-result-header strong mark {
   border-radius: 2px;
-  background: color-mix(in srgb, #facc15 72%, var(--panel));
-  color: #422006;
+  background: color-mix(in srgb, var(--match) 72%, var(--surface));
+  color: var(--on-match);
   padding: 0 1px;
 }
 
@@ -153,19 +153,9 @@
 
 .content-search-snippet mark {
   border-radius: 2px;
-  background: color-mix(in srgb, #facc15 72%, var(--panel));
-  color: #422006;
+  background: color-mix(in srgb, var(--match) 72%, var(--surface));
+  color: var(--on-match);
   padding: 0 1px;
-}
-
-:root[data-theme="dark"] .content-search-snippet mark {
-  background: color-mix(in srgb, #facc15 55%, var(--panel));
-  color: #fff7cc;
-}
-
-:root[data-theme="dark"] .content-search-result-header strong mark {
-  background: color-mix(in srgb, #facc15 55%, var(--panel));
-  color: #fff7cc;
 }
 
 .content-match-context {
@@ -174,7 +164,7 @@
   align-items: center;
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--blue) 8%, var(--panel));
+  background: color-mix(in srgb, var(--info) 8%, var(--surface));
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;

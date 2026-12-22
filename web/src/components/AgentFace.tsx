@@ -22,11 +22,11 @@ export function faceMood(status: HxStatus): FaceMood {
 
 // Each role keeps one colour, so a person knows the agent before reading its name.
 const roleTones: Record<HarnessAgentRole, string> = {
-	planner: 'var(--purple)',
-	plan_reviewer: 'var(--blue)',
-	code_reviewer: 'var(--blue)',
-	coder: 'var(--button-accent)',
-	qa_fixer: 'var(--green)'
+	planner: 'var(--accent-2)',
+	plan_reviewer: 'var(--info)',
+	code_reviewer: 'var(--info)',
+	coder: 'var(--accent)',
+	qa_fixer: 'var(--success)'
 };
 
 export function roleTone(role: HarnessAgentRole): string {
@@ -34,7 +34,7 @@ export function roleTone(role: HarnessAgentRole): string {
 }
 
 export function providerTone(provider: string): string {
-	return provider.toLowerCase().includes('codex') ? 'var(--green)' : 'var(--purple)';
+	return provider.toLowerCase().includes('codex') ? 'var(--success)' : 'var(--accent-2)';
 }
 
 export function AgentFace({ status, tone, size = 'md', label }: { status: HxStatus; tone: string; size?: 'sm' | 'md' | 'lg'; /** Read aloud in place of the face. Without one the face is decoration. */ label?: string }) {

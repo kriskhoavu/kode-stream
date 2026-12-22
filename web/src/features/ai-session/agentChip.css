@@ -3,21 +3,21 @@
 	place-items: center;
 	flex: none;
 	border-radius: 999px;
-	border: 1.5px solid var(--panel);
-	background: var(--panel-soft);
+	border: 1.5px solid var(--surface);
+	background: var(--surface-2);
 	color: var(--muted);
 	position: relative;
 }
 
 .agent-chip.live {
-	background: color-mix(in srgb, var(--green) 16%, var(--panel));
-	color: var(--green);
+	background: color-mix(in srgb, var(--success) 16%, var(--surface));
+	color: var(--success);
 }
 
 .agent-chip.hollow {
-	background: var(--panel);
-	color: var(--blue);
-	border: 1.5px dashed color-mix(in srgb, var(--blue) 70%, transparent);
+	background: var(--surface);
+	color: var(--info);
+	border: 1.5px dashed color-mix(in srgb, var(--info) 70%, transparent);
 }
 
 .agent-chip.live::after {
@@ -25,7 +25,7 @@
 	position: absolute;
 	inset: -3px;
 	border-radius: inherit;
-	border: 1.5px solid var(--green);
+	border: 1.5px solid var(--success);
 	animation: agent-chip-pulse 1.8s ease-in-out infinite;
 }
 

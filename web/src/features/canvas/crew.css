@@ -26,11 +26,11 @@
 	flex-direction: column;
 	min-height: 0;
 	border: 1px solid var(--line);
-	border-radius: 14px;
-	background: var(--panel-soft);
+	border-radius: calc(14px * var(--radius-scale));
+	background: var(--surface-2);
 }
 
-.crew-column[data-column='needs'] { --column-tone: var(--button-accent); }
+.crew-column[data-column='needs'] { --column-tone: var(--accent); }
 .crew-column[data-column='working'] { --column-tone: var(--hx-running); }
 
 .crew-column > h2 {
@@ -51,13 +51,13 @@
 	padding: 0 7px;
 	border: 1px solid var(--line);
 	border-radius: 999px;
-	background: var(--panel);
+	background: var(--surface);
 	font-size: 12px;
 	text-align: center;
 	font-variant-numeric: tabular-nums;
 }
 
-.crew-column[data-column='needs']:has(li) .crew-count { border-color: var(--button-accent); background: var(--button-accent); color: var(--accent-contrast); }
+.crew-column[data-column='needs']:has(li) .crew-count { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 
 .crew-column > ul {
 	flex: 1;
@@ -78,12 +78,12 @@
 	gap: 8px;
 	padding: 12px;
 	border: 1px solid var(--line);
-	border-radius: 12px;
-	background: var(--panel);
+	border-radius: calc(12px * var(--radius-scale));
+	background: var(--surface);
 }
 
-.crew-card:hover { border-color: color-mix(in srgb, var(--button-accent) 40%, var(--line)); }
-.crew-card[data-status='waiting'] { border-color: color-mix(in srgb, var(--button-accent) 55%, var(--line)); }
+.crew-card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.crew-card[data-status='waiting'] { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 
 .crew-card-head {
 	display: grid;
@@ -126,14 +126,14 @@
 	font-size: 11.5px;
 }
 
-.crew-card-kind em { padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-soft); font-style: normal; }
+.crew-card-kind em { padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); font-style: normal; }
 .crew-card-kind code { padding: 0; background: none; color: var(--accent-text); font-size: 11.5px; }
 
 /* A headless run's steps from Plan to Hand-off: done, the one in play, and the rest. */
 .crew-steps { --step-tone: var(--hx-running); display: flex; gap: 3px; }
-.crew-steps[data-tone='waiting'] { --step-tone: var(--button-accent); }
+.crew-steps[data-tone='waiting'] { --step-tone: var(--accent); }
 .crew-steps[data-tone='stopped'] { --step-tone: var(--danger); }
-.crew-steps > span { flex: 1; height: 5px; border-radius: 5px; background: var(--line); }
+.crew-steps > span { flex: 1; height: 5px; border-radius: calc(5px * var(--radius-scale)); background: var(--line); }
 .crew-steps > span.done { background: var(--hx-done); }
 .crew-steps > span.mark { background: var(--step-tone); }
 .crew-steps[data-tone='working'] > span.mark { animation: crew-pulse 1.4s ease-in-out infinite; }
@@ -162,7 +162,7 @@
 }
 
 .crew-card-foot { display: flex; justify-content: flex-end; gap: 6px; }
-.crew-card-foot button { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 8px; border-radius: 7px; font-size: 12px; }
+.crew-card-foot button { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 8px; border-radius: calc(7px * var(--radius-scale)); font-size: 12px; }
 
 @keyframes crew-pulse { 50% { opacity: .45; } }
 @keyframes crew-blink { 50% { opacity: 0; } }

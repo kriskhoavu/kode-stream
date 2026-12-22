@@ -82,32 +82,32 @@ describe('SettingsPage AI settings', () => {
   });
 });
 
-describe('SettingsPage header backdrop', () => {
+describe('SettingsPage theme', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('offers every variant with the current one selected', () => {
+  it('offers every theme with the current one selected', () => {
     vi.mocked(api.aiSettings).mockResolvedValue(null as never);
     vi.mocked(api.aiCapabilities).mockResolvedValue([]);
-    render(<SettingsPage settings={{ ...defaultAppSettings, headerBackdrop: 'neon' }} onChange={vi.fn()} />);
+    render(<SettingsPage settings={{ ...defaultAppSettings, theme: 'neon' }} onChange={vi.fn()} />);
 
-    const group = screen.getByRole('radiogroup', { name: 'Header backdrop' });
+    const group = screen.getByRole('radiogroup', { name: 'Theme' });
     const options = within(group).getAllByRole('radio');
 
-    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual(['Lattice', 'Neon', 'Aurora', 'Lantern river', 'None']);
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual(['Plain', 'Lattice', 'Neon', 'Aurora', 'Lantern River']);
     expect(within(group).getByRole('radio', { name: /neon/i })).toBeChecked();
     expect(within(group).getByRole('radio', { name: /lattice/i })).not.toBeChecked();
   });
 
-  it('reports the chosen variant without disturbing the other settings', () => {
+  it('reports the chosen theme without disturbing the other settings', () => {
     vi.mocked(api.aiSettings).mockResolvedValue(null as never);
     vi.mocked(api.aiCapabilities).mockResolvedValue([]);
     const onChange = vi.fn();
-    const settings = { ...defaultAppSettings, headerBackdrop: 'lattice' as const, visibleWorkstreamStatuses: ['draft' as const] };
+    const settings = { ...defaultAppSettings, theme: 'lattice' as const, visibleWorkstreamStatuses: ['draft' as const] };
     render(<SettingsPage settings={settings} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole('radio', { name: /none/i }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Plain' }));
 
-    expect(onChange).toHaveBeenCalledWith({ ...settings, headerBackdrop: 'none' });
+    expect(onChange).toHaveBeenCalledWith({ ...settings, theme: 'plain' });
   });
 
   it('turns agent faces off and on', () => {
@@ -132,14 +132,14 @@ describe('SettingsPage areas', () => {
     const menu = screen.getByRole('navigation', { name: 'Settings areas' });
 
     expect(within(menu).getByRole('button', { name: /Appearance/ })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('radiogroup', { name: 'Header backdrop' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Headless settings' })).not.toBeInTheDocument();
 
     fireEvent.click(within(menu).getByRole('button', { name: /Headless/ }));
     expect(screen.getByRole('region', { name: 'Headless settings' })).toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup', { name: 'Header backdrop' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Theme' })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Settings area' }), { target: { value: 'appearance' } });
-    expect(screen.getByRole('radiogroup', { name: 'Header backdrop' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
   });
 });

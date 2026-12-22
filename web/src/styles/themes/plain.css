@@ -1,0 +1,69 @@
+/*
+ * The plain theme. Black, white and grey, with a cobalt accent.
+ * It sets every role token for both modes. The rules never change here: only values.
+ */
+:root[data-theme-identity="plain"] {
+  color-scheme: light;
+  --canvas: #f8f9fb;
+  --surface: #ffffff;
+  --surface-2: #f1f2f6;
+  --raised: #ffffff;
+  --text: #111111;
+  --muted: #595959;
+  --line: #dde0e5;
+  --line-strong: #c0c4cc;
+  --nav-bg: #f4f4f4;
+  --nav-active: #e6e6e6;
+  --nav-text: #111111;
+  --nav-muted: #555555;
+  --accent: #285cc2;
+  --accent-hover: #1b4ba9;
+  --on-accent: #ffffff;
+  --accent-text: #285cc2;
+  --accent-soft: #e9f1ff;
+  --focus: #356ddc;
+  --info: #285cc2;
+  --success: #057a4e;
+  --warning: #895304;
+  --danger: #cf0118;
+  --on-info: #ffffff;
+  --accent-2: #285cc2;
+  --selection: var(--accent-text);
+  --focus-glow: none;
+  --shadow-ink: #000000;
+  --radius-scale: 1;
+  --font-display: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-label: var(--font-display);
+  --canvas-texture: none;
+  --terminal-background: #17181a;
+}
+
+:root[data-theme-identity="plain"][data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1d1e20;
+  --surface: #242528;
+  --surface-2: #2b2d30;
+  --raised: #313336;
+  --text: #ededed;
+  --muted: #b1b1b1;
+  --line: #3d4045;
+  --line-strong: #51555d;
+  --nav-bg: #17181a;
+  --nav-active: #33353a;
+  --nav-text: #eeeeee;
+  --nav-muted: #b1b1b1;
+  --accent: #87b1fd;
+  --accent-hover: #a0c1fe;
+  --on-accent: #0f1a33;
+  --accent-text: #91b7fe;
+  --accent-soft: #25334c;
+  --focus: #7daafd;
+  --info: #91b7fe;
+  --success: #2dc685;
+  --warning: #f7b12a;
+  --danger: #ff6b6b;
+  --on-info: #1d1e20;
+  --accent-2: #91b7fe;
+  --selection: var(--accent-text);
+  --focus-glow: none;
+}

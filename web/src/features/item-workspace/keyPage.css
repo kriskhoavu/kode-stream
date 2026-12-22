@@ -3,7 +3,7 @@
 .segmented-control-compact.key-tabs { margin-right: 8px; width: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84px, auto); }
 .snapshot-plan { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); margin: 0 24px 24px; }
 .item-run-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.ticket-plan-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+.ticket-plan-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: calc(10px * var(--radius-scale)); color: var(--muted); }
 
 /* The item page's Agents tab: Agent Space's session browser, kept to one plan or task. */
 .item-agents-page { display: flex; flex-direction: column; min-height: 0; }

@@ -21,9 +21,9 @@
 	justify-self: end;
 	max-width: 80%;
 	padding: 8px 12px;
-	border: 1px solid color-mix(in srgb, var(--button-accent) 30%, var(--line));
+	border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
 	border-radius: 14px 14px 4px 14px;
-	background: color-mix(in srgb, var(--button-accent) 10%, var(--panel));
+	background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
 /* The agent's turn: no box, its face beside the text, which runs the whole width. */
@@ -75,7 +75,7 @@
 	padding: 3px 9px;
 	border: 1px solid var(--line);
 	border-radius: 999px;
-	background: var(--panel-soft);
+	background: var(--surface-2);
 	color: var(--text);
 	font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
 	overflow: hidden;
@@ -90,10 +90,10 @@
 	width: 6px;
 	height: 6px;
 	border-radius: 2px;
-	background: var(--blue);
+	background: var(--info);
 }
 
-.agent-file-chip:hover { border-color: var(--button-accent); }
+.agent-file-chip:hover { border-color: var(--accent); }
 
 /* Shown once the person has scrolled up and new turns arrived below. */
 .agent-transcript-jump {
@@ -107,7 +107,7 @@
 	padding: 5px 12px;
 	border: 1px solid var(--line);
 	border-radius: 999px;
-	background: var(--panel);
+	background: var(--surface);
 	box-shadow: 0 6px 16px color-mix(in srgb, var(--text) 14%, transparent);
 	color: var(--text);
 	font-size: 12px;

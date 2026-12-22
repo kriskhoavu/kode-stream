@@ -8,25 +8,15 @@ import { providerEngines } from '../lib/types';
 import type { AICapabilityKind, AILaunchTemplate, AISettings, HarnessProfileStatus } from '../lib/types';
 import { ProfileSelect } from '../features/harness/settingsFields';
 import { StorageSettings } from '../features/settings/StorageSettings';
-import { backdropVariants } from '../components/HeaderBackdrop';
+import { themeDetails, themeIds, themeSwatches, useThemeMode } from '../app/theme';
 import { HarnessSettingsSection } from '../features/workstream/HarnessSettingsSection';
 import '../features/harness/harness.css';
 import '../features/settings/settings.css';
-import type { BackdropVariant } from '../components/HeaderBackdrop';
-
-// Settings shows no backdrop, so each description stands in for a preview.
-const backdropLabels: Record<BackdropVariant, { name: string; description: string }> = {
-  lattice: { name: 'Lattice', description: 'A blueprint grid with a node network drawn along it.' },
-  neon: { name: 'Neon', description: 'A scattered field of glowing tool icons.' },
-  aurora: { name: 'Aurora', description: 'Soft bands of coloured light drifting across the header.' },
-  'lantern-river': { name: 'Lantern river', description: 'Sky lanterns rising over a river of drifting lotus lanterns. The pointer sends ripples that push them aside.' },
-  none: { name: 'None', description: 'No backdrop. The topbar keeps its own background and border.' }
-};
 
 type SettingsArea = 'appearance' | 'ai' | 'harness' | 'storage';
 
 const areas: { id: SettingsArea; label: string; hint: string; icon: typeof Palette }[] = [
-  { id: 'appearance', label: 'Appearance', hint: 'Board columns and header backdrop', icon: Palette },
+  { id: 'appearance', label: 'Appearance', hint: 'Theme and board columns', icon: Palette },
   { id: 'ai', label: 'AI tools', hint: 'Providers and terminals', icon: TerminalSquare },
   { id: 'harness', label: 'Headless', hint: 'Defaults and role pauses', icon: Bot },
   { id: 'storage', label: 'Storage', hint: 'Where app state lives', icon: Database }
@@ -36,6 +26,7 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
   const visible = new Set(settings.visibleWorkstreamStatuses);
   const ai = useAISettings();
   const [area, setArea] = useState<SettingsArea>('appearance');
+  const mode = useThemeMode();
   const profiles = useProviderProfiles(area === 'ai');
   const current = areas.find((candidate) => candidate.id === area) ?? areas[0];
   const toggleStatus = (status: ItemStatus) => {
@@ -101,24 +92,27 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
               <header>
                 <div>
                   <span className="settings-group-label">Appearance</span>
-                  <h2>Header backdrop</h2>
-                  <p>The decoration behind the topbar and filter rows on Workstream, Agent Space and Knowledge.</p>
+                  <h2>Theme</h2>
+                  <p>The colours, fonts, corners and header band of every screen. The topbar switches between light and dark.</p>
                 </div>
               </header>
-              <div className="settings-toggle-list settings-toggle-grid" role="radiogroup" aria-label="Header backdrop">
-                {backdropVariants.map((variant) => (
-                  <label className="settings-toggle-row" key={variant}>
+              <div className="settings-toggle-list settings-toggle-grid settings-theme-grid" role="radiogroup" aria-label="Theme">
+                {themeIds.map((theme) => (
+                  <label className="settings-toggle-row settings-theme-option" key={theme}>
+                    <span className="settings-theme-preview" aria-hidden="true">
+                      {themeSwatches[theme][mode].map((colour, index) => <i key={index} style={{ background: colour }} />)}
+                    </span>
                     <span>
-                      <strong>{backdropLabels[variant].name}</strong>
-                      <small>{backdropLabels[variant].description}</small>
+                      <strong>{themeDetails[theme].name}</strong>
+                      <small>{themeDetails[theme].description}</small>
                     </span>
                     <input
                       type="radio"
-                      name="header-backdrop"
-                      value={variant}
-                      checked={settings.headerBackdrop === variant}
-                      onChange={() => onChange({ ...settings, headerBackdrop: variant })}
-                      aria-label={backdropLabels[variant].name}
+                      name="theme"
+                      value={theme}
+                      checked={settings.theme === theme}
+                      onChange={() => onChange({ ...settings, theme })}
+                      aria-label={themeDetails[theme].name}
                     />
                   </label>
                 ))}

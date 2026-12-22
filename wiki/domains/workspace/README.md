@@ -24,7 +24,7 @@ lastVerified: never
 | AI session launch                             | [[workspace-ai-session-launch]]                                        | [[workspace-ai-launch-reference]]               |
 | Browser automation verification               | [[workspace-automation-verification]]                                  | [[workspace-automation-verification-reference]] |
 | E2E quality coverage                          | [[workspace-e2e-quality]]                                              | [[workspace-e2e-quality-reference]]             |
-| Header backdrop                               | [[workspace-appearance]]                                               | [[workspace-appearance-reference]]              |
+| Theme and header band                         | [[workspace-appearance]]                                               | [[workspace-appearance-reference]]              |
 | Defaults and workspace settings               | [[workspace-settings]]                                                 | —                                               |
 | Registration, import, guarded changes         | [[workspace-lifecycle]]                                                | [[workspace-lifecycle-reference]]               |
 | Workstream, Explorer, search, preview         | [[workspace-workstream-explorer]]                                      | [[workspace-workstream-explorer-reference]]     |

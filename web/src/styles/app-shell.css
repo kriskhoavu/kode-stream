@@ -16,7 +16,7 @@
   align-items: center;
   gap: 16px;
   padding: 0 28px;
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   color: var(--text);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(16px);

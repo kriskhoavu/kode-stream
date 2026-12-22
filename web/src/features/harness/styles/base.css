@@ -5,26 +5,22 @@
  */
 
 :root {
-	--hx-done: #047857;
-	--hx-running: #1d4ed8;
-	--hx-waiting: #a16207;
+	--hx-done: var(--success);
+	--hx-running: var(--info);
+	--hx-waiting: var(--warning);
 	--hx-stopped: var(--danger);
-	--hx-idle: #64748b;
-	--hx-manual: var(--purple);
+	--hx-idle: var(--muted);
+	--hx-manual: var(--accent-2);
 	--hx-path: var(--accent-text);
 	--hx-mix: 12%;
 	--hx-ring: 0 0 0 3px color-mix(in srgb, var(--hx-waiting) 35%, transparent);
 	--hx-ease: cubic-bezier(.2, .8, .2, 1);
-	--hx-card-shadow: 0 8px 18px rgba(17, 24, 39, .06);
+	--hx-card-shadow: 0 8px 18px color-mix(in srgb, var(--shadow-ink) 6%, transparent);
 }
 
 :root[data-theme="dark"] {
-	--hx-done: #4ade80;
-	--hx-running: #60a5fa;
-	--hx-waiting: #facc15;
-	--hx-idle: #94a3b8;
 	--hx-mix: 18%;
-	--hx-card-shadow: 0 10px 28px rgba(0, 0, 0, .38);
+	--hx-card-shadow: 0 10px 28px color-mix(in srgb, var(--shadow-ink) 38%, transparent);
 }
 
 .hx {
@@ -38,8 +34,8 @@
 	gap: 2px;
 	padding: 3px;
 	border: 1px solid var(--line);
-	border-radius: 10px;
-	background: var(--panel);
+	border-radius: calc(10px * var(--radius-scale));
+	background: var(--surface);
 }
 
 .hx-seg button {
@@ -47,7 +43,7 @@
 	align-items: center;
 	gap: 6px;
 	border: 0;
-	border-radius: 7px;
+	border-radius: calc(7px * var(--radius-scale));
 	background: transparent;
 	color: var(--muted);
 	padding: 6px 14px;
@@ -60,7 +56,7 @@
 }
 
 .hx-seg button.on {
-	background: var(--panel-soft);
+	background: var(--surface-2);
 	color: var(--text);
 }
 
@@ -79,8 +75,8 @@
 
 .hx-card {
 	border: 1px solid var(--line);
-	border-radius: 12px;
-	background: var(--panel);
+	border-radius: calc(12px * var(--radius-scale));
+	background: var(--surface);
 	box-shadow: var(--shadow-soft);
 }
 
@@ -100,8 +96,8 @@
 	margin: 0;
 	padding: 10px 14px;
 	border: 1px solid color-mix(in srgb, var(--hx-stopped) 40%, var(--line));
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--hx-stopped) var(--hx-mix), var(--panel));
+	border-radius: calc(8px * var(--radius-scale));
+	background: color-mix(in srgb, var(--hx-stopped) var(--hx-mix), var(--surface));
 	color: var(--text);
 	overflow-wrap: anywhere;
 }
@@ -113,11 +109,11 @@
 	font-weight: 600;
 	font-size: 13px;
 	padding: 6px 8px;
-	border-radius: 6px;
+	border-radius: calc(6px * var(--radius-scale));
 	text-decoration: none;
 	white-space: nowrap;
 }
 
 .hx-link:hover {
-	background: var(--panel-soft);
+	background: var(--surface-2);
 }

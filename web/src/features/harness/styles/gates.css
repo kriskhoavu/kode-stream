@@ -26,16 +26,16 @@
 .hx-gate-icon {
 	width: 44px;
 	height: 44px;
-	border-radius: 12px;
+	border-radius: calc(12px * var(--radius-scale));
 	display: grid;
 	place-items: center;
 	color: var(--hx-waiting);
-	background: color-mix(in srgb, var(--hx-waiting) var(--hx-mix), var(--panel));
+	background: color-mix(in srgb, var(--hx-waiting) var(--hx-mix), var(--surface));
 }
 
 .hx-gate-icon.ok {
 	color: var(--hx-done);
-	background: color-mix(in srgb, var(--hx-done) var(--hx-mix), var(--panel));
+	background: color-mix(in srgb, var(--hx-done) var(--hx-mix), var(--surface));
 }
 
 .hx-gate-icon svg {
@@ -98,8 +98,8 @@
 .hx-field select {
 	width: 100%;
 	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel-soft);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface-2);
 	color: var(--text);
 	padding: 10px;
 	font: inherit;
@@ -125,14 +125,14 @@
 	align-items: flex-start;
 	box-shadow: none;
 	border-color: color-mix(in srgb, var(--hx-waiting) 35%, var(--line));
-	background: color-mix(in srgb, var(--hx-waiting) 6%, var(--panel));
+	background: color-mix(in srgb, var(--hx-waiting) 6%, var(--surface));
 }
 
 .hx-gate-compact .hx-gate-icon {
 	flex: 0 0 28px;
 	width: 28px;
 	height: 28px;
-	border-radius: 8px;
+	border-radius: calc(8px * var(--radius-scale));
 }
 
 .hx-gate-compact .hx-gate-icon svg {
