@@ -1270,10 +1270,11 @@ button:disabled {
 .embedded-terminal-window-actions .icon-button { width: 34px; height: 32px; border-color: transparent; border-radius: calc(6px * var(--radius-scale)); }
 .embedded-terminal-window-actions .icon-button:hover { border-color: var(--line); background: var(--surface-2); }
 .embedded-terminal-window-actions .embedded-terminal-close:hover { border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger); }
-.embedded-terminal-canvas { min-width: 0; min-height: 0; overflow: hidden; background: var(--terminal-background); padding: 8px; contain: strict; }
+.embedded-terminal-canvas { min-width: 0; min-height: 0; overflow: hidden; overscroll-behavior: contain; background: var(--terminal-background); padding: 8px; contain: strict; }
 .embedded-terminal-canvas .xterm { width: 100%; height: 100%; font-size: 12px; }
 .embedded-terminal-canvas .xterm-rows { line-height: 1.15; }
-.embedded-terminal-canvas .xterm-viewport { overscroll-behavior: contain; }
+/* xterm paints this layer black, and it shows below the last row. */
+.embedded-terminal-canvas .xterm .xterm-viewport { background-color: var(--terminal-background); }
 
 .embedded-terminal-resize {
 	position: absolute;
