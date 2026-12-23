@@ -4,7 +4,7 @@
 
 | Tool   | Version                     |
 |--------|-----------------------------|
-| Go     | 1.25.0 (pinned by `go.mod`) |
+| Go     | 1.27.5 (pinned by `go.mod`) |
 | Node   | 22 (as in CI)               |
 | Docker | Only for the Compose stacks |
 

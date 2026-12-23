@@ -6,7 +6,7 @@
 
 **Your plans, tickets, agents and docs in one workspace, stored as files in Git.**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-c65f2a.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/kriskhoavu/kode-stream?color=c65f2a)](https://github.com/kriskhoavu/kode-stream/releases) ![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white) ![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-555)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c65f2a.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/kriskhoavu/kode-stream?color=c65f2a)](https://github.com/kriskhoavu/kode-stream/releases) ![Go](https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white) ![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-555)
 
 [Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Documentation](#documentation)
 
@@ -86,7 +86,7 @@ The container mounts your repository at `/workspace`. `make logs` shows the outp
 
 ### From source
 
-Needs Go 1.25+, Node.js 22, npm and Git.
+Needs Go 1.27+, Node.js 22, npm and Git.
 
 ```bash
 git clone https://github.com/kriskhoavu/kode-stream.git
