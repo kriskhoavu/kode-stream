@@ -56,7 +56,9 @@ type claudeTranscriptLine struct {
 	IsSidechain bool      `json:"isSidechain"`
 	IsMeta      bool      `json:"isMeta"`
 	CustomTitle string    `json:"customTitle"`
+	AITitle     string    `json:"aiTitle"`
 	Summary     string    `json:"summary"`
+	Entrypoint  string    `json:"entrypoint"`
 	Message     *struct {
 		Role    string          `json:"role"`
 		Content json.RawMessage `json:"content"`
@@ -71,6 +73,8 @@ type claudeTranscriptScan struct {
 	needles  string
 	title    string
 	prompt   string
+	// entrypoint is the app that ran the conversation: the first one a person used, else the headless one.
+	entrypoint string
 	// mentions counts, per needle, the lines that name it.
 	mentions map[string]int
 }
@@ -133,36 +137,15 @@ func (s *Service) ClaudeTranscripts(workspaceID, branch string) ([]ClaudeTranscr
 	if err != nil {
 		return nil, err
 	}
-	entries, err := os.ReadDir(projectDir)
-	if errors.Is(err, os.ErrNotExist) {
-		return []ClaudeTranscript{}, nil
-	}
+	candidates, err := recentTranscripts(projectDir, time.Now().Add(-claudeTranscriptWindow))
 	if err != nil {
 		return nil, err
 	}
-	type candidate struct {
-		path     string
-		info     os.FileInfo
-		modified time.Time
-	}
-	cutoff := time.Now().Add(-claudeTranscriptWindow)
-	candidates := []candidate{}
-	for _, entry := range entries {
-		id, ok := strings.CutSuffix(entry.Name(), ".jsonl")
-		if !ok || entry.IsDir() || uuid.Validate(id) != nil {
-			continue
-		}
-		info, err := entry.Info()
-		if err != nil || info.ModTime().Before(cutoff) {
-			continue
-		}
-		candidates = append(candidates, candidate{path: filepath.Join(projectDir, entry.Name()), info: info, modified: info.ModTime()})
-	}
-	sort.Slice(candidates, func(i, j int) bool { return candidates[i].modified.After(candidates[j].modified) })
+	newestFirst(candidates)
 	if len(candidates) > claudeTranscriptMaxFiles {
 		candidates = candidates[:claudeTranscriptMaxFiles]
 	}
-	known, err := s.claudeConversationsWithRecords(workspace.ID)
+	known, err := claudeConversationsWithRecords(s.records, workspace.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -184,6 +167,39 @@ func (s *Service) ClaudeTranscripts(workspaceID, branch string) ([]ClaudeTranscr
 		transcripts = append(transcripts, summary)
 	}
 	return transcripts, nil
+}
+
+type transcriptFile struct {
+	path string
+	info os.FileInfo
+}
+
+// recentTranscripts lists the conversations of one project folder that changed since cutoff.
+func recentTranscripts(projectDir string, cutoff time.Time) ([]transcriptFile, error) {
+	entries, err := os.ReadDir(projectDir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	files := []transcriptFile{}
+	for _, entry := range entries {
+		id, ok := strings.CutSuffix(entry.Name(), ".jsonl")
+		if !ok || !entry.Type().IsRegular() || uuid.Validate(id) != nil {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil || info.ModTime().Before(cutoff) {
+			continue
+		}
+		files = append(files, transcriptFile{path: filepath.Join(projectDir, entry.Name()), info: info})
+	}
+	return files, nil
+}
+
+func newestFirst(files []transcriptFile) {
+	sort.SliceStable(files, func(i, j int) bool { return files[i].info.ModTime().After(files[j].info.ModTime()) })
 }
 
 func (s *Service) ClaudeTranscriptTail(workspaceID, sessionID string, limit int) ([]ClaudeTurn, error) {
@@ -245,12 +261,13 @@ func (s *Service) claudeTranscriptPath(workspaceID, sessionID string) (string, e
 }
 
 // A Claude session record ID is embedded-<conversation>[-<suffix>].
-func (s *Service) claudeConversationsWithRecords(workspaceID string) (map[string]bool, error) {
+// An empty workspaceID reads the records of every workspace.
+func claudeConversationsWithRecords(repository SessionRecordRepository, workspaceID string) (map[string]bool, error) {
 	known := map[string]bool{}
-	if s.records == nil {
+	if repository == nil {
 		return known, nil
 	}
-	records, err := s.records.List(workspaceID, "")
+	records, err := repository.List(workspaceID, "")
 	if err != nil {
 		return nil, err
 	}

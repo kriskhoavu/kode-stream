@@ -17,18 +17,22 @@ build an image.
 
 `docker/image/kode-stream/Dockerfile` is one image for every server. The image sets
 `KS_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings.
-`KS_AUTH_MODE=none` runs it without sign-in. [Harness server](headless-harness.md#the-image) lists what the
-image holds. What works depends on what the container holds:
+`KS_AUTH_MODE=none` runs it without sign-in.
+
+The build argument `ENGINES` names the coding CLIs the image holds, by default `claudecode`: Claude Code alone. The
+manifest `docker/image/kode-stream/engines` lists every CLI the image can hold, with its version. [Harness
+server](headless-harness.md#the-image) lists what else the image holds and how to add a CLI. What works depends on
+what the container holds:
 
 | The container has                | Agent runs                                                                                    |
 |----------------------------------|-----------------------------------------------------------------------------------------------|
-| No credential (no sign-in)       | The engines are found. A run fails at the provider until the CLI signs in                     |
+| No credential (no sign-in)       | The engines of `ENGINES` are found. A run fails at the provider until the CLI signs in        |
 | A mounted CLI home (no sign-in)  | Work                                                                                          |
 | A providers file (any server)    | Work on the profiles it gives. See [provider profiles](headless-harness.md#provider-profiles) |
 | No providers file (with sign-in) | The server does not start while a workspace runs the harness. The error names each role       |
 
-A container without sign-in signs Claude Code in with a mounted `~/.claude` at `/home/kode-stream/.claude`, and Codex
-with a mounted `~/.codex` at `/home/kode-stream/.codex`. A providers file adds API key profiles beside them. The local
-stacks mount no CLI home. The `oauth2_proxy` stack mounts a fake `claude` over the real one, with a providers file of
-made-up values.
+A container without sign-in signs Claude Code in with a mounted `~/.claude` at `/home/kode-stream/.claude`. An image
+that holds Codex signs it in with a mounted `~/.codex` at `/home/kode-stream/.codex`. A providers file adds API key
+profiles beside them. The local stacks mount no CLI home. The `oauth2_proxy` stack mounts a fake `claude` over the
+real one, with a providers file of made-up values.
 

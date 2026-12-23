@@ -148,6 +148,10 @@ A **chat** runs on Claude Code too, and it needs no plan and no workspace to sta
 code of the workspace it is linked to, and it edits nothing. When you want a change, it writes a request, and the
 harness works on it after you press **Start**. See [Chat](wiki/domains/workspace/concepts/chat.md).
 
+The Chat page also lists your **Claude sessions**: the Claude Code conversations you had in a terminal or in Claude
+Desktop in the last 14 days. Open one to read it, also while it runs. **Continue in Kode Stream** starts a chat with its
+whole history, and your original conversation stays as it was.
+
 ## Where your data lives
 
 Kode Stream keeps its own state outside your repositories:

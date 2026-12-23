@@ -21,6 +21,8 @@ import { taskItemId } from '../features/workstream/runItem';
 import type { HarnessTask, WorkspaceConfig } from '../lib/types';
 import '../features/chat/chat.css';
 
+const historyMissingNotice: ReturnType<typeof chatNotice> = { tone: 'warning', text: 'Kode Stream no longer lists the Claude session that this chat continues, so its history cannot be shown. A message goes on from it as long as Claude Code still has it.' };
+
 /** One chat, or a new one that the server learns about with its first message. */
 export function ChatPage({ chatId, chats, workspaces, focusComposer, onCreated, onNew, onOpenItem, onOpenBoard }: {
 	chatId?: string;
@@ -101,7 +103,7 @@ export function ChatPage({ chatId, chats, workspaces, focusComposer, onCreated, 
 	const undo = () => attempt(async () => { if (chatId) await chats.link(chatId, null); });
 
 	const turns = shownTurns(conversation);
-	const notice = chatNotice(conversation);
+	const notice = chatNotice(conversation) ?? (conversation.historyMissing && !conversation.live ? historyMissingNotice : undefined);
 	const live = Boolean(conversation.live);
 	const answering = conversation.chat?.state === 'answering';
 	const empty = !chatId || (turns?.length === 0 && !notice && !answering);
@@ -122,7 +124,7 @@ export function ChatPage({ chatId, chats, workspaces, focusComposer, onCreated, 
 		<div className="chat-page"><section className="chat-empty" role="alert"><h2>This chat does not exist</h2><p>It was deleted, or the link is wrong.</p><button type="button" className="primary" onClick={onNew}>New chat</button></section></div>
 	);
 	return (
-		<div className="chat-page">
+		<div className={chat?.origin ? 'chat-page has-claude-history' : 'chat-page'}>
 			{empty
 				? <section className="chat-empty"><AgentFace status="done" tone={providerTone('claude')} size="lg" /><h2>What do you want to work on?</h2>{link
 					? <p>This chat is linked to <strong>{link.name}</strong>. It can read the plans, the wiki and the code, and it changes nothing.</p>

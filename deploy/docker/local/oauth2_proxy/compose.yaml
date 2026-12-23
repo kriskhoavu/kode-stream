@@ -7,6 +7,9 @@ services:
     build:
       context: ../../../..
       dockerfile: deploy/docker/image/kode-stream/Dockerfile
+      args:
+        # The coding CLIs to install, by engine id. Without a value here the Dockerfile's own default counts.
+        ENGINES:
     expose:
       - "4317"
     environment:

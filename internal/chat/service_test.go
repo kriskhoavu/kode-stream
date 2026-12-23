@@ -31,6 +31,10 @@ type fakeEngine struct {
 	// unknown refuses to resume, as the CLI does for a transcript without a message.
 	unknown bool
 	failure string
+	// refusal is what the CLI says of a fork that it cannot start.
+	refusal string
+	// originCost is what the Claude session of a fork cost.
+	originCost float64
 
 	mu    sync.Mutex
 	calls []chat.Invocation
@@ -49,6 +53,9 @@ func (e *fakeEngine) Turn(ctx context.Context, invocation chat.Invocation, emit 
 	if e.silent {
 		return chat.Result{}, nil
 	}
+	if e.refusal != "" && invocation.ForkOf != "" {
+		return chat.Result{Finished: true, Failed: true, UnknownConversation: true, Error: e.refusal}, nil
+	}
 	path, _ := e.transcripts.Path(invocation.Dir, invocation.Conversation)
 	write := func(role, text string) {
 		_ = os.MkdirAll(filepath.Dir(path), 0o700)
@@ -59,6 +66,17 @@ func (e *fakeEngine) Turn(ctx context.Context, invocation chat.Invocation, emit 
 		defer file.Close()
 		fmt.Fprintf(file, `{"type":%q,"timestamp":"2026-01-01T00:00:00Z","message":{"role":%q,"content":%q}}`+"\n", role, role, text)
 	}
+	e.mu.Lock()
+	if e.cost == nil {
+		e.cost = map[string]float64{}
+	}
+	if invocation.ForkOf != "" {
+		// The CLI writes the history of a fork before it asks the model.
+		write("user", "Question to the session")
+		write("assistant", "Answer of the session")
+		e.cost[invocation.Conversation] = e.originCost
+	}
+	e.mu.Unlock()
 	write("user", invocation.Message)
 	emit(chat.Event{Type: chat.EventText, Text: "Answer to "})
 	emit(chat.Event{Type: chat.EventText, Text: invocation.Message})
@@ -75,11 +93,8 @@ func (e *fakeEngine) Turn(ctx context.Context, invocation chat.Invocation, emit 
 	write("assistant", "Answer to "+invocation.Message)
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.cost == nil {
-		e.cost = map[string]float64{}
-	}
 	e.cost[invocation.Conversation] += 0.01
-	return chat.Result{Finished: true, Usage: domain.Usage{InputTokens: 10, OutputTokens: 2}, ConversationCostUSD: e.cost[invocation.Conversation]}, nil
+	return chat.Result{Finished: true, Usage: domain.Usage{InputTokens: 10, OutputTokens: 2}, ConversationCostUSD: e.cost[invocation.Conversation], TurnCostUSD: 0.01}, nil
 }
 
 func (e *fakeEngine) invocations() []chat.Invocation {
@@ -109,6 +124,7 @@ type fixture struct {
 	engine *fakeEngine
 	spaces fakeWorkspaces
 	tasks  *fakeTasks
+	claude *fakeClaudeSessions
 	// repository is the store of service.
 	repository chat.Repository
 	service    *chat.Service
@@ -119,7 +135,7 @@ func newFixture(t *testing.T) *fixture {
 	state := storagetest.OpenIn(t, dir, nil)
 	transcripts := fakeTranscripts{root: filepath.Join(dir, "projects")}
 	engine := &fakeEngine{transcripts: transcripts}
-	f := &fixture{t: t, dir: dir, repository: state.Chats, engine: engine, spaces: fakeWorkspaces{}, tasks: &fakeTasks{views: map[string]chat.TaskView{}, works: map[string]chat.TaskWork{}}}
+	f := &fixture{t: t, dir: dir, repository: state.Chats, engine: engine, spaces: fakeWorkspaces{}, tasks: &fakeTasks{views: map[string]chat.TaskView{}, works: map[string]chat.TaskWork{}}, claude: &fakeClaudeSessions{}}
 	for _, id := range []string{"docs", "shop"} {
 		path := filepath.Join(dir, id)
 		if err := os.Mkdir(path, 0o700); err != nil {
@@ -128,7 +144,7 @@ func newFixture(t *testing.T) *fixture {
 		f.spaces[id] = chat.Workspace{ID: id, Name: strings.ToUpper(id), Path: path, Guides: []string{"AGENTS.md"}}
 	}
 	f.service = chat.New(chat.Dependencies{Repository: state.Chats, Engine: engine, Transcripts: transcripts, Root: filepath.Join(dir, "chats"),
-		Workspaces: f.spaces, Library: fakeLibrary{}, Tasks: f.tasks, ToolsURL: "http://127.0.0.1:1",
+		Workspaces: f.spaces, Library: fakeLibrary{}, Tasks: f.tasks, ClaudeSessions: f.claude, ToolsURL: "http://127.0.0.1:1",
 		Settings: func() (chat.EngineSettings, error) { return chat.EngineSettings{TurnsTogether: 2}, nil }})
 	t.Cleanup(func() { f.service.Close(5 * time.Second) })
 	return f

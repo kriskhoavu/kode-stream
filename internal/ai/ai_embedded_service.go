@@ -173,7 +173,7 @@ func (s *Service) resumeClaudeEmbedded(itemID string, item models.ItemDetail, wo
 	if !ok || !provider.Enabled || !isClaudeProvider(providerID, provider) {
 		return EmbeddedResult{}, launchError("ai_provider_missing", "the Claude provider is unavailable")
 	}
-	capability := s.detect(provider.Executable)
+	capability := s.detectTool(KindProvider, providerID, provider)
 	if !capability.Detected {
 		return EmbeddedResult{}, launchError("ai_provider_missing", "the Claude executable was not found")
 	}
@@ -247,7 +247,7 @@ func (s *Service) embeddedProvider(providerID string) (LaunchTemplate, Capabilit
 	if !ok || !provider.Enabled {
 		return LaunchTemplate{}, Capability{}, launchError("ai_provider_missing", "selected AI provider is unavailable")
 	}
-	capability := s.detect(provider.Executable)
+	capability := s.detectTool(KindProvider, providerID, provider)
 	if !capability.Detected {
 		return LaunchTemplate{}, Capability{}, launchError("ai_provider_missing", "selected AI provider executable was not found")
 	}

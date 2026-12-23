@@ -214,3 +214,42 @@ func newTestService(t *testing.T) *Service {
 	service.goos = "darwin"
 	return service
 }
+
+// A provider of an engine the image does not hold is not found, whatever its command names, and nothing starts it.
+func TestAProviderTheImageDoesNotHoldIsNeverFound(t *testing.T) {
+	service := newTestService(t).ConfigureEngines([]string{"claudecode"})
+	service.lookPath = func(name string) (string, error) { return "/bin/" + name, nil }
+	service.stat = func(path string) (os.FileInfo, error) { return nil, os.ErrNotExist }
+	settings, err := service.Settings()
+	if err != nil || settings.DefaultProvider != "claude" {
+		t.Fatalf("default = %q err = %v", settings.DefaultProvider, err)
+	}
+	template := settings.Providers["opencode"]
+	template.Enabled = false
+	settings.Providers["opencode"] = template
+	if _, err := service.Save(settings); err != nil {
+		t.Fatal(err)
+	}
+	capabilities, err := service.Capabilities()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, capability := range capabilities {
+		if capability.Kind != KindProvider {
+			continue
+		}
+		missing := capability.ID == "codex" || capability.ID == "opencode"
+		if capability.Detected == missing || (capability.Reason == "the image does not hold it") != missing {
+			t.Errorf("%s = %#v", capability.ID, capability)
+		}
+	}
+	if _, _, err := service.embeddedProvider("codex"); err == nil {
+		t.Error("a session may start codex")
+	}
+	if _, _, err := service.embeddedProvider("claude"); err != nil {
+		t.Errorf("a session may not start claude: %v", err)
+	}
+	if _, err := service.ConfigureEngines([]string{"codex"}).ChatEngine(); err == nil {
+		t.Error("a chat may start claude")
+	}
+}

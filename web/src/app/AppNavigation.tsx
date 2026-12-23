@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Bot, BookOpen, Boxes, FolderGit2, KanbanSquare as WorkstreamIcon, PanelLeftClose, PanelLeftOpen, Settings, X } from 'lucide-react';
 import type { Chat, WorkspaceConfig } from '../lib/types';
 import { ChatHistory } from '../features/chat/ChatHistory';
+import type { ClaudeSessions } from '../features/chat/useClaudeSessions';
 import { sourcePaths } from '../lib/sources';
 import type { Route } from './router';
 
@@ -9,7 +10,7 @@ import type { Route } from './router';
  * The header's workspace menu switches workspaces; the nav only links to Manage Workspaces. On a narrow window the nav
  * is a drawer over the page.
  */
-export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapsed, onToggle, drawer, chats }: {
+export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapsed, onToggle, drawer, chats, claudeSessions }: {
   route: Route;
   navigate: (route: Route) => void;
   activeWorkspaceId?: string;
@@ -20,6 +21,7 @@ export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapse
   drawer?: { open: boolean; onClose: () => void };
   /** Unset without the chat capability. */
   chats?: { list?: Chat[]; waiting: number };
+  claudeSessions?: ClaudeSessions;
 }) {
   const label = drawer ? 'Close the navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation';
   return (
@@ -37,7 +39,7 @@ export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapse
         <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspaceId } })} icon={<Bot size={18} />} label="Agent Space" />
         <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={18} />} label="Knowledge" />
       </div>
-      {chats && <ChatHistory chats={chats.list} waiting={chats.waiting} route={route} navigate={navigate} collapsed={collapsed} />}
+      {chats && <ChatHistory chats={chats.list} waiting={chats.waiting} claudeSessions={claudeSessions} route={route} navigate={navigate} collapsed={collapsed} />}
       <button className="add-repository-button" type="button" onClick={() => navigate({ name: 'workspaces' })} aria-label="Manage workspaces" title="Manage workspaces">
         <Settings size={16} />
         <span>Manage Workspaces</span>

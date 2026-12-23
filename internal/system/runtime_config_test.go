@@ -192,3 +192,17 @@ func TestHostedTurnsOffTheSignInSetInACopy(t *testing.T) {
 		t.Fatalf("hosted = %#v, want harness and read on", hosted)
 	}
 }
+
+func TestResolveRuntimeConfigReadsTheEnginesThatCount(t *testing.T) {
+	config, err := ResolveRuntimeConfigFromEnv(env(nil))
+	if err != nil || len(config.HeldEngines) != 3 {
+		t.Fatalf("held = %v err = %v, want every engine on a local server", config.HeldEngines, err)
+	}
+	config, err = ResolveRuntimeConfigFromEnv(env(map[string]string{"KS_ENGINES": "claudecode"}))
+	if err != nil || strings.Join(config.HeldEngines, ",") != "claudecode" {
+		t.Fatalf("held = %v err = %v", config.HeldEngines, err)
+	}
+	if _, err := ResolveRuntimeConfigFromEnv(env(map[string]string{"KS_ENGINES": "gemini"})); err == nil || !strings.Contains(err.Error(), "KS_ENGINES") {
+		t.Fatalf("an unknown engine: %v", err)
+	}
+}

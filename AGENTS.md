@@ -17,6 +17,15 @@ making implementation changes.
   reads the workspace it is linked to and changes it only through a harness request, which a person starts. Never give a
   chat a tool that writes, starts a task or decides a gate. Of the harness, `internal/chat` imports only the `domain`
   package. Behavior is on [the chat page](wiki/domains/workspace/concepts/chat.md).
+- The Chat page lists **Claude sessions**, the person's own Claude Code conversations. Their files are for reading
+  only. A chat never resumes a Claude session without `--fork-session`, never copies its transcript, and never sends a
+  message to its process. No part of Kode Stream reads a registry key or socket. From Claude Desktop's own records it
+  reads only which session started which and which the person archived. When you change a chat turn's arguments or the
+  code that reads these files, `scripts/chat-engine-facts.sh` checks what they rest on. It runs real turns, so ask
+  first.
+- The image installs the coding CLIs that `ENGINES` names from the manifest
+  `deploy/docker/image/kode-stream/engines`, and sets `KS_ENGINES` to the same list. A new CLI version is a change of
+  the manifest. See [the coding CLIs](deploy/headless-harness.md#the-coding-clis).
 - One binary and one store, a SQLite file, serve every server. Four settings describe a server:
   `KS_AUTH_MODE` (`none` or `oauth2_proxy`), `KS_DISABLE` (capabilities to turn off),
   `KS_WORKSPACES_FILE` (hosted workspaces) and `KS_ALLOWED_REMOTES` (remotes an admin may add as hosted

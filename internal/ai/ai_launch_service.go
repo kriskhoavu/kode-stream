@@ -61,7 +61,7 @@ func (s *Service) LaunchWorkspace(workspaceID string, input LaunchInput) (result
 	if !ok || !terminal.Enabled {
 		return LaunchResult{}, launchError("terminal_missing", "selected terminal is unavailable")
 	}
-	if !s.detect(provider.Executable).Detected {
+	if !s.detectTool(KindProvider, providerID, provider).Detected {
 		return LaunchResult{}, launchError("ai_provider_missing", "selected AI provider executable was not found")
 	}
 	if !s.detect(terminal.Executable).Detected {

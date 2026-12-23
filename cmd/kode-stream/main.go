@@ -76,7 +76,8 @@ func runChatTools(in io.Reader, out io.Writer) error {
 }
 
 // runWorkspaces checks a workspaces file before a deployment mounts it. With --providers it also checks the profile of
-// each role against the providers file. It contacts no remote and opens no database.
+// each role against the providers file. KS_ENGINES, which the image sets, names the engines a role may run on. It contacts
+// no remote and opens no database.
 func runWorkspaces(args []string, out io.Writer) error {
 	usage := errors.New("workspaces command is required: check <file> [--providers <file>]")
 	if len(args) < 2 || args[0] != "check" || strings.TrimSpace(args[1]) == "" || strings.HasPrefix(args[1], "-") {
@@ -94,12 +95,19 @@ func runWorkspaces(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	held, err := settingsfile.HeldEngines(environ.Get)
+	if err != nil {
+		return err
+	}
+	catalog, err := profiles.Load(settingsfile.Engines)
+	if err != nil {
+		return err
+	}
+	if err := hosted.CheckEngines(file, catalog, held); err != nil {
+		return err
+	}
 	var roles map[string]map[domain.Role]string
 	if providersPath != "" {
-		catalog, err := profiles.Load(settingsfile.Engines)
-		if err != nil {
-			return err
-		}
 		providers, err := profiles.LoadProviders(providersPath, catalog)
 		if err != nil {
 			return err

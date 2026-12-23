@@ -33,8 +33,6 @@ const (
 
 var Parts = []string{PartProvider, PartPipeline, PartTests, PartScope, PartModels, PartProcedure, PartSources}
 
-var Engines = []string{"claudecode", "codex", "opencode"}
-
 type File struct {
 	Version int      `yaml:"version" json:"version"`
 	AI      *AI      `yaml:"ai,omitempty" json:"ai,omitempty"`

@@ -15,14 +15,31 @@ const workspaces = [
 
 function header(shown?: Chat, change: object = {}) {
 	const chats = { rename: vi.fn(), remove: vi.fn(), link: vi.fn().mockResolvedValue(undefined), pick: vi.fn(), picked: undefined, ...change };
-	render(<ToastProvider><ChatHeader chatId={shown?.id} chat={shown} chats={chats} workspaces={workspaces} onDeleted={vi.fn()} /></ToastProvider>);
+	render(<ToastProvider><ChatHeader chatId={shown?.id} chat={shown} chats={chats} workspaces={workspaces} onDeleted={vi.fn()} onOpenSession={onOpenSession} /></ToastProvider>);
 	return chats;
 }
+const onOpenSession = vi.fn();
 const chip = () => screen.getByRole('button', { name: /^Workspace for this chat/ });
 const pick = (role: 'menuitemradio' | 'menuitem', name: RegExp) => {
 	fireEvent.click(chip());
 	return act(async () => { fireEvent.click(screen.getByRole(role, { name })); });
 };
+
+describe('the origin in the header of a chat', () => {
+	it('names the Claude session\'s source and opens its page', () => {
+		header(chat('a', { origin: { session: 's 1', source: 'cli' } }));
+		const link = screen.getByRole('link', { name: 'Continued from a Claude session' });
+		expect(link).toHaveAttribute('href', '/chat/claude/s%201');
+		expect(screen.getByText('CLI')).toBeInTheDocument();
+		fireEvent.click(link);
+		expect(onOpenSession).toHaveBeenCalledWith('s 1');
+	});
+
+	it('is not there for a chat that started as a chat', () => {
+		header(chat('a'));
+		expect(screen.queryByText(/Continued from/)).not.toBeInTheDocument();
+	});
+});
 
 describe('the workspace in the header of a chat', () => {
 	it('links a chat, and shows each workspace with its facts', async () => {

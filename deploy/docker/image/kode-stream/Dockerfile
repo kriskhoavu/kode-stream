@@ -22,9 +22,9 @@ COPY --from=web-build /src/internal/server/frontend internal/server/frontend
 RUN CGO_ENABLED=0 go build -o /out/kode-stream ./cmd/kode-stream
 
 FROM ${RUNTIME_BASE}
-# A new CLI version is a commit, so one tag always holds the same CLIs.
-ARG CLAUDE_CODE_VERSION=2.1.335
-ARG CODEX_VERSION=0.173.0
+# The coding CLIs the image holds: engine ids of the manifest `engines` beside this file, separated by commas. The
+# manifest pins each version, so one commit always gives the same CLIs.
+ARG ENGINES=claudecode
 ARG BUILD_VERSION=dev
 ARG COMMIT_SHA=unknown
 ARG BUILD_TIMESTAMP=unknown
@@ -38,18 +38,20 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+COPY deploy/docker/image/kode-stream/engines deploy/docker/image/kode-stream/install-engines.sh /usr/local/share/kode-stream/
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
- && npm install --global --no-fund --no-audit \
-      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
+ && /usr/local/share/kode-stream/install-engines.sh "${ENGINES}" \
  && npm cache clean --force \
  && rm -rf /root/.npm
-# Claude Code runs its tools in a shell, and both CLIs keep their state under $HOME.
+# Claude Code runs its tools in a shell, and each CLI keeps its state under $HOME.
 RUN groupadd --gid 10001 kode-stream \
  && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/kode-stream --shell /bin/bash kode-stream \
  && mkdir -p /var/lib/kode-stream \
  && chown kode-stream:kode-stream /var/lib/kode-stream
 COPY --from=go-build /out/kode-stream /app/kode-stream
+# The server and `kode-stream workspaces check` refuse a role on an engine this list does not name.
+ENV KS_ENGINES=${ENGINES}
 ENV KS_AUTH_MODE=oauth2_proxy
 ENV KS_PORT=4317
 ENV KS_BIND_ADDR=0.0.0.0

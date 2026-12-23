@@ -3,6 +3,7 @@
  * also in light mode, so its marks mix a role colour with the nav's own text colour.
  */
 .chat-history,
+.claude-sessions,
 .chat-rail {
 	--chat-nav-accent: color-mix(in srgb, var(--accent) 52%, var(--nav-text));
 	--chat-nav-waiting: color-mix(in srgb, var(--warning) 62%, var(--nav-text));
@@ -220,6 +221,68 @@
 .chat-item-task { grid-column: 1 / -1; overflow: hidden; color: var(--nav-muted); font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .chat-item-task.is-waiting { color: var(--chat-nav-waiting); }
 
+/* ---- the Claude sessions section ---- */
+/* Collapsed, it is one line below the chats. Open, it shares the room with them, and a low window scrolls the left nav. */
+.claude-sessions {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	padding-top: 6px;
+}
+
+.claude-sessions.is-open {
+	flex: 0 1 auto;
+	min-height: 140px;
+	max-height: 38%;
+}
+
+.chat-history:has(+ .claude-sessions.is-open) { min-height: 165px; }
+.left-nav:has(.claude-sessions.is-open) { overflow-y: auto; scrollbar-width: none; }
+
+.claude-sessions-head { flex: none; }
+.claude-sessions-head .nav-section-label { padding: 0; color: inherit; }
+.claude-sessions .chat-item-task { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+
+/* A session that another one started stands under it, a step further in. The one above has a mark that folds them. */
+.claude-session-row { position: relative; }
+.claude-sessions .claude-session-row > .chat-item { padding-left: calc(23px + var(--claude-depth, 0) * 14px); }
+
+.claude-children-toggle {
+	position: absolute;
+	top: 7px;
+	left: calc(2px + var(--claude-depth, 0) * 14px);
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--nav-muted);
+}
+
+.claude-children-toggle:hover { color: var(--nav-text); }
+.claude-children-toggle[aria-expanded="true"] .chat-group-chevron { transform: rotate(90deg); }
+.claude-session-row > ul { margin-top: 3px; }
+
+/* Where a Claude session ran. */
+.claude-source {
+	flex: none;
+	padding: 0 5px;
+	border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+	border-radius: calc(4px * var(--radius-scale));
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 15px;
+}
+
+/* What a Claude session that runs does. These are words, because the running dot means a chat of Kode Stream. */
+.claude-state { flex: none; color: var(--muted); font-size: 12px; font-weight: 600; }
+.claude-state.is-working { color: var(--accent-text); }
+.claude-sessions .claude-state { color: var(--nav-text); font-size: 11.5px; }
+.claude-sessions .claude-state.is-working { color: var(--chat-nav-accent); }
+
 /* The menu button of the drawer. Its count stands for the hidden left nav. */
 .nav-menu-button { position: relative; }
 
@@ -279,10 +342,28 @@
 	font-weight: 600;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	/* The band's lines run behind the top bar. The title has no box of its own, so it gets a soft one. */
+}
+
+/* The band's lines run behind the top bar. This text has no box of its own, so it gets a soft one. */
+.chat-head h1,
+.chat-origin {
 	background: color-mix(in srgb, var(--canvas) 86%, transparent);
 	box-shadow: 0 0 6px 5px color-mix(in srgb, var(--canvas) 86%, transparent);
 }
+
+.chat-head-text { min-width: 0; }
+.chat-origin { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 17px; }
+
+.chat-origin a {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chat-origin a:hover,
+.chat-origin a:focus-visible { color: var(--accent-text); }
 
 .chat-head .workspace-title.chat-workspace {
 	max-width: 100%;
@@ -366,14 +447,19 @@
 
 	.chat-head {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 1px 4px;
+		gap: 0 4px;
 	}
 
-	.chat-head h1 { grid-area: 1 / 1; font-size: 13.5px; line-height: 1.25; }
+	/* The title, the origin and the workspace each take a row. The origin's source stands beside the workspace. */
+	.chat-head-text,
+	.chat-origin { display: contents; }
+	.chat-head h1 { grid-area: 1 / 1 / auto / span 2; font-size: 13.5px; line-height: 1.25; }
+	.chat-origin a { grid-area: 2 / 1 / auto / span 2; justify-self: start; max-width: 100%; font-size: 11.5px; line-height: 15px; }
+	.chat-origin .claude-source { grid-area: 3 / 2; justify-self: start; min-width: 0; margin-left: 4px; overflow: hidden; color: var(--muted); font-size: 10.5px; line-height: 13px; }
 
-	.chat-workspace-wrapper { grid-area: 2 / 1; justify-self: start; max-width: 100%; }
+	.chat-workspace-wrapper { grid-area: 3 / 1; justify-self: start; max-width: 100%; }
 
 	.chat-head .workspace-title.chat-workspace,
 	.chat-head .workspace-title.chat-workspace.is-linked {
@@ -392,7 +478,7 @@
 	.chat-head .chat-workspace-mode { display: inline-flex; padding-left: 6px; }
 	.chat-workspace-wrapper .workspace-menu { left: -44px; }
 	.chat-head .workspace-title.chat-workspace svg { width: 13px; height: 13px; }
-	.chat-menu-wrapper { grid-area: 1 / 2 / span 2; margin: 0; }
+	.chat-menu-wrapper { grid-area: 1 / 3 / span 3; margin: 0; }
 	.chat-menu-wrapper .chat-menu { right: 0; left: auto; }
 	.chat-rename input { font-size: 16px; }
 }

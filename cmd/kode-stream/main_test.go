@@ -144,3 +144,53 @@ workspaces:
 		t.Fatalf("output = %q", got)
 	}
 }
+
+// The deploy job runs the check inside the image, whose KS_ENGINES names the CLIs it holds.
+func TestWorkspacesCheckRefusesARoleOnAnEngineTheImageDoesNotHold(t *testing.T) {
+	path := workspacesFile(t, `version: 1
+workspaces:
+  - id: shop
+    remoteUrl: /srv/git/shop.git
+    harness:
+      models:
+        planner: {engine: codex, model: gpt-5}
+        coder: {profile: codex-api, model: gpt-5}
+  - id: off
+    remoteUrl: /srv/git/off.git
+    harness:
+      enabled: false
+      models:
+        coder: {engine: codex}
+`)
+	check := func() error { return runWorkspaces([]string{"check", path}, &bytes.Buffer{}) }
+	t.Setenv("KS_ENGINES", "")
+	if err := check(); err != nil {
+		t.Fatalf("every engine counts without KS_ENGINES: %v", err)
+	}
+	t.Setenv("KS_ENGINES", "claudecode,codex")
+	if err := check(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("KS_ENGINES", "claudecode")
+	err := check()
+	if err == nil {
+		t.Fatal("accepted a role on codex")
+	}
+	for _, role := range []string{"planner", "coder"} {
+		if want := "workspace shop role " + role + ": the image does not hold engine codex, only claudecode"; !strings.Contains(err.Error(), want) {
+			t.Errorf("err = %v, want %q", err, want)
+		}
+	}
+	if strings.Contains(err.Error(), "reviewer") || strings.Contains(err.Error(), "workspace off") {
+		t.Errorf("the error names a role that can run or never runs: %v", err)
+	}
+	// A role the file does not name runs on the built-in default.
+	t.Setenv("KS_ENGINES", "codex")
+	if err := check(); err == nil || !strings.Contains(err.Error(), "workspace shop role code_reviewer: the image does not hold engine claudecode, only codex") {
+		t.Errorf("err = %v", err)
+	}
+	t.Setenv("KS_ENGINES", "gemini")
+	if err := check(); err == nil || !strings.Contains(err.Error(), `KS_ENGINES names "gemini"`) {
+		t.Errorf("err = %v", err)
+	}
+}

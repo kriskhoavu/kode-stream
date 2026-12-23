@@ -64,6 +64,10 @@ func Args(invocation chat.Invocation) []string {
 	if invocation.Resume {
 		return append(args, "--resume", invocation.Conversation)
 	}
+	if invocation.ForkOf != "" {
+		// A Claude session is never resumed under its own id: that would write to its transcript.
+		args = append(args, "--resume", invocation.ForkOf, "--fork-session")
+	}
 	return append(args, "--session-id", invocation.Conversation)
 }
 

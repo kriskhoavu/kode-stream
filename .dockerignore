@@ -3,6 +3,8 @@
 .run
 bin
 deploy
+!deploy/docker/image/kode-stream/engines
+!deploy/docker/image/kode-stream/install-engines.sh
 dist
 node_modules
 plans

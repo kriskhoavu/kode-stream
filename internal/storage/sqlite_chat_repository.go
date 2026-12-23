@@ -13,25 +13,33 @@ type SQLiteChatRepository struct {
 	db *sql.DB
 }
 
-const chatSelect = `SELECT id, owner_id, title, COALESCE(workspace_id, ''), linked_by, engine, conversation_id, transcript_path, state, failure, turns, cost_usd, conversation_cost_usd, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, created_at, updated_at FROM chats`
+const chatSelect = `SELECT id, owner_id, title, COALESCE(workspace_id, ''), linked_by, engine, conversation_id, transcript_path, state, failure, turns, cost_usd, conversation_cost_usd, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, origin_conversation, origin_source, created_at, updated_at FROM chats`
 
 func scanChat(row sqlRow) (chat.Chat, error) {
 	var record chat.Chat
 	var link chat.Link
+	var origin chat.Origin
 	var createdAt, updatedAt string
-	err := row.Scan(&record.ID, &record.Owner, &record.Title, &link.WorkspaceID, &link.By, &record.Engine, &record.Conversation, &record.TranscriptPath, &record.State, &record.Failure, &record.Turns, &record.Usage.CostUSD, &record.ConversationCostUSD, &record.Usage.InputTokens, &record.Usage.OutputTokens, &record.Usage.CacheReadTokens, &record.Usage.CacheWriteTokens, &createdAt, &updatedAt)
+	err := row.Scan(&record.ID, &record.Owner, &record.Title, &link.WorkspaceID, &link.By, &record.Engine, &record.Conversation, &record.TranscriptPath, &record.State, &record.Failure, &record.Turns, &record.Usage.CostUSD, &record.ConversationCostUSD, &record.Usage.InputTokens, &record.Usage.OutputTokens, &record.Usage.CacheReadTokens, &record.Usage.CacheWriteTokens, &origin.Conversation, &origin.Source, &createdAt, &updatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return chat.Chat{}, chat.ErrNotFound
 	}
 	if link.WorkspaceID != "" {
 		record.Workspace = &link
 	}
+	if origin.Conversation != "" {
+		record.Origin = &origin
+	}
 	record.CreatedAt, record.UpdatedAt = parseTime(createdAt), parseTime(updatedAt)
 	return record, err
 }
 
 func (r *SQLiteChatRepository) Create(ctx context.Context, record chat.Chat) error {
-	_, err := r.db.ExecContext(ctx, `INSERT INTO chats (id, owner_id, title, engine, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`, record.ID, record.Owner, record.Title, record.Engine, record.State, harnessTime(record.CreatedAt), harnessTime(record.UpdatedAt))
+	var origin chat.Origin
+	if record.Origin != nil {
+		origin = *record.Origin
+	}
+	_, err := r.db.ExecContext(ctx, `INSERT INTO chats (id, owner_id, title, engine, state, origin_conversation, origin_source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, record.ID, record.Owner, record.Title, record.Engine, record.State, origin.Conversation, origin.Source, harnessTime(record.CreatedAt), harnessTime(record.UpdatedAt))
 	return err
 }
 

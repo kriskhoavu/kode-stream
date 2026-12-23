@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, FolderGit2, Hand, MessageSquare, Plus, Search, X } from 'lucide-react';
+import { FolderGit2, Hand, MessageSquare, Plus, Search, X } from 'lucide-react';
 import type { Chat } from '../../lib/types';
 import type { Route } from '../../app/router';
-import { chatAge, chatTaskLine, chatTitle, chatWorks, waitingTask } from './chatDisplay';
+import { byWorkspace, chatAge, chatTaskLine, chatTitle, chatWorks, waitingTask } from './chatDisplay';
+import { ClaudeSessionsSection } from './ClaudeSessionsSection';
+import { HistoryGroup, Match, useMinute } from './HistoryGroup';
+import type { ClaudeSessions } from './useClaudeSessions';
 import './chat-nav.css';
 
-/** The left nav's Chats section: New chat, the title filter and the history. Collapsed, it is two buttons. */
-export function ChatHistory({ chats, waiting = 0, route, navigate, collapsed }: {
+/** The left nav's Chats section: New chat, the title filter and the history. Claude sessions follow it. Collapsed, it is two buttons. */
+export function ChatHistory({ chats, waiting = 0, claudeSessions, route, navigate, collapsed }: {
 	/** Last active first. Unset while they load. */
 	chats?: Chat[];
 	/** How many chats wait on the person. */
 	waiting?: number;
+	claudeSessions?: ClaudeSessions;
 	route: Route;
 	navigate: (route: Route) => void;
 	collapsed: boolean;
@@ -27,7 +31,7 @@ export function ChatHistory({ chats, waiting = 0, route, navigate, collapsed }: 
 
 	if (collapsed) return (
 		<section className="chat-rail" aria-label="Chats">
-			<button type="button" className={route.name === 'chat' ? 'nav-button active' : 'nav-button'} title="Chats" aria-label={waiting > 0 ? `Chats, ${waiting} waiting on you` : 'Chats'} onClick={() => navigate({ name: 'chat', chatId: openId ?? chats?.[0]?.id })}>
+			<button type="button" className={route.name === 'chat' || route.name === 'claude-session' ? 'nav-button active' : 'nav-button'} title="Chats" aria-label={waiting > 0 ? `Chats, ${waiting} waiting on you` : 'Chats'} onClick={() => navigate({ name: 'chat', chatId: openId ?? chats?.[0]?.id })}>
 				<MessageSquare size={18} />
 				<WaitingCount count={waiting} />
 			</button>
@@ -37,7 +41,7 @@ export function ChatHistory({ chats, waiting = 0, route, navigate, collapsed }: 
 
 	const asked = query.trim().toLowerCase();
 	const found = groups.map((group) => ({ ...group, chats: group.chats.filter((chat) => chatTitle(chat).toLowerCase().includes(asked)) })).filter((group) => !asked || group.chats.length > 0);
-	return (
+	return <>
 		<section className="chat-history" aria-label="Chats">
 			<div className="chat-history-head">
 				<span className="nav-section-label">Chats</span>
@@ -55,23 +59,16 @@ export function ChatHistory({ chats, waiting = 0, route, navigate, collapsed }: 
 					: chats && found.map((group) => <ChatGroup key={group.id} name={group.name} linked={group.id !== noWorkspace} chats={group.chats} query={asked} openId={openId} folded={folded.has(group.id)} onFold={(next) => fold(group.id, next)} navigate={navigate} />)}
 			</div>
 		</section>
-	);
+		{claudeSessions && <ClaudeSessionsSection sessions={claudeSessions} query={asked} openId={route.name === 'claude-session' ? route.sessionId : undefined} navigate={navigate} />}
+	</>;
 }
 
 const noWorkspace = '';
 
 /** No Workspace first, then each workspace that has a chat, by name. */
 export function chatGroups(chats: Chat[]): { id: string; name: string; chats: Chat[] }[] {
-	const linked = new Map<string, { id: string; name: string; chats: Chat[] }>();
-	const free: Chat[] = [];
-	for (const chat of chats) {
-		if (!chat.workspace) { free.push(chat); continue; }
-		const { id, name } = chat.workspace;
-		const group = linked.get(id) ?? { id, name, chats: [] };
-		group.chats.push(chat);
-		linked.set(id, group);
-	}
-	return [{ id: noWorkspace, name: 'No Workspace', chats: free }, ...[...linked.values()].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))];
+	const { linked, free } = byWorkspace(chats);
+	return [{ id: noWorkspace, name: 'No Workspace', chats: free }, ...linked.map(({ id, name, items }) => ({ id, name, chats: items }))];
 }
 
 function WaitingCount({ count }: { count: number }) {
@@ -81,20 +78,10 @@ function WaitingCount({ count }: { count: number }) {
 
 function ChatGroup({ name, linked, chats, query, openId, folded, onFold, navigate }: { name: string; /** The group is a workspace. */ linked: boolean; chats: Chat[]; query: string; openId?: string; folded: boolean; onFold: (folded: boolean) => void; navigate: (route: Route) => void }) {
 	useMinute();
-	// A search shows what it found, also in a folded group.
-	const open = !folded || query !== '';
-	const waiting = chats.some(waitingTask);
-	const running = chats.some(chatWorks);
+	const mark = chats.some(waitingTask) ? <WaitingMark /> : chats.some(chatWorks) && <RunningDot />;
 	return (
-		<section className="chat-group">
-			<button type="button" className="chat-group-head" aria-expanded={open} onClick={() => onFold(open)}>
-				<ChevronRight className="chat-group-chevron" size={12} strokeWidth={2.4} aria-hidden="true" />
-				{linked ? <FolderGit2 size={13} aria-hidden="true" /> : <MessageSquare size={13} aria-hidden="true" />}
-				<span className="chat-group-name" title={name}>{name}</span>
-				<span className="chat-group-count">{chats.length}</span>
-				{!open && (waiting ? <WaitingMark /> : running && <RunningDot />)}
-			</button>
-			{open && (chats.length === 0
+		<HistoryGroup name={name} icon={linked ? <FolderGit2 size={13} aria-hidden="true" /> : <MessageSquare size={13} aria-hidden="true" />} count={chats.length} mark={mark} open={!folded || query !== ''} onFold={onFold}>
+			{chats.length === 0
 				? <p className="chat-history-empty is-group">No chats here</p>
 				: <ul>{chats.map((chat) => {
 					const line = chatTaskLine(chat);
@@ -105,8 +92,8 @@ function ChatGroup({ name, linked, chats, query, openId, folded, onFold, navigat
 							{line && <span className={waitingTask(chat) ? 'chat-item-task is-waiting' : 'chat-item-task'}>{line}</span>}
 						</button>
 					</li>;
-				})}</ul>)}
-		</section>
+				})}</ul>}
+		</HistoryGroup>
 	);
 }
 
@@ -116,19 +103,4 @@ function WaitingMark() {
 
 function RunningDot() {
 	return <span className="chat-running" role="img" aria-label="Running" title="Running" />;
-}
-
-function Match({ title, query }: { title: string; query: string }) {
-	const at = query ? title.toLowerCase().indexOf(query) : -1;
-	if (at < 0) return title;
-	return <>{title.slice(0, at)}<mark>{title.slice(at, at + query.length)}</mark>{title.slice(at + query.length)}</>;
-}
-
-// Draws the ages again once a minute.
-function useMinute() {
-	const [, tick] = useState(0);
-	useEffect(() => {
-		const timer = window.setInterval(() => tick((count) => count + 1), 60_000);
-		return () => window.clearInterval(timer);
-	}, []);
 }

@@ -29,6 +29,10 @@ type line struct {
 	IsError         bool    `json:"is_error"`
 	Result          string  `json:"result"`
 	TotalCostUSD    float64 `json:"total_cost_usd"`
+	// ModelUsage names what each model cost since the process started, without the turns before it.
+	ModelUsage map[string]struct {
+		CostUSD float64 `json:"costUSD"`
+	} `json:"model_usage_since_last_result"`
 	// Error marks a message that the CLI made of a failure.
 	Error json.RawMessage `json:"error"`
 	Usage struct {
@@ -83,7 +87,10 @@ func (p *parser) line(raw []byte) {
 			p.result.Error = line.Result
 		}
 		p.result.Usage = domain.Usage{InputTokens: line.Usage.InputTokens, OutputTokens: line.Usage.OutputTokens, CacheReadTokens: line.Usage.CacheReadInputTokens, CacheWriteTokens: line.Usage.CacheCreationInputTokens}
-		p.result.ConversationCostUSD = line.TotalCostUSD
+		p.result.ConversationCostUSD, p.result.TurnCostUSD = line.TotalCostUSD, 0
+		for _, model := range line.ModelUsage {
+			p.result.TurnCostUSD += model.CostUSD
+		}
 	}
 }
 

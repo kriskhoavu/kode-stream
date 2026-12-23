@@ -1,4 +1,4 @@
-import type { Chat, ChatTask, HarnessApprovalGate } from '../../lib/types';
+import type { Chat, ChatTask, ClaudeSession, HarnessApprovalGate } from '../../lib/types';
 import { stageKindLabels } from '../harness/vocabulary';
 
 export function chatTitle(chat?: Pick<Chat, 'title'>): string {
@@ -37,4 +37,30 @@ export function chatTaskLine(chat: Chat): string {
 	if (waiting?.gate) return `${waiting.key ?? 'A task'} waits for ${gateWaits[waiting.gate]}`;
 	const working = chat.tasks?.find((task) => task.working);
 	return working ? [working.key, working.stage && stageKindLabels[working.stage]].filter(Boolean).join(' · ') : '';
+}
+
+export const claudeSources: Record<ClaudeSession['source'], string> = { desktop: 'Desktop', cli: 'CLI' };
+export const claudeStates: Record<NonNullable<ClaudeSession['state']>, string> = { working: 'Working', open: 'Open' };
+
+export function claudeSessionTitle(session: Pick<ClaudeSession, 'title'>): string {
+	return session.title || 'Untitled session';
+}
+
+/** How long a session is, in the messages of both sides that the list counts. */
+export function claudeSessionSize({ messages }: Pick<ClaudeSession, 'messages'>): string {
+	return `${messages.toLocaleString('en')} ${messages === 1 ? 'message' : 'messages'}`;
+}
+
+/** What belongs to a workspace, by the workspace's name, and what belongs to none. */
+export function byWorkspace<T extends { workspace?: { id: string; name: string } }>(items: T[]): { linked: { id: string; name: string; items: T[] }[]; free: T[] } {
+	const linked = new Map<string, { id: string; name: string; items: T[] }>();
+	const free: T[] = [];
+	for (const item of items) {
+		if (!item.workspace) { free.push(item); continue; }
+		const { id, name } = item.workspace;
+		const group = linked.get(id) ?? { id, name, items: [] };
+		group.items.push(item);
+		linked.set(id, group);
+	}
+	return { linked: [...linked.values()].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), free };
 }

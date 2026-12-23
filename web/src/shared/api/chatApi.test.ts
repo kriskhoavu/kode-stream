@@ -13,6 +13,7 @@ describe('chat client', () => {
 	it('sends each request to the route of its chat', async () => {
 		const fetchMock = answer({ id: 'a b' });
 		await api.createChat();
+		await api.continueClaudeSession('s 1');
 		await api.chat('a b');
 		await api.renameChat('a b', 'Vouchers');
 		await api.sendChatMessage('a b', 'Hello');
@@ -21,6 +22,7 @@ describe('chat client', () => {
 		await api.deleteChat('a b');
 		expect(fetchMock.mock.calls.map(([path, options]) => [options?.method ?? 'GET', path, options?.body])).toEqual([
 			['POST', '/api/chat/sessions', undefined],
+			['POST', '/api/chat/sessions', '{"fromClaudeSession":"s 1"}'],
 			['GET', '/api/chat/sessions/a%20b', undefined],
 			['PATCH', '/api/chat/sessions/a%20b', '{"title":"Vouchers"}'],
 			['POST', '/api/chat/sessions/a%20b/messages', '{"text":"Hello"}'],
@@ -36,6 +38,16 @@ describe('chat client', () => {
 		await expect(api.chatTurns('a')).resolves.toEqual({ turns: [], before: 0 });
 		await api.chatTurns('a', 40);
 		expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(['/api/chat/sessions/a/turns', '/api/chat/sessions/a/turns?before=40']);
+	});
+
+	it('reads the Claude sessions and the turns of one', async () => {
+		const fetchMock = answer(null);
+		await expect(api.claudeSessions()).resolves.toEqual([]);
+		answer({ turns: null });
+		await expect(api.claudeSessionTurns('a b')).resolves.toEqual({ turns: [], before: 0 });
+		const turns = answer({ turns: [], before: 0 });
+		await api.claudeSessionTurns('a b', 40);
+		expect([...fetchMock.mock.calls, ...turns.mock.calls].map(([path]) => path)).toEqual(['/api/chat/claude-sessions', '/api/chat/claude-sessions/a%20b/turns?before=40']);
 	});
 
 	it('reads an empty list, and keeps the code of a refused message', async () => {

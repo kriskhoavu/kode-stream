@@ -16,6 +16,7 @@ sourceRef: |
   KS-008 (plan retired) | Provider profiles
   KS-009 | A server with sign-in keeps its limits
   KS-011 (plan retired) | A chat reads. Changes go through tasks
+  KS-012 | The image holds the engines it names
 lastVerified: 2026-12-22
 ---
 
@@ -57,7 +58,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 
 [live] A run whose tests pass waits at Review while `requireReview` is on, the default. The person opens a session in the run's worktree from the Review step in Agent Space, tries the change and edits it. Evidence: `internal/harness/pipeline.go:299`.
 
-[live] Opening that session needs the `terminal` capability. A server with sign-in turns it off for everyone, so its Review step reads "Sessions are off on this server" and keeps the three decisions below. `KS_DISABLE=terminal` does the same on any server. To edit by hand, a person checks the `harness/*` branch out on their own machine. Evidence: `internal/server/api/gin_routes.go:104`, `internal/system/runtime_config.go:44`, `web/src/features/sessions/HarnessReviewPanel.tsx:111`.
+[live] Opening that session needs the `terminal` capability. A server with sign-in turns it off for everyone, so its Review step reads "Sessions are off on this server" and keeps the three decisions below. `KS_DISABLE=terminal` does the same on any server. To edit by hand, a person checks the `harness/*` branch out on their own machine. Evidence: `internal/server/api/gin_routes.go:104`, `internal/system/runtime_config.go:45`, `web/src/features/sessions/HarnessReviewPanel.tsx:111`.
 
 - **Hand off** commits the person's changes and opens the draft pull request. It reruns the tests first if anything changed since they passed.
 - **Back to Build** and **Back to Plan** send the person's words to the Builder or Planner as a must-fix finding. The run returns to Review once its tests pass.
@@ -77,9 +78,9 @@ A gate can be decided on the Workstream board, in the chat that created the task
 <!-- chunkId: platform-harness-where-it-runs -->
 <!-- keywords: sign-in, hosted workspace, service identity, provider profile, providers file -->
 
-[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs on every server, with or without sign-in. Evidence: `internal/harness/lifecycle.go:13`, `internal/server/server.go:225`.
+[live] The harness runs coding CLIs on the machine that serves Kode Stream. It runs on every server, with or without sign-in. Evidence: `internal/harness/lifecycle.go:13`, `internal/server/server.go:232`.
 
-[live] A server with sign-in runs the harness as one service identity. Its workspaces are hosted: `KS_WORKSPACES_FILE` declares them, an admin adds more from `KS_ALLOWED_REMOTES`, and the server clones each one into its data directory at start, or fetches it. A server without sign-in clones the declared workspaces beside the ones people register in the browser. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:43`, `internal/server/server.go:259`.
+[live] A server with sign-in runs the harness as one service identity. Its workspaces are hosted: `KS_WORKSPACES_FILE` declares them, an admin adds more from `KS_ALLOWED_REMOTES`, and the server clones each one into its data directory at start, or fetches it. A server without sign-in clones the declared workspaces beside the ones people register in the browser. A workspace that fails to clone is reported unready, and the rest start. Evidence: `internal/workspace/hosted/sync.go:43`, `internal/server/server.go:267`.
 
 - The file's harness settings apply at every start. The board shows them, and saving a change to one returns 409 `declared`.
 - Each run fetches the workspace's default branch before it cuts its worktree.
@@ -87,17 +88,19 @@ A gate can be decided on the Workstream board, in the chat that created the task
 
 [live] An engine reaches a model through a provider profile: one file of the catalog in `internal/harness/profiles/`, with its engine, its billing and its fields. The providers file, `KS_PROVIDERS_FILE`, gives each profile's values, keyed by profile id. `deploy/headless-harness.md` lists the catalog, the file's format and the profile states. Evidence: `internal/harness/profiles/catalog.go:24`, `internal/harness/profiles/set.go:128`.
 
-[live] A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A role that names an engine runs on that engine's one configured profile. Evidence: `internal/harness/credentials.go:42`, `internal/harness/profiles/set.go:128`.
+[live] A role runs only on an engine whose CLI the server's image holds, by default Claude Code alone. The server refuses to move a role to another engine, and the runs of a role that was there before wait. A local server limits nothing. Evidence: `internal/harness/harness.go:274`, `internal/harness/credentials.go:42`. See [[platform-harness-reference]].
+
+[live] A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A role that names an engine runs on that engine's one configured profile. Evidence: `internal/harness/credentials.go:51`, `internal/harness/profiles/set.go:128`.
 
 - On a server nobody signs in to, an engine with no configured profile runs on the CLI's own sign-in. An engine with several stops, and **Needs you** names the profiles to choose from, never a value.
-- On a server with sign-in, an engine with no configured profile also stops. A role of the workspaces file on an unknown, not configured or stopped profile, or on an engine with none or several, stops start. Evidence: `internal/harness/credentials.go:48`, `internal/server/server.go:269`, `internal/workspace/hosted/providers.go:33`.
+- On a server with sign-in, an engine with no configured profile also stops. A role of the workspaces file on an unknown, not configured or stopped profile, or on an engine with none or several, stops start. Evidence: `internal/harness/credentials.go:60`, `internal/server/server.go:278`, `internal/workspace/hosted/providers.go:72`.
 - `kode-stream workspaces check <file> --providers <file>` applies the start rule of a server with sign-in before an install.
 
 [live] A server reads the providers file once, at start. A server with sign-in reads it before it seals its environment, and refuses to start while a profile's variable, such as `ANTHROPIC_API_KEY`, is in its own environment. An engine's process receives the variables of its run's profile and of no other profile. Evidence: `internal/server/profiles.go:20`, `internal/harness/work_execute.go:112`.
 
 [live] A profile field declared as a file is written once under `<data dir>/profiles/`, with mode 0600, and never overwritten, because a CLI refreshes its own sign-in file. A profile's configuration files, such as OpenCode's, are written again before each run. Evidence: `internal/harness/profiles/set.go:259`, `internal/harness/profiles/set.go:275`, `internal/server/profiles.go:29`.
 
-[live] On a server with sign-in, an agent run whose output shows a refused credential stops its profile, not its engine: a run on another profile of the same engine still starts. No run starts on that profile until a restart, and the chat bot receives `engine.unavailable`. A server nobody signs in to stops nothing. Evidence: `internal/harness/credentials.go:148`.
+[live] On a server with sign-in, an agent run whose output shows a refused credential stops its profile, not its engine: a run on another profile of the same engine still starts. No run starts on that profile until a restart, and the chat bot receives `engine.unavailable`. A server nobody signs in to stops nothing. Evidence: `internal/harness/credentials.go:160`.
 
 [live] Settings list every profile of the catalog with its engine, its billing, its state and the fields the providers file gives, never a value. A role's editor offers the profiles of its engine. Evidence: `web/src/features/harness/HarnessSettings.tsx:160`.
 
@@ -111,7 +114,7 @@ A gate can be decided on the Workstream board, in the chat that created the task
 
 [live] No prompt, brief or transcript is stored. An agent run keeps its usage, cost, bounded report and the path of the CLI's transcript. Evidence: `internal/harness/domain/agent_run.go:61`.
 
-[live] Cost is recorded per agent run and summed per day, run, role and model. Each agent run records whether its cost is billed, when its profile is `billed`, or estimated, on a subscription profile or the CLI's own sign-in. `KS_HARNESS_DAILY_BUDGET_USD` stops new agent runs once the day's billed cost reaches it. Running agents finish, and **Needs you** says why nothing starts. Each CLI's own spending limit stays the limit per agent run. Evidence: `internal/harness/credentials.go:128`, `internal/harness/work.go:243`.
+[live] Cost is recorded per agent run and summed per day, run, role and model. Each agent run records whether its cost is billed, when its profile is `billed`, or estimated, on a subscription profile or the CLI's own sign-in. `KS_HARNESS_DAILY_BUDGET_USD` stops new agent runs once the day's billed cost reaches it. Running agents finish, and **Needs you** says why nothing starts. Each CLI's own spending limit stays the limit per agent run. Evidence: `internal/harness/credentials.go:140`, `internal/harness/work.go:243`.
 
 ## Where It Shows
 <!-- chunkId: platform-harness-where-it-shows -->
@@ -166,7 +169,7 @@ Task actions:
 - **New agent** offers **Interactive**, a terminal on the checkout, and **Headless**. Each opens a dialog before anything starts: **Interactive** opens the session's settings, and **Headless** opens **Run headless**, which starts the key's queued task or hands its plan to the harness. Once a session choice is saved, a play button on **Interactive** starts with it in one click. Each says why when it cannot start: the harness is off, already works on the key or has finished it, or the plan is on another branch. A ticket without a plan starts headless only. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:149`.
 - The harness row shows the gates waiting for a person, the steps, then the chosen step, as [[workspace-agent-sessions]] describes. **Your review** opens the review panel. The run page keeps its own workbench, with Plan, Changes and Agents, and Info, Jira, Checker and Steps.
 - The plan a run writes is readable before the merge. The workbench's Plan panel reads the run's plan folder from its worktree, uncommitted work included, then from its branch.
-- `/harness/runs/{id}` opens the key's item page on the Agents tab, and so does an old `?view=run` link. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:76`, `web/src/app/router.ts:50`.
+- `/harness/runs/{id}` opens the key's item page on the Agents tab, and so does an old `?view=run` link. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:82`, `web/src/app/router.ts:53`.
 
 Each harness agent round is a **harness session**. [[workspace-agent-sessions]] explains how Agent Space lists them beside interactive sessions.
 

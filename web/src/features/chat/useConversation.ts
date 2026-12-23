@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChatEvent } from '../../lib/types';
+import type { ChatEvent, ChatPage } from '../../lib/types';
 import { api, ApiError } from '../../shared/api';
 import type { Chats } from './useChats';
-import { conversationReducer, emptyConversation, type Conversation, type ConversationAction } from './conversation';
+import { conversationReducer, emptyConversation, historyOf, type Conversation, type ConversationAction } from './conversation';
 
 const retryMs = 3000;
 
 export interface ConversationView extends Conversation {
 	/** `missing` is a chat that does not exist, or belongs to someone else. */
 	status: 'loading' | 'ready' | 'missing' | 'offline';
+	/** The chat continues a Claude session whose text cannot be read, because the session is not in the list. */
+	historyMissing: boolean;
 	loadOlder: () => void;
 }
 
@@ -17,7 +19,11 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 	const held = useRef<Conversation>(emptyConversation);
 	const [view, setView] = useState<Conversation>(emptyConversation);
 	const [status, setStatus] = useState<ConversationView['status']>('loading');
+	const [historyMissing, setHistoryMissing] = useState(false);
 	const reading = useRef(false);
+	// The Claude session that the held turns came from. A cursor counts the entries of one transcript, so an older page
+	// comes from where the first page came from.
+	const readFrom = useRef<string>(undefined);
 
 	const apply = useCallback((action: ConversationAction) => {
 		held.current = conversationReducer(held.current, action);
@@ -28,7 +34,9 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 		held.current = emptyConversation;
 		setView(emptyConversation);
 		setStatus('loading');
+		setHistoryMissing(false);
 		reading.current = false;
+		readFrom.current = undefined;
 		if (!chatId) return;
 		const controller = new AbortController();
 		const { signal } = controller;
@@ -36,11 +44,15 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 		let retry: number | undefined;
 
 		const read = async (type: 'loaded' | 'recorded') => {
+			const history = historyOf(held.current.chat);
 			try {
-				const page = await api.chatTurns(chatId, undefined, signal);
+				const page = history ? await historyPage(history, signal) : await api.chatTurns(chatId, undefined, signal);
 				if (signal.aborted) return;
-				apply({ type, page });
-				if (type === 'loaded') setStatus('ready');
+				apply({ type, page: page ?? { turns: [], before: 0 } });
+				if (type !== 'loaded') return;
+				readFrom.current = history;
+				setHistoryMissing(!page);
+				setStatus('ready');
 			} catch {
 				// The streamed text of a finished turn stays. A first page that cannot be read is asked for again.
 				if (!signal.aborted && type === 'loaded') again();
@@ -62,7 +74,10 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 			} else if (event.type === 'ended') {
 				if (event.chat) put(event.chat);
 				// The transcript does not have a stopped answer, so reading it would take the text off the screen.
-				if (!event.stopped && before.turns) void read('recorded');
+				// A first turn that failed left no transcript, so the history stays.
+				if (event.stopped || !before.turns || historyOf(held.current.chat)) return;
+				// The first turn of a chat that continues a Claude session gave it a transcript of its own, history included.
+				void read(readFrom.current && held.current.stops.length === 0 ? 'loaded' : 'recorded');
 			}
 		};
 		const open = () => {
@@ -103,11 +118,21 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 		const cursor = held.current.before;
 		if (!chatId || !cursor || reading.current) return;
 		reading.current = true;
-		void api.chatTurns(chatId, cursor).then((page) => {
+		void (readFrom.current ? api.claudeSessionTurns(readFrom.current, cursor) : api.chatTurns(chatId, cursor)).then((page) => {
 			// The text may have been read again meanwhile, and then the cursor is an old one.
 			if (held.current.before === cursor) apply({ type: 'older', page });
 		}).catch(() => undefined).finally(() => { reading.current = false; });
 	}, [apply, chatId]);
 
-	return { ...view, status, loadOlder };
+	return { ...view, status, historyMissing, loadOlder };
+}
+
+/** The last page of a Claude session, or nothing for a session that is not in the list. */
+async function historyPage(session: string, signal: AbortSignal): Promise<ChatPage | undefined> {
+	try {
+		return await api.claudeSessionTurns(session, undefined, signal);
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 404) return undefined;
+		throw error;
+	}
 }

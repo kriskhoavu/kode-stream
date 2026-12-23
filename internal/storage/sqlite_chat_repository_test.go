@@ -2,7 +2,9 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -58,6 +60,35 @@ func TestAChatBelongsToItsOwner(t *testing.T) {
 	}
 	if _, err := state.Chats.Get(ctx, "ben", "b"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAChatKeepsWhereItWasContinuedFrom(t *testing.T) {
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "existing.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx, now := context.Background(), time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	migrations := sqliteMigrations()
+	if _, err := ensureMigrations(ctx, db, migrations[:19]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO chats (id, owner_id, title, engine, state, created_at, updated_at) VALUES ('before', 'ann', 'Older', 'claudecode', 'idle', '', '')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ensureMigrations(ctx, db, migrations); err != nil {
+		t.Fatal(err)
+	}
+	chats, origin := &SQLiteChatRepository{db: db}, chat.Origin{Conversation: "the-session", Source: chat.SourceDesktop}
+	if err := chats.Create(ctx, chat.Chat{ID: "fork", Owner: "ann", Origin: &origin, State: chat.StateIdle, CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	if older, err := chats.Get(ctx, "ann", "before"); err != nil || older.Title != "Older" || older.Origin != nil {
+		t.Fatalf("a chat from before the migration = %+v, err = %v", older, err)
+	}
+	if fork, err := chats.Get(ctx, "ann", "fork"); err != nil || fork.Origin == nil || *fork.Origin != origin || fork.Conversation != "" {
+		t.Fatalf("fork = %+v, err = %v", fork, err)
 	}
 }
 

@@ -9,7 +9,8 @@ sourceRef: |
   PM-043 (plan retired) | Components
   PM-043 (plan retired) | Boundaries
   KS-011 (plan retired) | The page
-lastVerified: 2026-12-22
+  KS-012 | Kode Stream never writes to a Claude session
+lastVerified: 2026-12-23
 ---
 
 ## Agents On The Card
@@ -40,11 +41,13 @@ The pane shows the live terminal beside a Changes view, **Pop out to dock** and 
 
 ## Claude Code Conversations
 <!-- chunkId: workspace-card-agent-sessions-claude -->
-<!-- keywords: transcript, continue here, resume, fork -->
+<!-- keywords: transcript, continue here, resume in place, lost turn -->
 
-[live] Kode Stream reads the user's Claude Code conversations in the workspace root from Claude Code's project directory. It ties each one to the items that the prompts, replies, or file reads and edits name. A plan named only in tool output, or in the context Claude Code attaches to a prompt such as its git status, does not count. The items come most named first. Agent Space groups a conversation under a plan only on a clear match: the one plan whose key its topic or branch names, or its only item. Otherwise it groups under **Claude Code**. The card drawer lists it under every item it names. Evidence: `web/src/features/sessions/agentSessions.ts:92`, `web/src/features/workstream/useItemSessions.ts:107`. A conversation shows its last turns read-only, with **Continue here**, which resumes it in an embedded terminal. Evidence: `internal/ai/claude_transcripts.go:131`, `internal/ai/claude_transcript_scan.go:113`, `internal/ai/ai_embedded_service.go:153`.
+[live] Kode Stream reads the user's Claude Code conversations in the workspace root from Claude Code's project directory. It ties each one to the items that the prompts, replies, or file reads and edits name. A plan named only in tool output, or in the context Claude Code attaches to a prompt such as its git status, does not count. The items come most named first. Agent Space groups a conversation under a plan only on a clear match: the one plan whose key its topic or branch names, or its only item. Otherwise it groups under **Claude Code**. The card drawer lists it under every item it names. Evidence: `web/src/features/sessions/agentSessions.ts:92`, `web/src/features/workstream/useItemSessions.ts:107`. A conversation shows its last turns read-only, with **Continue here**, which resumes it in an embedded terminal. Evidence: `internal/ai/claude_transcripts.go:135`, `internal/ai/claude_transcript_scan.go:116`, `internal/ai/ai_embedded_service.go:153`.
 
-An embedded Claude session is named after its conversation, so Kode Stream's own conversations never show as the user's. A conversation written in the last two minutes may still be open elsewhere. Continuing it forks it, and the pane says so. Evidence: `web/src/features/workstream/AgentsPanel.tsx:236`.
+An embedded Claude session is named after its conversation, so Kode Stream's own conversations never show as the user's.
+
+[live] **Continue here** runs `claude --resume <id>`, as a person would in a terminal of their own. It makes no fork: the conversation goes on under its own id, in its own transcript. Evidence: `internal/ai/ai_embedded_service.go:186`. A conversation written in the last two minutes may still be open elsewhere, so the pane asks the person to close it there first. When another process holds the conversation, a turn can be lost, because neither process sees the other's turns. Evidence: `web/src/features/workstream/AgentsPanel.tsx:236`, `web/src/features/workstream/AgentsPanel.tsx:254`, `scripts/chat-engine-facts.sh:484`. To leave the conversation as it is, continue it from the left nav's **Claude sessions**, which makes a chat. See [[workspace-chat]].
 
 ## Across The Workbench
 <!-- chunkId: workspace-card-agent-sessions-workbench -->
@@ -70,13 +73,14 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 <!-- chunkId: workspace-card-agent-sessions-not-supported -->
 <!-- keywords: sign-in, other agents, external terminal, worktree -->
 
-[live] Conversation discovery runs only on a server nobody signs in to, because the transcripts live in the home of whoever runs it. Agents other than Claude Code, and sessions in Terminal.app, iTerm2 or WezTerm, do not show on the card. Every session shares the checkout. Evidence: `internal/ai/claude_transcripts.go:111`.
+[live] Conversation discovery runs only on a server nobody signs in to, because the transcripts live in the home of whoever runs it. Agents other than Claude Code, and sessions in Terminal.app, iTerm2 or WezTerm, do not show on the card. Every session shares the checkout. Evidence: `internal/ai/claude_transcripts.go:115`.
 
 ## Known conflicts
 <!-- chunkId: workspace-card-agent-sessions-known-conflicts -->
-<!-- keywords: hidden terminal, drawer close, process cancel -->
+<!-- keywords: hidden terminal, drawer close, process cancel, interactive resume -->
 
 - "Closing the drawer stops the agent." It does not. The terminal moves to the dock.
+- "**Continue here** forks the conversation, as **Continue in Kode Stream** does." It does not. It is a person's own interactive terminal, so the conversation goes on in place. The process gets `--resume` without `--fork-session`. Evidence: `internal/ai/ai_embedded_service.go:186`.
 
 ## Related pages
 

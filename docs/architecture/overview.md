@@ -23,6 +23,9 @@ One binary serves every deployment. Four settings describe a server:
 | `KS_WORKSPACES_FILE` | Hosted workspaces the server clones. Works on every server. A server with sign-in requires it |
 | `KS_ALLOWED_REMOTES` | Remotes an admin may add as hosted workspaces, beside the file. Empty adds none               |
 
+The image sets a fifth, `KS_ENGINES`: the engines whose CLI it holds. A role, a session or a chat runs on no other. Unset,
+as on a local server, every engine counts. See [the coding CLIs](../../deploy/headless-harness.md#the-coding-clis).
+
 ```mermaid
 flowchart TD
   D[Choose the sign-in setting] --> N[A server nobody signs in to]
@@ -132,6 +135,15 @@ Shared modules never import pages. Pages compose feature and shared modules.
 Of the harness, `internal/chat` imports only its `domain` package. `internal/server` connects the chat's ports to the
 harness, the search, the items, the wiki and the workspace registry.
 
+A chat's turn runs without Claude Code's feature flags (`internal/chat/adapters/claudecode/tools.go`). They can change
+the system prompt between two turns, and the next turn then pays for the whole conversation again.
+
+The Chat page also lists **Claude sessions**, the person's own Claude Code conversations from a terminal or Claude
+Desktop. `internal/ai` reads them from Claude Code's transcripts and its registry of live processes, and `internal/chat`
+adds the workspace. Kode Stream stores nothing about them. A person continues one as a chat, whose first turn forks it:
+the chat has the history, and the session stays as it was. See
+[the chat page](../../wiki/domains/workspace/concepts/chat.md).
+
 ## Data Ownership
 
 | Owner      | Examples                                                                                        | Write policy                               |
@@ -203,7 +215,7 @@ Branch Review, plan import and the shared workspace mutation lock are in the
 | Streaming    | Workspace creation events and embedded session channels                     |
 | Canvas       | Default resolution, branch-scoped projections, placements, viewport         |
 | Harness      | Tasks, runs, approvals, settings, events, bot routes                        |
-| Chat         | Chats, messages, stop, turns, events, timeline, the chat tools' calls       |
+| Chat         | Chats, messages, stop, turns, events, timeline, tool calls, Claude sessions |
 
 The [API transport reference](../../wiki/platform/api-transport-reference.md) covers middleware and error codes.
 

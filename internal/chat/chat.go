@@ -53,6 +53,8 @@ type Chat struct {
 	Failure Failure `json:"failure,omitempty"`
 	// Workspace is the chat's link, or nil for a chat in No Workspace.
 	Workspace *Link `json:"workspace,omitempty"`
+	// Origin is the Claude session that this chat continues, or nil for a chat that started as a chat.
+	Origin *Origin `json:"origin,omitempty"`
 	// Tasks are the requests this chat created. Only their ids are stored, and the harness says the rest.
 	Tasks []ChatTask `json:"tasks,omitempty"`
 	// Turns counts the turns that a transcript recorded.
@@ -66,10 +68,16 @@ type Chat struct {
 
 	// Conversation is the engine's id of the conversation, empty before the first turn.
 	Conversation string `json:"-"`
-	// ConversationCostUSD is the part of the cost that Conversation reported. The engine reports a conversation's
-	// whole cost on each turn.
+	// ConversationCostUSD is what Conversation cost so far. The engine reports a conversation's whole cost on each turn,
+	// and that of a fork holds the cost of its origin.
 	ConversationCostUSD float64 `json:"-"`
 	TranscriptPath      string  `json:"-"`
+}
+
+// Origin is the Claude session that a chat was forked from. The store keeps these two facts of it and no text.
+type Origin struct {
+	Conversation string       `json:"session"`
+	Source       ClaudeSource `json:"source"`
 }
 
 var (

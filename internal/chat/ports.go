@@ -69,7 +69,10 @@ type Invocation struct {
 	Dir          string
 	Conversation string
 	// Resume continues Conversation. Otherwise the turn starts it.
-	Resume  bool
+	Resume bool
+	// ForkOf is the Claude session whose history Conversation starts with. It is empty on a turn that resumes. The engine
+	// reads that session and never adds to it.
+	ForkOf  string
 	Brief   string
 	Message string
 	// Workspace is the directory of the linked workspace, which the turn may read. It is empty without one.
@@ -88,8 +91,10 @@ type Result struct {
 	UnknownConversation bool
 	// Usage holds the tokens of this turn.
 	Usage domain.Usage
-	// ConversationCostUSD is the cost of the whole conversation so far.
+	// ConversationCostUSD is the cost of the whole conversation so far. That of a fork holds the cost of its origin.
 	ConversationCostUSD float64
+	// TurnCostUSD is the cost of this turn alone.
+	TurnCostUSD float64
 }
 
 // EngineSettings is what the AI settings say about the engine of a chat.

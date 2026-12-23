@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"kode-stream/internal/common/models"
+	"kode-stream/internal/workspace/settingsfile"
 )
 
 const (
@@ -85,6 +86,8 @@ type RuntimeConfig struct {
 	WorkspacesFile    string              `json:"-"`
 	ProvidersFile     string              `json:"-"`
 	AllowedRemotes    []string            `json:"-"`
+	// HeldEngines lists the engines that count: those KS_ENGINES names, or every engine of the code.
+	HeldEngines []string `json:"-"`
 }
 
 // SignIn reports a server with sign-in: people sign in through OAuth2 Proxy.
@@ -161,6 +164,10 @@ func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, err
 	if err != nil {
 		return RuntimeConfig{}, err
 	}
+	held, err := settingsfile.HeldEngines(getenv)
+	if err != nil {
+		return RuntimeConfig{}, err
+	}
 	bindAddress := strings.TrimSpace(getenv(EnvBindAddress))
 	if bindAddress == "" {
 		bindAddress = "127.0.0.1"
@@ -181,6 +188,7 @@ func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, err
 		WorkspacesFile:    strings.TrimSpace(getenv(EnvWorkspacesFile)),
 		ProvidersFile:     strings.TrimSpace(getenv(EnvProvidersFile)),
 		AllowedRemotes:    splitList(getenv(EnvAllowedRemotes)),
+		HeldEngines:       held,
 	}, nil
 }
 

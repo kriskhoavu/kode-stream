@@ -76,7 +76,8 @@ func (s *Service) release(id string, turn *liveTurn, last ...Event) {
 }
 
 // begin records the turn and says what the engine gets. The first turn starts a conversation, and so does a turn whose
-// transcript is gone. Every other turn continues the conversation.
+// transcript is gone. Every other turn continues the conversation. The conversation of a chat with an origin starts as a
+// fork of it.
 func (s *Service) begin(ctx context.Context, owner, id, message string, settings EngineSettings, turn *liveTurn) (Chat, Invocation, error) {
 	chat, workspace, linked, err := s.readLink(ctx, owner, id, turn)
 	if err != nil {
@@ -97,7 +98,7 @@ func (s *Service) begin(ctx context.Context, owner, id, message string, settings
 			return Chat{}, Invocation{}, fmt.Errorf("the chat's transcript cannot be read: %w", err)
 		}
 		earlier = page.Total
-	} else if invocation, path, err = s.newConversation(invocation); err != nil {
+	} else if invocation, path, err = s.newConversation(chat, invocation, chat.Turns == 0); err != nil {
 		return Chat{}, Invocation{}, err
 	}
 	now := s.now().UTC()
@@ -147,8 +148,13 @@ func (s *Service) makeDirectory(id string) (string, error) {
 	return filepath.EvalSymlinks(s.directory(id))
 }
 
-func (s *Service) newConversation(invocation Invocation) (Invocation, string, error) {
-	invocation.Conversation, invocation.Resume = uuid.NewString(), false
+// newConversation gives the turn a conversation of its own. first says that no transcript of the chat held a turn yet. A
+// chat that lost its text later starts empty, as its page says.
+func (s *Service) newConversation(chat Chat, invocation Invocation, first bool) (Invocation, string, error) {
+	invocation.Conversation, invocation.Resume, invocation.ForkOf = uuid.NewString(), false, ""
+	if first && chat.Origin != nil {
+		invocation.ForkOf = chat.Origin.Conversation
+	}
 	path, err := s.transcripts.Path(invocation.Dir, invocation.Conversation)
 	return invocation, path, err
 }
@@ -170,7 +176,8 @@ func (s *Service) answer(chat Chat, invocation Invocation, turn *liveTurn) {
 }
 
 func (s *Service) restart(ctx context.Context, chat Chat, invocation Invocation, turn *liveTurn) (Invocation, string, error) {
-	invocation, path, err := s.newConversation(invocation)
+	earlier, _ := turn.earlierEntries()
+	invocation, path, err := s.newConversation(chat, invocation, earlier == 0)
 	if err != nil {
 		return invocation, "", err
 	}
@@ -184,7 +191,12 @@ func (s *Service) finish(chat Chat, turn *liveTurn, result Result, turnErr, caus
 	if result.Finished {
 		// The engine restores a conversation's cost when it resumes it. A lower one means that it did not.
 		end.Usage.CostUSD = result.ConversationCostUSD - chat.ConversationCostUSD
-		if end.Usage.CostUSD < 0 {
+		switch {
+		case chat.Origin != nil && chat.ConversationCostUSD == 0:
+			// The first cost that a fork states holds the cost of its origin, which is not the chat's. That is so for the
+			// second turn too when the first one was cut.
+			end.Usage.CostUSD = result.TurnCostUSD
+		case end.Usage.CostUSD < 0:
 			end.Usage.CostUSD = result.ConversationCostUSD
 		}
 		end.ConversationCostUSD = result.ConversationCostUSD

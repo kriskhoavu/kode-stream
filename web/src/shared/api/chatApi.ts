@@ -1,8 +1,14 @@
-import type { Chat, ChatPage, ChatTimelineEvent } from '../../lib/types';
+import type { Chat, ChatPage, ChatTimelineEvent, ClaudeSession } from '../../lib/types';
 import { request } from './http';
 
 const sessions = '/api/chat/sessions';
 const session = (id: string) => `${sessions}/${encodeURIComponent(id)}`;
+const claudeSessions = '/api/chat/claude-sessions';
+
+async function turnsPage(path: string, before?: number, signal?: AbortSignal): Promise<ChatPage> {
+  const page = await request<ChatPage>(`${path}/turns${before ? `?before=${before}` : ''}`, { signal }, false);
+  return { turns: page.turns ?? [], before: page.before ?? 0 };
+}
 
 export const chatApi = {
   chats: async () => {
@@ -11,6 +17,8 @@ export const chatApi = {
   },
   chat: (id: string) => request<Chat>(session(id), undefined, false),
   createChat: () => request<Chat>(sessions, { method: 'POST' }, false),
+  /** A new chat that goes on from a Claude session. Refused with 404 for a session that is not in the list. */
+  continueClaudeSession: (id: string) => request<Chat>(sessions, { method: 'POST', body: JSON.stringify({ fromClaudeSession: id }) }, false),
   renameChat: (id: string, title: string) => request<Chat>(session(id), { method: 'PATCH', body: JSON.stringify({ title }) }, false),
   /** Links the chat, moves its link, or removes it with null. A change of a link ends the answer that works on the old one. */
   linkChat: (id: string, workspaceId: string | null) => request<Chat>(session(id), { method: 'PATCH', body: JSON.stringify({ workspaceId }) }, false),
@@ -23,9 +31,13 @@ export const chatApi = {
   /** Resolves after the turn's process ended. */
   stopChat: (id: string) => request<Chat>(`${session(id)}/stop`, { method: 'POST' }, false),
   /** The last entries, or the ones before a cursor. */
-  chatTurns: async (id: string, before?: number, signal?: AbortSignal): Promise<ChatPage> => {
-    const page = await request<ChatPage>(`${session(id)}/turns${before ? `?before=${before}` : ''}`, { signal }, false);
-    return { turns: page.turns ?? [], before: page.before ?? 0 };
+  chatTurns: (id: string, before?: number, signal?: AbortSignal) => turnsPage(session(id), before, signal),
+  chatEventsURL: (id: string) => `${session(id)}/events`,
+  /** The person's Claude sessions, last active first. */
+  claudeSessions: async () => {
+    const found = await request<unknown>(claudeSessions, undefined, false);
+    return Array.isArray(found) ? found as ClaudeSession[] : [];
   },
-  chatEventsURL: (id: string) => `${session(id)}/events`
+  /** As `chatTurns`. Refused with 404 for a session that is not in the list. */
+  claudeSessionTurns: (id: string, before?: number, signal?: AbortSignal) => turnsPage(`${claudeSessions}/${encodeURIComponent(id)}`, before, signal)
 };

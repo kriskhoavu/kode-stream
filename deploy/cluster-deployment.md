@@ -22,6 +22,7 @@ Every server with sign-in keeps these rules. No setting turns one off.
 | Engine credentials | From the providers file only. One in the server's environment stops start                                   |
 | Child processes    | A sealed environment and hidden memory. One profile for an engine. The Git token for fetch and push only    |
 | Start checks       | A missing sign-in setting, an unknown key, a remote it cannot parse or a role without a profile stops start |
+| Engines            | A role on an engine the image does not hold stops start                                                     |
 
 `KS_DISABLE` has one use there: `harness` turns the harness off. The settings a deployment chooses are in the
 environment table below.
@@ -35,6 +36,7 @@ Every child process still runs as the server's user in the server's container.
 |------------------------------------|---------------------------------------------------------------------------------------|
 | `KS_AUTH_MODE=oauth2_proxy`        | A server with sign-in. The image sets it. `app_oidc` or another value fails start     |
 | `KS_DISABLE`                       | Optional. Comma-separated capabilities to turn off. An unknown name fails start       |
+| `KS_ENGINES`                       | The engines that count. The image sets it. See [Harness server](headless-harness.md)  |
 | `KS_TRUSTED_PROXY_CIDRS`           | Required. CIDRs of the header-injecting proxy. Catch-all ranges fail startup          |
 | `KS_PROXY_SIGNATURE_KEY`           | Required. `sha256:<key>`, the value of OAuth2Proxy's `signature_key`                  |
 | `KS_BIND_ADDR=0.0.0.0`             | Bind inside the VM or container. The image sets it. The default is `127.0.0.1`        |
@@ -96,8 +98,12 @@ The FEN platform's `kode-stream` Helm chart installs a server with sign-in as on
 The server clones every workspace before it listens, so the chart's startup probe waits 20 minutes on
 `GET /api/health`. A changed preset restarts the pod, and a restart stops the runs in progress.
 
-Check the rendered workspaces file with `kode-stream workspaces check` before the install. See
+Check the rendered workspaces file with `kode-stream workspaces check` before the install, in the image the install
+runs. The image's own `KS_ENGINES` then refuses a role on a CLI that the image does not hold. See
 [Harness server](headless-harness.md#environment).
+
+The image is the one place that says which coding CLIs a server has, so the chart has no value for them. To add a CLI,
+see [Harness server](headless-harness.md#the-coding-clis).
 
 ## Upgrade And Rollback
 
@@ -110,6 +116,8 @@ Check the rendered workspaces file with `kode-stream workspaces check` before th
    docker build -f deploy/docker/image/kode-stream/Dockerfile -t kode-stream:<version> .
    ```
 
+   Pass the `ENGINES` of the running image when it is not the default.
+
 3. Check that `/api/health` reports the store ready and the expected `migrationVersion`.
 4. Check that the board lists the hosted workspaces and that the harness reports each engine ready.
 
@@ -120,6 +128,7 @@ To roll back, restore the previous image and the data directory backup.
 | Symptom                               | Check                                                                                  |
 |---------------------------------------|----------------------------------------------------------------------------------------|
 | Nobody signs in, everyone is admin    | The app has `KS_AUTH_MODE=oauth2_proxy`, and requests go through OAuth2Proxy           |
+| "the image does not hold engine …"    | The role's engine, and the `ENGINES` the image was built with                          |
 | API exits at startup                  | The startup error names the missing or invalid variable. Then check the store's access |
 | `/api/health` shows a store failure   | The data directory's disk and the migration version                                    |
 | No login page                         | The browser uses the OAuth2Proxy URL, not the app port                                 |

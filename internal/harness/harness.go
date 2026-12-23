@@ -18,6 +18,7 @@ import (
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
 	"kode-stream/internal/harness/profiles"
+	"kode-stream/internal/workspace/settingsfile"
 )
 
 const (
@@ -75,8 +76,10 @@ type Dependencies struct {
 	// Profiles are the ways each engine reaches a model, with the deployment's values. Nil is an empty catalog: every
 	// engine runs on the CLI's own sign-in, which only a server nobody signs in to allows.
 	Profiles *profiles.Set
-	Now      func() time.Time
-	Config   Config
+	// HeldEngines names the engines that count: the CLIs the server's image holds. Empty is every engine.
+	HeldEngines []string
+	Now         func() time.Time
+	Config      Config
 }
 
 type Service struct {
@@ -93,6 +96,7 @@ type Service struct {
 
 	engines    map[string]ports.Engine
 	engineList []ports.Engine
+	held       []string
 	worktrees  ports.Worktrees
 	plans      ports.Plans
 	pulls      []ports.PullRequests
@@ -130,7 +134,7 @@ func New(deps Dependencies) *Service {
 	}
 	service := &Service{repository: deps.Repository, workspaces: deps.Workspaces, now: func() time.Time { return now().UTC() }, config: deps.Config, feed: feed.NewBroadcaster(), reranker: deps.Reranker, transcripts: deps.Transcripts, sessions: deps.Sessions, progress: map[string]string{},
 		pollWake: make(chan struct{}, 1), sortWake: make(chan struct{}, 1), workWakes: map[string]chan struct{}{},
-		engines: map[string]ports.Engine{}, engineList: deps.Engines, worktrees: deps.Worktrees, plans: deps.Plans, pulls: deps.PullRequests, notifier: deps.Notifier, audit: deps.Audit, runtimeCmd: deps.RuntimeVerifyCommand, handles: map[string]agentProcess{}, busy: map[domain.RoleKey]int{}, profiles: deps.Profiles}
+		engines: map[string]ports.Engine{}, engineList: deps.Engines, held: deps.HeldEngines, worktrees: deps.Worktrees, plans: deps.Plans, pulls: deps.PullRequests, notifier: deps.Notifier, audit: deps.Audit, runtimeCmd: deps.RuntimeVerifyCommand, handles: map[string]agentProcess{}, busy: map[domain.RoleKey]int{}, profiles: deps.Profiles}
 	if service.profiles == nil {
 		service.profiles = profiles.NewSet(profiles.Catalog{}, profiles.Providers{}, "")
 	}
@@ -229,6 +233,9 @@ func (s *Service) SaveSettings(ctx context.Context, settings domain.Settings, ex
 			return domain.Settings{}, domain.Invalid("workspace %s: %v", workspace.WorkspaceID, err)
 		}
 	}
+	if err := s.checkHeld(ctx, normalized); err != nil {
+		return domain.Settings{}, err
+	}
 	if s.workspaces != nil {
 		for _, workspace := range normalized.Workspaces {
 			if _, found, err := s.workspaces.Get(workspace.WorkspaceID); err != nil {
@@ -258,6 +265,36 @@ func (s *Service) checkEngines(policy domain.ModelPolicy) error {
 		for _, model := range []string{rolePolicy.Model, rolePolicy.HighDifficultyModel} {
 			if rolePolicy.Engine == "opencode" && model != "" && !strings.Contains(model, "/") {
 				return domain.Invalid("modelPolicy.roles.%s: OpenCode models are named provider/model, not %q", role, model)
+			}
+		}
+	}
+	return nil
+}
+
+// checkHeld refuses to move a role to an engine that does not count. A role that was on such an engine before stays
+// there, so an image that lost a CLI does not lock every other setting. Its runs wait, and the status says why.
+func (s *Service) checkHeld(ctx context.Context, next domain.Settings) error {
+	if len(s.held) == 0 {
+		return nil
+	}
+	current, err := s.repository.LoadSettings(ctx)
+	if err != nil {
+		return err
+	}
+	for _, role := range domain.Roles {
+		engine := next.ModelPolicy.Roles[role].Engine
+		if problem := settingsfile.NotHeld(engine, s.held); problem != "" && engine != current.ModelPolicy.Roles[role].Engine {
+			return domain.Invalid("modelPolicy.roles.%s: %s", role, problem)
+		}
+	}
+	for _, workspace := range next.Workspaces {
+		before, after := current.For(workspace.WorkspaceID).ModelPolicy.Roles, next.For(workspace.WorkspaceID).ModelPolicy.Roles
+		for _, role := range domain.Roles {
+			if after[role].Engine == before[role].Engine {
+				continue
+			}
+			if err := settingsfile.CheckRole(workspace.WorkspaceID, role, after[role].Engine, s.held); err != nil {
+				return domain.Invalid("%v", err)
 			}
 		}
 	}

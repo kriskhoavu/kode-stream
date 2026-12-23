@@ -113,7 +113,7 @@ func NewServer(port int) (*Server, error) {
 	searchService := appsearch.New(idx)
 	navigationStore := state.Navigation
 	sessionManager := ai.NewTerminalManager(ai.Config{})
-	aiSessionService := ai.New(state.AISettings).ConfigureLaunch(reg, idx, auditStore, os.TempDir()).ConfigureEmbedded(sessionManager).ConfigureSessionRecords(state.SessionRecords, git).ReadHome(!runtimeConfig.SignIn())
+	aiSessionService := ai.New(state.AISettings).ConfigureLaunch(reg, idx, auditStore, os.TempDir()).ConfigureEmbedded(sessionManager).ConfigureSessionRecords(state.SessionRecords, git).ReadHome(!runtimeConfig.SignIn()).ConfigureEngines(runtimeConfig.HeldEngines)
 	if profileSet != nil {
 		aiSessionService.ConfigureProfiles(profileSet)
 	}
@@ -139,11 +139,18 @@ func NewServer(port int) (*Server, error) {
 	if runtimeConfig.Capabilities(models.RoleAdmin)[models.CapabilityHarness] {
 		tasksOfChats = chatTasks{harnessService}
 	}
+	// A server with sign-in runs as nobody's own, so the home directory it sees holds no person's sessions.
+	var claudeSessions chat.ClaudeSessions
+	if !runtimeConfig.SignIn() {
+		worktrees := harness.ResolveConfig(environ.Get, paths.Dir, runtimeConfig.SignIn()).WorktreeRoot
+		claudeSessions = newChatClaudeSessions(state.SessionRecords, paths, worktrees)
+	}
 	chatService, err := newChatService(chatWiring{
 		paths:    paths,
 		state:    state,
 		sessions: aiSessionService,
 		library:  chatLibrary{search: searchService, items: appitem.New(reg, idx, files, writer, git), knowledge: knowledgeService},
+		claude:   claudeSessions,
 		tasks:    tasksOfChats,
 		toolsURL: chatToolsURL(runtimeConfig.BindAddress, port),
 	})
@@ -239,6 +246,7 @@ func newHarnessService(w harnessWiring) (*harness.Service, error) {
 		Engines:     []ports.Engine{harnessclaude.New(ai.ClaudeTranscriptPath), harnesscodex.New(), harnessopencode.New()},
 		Reranker:    harnessranker.New(),
 		Transcripts: harnessTranscripts,
+		HeldEngines: w.runtime.HeldEngines,
 		Profiles:    w.profiles,
 		Sessions: func(_ context.Context, workspaceID, branch string) error {
 			_, err := w.sessions.RemoveBranchSessions(workspaceID, branch)
@@ -257,9 +265,10 @@ func newHarnessService(w harnessWiring) (*harness.Service, error) {
 }
 
 // A server clones the workspaces its workspaces file declares, beside any registered in the browser, then fetches the
-// ones an admin added from the allowed remotes. One that fails is reported unready, and the rest start. On a server with
-// sign-in a role without an available profile stops start, as `kode-stream workspaces check --providers` does before an
-// install. Where nobody signs in, a role with no profile runs on the CLI's own sign-in.
+// ones an admin added from the allowed remotes. One that fails is reported unready, and the rest start. A role on an
+// engine that does not count stops start, and on a server with sign-in so does a role without an available profile, as
+// `kode-stream workspaces check --providers` does before an install. Where nobody signs in, a role with no profile runs
+// on the CLI's own sign-in.
 func newHostedManager(runtimeConfig system.RuntimeConfig, paths system.Paths, state *storage.AppOwnedState, harnessService *harness.Service, profileSet *profiles.Set) (*hosted.Manager, hosted.File, error) {
 	file := hosted.File{Version: 1}
 	allowed, err := hosted.ParseAllowed(runtimeConfig.AllowedRemotes)
@@ -268,6 +277,9 @@ func newHostedManager(runtimeConfig system.RuntimeConfig, paths system.Paths, st
 	}
 	if runtimeConfig.WorkspacesFile != "" {
 		if file, err = hosted.Load(runtimeConfig.WorkspacesFile); err != nil {
+			return nil, file, err
+		}
+		if err := hosted.CheckEngines(file, profileSet.Catalog(), runtimeConfig.HeldEngines); err != nil {
 			return nil, file, err
 		}
 		if runtimeConfig.SignIn() {

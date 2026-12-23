@@ -10,6 +10,7 @@ import (
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
 	"kode-stream/internal/harness/profiles"
+	"kode-stream/internal/workspace/settingsfile"
 )
 
 const EnvDailyBudget = "KS_HARNESS_DAILY_BUDGET_USD"
@@ -37,9 +38,20 @@ func DailyBudget(getenv func(string) string) (float64, error) {
 	return budget, nil
 }
 
+// heldProblem says why nothing runs on an engine the server's image does not hold.
+func (s *Service) heldProblem(engineID string) string {
+	if problem := settingsfile.NotHeld(engineID, s.held); problem != "" {
+		return "Engine " + engineID + " cannot run: " + problem + "."
+	}
+	return ""
+}
+
 // profileOf finds the profile an engine runs on. "" is the CLI's own sign-in, which only a server nobody signs in to allows. The
 // problem says why a run on the engine does not start, and names fields, never a value.
 func (s *Service) profileOf(engineID string) (string, string) {
+	if problem := s.heldProblem(engineID); problem != "" {
+		return "", problem
+	}
 	id, err := s.profiles.Resolve("", engineID)
 	if err != nil {
 		return "", fmt.Sprintf("Engine %s: %s.", engineID, err.Error())
@@ -107,7 +119,7 @@ func (s *Service) engineProblem(engineID string) string {
 }
 
 // blocked lists what may not start now. An agent run with no profile waits while its engine is blocked, and one
-// with a profile waits while that profile is not available.
+// with a profile waits while that profile is not available or its engine does not count.
 func (s *Service) blocked() (engines, profileIDs []string) {
 	engines, profileIDs = []string{}, []string{}
 	for _, engine := range s.engineList {
@@ -116,7 +128,7 @@ func (s *Service) blocked() (engines, profileIDs []string) {
 		}
 	}
 	for _, profile := range s.profiles.Catalog().All() {
-		if s.profiles.State(profile.ID) != profiles.StateAvailable {
+		if s.profiles.State(profile.ID) != profiles.StateAvailable || s.heldProblem(profile.Engine) != "" {
 			profileIDs = append(profileIDs, profile.ID)
 		}
 	}

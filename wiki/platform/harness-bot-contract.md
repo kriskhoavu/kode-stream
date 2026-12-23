@@ -86,6 +86,6 @@ The answer carries the task without its text. Its key is `REQ-<n>`, the workspac
 
 [live] With `KS_HARNESS_DASHBOARD_URL` set, each post's `links.dashboard` points at the run's page, or at the board when the event names no run. Evidence: `internal/harness/notify.go:87`.
 
-[live] Only a server with sign-in sends `engine.unavailable`. It names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:147`.
+[live] Only a server with sign-in sends `engine.unavailable`. It names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:159`.
 
 The harness these routes serve is [[platform-harness]].

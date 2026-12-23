@@ -29,11 +29,26 @@ health and path through `/api/health` and `/api/storage/status`.
 fails below 52 claims per second or above a one-second board read, and takes about a minute. See the
 [storage reference](../wiki/platform/storage-reference.md).
 
-`scripts/chat-engine-facts.sh` checks the seven facts about Claude Code that a chat rests on, with the installed CLI.
-It prints pass or fail for each. Run it when you move to a new version of Claude Code, and after a change to a chat
-turn's arguments. It needs `claude`, `jq`, `perl` and `uuidgen`. It makes nine short runs on your own Claude Code
-sign-in and costs a few cents, so it is not part of `make verify`. `CHAT_FACTS_MODEL` names the model, by default
-`haiku`. The script removes its files and its transcripts at the end. See the
+`scripts/chat-engine-facts.sh` checks the facts about Claude Code that a chat rests on, with the installed CLI. It
+prints pass or fail for each:
+
+| Facts    | What they are about                                                                                    |
+|----------|--------------------------------------------------------------------------------------------------------|
+| 1 to 7   | A chat's own turns: the resume, the read tools, the refused tools, the MCP file, the stream, the brief |
+| 8 to 12  | A fork of a Claude session: its history, its later turns, its rights, a fork in the middle of a turn   |
+| 13, 14   | Why a chat only forks: the lost turn of a second process, and the refused resume beside a copy         |
+| 15 to 18 | What the list reads: the registry file of a live process, its start time, and the transcript's lines   |
+| 19 to 21 | A fork chat's first turn: its cost, its arguments together, and a first turn that was cut              |
+| 22       | A later turn of a chat reads the conversation from the prompt cache                                    |
+| 23       | With `--long` only: a fork of a session of about 200,000 tokens                                        |
+
+Run the script when you move to a new version of Claude Code, and after a change to a chat turn's arguments or to the
+code that reads Claude sessions. It needs `claude`, `jq`, `perl` and `uuidgen`.
+
+The script makes short runs on your own Claude Code sign-in, for a few cents, so it is not part of `make verify`.
+`CHAT_FACTS_MODEL` names the model, by default `haiku`. `--long` costs about 20 cents more. The script sends a turn only
+to a session that it made. At the end it stops its processes and removes its files, its transcripts and what its dead
+processes left in the registry. It does not start without a temporary directory of its own. See the
 [chat reference](../wiki/domains/workspace/reference/chat-reference.md).
 
 ## Themes

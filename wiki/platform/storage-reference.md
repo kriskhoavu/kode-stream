@@ -3,14 +3,15 @@ slug: platform-storage-reference
 title: Storage Reference
 pageType: REFERENCE
 topics: storage, sqlite, store, migrations
-summary: Reference for the store, its settings, its repositories, and backup.
+summary: Reference for the store, its settings, its repositories, what it keeps of a chat and of a Claude session, and backup.
 sourceRef: |
   PM-033 (plan retired) | Repository composition
   PM-033 (plan retired) | Verification
   KS-004 (plan retired) | Storage
   KS-009 | One store
   KS-011 (plan retired) | What the store keeps
-lastVerified: 2026-12-22
+  KS-012 | What the store keeps
+lastVerified: 2026-12-23
 ---
 
 ## The Store
@@ -38,7 +39,9 @@ The data directory resolves in this order: `KS_DATA_DIR`, then `bootstrap.yaml` 
 
 [live] The workspace, item, audit, navigation, AI settings, Canvas, session-record, harness and chat repositories all use the store. The knowledge index is a derived file, `knowledge-index.yaml`. Evidence: `internal/storage/storage.go:74`, `internal/storage/storage.go:92`, `internal/storage/storage.go:95`.
 
-[live] Two tables hold the chats. `chats` holds one row per chat, and `chat_events` one row per link, unlink and created request. The title, the first line of the first message unless a person renames the chat, is the one text of a conversation that the store keeps. The messages and the answers stay in Claude Code's transcript, and the store holds its path. [[workspace-chat-reference]] lists the columns. Evidence: `internal/storage/storage_migrations.go:265`, `internal/chat/chat.go:90`.
+[live] Two tables hold the chats. `chats` holds one row per chat, and `chat_events` one row per link, unlink and created request. The title, the first line of the first message unless a person renames the chat, is the one text of a conversation that the store keeps. The messages and the answers stay in Claude Code's transcript, and the store holds its path. [[workspace-chat-reference]] lists the columns. Evidence: `internal/storage/storage_migrations.go:269`, `internal/chat/chat.go:98`.
+
+[live] Migration 20 adds two columns to `chats`: `origin_conversation`, the id of the Claude session that a chat continues, and `origin_source`, `desktop` or `cli`. Both are empty for a chat that started as a chat. The chat takes the session's title as its own. The store holds nothing else of a Claude session, and nothing at all of one that no chat continues. Evidence: `internal/storage/storage_migrations.go:262`, `internal/storage/storage_migrations.go:275`, `internal/chat/claude_sessions.go:94`.
 
 Repository source and Git history never enter the store. Canvas storage holds layout identity, viewport, coordinates, collapsed state, references and revisions only.
 
@@ -52,6 +55,19 @@ Repository source and Git history never enter the store. Canvas storage holds la
 - A backup of the store holds no text of a chat. The transcripts are in Claude Code's own directory.
 - Restore: stop Kode Stream, replace the file, start, then check `/api/health` and the workspace list.
 - Local check: `make smoke-storage` starts the server on an empty data directory and checks the store's health.
+
+## Not supported
+<!-- chunkId: platform-storage-reference-not-supported -->
+<!-- keywords: other database, postgresql, message text, session text -->
+
+[live] SQLite is the only store, and no setting chooses another. The store keeps no message of a chat and no text of a Claude session, but the title. Evidence: `internal/storage/storage.go:62`, `internal/chat/chat.go:77`.
+
+## Known conflicts
+<!-- chunkId: platform-storage-reference-known-conflicts -->
+<!-- keywords: transcript location, session list, backup scope -->
+
+- "The list of Claude sessions comes from the store." The server reads it from Claude Code's files at each request. Evidence: `internal/ai/claude_sessions.go:35`.
+- "A backup of the store holds the chats." It holds their rows. The text is in Claude Code's transcripts.
 
 ## Related pages
 

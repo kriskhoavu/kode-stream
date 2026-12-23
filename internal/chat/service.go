@@ -32,6 +32,8 @@ type Dependencies struct {
 	Transcripts Transcripts
 	Workspaces  Workspaces
 	Library     Library
+	// ClaudeSessions is nil on a server that people sign in to. Such a server lists none.
+	ClaudeSessions ClaudeSessions
 	// Tasks is nil on a server whose harness is off. Its chats get no task tools.
 	Tasks Tasks
 	// ToolsURL is where a turn's process calls the chat tools, on loopback. Empty gives a turn no chat tools.
@@ -49,6 +51,7 @@ type Service struct {
 	transcripts Transcripts
 	workspaces  Workspaces
 	library     Library
+	claude      ClaudeSessions
 	tasks       Tasks
 	toolsURL    string
 	settings    func() (EngineSettings, error)
@@ -72,7 +75,7 @@ func New(deps Dependencies) *Service {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{repository: deps.Repository, engine: deps.Engine, transcripts: deps.Transcripts, workspaces: deps.Workspaces, library: deps.Library, tasks: deps.Tasks, toolsURL: deps.ToolsURL, settings: deps.Settings, root: deps.Root, now: now, turns: map[string]*liveTurn{}, started: make(chan struct{}), stop: func() {}}
+	return &Service{repository: deps.Repository, engine: deps.Engine, transcripts: deps.Transcripts, workspaces: deps.Workspaces, library: deps.Library, claude: deps.ClaudeSessions, tasks: deps.Tasks, toolsURL: deps.ToolsURL, settings: deps.Settings, root: deps.Root, now: now, turns: map[string]*liveTurn{}, started: make(chan struct{}), stop: func() {}}
 }
 
 // Start marks the turns that the last stop of the server cut, and keeps the transcripts from the engine's clean-up.
@@ -139,9 +142,13 @@ func (s *Service) Close(wait time.Duration) {
 }
 
 func (s *Service) Create(ctx context.Context, owner string) (Chat, error) {
-	now := s.now().UTC()
-	chat := Chat{ID: uuid.NewString(), Owner: owner, Engine: s.engine.ID(), State: StateIdle, CreatedAt: now, UpdatedAt: now}
+	chat := s.newChat(owner)
 	return chat, s.repository.Create(ctx, chat)
+}
+
+func (s *Service) newChat(owner string) Chat {
+	now := s.now().UTC()
+	return Chat{ID: uuid.NewString(), Owner: owner, Engine: s.engine.ID(), State: StateIdle, CreatedAt: now, UpdatedAt: now}
 }
 
 func (s *Service) List(ctx context.Context, owner string) ([]Chat, error) {

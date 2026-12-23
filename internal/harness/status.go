@@ -5,7 +5,9 @@ import (
 	"time"
 
 	"kode-stream/internal/harness/domain"
+	"kode-stream/internal/harness/ports"
 	"kode-stream/internal/harness/profiles"
+	"kode-stream/internal/workspace/settingsfile"
 )
 
 type EngineStatus struct {
@@ -30,6 +32,9 @@ type ProfileStatus struct {
 func (s *Service) profileStatus(used map[string]bool) []ProfileStatus {
 	out := []ProfileStatus{}
 	for _, status := range s.profiles.Statuses() {
+		if problem := s.heldProblem(status.Engine); problem != "" {
+			status.Problem = problem
+		}
 		out = append(out, ProfileStatus{Status: status, Used: used[status.ID]})
 	}
 	return out
@@ -199,7 +204,10 @@ func (s *Service) engineStatus(ctx context.Context) []EngineStatus {
 	s.mu.Unlock()
 	out := []EngineStatus{}
 	for _, engine := range s.engineList {
-		detection := engine.Detect(ctx)
+		detection := ports.Detection{}
+		if settingsfile.NotHeld(engine.ID(), s.held) == "" {
+			detection = engine.Detect(ctx)
+		}
 		unsupported := detection.Unsupported
 		if unsupported == nil {
 			unsupported = []string{}

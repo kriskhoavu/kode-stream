@@ -20,8 +20,9 @@ Register `/workspace` or a subdirectory in the app. The container needs write ac
 ## Container Limits
 
 - Git is in the image, but credentials are not. Provide them before any authenticated Git operation.
-- The image holds Claude Code and Codex, signed in to nothing. The stack mounts no CLI home and passes no token, so an
-  AI session or a harness run fails at the provider. See [the image](../../../README.md#the-image).
+- The image holds Claude Code alone, signed in to nothing. The stack mounts no CLI home and passes no token, so an AI
+  session or a harness run fails at the provider. `ENGINES=claudecode,codex make up` builds an image that also holds
+  Codex. See [the image](../../../README.md#the-image).
 - The host terminal, native file dialogs and path reveal are not available.
 - `KS_DISABLE` turns capabilities off. `KS_DISABLE=terminal make up` serves no terminal route and
   shows no terminal control.

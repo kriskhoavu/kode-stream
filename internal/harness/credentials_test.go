@@ -316,3 +316,70 @@ func TestAStoppedProfileLeavesTheOtherProfilesOfItsEngineRunning(t *testing.T) {
 		}
 	}
 }
+
+// A detected engine fails the test: the server never looks for a CLI its image does not hold.
+type unheldEngine struct {
+	namedEngine
+	t *testing.T
+}
+
+func (e unheldEngine) Detect(context.Context) ports.Detection {
+	e.t.Error("the server ran a CLI its image does not hold")
+	return ports.Detection{Available: true}
+}
+
+func TestARoleMovesOnlyToAnEngineTheImageHolds(t *testing.T) {
+	ctx := context.Background()
+	repository := newTestRepository(t)
+	both := []ports.Engine{newFakeEngine(happyScript), namedEngine{"codex"}}
+	dependencies := Dependencies{Repository: repository, Workspaces: fakeWorkspaces{"ws": {ID: "ws"}, "old": {ID: "old"}}, Engines: both}
+	service := New(dependencies)
+	withProfiles(t, service, "codex-api: {apiKey: made-up}\n")
+	settings := domain.DefaultSettings()
+	settings.Workspaces = []domain.WorkspaceSettings{{WorkspaceID: "old", Models: map[domain.Role]domain.RoleModel{domain.RoleCoder: {Profile: "codex-api", Model: "gpt-5"}}}, {WorkspaceID: "ws"}}
+	saved, err := service.SaveSettings(ctx, settings, 0, domain.Actor{})
+	if err != nil {
+		t.Fatalf("every engine counts without a list: %v", err)
+	}
+
+	dependencies.HeldEngines = []string{"claudecode"}
+	dependencies.Engines = []ports.Engine{newFakeEngine(happyScript), unheldEngine{namedEngine{"codex"}, t}}
+	service = New(dependencies)
+	withProfiles(t, service, "codex-api: {apiKey: made-up}\n")
+
+	// The role that was on codex before the image lost it does not lock the other settings.
+	saved.Enabled = true
+	saved, err = service.SaveSettings(ctx, saved, saved.Revision, domain.Actor{})
+	if err != nil {
+		t.Fatalf("an old role on codex refused another setting: %v", err)
+	}
+	for name, model := range map[string]domain.RoleModel{"an engine": {Engine: "codex", Model: "gpt-5"}, "a profile": {Profile: "codex-api", Model: "gpt-5"}} {
+		next, err := repository.LoadSettings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next.Workspaces[1].Models = map[domain.Role]domain.RoleModel{domain.RoleCoder: model}
+		if _, err := service.SaveSettings(ctx, next, saved.Revision, domain.Actor{}); !IsInvalid(err) || !strings.Contains(err.Error(), "workspace ws role coder: the image does not hold engine codex, only claudecode") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+
+	engines, profileIDs := service.blocked()
+	if strings.Join(engines, ",") != "codex" || !strings.Contains(strings.Join(profileIDs, ","), "codex-api") {
+		t.Errorf("blocked = %v %v", engines, profileIDs)
+	}
+	status, err := service.Status(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, engine := range status.Engines {
+		if engine.Available != (engine.ID == "claudecode") {
+			t.Errorf("engine = %#v", engine)
+		}
+	}
+	for _, profile := range status.Profiles {
+		if profile.ID == "codex-api" && !strings.Contains(profile.Problem, "the image does not hold engine codex") {
+			t.Errorf("profile = %#v", profile)
+		}
+	}
+}

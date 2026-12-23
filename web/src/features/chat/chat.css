@@ -183,6 +183,33 @@
 
 .chat-problem.is-error { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); color: var(--text); }
 
+/* A Claude session's source and directory, in place of the composer. */
+.claude-session-line {
+	display: flex;
+	align-items: center;
+	gap: 6px 12px;
+	min-height: 44px;
+	padding: 8px 14px;
+	border: 1px solid var(--line);
+	border-radius: calc(12px * var(--radius-scale));
+	background: var(--surface);
+	color: var(--muted);
+	font-size: 12.5px;
+}
+
+.claude-session-line > * { flex: none; }
+.claude-session-line .claude-session-directory { flex: 1; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+
+/* One line for a tool call. A Claude session has every tool, also ones with a long name and a long input. A chat that
+   continues one shows the same calls. */
+.has-claude-history .agent-turn-body { min-width: 0; }
+.has-claude-history .agent-work-steps { grid-template-columns: minmax(0, 1fr); }
+.has-claude-history .tool-step-title,
+.has-claude-history .tool-step-tool { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The input gives way before the tool's name. */
+.has-claude-history .tool-step-title { flex-shrink: 1000; }
+.has-claude-history .tool-step-tool { flex: 0 1 auto; max-width: 45%; }
+
 .chat-composer {
 	border: 1px solid var(--line-strong);
 	border-radius: calc(12px * var(--radius-scale));
@@ -255,6 +282,11 @@
 	.chat-link-line button { min-height: 36px; padding: 0 12px; }
 	.chat-empty h2 { font-size: 24px; }
 	.chat-dock { padding-inline: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+	/* The button and the size take a row of their own. */
+	.claude-session-line { flex-wrap: wrap; padding: 10px 12px; }
+	.claude-session-line .claude-session-directory { flex-basis: 60%; }
+	.claude-session-line .claude-session-size { flex: 1; }
+	.claude-session-line .primary { min-height: 42px; }
 	.chat-composer textarea { font-size: 16px; }
 	.chat-composer-facts > :first-child { display: none; }
 	.primary.chat-send { width: 40px; height: 40px; }

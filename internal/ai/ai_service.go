@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -32,6 +33,7 @@ type AIService struct {
 	// readsHome is a server nobody signs in to: it runs as its owner, so their home holds Claude's transcripts.
 	readsHome        bool
 	profiles         ProfileSource
+	heldEngines      []string
 	embeddedLaunchMu sync.Mutex
 	sessionRecordMu  sync.Mutex
 }
@@ -64,10 +66,10 @@ func (s *Service) Settings() (Settings, error) {
 	}
 	settings := mergeDefaults(saved, s.goos)
 	if settings.DefaultProvider == "" {
-		settings.DefaultProvider = s.firstDetected(settings.Providers)
+		settings.DefaultProvider = s.firstDetected(KindProvider, settings.Providers)
 	}
 	if settings.DefaultTerminal == "" {
-		settings.DefaultTerminal = s.firstDetected(settings.Terminals)
+		settings.DefaultTerminal = s.firstDetected(KindTerminal, settings.Terminals)
 	}
 	if settings.DefaultProvider == "" {
 		settings.DefaultProvider = firstEnabled(settings.Providers)
@@ -106,10 +108,10 @@ func (s *Service) Capabilities() ([]Capability, error) {
 	return capabilities, nil
 }
 
-func (s *Service) firstDetected(templates map[string]LaunchTemplate) string {
+func (s *Service) firstDetected(kind string, templates map[string]LaunchTemplate) string {
 	for _, id := range orderedIDs(templates) {
 		template := templates[id]
-		if template.Enabled && s.detect(template.Executable).Detected {
+		if template.Enabled && s.detectTool(kind, id, template).Detected {
 			return id
 		}
 	}
@@ -119,16 +121,26 @@ func (s *Service) firstDetected(templates map[string]LaunchTemplate) string {
 func (s *Service) detectAll(kind string, templates map[string]LaunchTemplate) []Capability {
 	result := make([]Capability, 0, len(templates))
 	for id, template := range templates {
-		capability := s.detect(template.Executable)
+		capability := s.detectTool(kind, id, template)
 		capability.ID = id
 		capability.Kind = kind
 		capability.Configured = template.Enabled
-		if !template.Enabled {
+		if !template.Enabled && capability.Reason != reasonNotHeld {
 			capability.Reason = "disabled in settings"
 		}
 		result = append(result, capability)
 	}
 	return result
+}
+
+const reasonNotHeld = "the image does not hold it"
+
+// detectTool looks for a tool's command. A provider whose engine does not count is not looked for.
+func (s *Service) detectTool(kind, id string, template LaunchTemplate) Capability {
+	if engine, ok := providerEngines[id]; ok && kind == KindProvider && len(s.heldEngines) > 0 && !slices.Contains(s.heldEngines, engine) {
+		return Capability{Executable: strings.TrimSpace(template.Executable), Reason: reasonNotHeld}
+	}
+	return s.detect(template.Executable)
 }
 
 func (s *Service) detect(executable string) Capability {

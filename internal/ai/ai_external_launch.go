@@ -115,7 +115,7 @@ func (s *Service) launchTools(providerID, terminalID string) (LaunchTemplate, La
 	if !ok || !terminal.Enabled {
 		return provider, terminal, launchError("terminal_missing", "selected terminal is unavailable")
 	}
-	if !s.detect(provider.Executable).Detected {
+	if !s.detectTool(KindProvider, providerID, provider).Detected {
 		return provider, terminal, launchError("ai_provider_missing", "selected AI provider executable was not found")
 	}
 	if !s.detect(terminal.Executable).Detected {

@@ -46,10 +46,19 @@ func (oneWorkspace) Get(_ context.Context, id string) (chat.Workspace, bool, err
 	return chat.Workspace{ID: "w1", Name: "Docs"}, id == "w1", nil
 }
 
+type oneClaudeSession struct{}
+
+func (oneClaudeSession) List(context.Context) ([]chat.ClaudeSession, error) {
+	return []chat.ClaudeSession{{ID: "s1", Title: "Cart work", Source: chat.SourceCLI}}, nil
+}
+func (oneClaudeSession) Page(context.Context, string, int, int) (chat.Page, error) {
+	return chat.Page{}, nil
+}
+
 func chatTestAPI(t *testing.T, config system.RuntimeConfig) http.Handler {
 	t.Helper()
 	dir := t.TempDir()
-	service := chat.New(chat.Dependencies{Repository: storagetest.OpenIn(t, dir, nil).Chats, Engine: heldChatEngine{}, Transcripts: noTranscripts{dir}, Root: filepath.Join(dir, "chats"), Workspaces: oneWorkspace{}, ToolsURL: "http://127.0.0.1:1",
+	service := chat.New(chat.Dependencies{Repository: storagetest.OpenIn(t, dir, nil).Chats, Engine: heldChatEngine{}, Transcripts: noTranscripts{dir}, Root: filepath.Join(dir, "chats"), Workspaces: oneWorkspace{}, ToolsURL: "http://127.0.0.1:1", ClaudeSessions: oneClaudeSession{},
 		Settings: func() (chat.EngineSettings, error) { return chat.EngineSettings{TurnsTogether: 1}, nil }})
 	t.Cleanup(func() { service.Close(5 * time.Second) })
 	return New(Dependencies{Chats: service, RuntimeConfig: config}).Routes()
@@ -75,6 +84,12 @@ func TestAChatWorksOverTheAPI(t *testing.T) {
 	}
 	id := "/" + call(http.MethodPost, "", "", http.StatusCreated)["id"].(string)
 	other := "/" + call(http.MethodPost, "", "", http.StatusCreated)["id"].(string)
+	if fork := call(http.MethodPost, "", `{"fromClaudeSession":"s1"}`, http.StatusCreated); fork["title"] != "Cart work" || fork["origin"].(map[string]any)["session"] != "s1" || fork["origin"].(map[string]any)["source"] != "cli" {
+		t.Fatalf("fork = %v", fork)
+	}
+	for body, want := range map[string]int{`{"fromClaudeSession":"s2"}`: http.StatusNotFound, `{"fromClaudeSession":""}`: http.StatusNotFound, `{"fromClaudeSession":7}`: http.StatusBadRequest, `{"title":"x"}`: http.StatusBadRequest, `{}`: http.StatusCreated} {
+		call(http.MethodPost, "", body, want)
+	}
 	if refused := call(http.MethodPatch, id, `{"workspaceId":"w2"}`, http.StatusForbidden); refused["code"] != "forbidden" {
 		t.Fatalf("refused = %v", refused)
 	}
@@ -200,7 +215,7 @@ func TestNoChatRouteAnswersWithoutTheCapability(t *testing.T) {
 			}
 		}
 	}
-	if routes != 12 {
-		t.Fatalf("%d chat routes, want 12", routes)
+	if routes != 14 {
+		t.Fatalf("%d chat routes, want 14", routes)
 	}
 }

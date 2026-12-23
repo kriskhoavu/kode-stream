@@ -25,6 +25,9 @@ you keep a Claude Code token there.
 
 The stack holds these parts:
 
+- The image holds Claude Code alone, and the sandbox needs no other CLI. A workspace of yours with a role on Codex needs
+  `ENGINES=claudecode,codex make up STACK=oauth2_proxy`. Without it the server stops at start and names the role. See
+  [the coding CLIs](../../../headless-harness.md#the-coding-clis).
 - `sandbox/workspaces.yaml` is the workspaces file. It declares the sandbox, cloned from `/sandbox/remote.git`, with its
   tasks folder as the source. Its harness settings are read-only on the board.
 - `sandbox/providers.yaml` is the providers file. It gives the profile `claude-api` a made-up key, so every role runs

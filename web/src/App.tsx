@@ -18,8 +18,10 @@ import { readStringPreference, writePreference } from './shared/preferences/stor
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
 import { ToastProvider } from './components/Toasts';
 import { ChatHeader } from './features/chat/ChatHeader';
+import { ClaudeSessionHeader } from './features/chat/ClaudeSessionHeader';
 import { waitingChats } from './features/chat/chatDisplay';
 import { useChats } from './features/chat/useChats';
+import { useClaudeSessions } from './features/chat/useClaudeSessions';
 import { runItemId } from './features/workstream/runItem';
 import './features/harness/harness.css';
 
@@ -30,6 +32,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 const KnowledgePage = lazy(() => import('./pages/KnowledgePage').then((module) => ({ default: module.KnowledgePage })));
 const CanvasPage = lazy(() => import('./pages/CanvasPage').then((module) => ({ default: module.CanvasPage })));
 const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })));
+const ClaudeSessionPage = lazy(() => import('./pages/ClaudeSessionPage').then((module) => ({ default: module.ClaudeSessionPage })));
 const BranchReviewPage = lazy(() => import('./pages/BranchReviewPage').then((module) => ({ default: module.BranchReviewPage })));
 
 export function App() {
@@ -62,6 +65,9 @@ export function App() {
   const chatOn = runtimeContext.capabilities.chat !== false;
   const chats = useChats(chatOn);
   const waiting = waitingChats(chats.list);
+  // The chat that Continue just made takes the focus on a phone too, for as long as it stays open.
+  const [continuedChat, setContinuedChat] = useState<string>();
+  const claudeSessions = useClaudeSessions(chatOn, { navShown: narrow ? drawerOpen : !leftNavCollapsed, pageOpen: route.name === 'claude-session' });
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   // A server people sign in to names the person. One nobody signs in to has no person to name.
@@ -105,6 +111,7 @@ export function App() {
     navigate(next);
   };
   useEffect(() => setDrawerOpen(false), [route, narrow]);
+  useEffect(() => setContinuedChat((chatId) => (route.name === 'chat' && route.chatId === chatId ? chatId : undefined)), [route]);
   useEffect(() => {
     if (!drawer) return;
     document.querySelector<HTMLElement>('#left-nav .left-nav-toggle')?.focus();
@@ -116,7 +123,9 @@ export function App() {
   useEffect(() => applyTheme(appSettings.theme), [appSettings.theme]);
 
   const onChat = route.name === 'chat' && chatOn;
-  const band = bandClasses(route.name, bandOf(appSettings.theme));
+  const onClaudeSession = route.name === 'claude-session' && chatOn;
+  const claudeSession = onClaudeSession ? claudeSessions.list?.find((session) => session.id === route.sessionId) : undefined;
+  const band = bandClasses(route.name === 'claude-session' ? 'chat' : route.name, bandOf(appSettings.theme));
   const shellClasses = ['app-shell', leftNavCollapsed && !narrow ? 'left-nav-collapsed' : '', drawer ? 'drawer-open' : '', band, appSettings.agentFaces ? '' : 'plain-agent-status'].filter(Boolean).join(' ');
 
   return (
@@ -124,12 +133,12 @@ export function App() {
     <ToastProvider>
     <div className={shellClasses}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
-      <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} />
+      <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} claudeSessions={claudeSessions} />
       {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
-      <header className={onChat ? 'topbar is-chat' : 'topbar'} inert={drawer}>
+      <header className={onChat || onClaudeSession ? 'topbar is-chat' : 'topbar'} inert={drawer}>
         {narrow && <button ref={menuButtonRef} className="icon-button topbar-icon nav-menu-button" type="button" aria-label={waiting > 0 ? `Open the navigation, ${waiting} ${waiting === 1 ? 'chat waits' : 'chats wait'} on you` : 'Open the navigation'} aria-controls="left-nav" aria-expanded={drawer} onClick={() => setDrawerOpen(true)}><Menu size={20} />{waiting > 0 && <span className="chat-menu-count" aria-hidden="true">{waiting}</span>}</button>}
-        {onChat ? <ChatHeader key={route.chatId ?? ''} chatId={route.chatId} chat={chats.list?.find((chat) => chat.id === route.chatId)} chats={chats} workspaces={workspaces} onDeleted={() => replace({ name: 'chat' })} /> : <div className="workspace-switcher" ref={workspaceMenuRef}>
+        {onChat ? <ChatHeader key={route.chatId ?? ''} chatId={route.chatId} chat={chats.list?.find((chat) => chat.id === route.chatId)} chats={chats} workspaces={workspaces} onDeleted={() => replace({ name: 'chat' })} onOpenSession={(sessionId) => navigate({ name: 'claude-session', sessionId })} /> : onClaudeSession ? <ClaudeSessionHeader session={claudeSession} /> : <div className="workspace-switcher" ref={workspaceMenuRef}>
           <button className="workspace-title" type="button" onClick={() => {
             setProfileMenuOpen(false);
             setActivityOpen(false);
@@ -244,8 +253,9 @@ export function App() {
         {route.name === 'settings' && <Suspense fallback={<section className="empty-state">Loading settings...</section>}><SettingsPage settings={appSettings} onChange={setAppSettings} /></Suspense>}
         {route.name === 'knowledge' && <Suspense fallback={<section className="empty-state">Loading Knowledge...</section>}><KnowledgePage workspaces={workspaces} activeWorkspace={activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'knowledge', location })} /></Suspense>}
 		{route.name === 'canvas' && <Suspense fallback={<section className="empty-state">Loading Agent Space...</section>}><CanvasPage workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'canvas', location })} onOpenItem={(itemId) => navigate({ name: 'item', itemId })} onOpenOnCard={(itemId, sessionId) => navigate({ name: 'workstream', focusedItemId: itemId, focusedSessionId: sessionId })} onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })} onOpenWorkspaces={() => navigate({ name: 'workspaces' })} /></Suspense>}
-        {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage key={route.chatId ?? ''} chatId={route.chatId} chats={chats} workspaces={workspaces} focusComposer={!narrow} onCreated={(chatId) => replace({ name: 'chat', chatId })} onNew={() => navigate({ name: 'chat' })} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} onOpenBoard={(workspaceId, itemId) => { activateWorkspace(workspaceId); navigate({ name: 'workstream', focusedItemId: itemId }); }} /></Suspense>}
-        {route.name === 'chat' && !chatOn && (dataStatus === 'loading'
+        {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage key={route.chatId ?? ''} chatId={route.chatId} chats={chats} workspaces={workspaces} focusComposer={!narrow || (route.chatId !== undefined && route.chatId === continuedChat)} onCreated={(chatId) => replace({ name: 'chat', chatId })} onNew={() => navigate({ name: 'chat' })} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} onOpenBoard={(workspaceId, itemId) => { activateWorkspace(workspaceId); navigate({ name: 'workstream', focusedItemId: itemId }); }} /></Suspense>}
+        {onClaudeSession && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ClaudeSessionPage key={route.sessionId} sessionId={route.sessionId} session={claudeSession} chats={chats} onContinued={(chatId) => { setContinuedChat(chatId); navigate({ name: 'chat', chatId }); }} onNew={() => navigate({ name: 'chat' })} /></Suspense>}
+        {(route.name === 'chat' || route.name === 'claude-session') && !chatOn && (dataStatus === 'loading'
           ? <section className="empty-state">Loading Chat...</section>
           : <section className="empty-state" role="alert"><h1>Chat is off</h1><p>This server does not serve chats.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>)}
         {route.name === 'review' && <Suspense fallback={<section className="empty-state">Loading Branch Review...</section>}><BranchReviewPage

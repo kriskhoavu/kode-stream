@@ -15,6 +15,10 @@ const ToolPrefix = "mcp__" + chattools.ServerName + "__"
 
 const toolsFile = "chat-tools.json"
 
+// envNoFeatureFlags keeps Claude Code's feature flags out of a turn. They change between two processes and change its
+// system prompt with them, and the next turn then writes the whole conversation to the prompt cache again.
+const envNoFeatureFlags = "CLAUDE_CODE_DISABLE_FEATURE_FLAGS"
+
 func toolsPath(dir string) string { return filepath.Join(dir, toolsFile) }
 
 func allowedTools(server *chat.ToolServer) []string {
@@ -55,7 +59,8 @@ func writeTools(dir, command string, server *chat.ToolServer) (func(), error) {
 
 // environment adds the token to the variables of the provider profile, for the engine's process only.
 func environment(invocation chat.Invocation) map[string]string {
-	env := make(map[string]string, len(invocation.Settings.Env)+1)
+	env := make(map[string]string, len(invocation.Settings.Env)+2)
+	env[envNoFeatureFlags] = "1"
 	for name, value := range invocation.Settings.Env {
 		env[name] = value
 	}

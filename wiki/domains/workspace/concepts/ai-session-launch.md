@@ -8,6 +8,7 @@ sourceRef: |
   PM-018 (plan retired) | External session launch
   PM-020 (plan retired) | Embedded terminal
   PM-027 (plan retired) | Launch composer and layouts
+  KS-012 | The image holds the engines it names
 lastVerified: 2026-12-17
 ---
 
@@ -21,6 +22,8 @@ lastVerified: 2026-12-17
 
 Kode Stream checks each capability against the provider's catalog. The prompt carries only the chosen workspace or item context.
 
+[live] On a server whose image does not hold a provider's CLI, Settings → **AI tools** says "the image does not hold it", and the provider starts no session and no chat, whatever its command is. The rule covers Claude, Codex and OpenCode. A local server limits nothing. Evidence: `internal/ai/ai_service.go:136`, `internal/ai/ai_launch_profile.go:21`, `web/src/pages/SettingsPage.tsx:226`. See [[platform-application-reference]].
+
 ## Choose Embedded Or External
 <!-- chunkId: workspace-ai-session-launch-surface -->
 <!-- keywords: external terminal, PTY, terminal adapter, safe record -->
@@ -33,7 +36,7 @@ An external launch hands the process to the terminal adapter. An embedded launch
 <!-- chunkId: workspace-ai-session-launch-profile -->
 <!-- keywords: provider profile, sign-in, API key, gateway, terminal environment -->
 
-[live] An AI provider of Claude, Codex or OpenCode may name a provider profile of its engine. Its terminal then holds that profile's variables and no other profile's. Evidence: `internal/ai/ai_launch_profile.go:60`, `internal/ai/ai_launch_command.go:17`.
+[live] An AI provider of Claude, Codex or OpenCode may name a provider profile of its engine. Its terminal then holds that profile's variables and no other profile's. Evidence: `internal/ai/ai_launch_profile.go:67`, `internal/ai/ai_launch_command.go:17`.
 
 Settings, under **AI tools**, offers the available profiles of each provider's engine. Empty keeps the CLI's own sign-in, and the terminal inherits the server's environment. A profile that is not configured or stopped refuses the launch and names its fields, never a value. An external terminal's wrapper script exports the profile's variables and clears the catalog's others. The script deletes itself when it starts. An embedded terminal gets the same environment directly. A server with sign-in serves no terminal, and `KS_DISABLE=terminal` turns terminals off on any server. See [[platform-harness]] for the catalog and the providers file.
 

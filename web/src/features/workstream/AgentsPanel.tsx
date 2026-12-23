@@ -28,7 +28,7 @@ export type AgentsMode = 'run' | 'sessions';
 export interface AgentPaneHarness { client: HarnessClient; run?: HarnessRun; detail?: HarnessRunDetail; reload: () => Promise<unknown> }
 
 const CLUSTER_LIMIT = 3;
-const FORK_WARNING_MS = 2 * 60_000;
+const MAY_BE_OPEN_MS = 2 * 60_000;
 
 export function agentFocusKey(focus?: AgentFocus): string {
 	return !focus ? '' : focus.kind === 'launch' ? 'launch' : `${focus.kind}:${focus.id}`;
@@ -233,7 +233,7 @@ function TranscriptPane({ conversation, transcript, itemId, workspaceId, back, o
 			.catch((caught) => { if (!controller.signal.aborted) setError(caught instanceof ApiError && caught.status === 404 ? 'This conversation is no longer in the workspace.' : 'The conversation could not be read.'); });
 		return () => controller.abort();
 	}, [conversation, workspaceId, transcript?.lastActiveAt]);
-	const mayBeOpen = transcript ? Date.now() - Date.parse(transcript.lastActiveAt) <= FORK_WARNING_MS : false;
+	const mayBeOpen = transcript ? Date.now() - Date.parse(transcript.lastActiveAt) <= MAY_BE_OPEN_MS : false;
 	const resume = async () => {
 		setResuming(true);
 		setError('');
@@ -251,7 +251,7 @@ function TranscriptPane({ conversation, transcript, itemId, workspaceId, back, o
 			<span className="agent-pane-title"><AgentChip hollow /><strong>Claude Code</strong><span>{transcript ? `In your terminal · last ${formatAge(transcript.lastActiveAt)}` : 'In your terminal'}</span></span>
 			<button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>
 		</header>
-		{mayBeOpen && <p className="agent-pane-warning" role="note">This conversation may still be open in your terminal; continuing here forks it.</p>}
+		{mayBeOpen && <p className="agent-pane-warning" role="note">This conversation goes on in place, so if it is still open in your terminal, close it there first, or one of the two can lose a turn.</p>}
 		{error && <p className="error" role="alert">{error}</p>}
 		<TranscriptTurns turns={turns} label="Latest turns" placeholder={error ? undefined : 'Reading the conversation…'} />
 	</section>;

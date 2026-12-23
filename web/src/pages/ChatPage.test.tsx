@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { Chats } from '../features/chat/useChats';
 import { chat, FakeEventSource } from '../features/chat/testData';
 import type { ChatTimelineEvent, ClaudeTurn, WorkspaceConfig } from '../lib/types';
@@ -142,6 +142,75 @@ describe('ChatPage', () => {
 		expect(await screen.findByText('A')).toBeInTheDocument();
 		expect(turns.mock.calls.map(([, before]) => before)).toEqual([undefined, 2]);
 		expect(screen.getAllByRole('listitem').map((item) => item.querySelector('p')?.textContent)).toEqual(['A', 'a', 'B', 'b']);
+	});
+
+	describe('a chat that continues a Claude session', () => {
+		const fork = (change: Parameters<typeof chat>[1] = {}) => chat('a', { turns: 0, origin: { session: 's', source: 'desktop' }, ...change });
+		const own = [user('From the session'), claude('Its answer'), user('Go on'), claude('Gladly')];
+		const texts = () => [...document.querySelectorAll('.agent-turn')].map((turn) => turn.querySelector('p, .agent-turn-text')?.textContent);
+		let history: MockInstance<typeof api.claudeSessionTurns>;
+		let turns: MockInstance<typeof api.chatTurns>;
+		beforeEach(() => {
+			history = vi.spyOn(api, 'claudeSessionTurns').mockImplementation(async (_id, before) => (before === 1 ? { turns: [user('Long ago')], before: 0 } : { turns: [user('From the session')], before: 1 }));
+			turns = vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: own, before: 0 });
+		});
+
+		it('shows the history of the session until its first turn ended, and its own text after it', async () => {
+			open('a');
+			await stream({ type: 'chat', chat: fork() });
+			await screen.findByText('Long ago');
+			expect(history.mock.calls.map(([id, before]) => [id, before])).toEqual([['s', undefined], ['s', 1]]);
+			expect(turns).not.toHaveBeenCalled();
+			// The history ends with a message that has no answer yet. Nobody stopped a reply in this chat.
+			expect(screen.queryByText('You stopped this reply.')).not.toBeInTheDocument();
+			expect(document.querySelector('.has-claude-history')).toBeInTheDocument();
+			await stream({ type: 'started', message: 'Go on' }, { type: 'text', text: 'Gladly' });
+			expect(texts()).toEqual(['Long ago', 'From the session', 'Go on', 'Gladly']);
+			await stream({ type: 'ended', chat: fork({ turns: 1 }) });
+			expect(turns.mock.calls).toEqual([['a', undefined, expect.anything()]]);
+			expect(texts()).toEqual(['From the session', 'Its answer', 'Go on', 'Gladly']);
+			expect(history).toHaveBeenCalledTimes(2);
+		});
+
+		it('keeps the history and the message of a first turn that was refused', async () => {
+			open('a');
+			await stream({ type: 'chat', chat: fork() });
+			await stream({ type: 'started', message: 'Go on' }, { type: 'ended', chat: fork({ state: 'failed', failure: 'engine_error' }), error: 'No conversation found with session ID: s' });
+			expect(texts()).toEqual(['Long ago', 'From the session', 'Go on']);
+			expect(screen.getByText(/Claude Code reported an error/)).toHaveTextContent('No conversation found with session ID: s');
+			expect(turns).not.toHaveBeenCalled();
+			write('Again');
+			expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+		});
+
+		it('keeps a stopped first answer, and reads what is older from where the history came from', async () => {
+			history.mockImplementation(async (_id, before) => (before ? new Promise(() => undefined) : { turns: [user('From the session')], before: 1 }));
+			open('a');
+			await stream({ type: 'chat', chat: fork() });
+			await stream({ type: 'started', message: 'Go on' }, { type: 'text', text: 'Glad' }, { type: 'ended', chat: fork({ turns: 1 }), stopped: true });
+			await stream({ type: 'started', message: 'Once more' }, { type: 'text', text: 'Sure' });
+			turns.mockResolvedValue({ turns: [user('Go on'), user('Once more'), claude('Sure')], before: 0 });
+			await stream({ type: 'ended', chat: fork({ turns: 2 }) });
+			expect(texts()).toEqual(['From the session', 'Go on', 'Glad', 'Once more', 'Sure']);
+			expect(history).toHaveBeenLastCalledWith('s', 1);
+			expect(turns.mock.calls.every(([, before]) => before === undefined)).toBe(true);
+		});
+
+		it('reads its own text when it has had a turn', async () => {
+			open('a');
+			await stream({ type: 'chat', chat: fork({ turns: 3 }) });
+			expect(await screen.findByText('Its answer')).toBeInTheDocument();
+			expect(history).not.toHaveBeenCalled();
+		});
+
+		it('says so when the session is not in the list any more', async () => {
+			history.mockRejectedValue(new ApiError('no Claude session has this id', undefined, undefined, { status: 404 }));
+			open('a');
+			await stream({ type: 'chat', chat: fork() });
+			expect(await screen.findByText(/no longer lists the Claude session/)).toBeInTheDocument();
+			write('Go on');
+			expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+		});
 	});
 
 	describe('the link', () => {

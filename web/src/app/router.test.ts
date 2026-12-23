@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canvasLocationFromSearch, canvasPath, knowledgeLocationFromSearch, knowledgePath, pathForRoute, reviewLocationFromSearch, reviewPath, routeDescriptors, routeFromLocation } from './router';
+import { canvasLocationFromSearch, canvasPath, knowledgeLocationFromSearch, knowledgePath, pathForRoute, reviewLocationFromSearch, reviewPath, routeDescriptors, routeFromLocation, routeFromPath } from './router';
 
 describe('router', () => {
   it('parses item workspace routes', () => {
@@ -28,6 +28,13 @@ describe('router', () => {
     expect(pathForRoute({ name: 'chat' })).toBe('/chat');
     expect(pathForRoute({ name: 'chat', chatId: 'chat 1' })).toBe('/chat/chat%201');
     expect(routeDescriptors.chat.title).toBe('Chat · Kode Stream');
+  });
+
+  it('parses and builds the page of a Claude session', () => {
+    expect(routeFromPath('/chat/claude/session%201')).toEqual({ name: 'claude-session', sessionId: 'session 1' });
+    expect(routeFromPath('/chat/claude/one/two')).toEqual({ name: 'not-found', path: '/chat/claude/one/two' });
+    expect(pathForRoute({ name: 'claude-session', sessionId: 'session 1' })).toBe('/chat/claude/session%201');
+    expect(routeDescriptors['claude-session'].title).toBe('Claude session · Kode Stream');
   });
 
   it('builds paths for routes', () => {

@@ -312,6 +312,8 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodGet, "/chat/sessions/:id/events", "chat", protectedRoute, a.chat.route(a.chat.events)},
 		{http.MethodGet, "/chat/sessions/:id/timeline", "chat", protectedRoute, a.chat.route(a.chat.timeline)},
 		{http.MethodGet, "/chat/tasks/:taskId", "chat", protectedRoute, a.chat.route(a.chat.taskChat)},
+		{http.MethodGet, "/chat/claude-sessions", "chat", protectedRoute, a.chat.route(a.chat.claudeSessions)},
+		{http.MethodGet, "/chat/claude-sessions/:id/turns", "chat", protectedRoute, a.chat.route(a.chat.claudeSessionTurns)},
 		{http.MethodPost, "/chat/tools/call", "chat-tools", protectedRoute, a.chat.route(a.chat.callTool)},
 	}
 }

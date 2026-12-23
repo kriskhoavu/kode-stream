@@ -1,4 +1,4 @@
-import type { Chat, ChatEvent } from '../../lib/types';
+import type { Chat, ChatEvent, ClaudeSession } from '../../lib/types';
 
 export function chat(id: string, change: Partial<Chat> = {}): Chat {
 	return {
@@ -6,6 +6,10 @@ export function chat(id: string, change: Partial<Chat> = {}): Chat {
 		usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
 		transcriptMissing: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...change
 	};
+}
+
+export function claudeSession(id: string, change: Partial<ClaudeSession> = {}): ClaudeSession {
+	return { id, title: `Session ${id}`, source: 'desktop', directory: `/work/${id}`, messages: 2, updatedAt: '2026-01-01T00:00:00.000Z', ...change };
 }
 
 /** The browser's stream, driven by a test. */

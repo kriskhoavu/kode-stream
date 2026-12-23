@@ -58,9 +58,9 @@ It picks a safe view for Markdown, structured text, images, HTML and source. Lar
 <!-- chunkId: workspace-workstream-explorer-left-nav -->
 <!-- keywords: navigation, sidebar, chats, manage workspaces, drawer -->
 
-[live] The left nav has a **Workspace** section with Workstream, Agent Space and Knowledge, then **Chats** where the server serves chats, then **Manage Workspaces** and the last scan. It folds to icons, and the browser keeps that choice. Settings opens from the user menu. Evidence: `web/src/app/AppNavigation.tsx:34`, `web/src/App.tsx:91`, `web/src/App.tsx:191`.
+[live] The left nav has a **Workspace** section with Workstream, Agent Space and Knowledge, then **Chats** where the server serves chats, then **Manage Workspaces** and the last scan. It folds to icons, and the browser keeps that choice. Settings opens from the user menu. Evidence: `web/src/app/AppNavigation.tsx:36`, `web/src/App.tsx:97`, `web/src/App.tsx:200`.
 
-[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:97`, `web/src/App.tsx:131`.
+[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:103`, `web/src/App.tsx:140`.
 
 ## Not supported
 <!-- chunkId: workspace-workstream-explorer-not-supported -->

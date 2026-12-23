@@ -25,6 +25,13 @@ func (s *Service) ConfigureProfiles(source ProfileSource) *Service {
 	return s
 }
 
+// ConfigureEngines names the engines that count. A provider of another engine is never found, whatever its command, so
+// no session, chat or terminal starts it. Without this call every engine counts.
+func (s *Service) ConfigureEngines(held []string) *Service {
+	s.heldEngines = held
+	return s
+}
+
 // checkProfiles refuses a provider whose profile is not a profile of its engine.
 func (s *Service) checkProfiles(settings Settings) error {
 	ids := make([]string, 0, len(settings.Providers))

@@ -52,7 +52,7 @@ func respondChat(w http.ResponseWriter, status int, data any, err error) {
 		writeJSON(w, status, data)
 	case errors.As(err, &invalid):
 		fail(http.StatusBadRequest, "invalid_request", "")
-	case errors.Is(err, chat.ErrNotFound):
+	case errors.Is(err, chat.ErrNotFound), errors.Is(err, chat.ErrNoClaudeSession):
 		fail(http.StatusNotFound, "not_found", "")
 	case errors.Is(err, chat.ErrNothingFound):
 		fail(http.StatusNotFound, "nothing_found", "")
@@ -84,7 +84,20 @@ func (a *chatController) list(w http.ResponseWriter, r *http.Request) {
 	respondChat(w, http.StatusOK, chats, err)
 }
 
+// create starts an empty chat, or with fromClaudeSession a chat that continues a Claude session. A request without a body
+// is one for an empty chat.
 func (a *chatController) create(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		FromClaudeSession *string `json:"fromClaudeSession"`
+	}
+	if r.ContentLength != 0 && !decodeLimitedJSON(w, r, &input, maxChatBodyBytes, true) {
+		return
+	}
+	if input.FromClaudeSession != nil {
+		created, err := a.chats.Continue(r.Context(), chatOwner(r), *input.FromClaudeSession)
+		respondChat(w, http.StatusCreated, created, err)
+		return
+	}
 	created, err := a.chats.Create(r.Context(), chatOwner(r))
 	respondChat(w, http.StatusCreated, created, err)
 }
@@ -189,17 +202,39 @@ func (a *chatController) stop(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *chatController) turns(w http.ResponseWriter, r *http.Request) {
-	before := 0
-	if raw := strings.TrimSpace(r.URL.Query().Get("before")); raw != "" {
-		value, err := strconv.Atoi(raw)
-		if err != nil || value < 1 {
-			respondChat(w, 0, nil, chat.InvalidError{Message: "before must be a cursor from an earlier page"})
-			return
-		}
-		before = value
+	before, limit, err := pageQuery(r)
+	if err != nil {
+		respondChat(w, 0, nil, err)
+		return
 	}
-	page, err := a.chats.Turns(r.Context(), chatOwner(r), r.PathValue("id"), before, queryLimit(r, chat.PageLimit, chat.PageLimit))
+	page, err := a.chats.Turns(r.Context(), chatOwner(r), r.PathValue("id"), before, limit)
 	respondChat(w, http.StatusOK, page, err)
+}
+
+// claudeSessions lists the Claude Code conversations that Kode Stream did not start.
+func (a *chatController) claudeSessions(w http.ResponseWriter, r *http.Request) {
+	sessions, err := a.chats.ClaudeSessions(r.Context())
+	respondChat(w, http.StatusOK, sessions, err)
+}
+
+func (a *chatController) claudeSessionTurns(w http.ResponseWriter, r *http.Request) {
+	before, limit, err := pageQuery(r)
+	if err != nil {
+		respondChat(w, 0, nil, err)
+		return
+	}
+	page, err := a.chats.ClaudeSessionTurns(r.Context(), r.PathValue("id"), before, limit)
+	respondChat(w, http.StatusOK, page, err)
+}
+
+// pageQuery reads the cursor and the size of a page of a conversation.
+func pageQuery(r *http.Request) (before, limit int, err error) {
+	if raw := strings.TrimSpace(r.URL.Query().Get("before")); raw != "" {
+		if before, err = strconv.Atoi(raw); err != nil || before < 1 {
+			return 0, 0, chat.InvalidError{Message: "before must be a cursor from an earlier page"}
+		}
+	}
+	return before, queryLimit(r, chat.PageLimit, chat.PageLimit), nil
 }
 
 // No event name, so EventSource.onmessage gets every type. A stream outlives its turn, so one stream serves a page for

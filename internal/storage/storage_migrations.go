@@ -258,6 +258,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 19,
 		Name:    "chats",
 		SQL:     chatsSQL,
+	}, {
+		Version: 20,
+		Name:    "chat_origin",
+		SQL:     chatOriginSQL,
 	}}
 }
 
@@ -266,6 +270,10 @@ const chatsSQL = `CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, owner_i
 CREATE INDEX IF NOT EXISTS chats_owner ON chats (owner_id, updated_at);
 CREATE TABLE IF NOT EXISTS chat_events (seq INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT NOT NULL DEFAULT '', workspace_id TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_events_chat ON chat_events (chat_id, seq);`
+
+// The Claude session that a chat continues: its id and where it ran. Both are empty for a chat that started as a chat.
+const chatOriginSQL = `ALTER TABLE chats ADD COLUMN origin_conversation TEXT NOT NULL DEFAULT '';
+ALTER TABLE chats ADD COLUMN origin_source TEXT NOT NULL DEFAULT '';`
 
 // A local task file belongs to its workspace, so two workspaces may each hold task T-1.
 // A tracker ticket stays one task: the poller looks it up in every workspace.

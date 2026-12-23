@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { chat, claudeSession, FakeEventSource } from './features/chat/testData';
 import { api } from './shared/api';
 import type { WorkspaceConfig } from './lib/types';
 
@@ -88,6 +89,8 @@ describe('App on a narrow window', () => {
     vi.spyOn(api, 'state').mockResolvedValue({} as never);
     vi.spyOn(api, 'workspaces').mockResolvedValue([]);
     vi.spyOn(api, 'chats').mockResolvedValue([]);
+    vi.spyOn(api, 'claudeSessions').mockResolvedValue([claudeSession('a', { title: 'Cart work' })]);
+    vi.spyOn(api, 'claudeSessionTurns').mockResolvedValue({ turns: [{ role: 'user', text: 'Look at the cart' }], before: 0 });
   }
 
   it('opens the navigation as a drawer, and closes it with Escape and with a choice', async () => {
@@ -110,6 +113,40 @@ describe('App on a narrow window', () => {
     expect(nav).toHaveAttribute('inert');
     expect(document.title).toBe('Chat · Kode Stream');
   });
+
+  it('opens a Claude session from the drawer', async () => {
+    narrow();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the navigation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Claude sessions/ }));
+    expect(document.getElementById('left-nav')).not.toHaveAttribute('inert');
+    fireEvent.click(await screen.findByRole('button', { name: /Cart work/ }));
+    expect(await screen.findByText('Look at the cart', undefined, { timeout: 4000 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/chat/claude/a');
+    expect(screen.getByRole('heading', { name: 'Cart work' })).toBeInTheDocument();
+    expect(document.getElementById('left-nav')).toHaveAttribute('inert');
+  });
+});
+
+describe('Continue in Kode Stream', () => {
+  it('opens the new chat with the composer in focus, on a narrow window too', async () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    vi.stubGlobal('EventSource', FakeEventSource);
+    vi.spyOn(api, 'state').mockResolvedValue({} as never);
+    vi.spyOn(api, 'workspaces').mockResolvedValue([]);
+    vi.spyOn(api, 'chats').mockResolvedValue([]);
+    vi.spyOn(api, 'chatTimeline').mockResolvedValue([]);
+    vi.spyOn(api, 'claudeSessions').mockResolvedValue([claudeSession('a', { title: 'Cart work' })]);
+    vi.spyOn(api, 'claudeSessionTurns').mockResolvedValue({ turns: [{ role: 'user', text: 'Look at the cart' }], before: 0 });
+    vi.spyOn(api, 'continueClaudeSession').mockResolvedValue(chat('new', { title: 'Cart work', turns: 0, origin: { session: 'a', source: 'desktop' } }));
+    window.history.replaceState(null, '', '/chat/claude/a');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue in Kode Stream' }, { timeout: 4000 }));
+    await waitFor(() => expect(window.location.pathname).toBe('/chat/new'));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus(), { timeout: 4000 });
+    fireEvent.click(screen.getByRole('link', { name: 'Continued from a Claude session' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/chat/claude/a'));
+  });
 });
 
 describe('App without the chat capability', () => {
@@ -122,5 +159,18 @@ describe('App without the chat capability', () => {
     expect(await screen.findByRole('heading', { name: 'Chat is off' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Chats' })).not.toBeInTheDocument();
     expect(chats).not.toHaveBeenCalled();
+  });
+
+  it('has no Claude sessions either', async () => {
+    vi.spyOn(api, 'state').mockResolvedValue({ capabilities: { chat: false } } as never);
+    vi.spyOn(api, 'workspaces').mockResolvedValue([]);
+    const sessions = vi.spyOn(api, 'claudeSessions').mockResolvedValue([]);
+    const turns = vi.spyOn(api, 'claudeSessionTurns');
+    window.history.replaceState(null, '', '/chat/claude/a');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Chat is off' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Claude sessions' })).not.toBeInTheDocument();
+    expect(sessions).not.toHaveBeenCalled();
+    expect(turns).not.toHaveBeenCalled();
   });
 });

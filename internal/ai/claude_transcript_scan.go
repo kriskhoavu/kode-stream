@@ -35,6 +35,9 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 		if scan.cwd == "" && line.Cwd != "" {
 			scan.cwd = line.Cwd
 		}
+		if line.Entrypoint != "" && (scan.entrypoint == "" || scan.entrypoint == claudeHeadlessEntrypoint) {
+			scan.entrypoint = line.Entrypoint
+		}
 		if line.GitBranch != "" {
 			scan.summary.Branch = line.GitBranch
 		}
@@ -47,6 +50,8 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 		switch {
 		case line.Type == "custom-title" && strings.TrimSpace(line.CustomTitle) != "":
 			scan.title = shortTopic(line.CustomTitle)
+		case line.Type == "ai-title" && strings.TrimSpace(line.AITitle) != "" && scan.title == "":
+			scan.title = shortTopic(line.AITitle)
 		case line.Type == "summary" && strings.TrimSpace(line.Summary) != "" && scan.title == "":
 			scan.title = shortTopic(line.Summary)
 		}
@@ -77,11 +82,9 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 	if scan.summary.LastActiveAt.IsZero() {
 		scan.summary.LastActiveAt = info.ModTime()
 	}
-	if needles != nil {
-		c.mu.Lock()
-		c.scans[path] = scan
-		c.mu.Unlock()
-	}
+	c.mu.Lock()
+	c.scans[path] = scan
+	c.mu.Unlock()
 	return scan, nil
 }
 

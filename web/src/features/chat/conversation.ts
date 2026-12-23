@@ -30,6 +30,11 @@ export type ConversationAction =
 	/** The last page of the transcript, for the turn that just ended. */
 	| { type: 'recorded'; page: ChatPage };
 
+/** The Claude session to read in place of the chat's own text. A chat that continues one has no text before its first turn. */
+export function historyOf(chat?: Pick<Chat, 'origin' | 'turns'>): string | undefined {
+	return chat?.turns === 0 ? chat.origin?.session : undefined;
+}
+
 export const emptyConversation: Conversation = { older: 0, before: 0, stops: [] };
 
 export function conversationReducer(state: Conversation, action: ConversationAction): Conversation {
@@ -113,7 +118,8 @@ export function chatNotice({ chat, turns, live, stops, older, error }: Conversat
 		case 'interrupted': return { tone: 'warning', text: 'The server stopped during the last turn, so its answer may not be complete. Send a message to go on.' };
 		case 'failed': return { tone: 'warning', text: failureText(chat), detail: error };
 		default: {
-			const unanswered = turns?.at(-1)?.role === 'user' && !stops.includes(turns.length - older);
+			// The last message of a Claude session's history is not one of this chat's.
+			const unanswered = !historyOf(chat) && turns?.at(-1)?.role === 'user' && !stops.includes(turns.length - older);
 			return unanswered ? { tone: 'plain', text: stoppedText } : undefined;
 		}
 	}

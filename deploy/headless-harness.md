@@ -7,11 +7,10 @@ image, the workspaces file and the harness settings.
 
 ## The Image
 
-The image is `deploy/docker/image/kode-stream/Dockerfile`, one image for every server. It holds Kode Stream, Git, curl,
-bash, Node 24, Claude Code (`claude`) and Codex (`codex`). Each CLI is pinned by version in an `ARG`
-(`CLAUDE_CODE_VERSION`, `CODEX_VERSION`). OpenCode is not in it.
+The image is `deploy/docker/image/kode-stream/Dockerfile`, one image for every server. It holds Kode Stream, Git,
+curl, bash, Node 24 and the coding CLIs that its build names. By default that is Claude Code (`claude`) alone.
 
-The user is uid 10001, with shell `/bin/bash` and home `/home/kode-stream`, which it owns. Both CLIs keep their state
+The user is uid 10001, with shell `/bin/bash` and home `/home/kode-stream`, which it owns. Each CLI keeps its state
 under the home. The data directory is `/var/lib/kode-stream`.
 
 The harness runs each workspace's tests, so the workspace's toolchain must be in the image. `RUNTIME_BASE` names the
@@ -22,19 +21,58 @@ docker build --file deploy/docker/image/kode-stream/Dockerfile \
   --build-arg RUNTIME_BASE=eclipse-temurin:25-jdk@sha256:<digest> --tag kode-stream:jdk .
 ```
 
-`make image-check` builds both bases and runs each tool as uid 10001. It probes the host's native platform only.
+`make image-check` builds the default image, the image on a JDK base and an image with every CLI of the manifest. It runs
+each tool as uid 10001 and fails when a CLI that `ENGINES` does not name is on the path. It probes the host's native
+platform only.
 
 The image sets `KS_AUTH_MODE=oauth2_proxy` and `KS_BIND_ADDR=0.0.0.0`, so a bare image starts with
 sign-in and needs its sign-in settings. `KS_AUTH_MODE=none` runs it without sign-in.
 
 The image holds no credential and no workspace. The deployment gives each engine credential in the providers file.
-Codex's sandbox needs unprivileged user namespaces, which a container runtime may refuse.
+In an image that holds Codex, its sandbox needs unprivileged user namespaces, which a container runtime may refuse.
+
+### The Coding CLIs
+
+Three things say which CLIs the image holds:
+
+| Thing        | Where                                      | What it says                                                        |
+|--------------|--------------------------------------------|---------------------------------------------------------------------|
+| The manifest | `deploy/docker/image/kode-stream/engines`  | Each CLI the image can hold: engine id, command, package, version   |
+| `ENGINES`    | A build argument, by default `claudecode`  | The engine ids to install, separated by commas                      |
+| `KS_ENGINES` | A variable the image sets to the same list | The engines that count. Do not set it: the image knows its CLIs     |
+
+An engine id is `claudecode`, `codex` or `opencode`. The build fails on an id outside the manifest and installs nothing.
+OpenCode is not in the manifest.
+
+```bash
+docker build --file deploy/docker/image/kode-stream/Dockerfile \
+  --build-arg ENGINES=claudecode,codex --tag kode-stream:codex .
+```
+
+`KS_ENGINES` decides what a server runs on:
+
+- An unknown id stops the server at start, and stops `kode-stream workspaces check`.
+- A role of the workspaces file on an engine outside the list stops both too. The message names the workspace, the role
+  and the engine. A role that names a profile counts as the profile's engine, and a role the file does not name as
+  Claude Code.
+- The board refuses to move a role to such an engine, with the same words. A role that was on it before stays, and its
+  runs wait.
+- No session and no chat starts such an engine. **Settings**, under **AI tools**, says that the image does not hold it.
+- Unset, as on a local server, every engine counts.
+
+To move a CLI to a new version, change its line in the manifest. To add a CLI:
+
+1. Add its line to the manifest. Its engine id must be an engine of the code.
+2. Run `make image-check`, which builds an image with every line.
+3. Add its id to `ENGINES` in the build of each image that needs it.
+4. Give its provider profile in the [providers file](#provider-profiles) of each server that runs roles on it.
 
 ## Environment
 
 | Variable                              | Value                                                                |
 |---------------------------------------|----------------------------------------------------------------------|
 | `KS_AUTH_MODE`                        | `oauth2_proxy`, which the image sets                                 |
+| `KS_ENGINES`                          | The engines that count. The image sets it to the CLIs it holds       |
 | `KS_WORKSPACES_FILE`                  | Required on a server with sign-in. The path of the workspaces file   |
 | `KS_ALLOWED_REMOTES`                  | Optional. Remotes an admin may add as hosted workspaces, by comma    |
 | `KS_HARNESS_BOT_TOKEN`                | The bearer token of the chat bot's routes                            |
@@ -54,9 +92,9 @@ session, Git, write, runtime or verification action on any server. The harness s
 
 `kode-stream workspaces check <file>` loads a workspaces file with the server's loader and prints what each workspace
 declares. It contacts no remote. It exits non-zero on a file the server would stop on, and on a `jira` source in a
-workspace with no `jira` connection. With `--providers <file>` it also prints the profile each role runs on, and exits
-non-zero on a role whose profile is unknown or not configured, as the server does at start. Run it in the image a
-deployment installs, before the install:
+workspace with no `jira` connection. It also exits non-zero on a role whose engine the image does not hold. With
+`--providers <file>` it also prints the profile each role runs on, and exits non-zero on a role whose profile is
+unknown or not configured, as the server does at start. Run it in the image a deployment installs, before the install:
 
 ```bash
 kode-stream workspaces check /etc/kode-stream/workspaces.yaml --providers /etc/kode-stream-providers/providers.yaml
@@ -97,6 +135,8 @@ workspaces:
         planner: {engine: claudecode, model: opus}
         coder: {profile: codex-api, model: gpt-5}
 ```
+
+This `coder` needs an image whose `ENGINES` names `codex`.
 
 `autoStart: true` starts each task the sources find. `askQuestions: false` lets a run go on with nobody to answer: an
 agent takes the best option itself, and its choices show at plan approval and at Review. A person still approves the

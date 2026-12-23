@@ -11,6 +11,7 @@ sourceRef: |
   KS-006 (plan retired) | Implementation plan
   PM-044 (plan retired) | Model policy
   KS-011 (plan retired) | A chat reads. Changes go through tasks
+  KS-012 | The image holds the engines it names
 lastVerified: 2026-12-22
 ---
 
@@ -18,7 +19,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file, the Canvas and the chat import only its `domain` and `profiles` packages, and the chat imports `domain` alone. Evidence: `internal/server/server.go:235`, `internal/storage/storage.go:46`, `internal/canvas/agent_nodes.go:9`, `internal/chat/ports.go:7`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file, the Canvas and the chat import only its `domain` and `profiles` packages, and the chat imports `domain` alone. Evidence: `internal/server/server.go:242`, `internal/storage/storage.go:46`, `internal/canvas/agent_nodes.go:9`, `internal/chat/ports.go:7`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
@@ -105,7 +106,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 [live] A request sent back at Review or plan approval reaches the next producer as a blocking finding, and every later checker as a request on top of the issue. Evidence: `internal/harness/approvals.go:323`.
 
-[live] A run's worktree lives under `<data dir>/harness/worktrees/`, outside every workspace. `KS_HARNESS_WORKTREE_ROOT` moves it. Evidence: `internal/harness/harness.go:48`.
+[live] A run's worktree lives under `<data dir>/harness/worktrees/`, outside every workspace. `KS_HARNESS_WORKTREE_ROOT` moves it. Evidence: `internal/harness/harness.go:49`.
 
 [live] A passed run's worktree is removed at once. A cancelled or failed run keeps its worktree for `retentionDays`, and its branch after that. Evidence: `internal/harness/stages.go:271`.
 
@@ -143,6 +144,23 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 
 [live] A brief has six parts. Outside text sits inside task-data delimiters after a sentence saying it is data. The report is read from `.harness/report.json`, or from a final fenced block that opens with ```` ```json harness-report ````, capped at 64 KB and validated per role. Evidence: `internal/harness/application/brief/compose.go:10`, `internal/harness/application/brief/report.go:19`.
 
+## Engines That Count
+<!-- chunkId: platform-harness-reference-held-engines -->
+<!-- keywords: KS_ENGINES, refused role, workspaces check, missing cli -->
+
+[live] `KS_ENGINES` lists the engines whose CLI the image holds, separated by commas: `claudecode`, `codex` or `opencode`. The image sets it. Unset, as on a local server, every engine counts. Evidence: `internal/workspace/settingsfile/engines.go:13`, `internal/workspace/settingsfile/engines.go:19`.
+
+| Where a role names an engine that does not count | What happens                                                                               | Evidence                             |
+|--------------------------------------------------|--------------------------------------------------------------------------------------------|--------------------------------------|
+| The workspaces file, at start                    | The server does not start                                                                  | `internal/server/server.go:282`      |
+| `kode-stream workspaces check`                   | The check fails                                                                            | `cmd/kode-stream/main.go:106`        |
+| A save of the settings that moves a role there   | The save is refused                                                                        | `internal/harness/harness.go:276`    |
+| Settings that had the role there before          | The role stays, so the other settings can be saved. Its runs wait, and the status says why | `internal/harness/credentials.go:42` |
+
+[live] The first three refuse with one text, such as "workspace shop role coder: the image does not hold engine codex, only claudecode". In the workspaces file, a role that names a profile counts as the profile's engine, and a role without a name as the built-in default. A workspace whose harness is off there is not checked. Evidence: `internal/workspace/settingsfile/engines.go:50`, `internal/workspace/hosted/providers.go:32`.
+
+[[platform-application-reference]] has the manifest, the build argument and how to add a CLI.
+
 ## Scope
 <!-- chunkId: platform-harness-reference-scope -->
 <!-- keywords: protected paths, plans folder, revert, advisory finding -->
@@ -169,10 +187,16 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 
 Changes, diff and plan read the worktree while it exists, else the `harness/*` branch, else the pushed `feature/*` branch, and say which. Evidence: `internal/harness/task_lifecycle.go:31`, `internal/harness/run_inspection.go:70`, `internal/server/api/harness_sse.go:24`, `internal/harness/reads.go:83`, `internal/jira/jira_service.go:109`.
 
+## Not supported
+<!-- chunkId: platform-harness-reference-not-supported -->
+<!-- keywords: engine fallback, second replica, installed at start -->
+
+[live] A role on an engine that does not count never falls back to another engine, and the server installs no CLI. Evidence: `internal/harness/credentials.go:52`.
+
 ## Known conflicts
 <!-- chunkId: platform-harness-reference-known-conflicts -->
-<!-- keywords: source disagreement, open conflict, unresolved claim -->
+<!-- keywords: existing role, lost cli, locked settings -->
 
-None recorded.
+- "The server refuses every role on an engine the image lacks." In the settings it refuses only a move to such an engine. A role that was there before stays, and its runs wait. Evidence: `internal/harness/harness.go:274`.
 
 The feature itself is [[platform-harness]].

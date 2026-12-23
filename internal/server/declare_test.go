@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"kode-stream/internal/common/models"
@@ -96,5 +97,22 @@ func TestAServerWithoutSignInDeclaresItsWorkspacesBesideRegisteredOnes(t *testin
 	}
 	if _, err := os.Stat(filepath.Join(dataDir, "hosted", "preset", "plans", "README.md")); err != nil {
 		t.Fatalf("the declared workspace was not cloned: %v", err)
+	}
+}
+
+// The server stops on the role that `kode-stream workspaces check` refuses, with the same words.
+func TestTheServerRefusesADeclaredRoleOnAnEngineTheImageDoesNotHold(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "workspaces.yaml")
+	if err := os.WriteFile(file, []byte("version: 1\nworkspaces:\n  - id: shop\n    remoteUrl: /srv/git/shop.git\n    harness:\n      models:\n        coder: {profile: codex-api}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	config := system.RuntimeConfig{AuthMode: system.AuthModeNone, WorkspacesFile: file, HeldEngines: []string{"claudecode"}}
+	profileSet, err := loadProfiles(config, system.Paths{Dir: t.TempDir()}, func(string) string { return "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = newHostedManager(config, system.Paths{}, nil, nil, profileSet)
+	if err == nil || !strings.Contains(err.Error(), "workspace shop role coder: the image does not hold engine codex, only claudecode") {
+		t.Fatalf("err = %v", err)
 	}
 }
