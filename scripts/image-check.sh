@@ -91,7 +91,7 @@ check() {
 	fi
 	if ! holds "$engines" codex; then
 		:
-	elif output="$(in_image "$tag" 'cd "$HOME" && codex sandbox linux -- /bin/true' 2>&1)"; then
+	elif output="$(in_image "$tag" 'cd "$HOME" && codex sandbox -- /bin/true' 2>&1)"; then
 		printf '  info  %-22s works\n' "codex sandbox"
 	else
 		printf '  info  %-22s does not work here: %s\n' "codex sandbox" "$(printf '%s' "$output" | tail -n 2 | tr '\n' ' ')"
