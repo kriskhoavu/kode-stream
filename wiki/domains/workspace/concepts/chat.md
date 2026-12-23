@@ -20,6 +20,7 @@ sourceRef: |
   KS-012 | Kode Stream never writes to a Claude session
   KS-012 | Whether a session runs is a hint
   KS-012 | A fork chat counts its own cost
+  KS-012 | Risks
 lastVerified: 2026-12-23
 ---
 
@@ -168,7 +169,8 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 - Each **Continue** is a new chat, so one session can be continued more than once. The session's app does not see the chat's turns. Evidence: `internal/chat/claude_sessions.go:93`.
 - Before its first message, the chat shows the history from the Claude session. After it, the chat's own transcript holds that history. Evidence: `web/src/features/chat/useConversation.ts:47`, `web/src/features/chat/useConversation.ts:79`.
 - The chat's header says **Continued from a Claude session**, with the source, and opens the session. Evidence: `web/src/features/chat/ChatHeader.tsx:72`.
-- A first turn that Claude Code refuses fails with its words, and the next message tries the fork again. Evidence: `internal/chat/origin_test.go:91`.
+- A first turn that Claude Code refuses fails with its words, and the next message tries the fork again. Claude Code refuses, for example, while two project folders hold a file with the session's id. Evidence: `internal/chat/origin_test.go:91`, `scripts/chat-engine-facts.sh:492`.
+- The chat's transcript is a second place for the session's text, with what the session's tools printed. Deleting the chat removes that copy, and the session keeps its own. Evidence: `scripts/chat-engine-facts.sh:468`, `internal/chat/service.go:221`.
 
 [live] A chat never resumes a Claude session without a fork, never copies its transcript and never sends a message to its process. A second process on a held session loses its turn, and a copy of the transcript makes the session's id impossible to resume from another directory. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `scripts/chat-engine-facts.sh:484`, `scripts/chat-engine-facts.sh:492`.
 

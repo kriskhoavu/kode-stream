@@ -17,6 +17,8 @@ sourceRef: |
   KS-012 | A fork chat counts its own cost
   KS-012 | What the store keeps
   KS-012 | Engine Facts
+  KS-012 | What a long fork costs
+  KS-012 | Not proven
 lastVerified: 2026-12-23
 ---
 
@@ -232,24 +234,40 @@ Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`
 
 [live] Facts 8 to 21 of the script are about Claude sessions. They hold on Claude Code 2.1.352 on macOS. The format of `procStart` on Linux is not proven, and another format costs only the state. Evidence: `scripts/chat-engine-facts.sh:453`.
 
-| Fact                                                                                                  | What rests on it                                 | Check                              |
-|-------------------------------------------------------------------------------------------------------|--------------------------------------------------|------------------------------------|
-| A fork from another directory has the session's history and leaves the session's transcript as it was | **Continue in Kode Stream**                      | `scripts/chat-engine-facts.sh:453` |
-| A later `--resume` from the fork's directory goes on with the fork                                    | Every later turn                                 | `scripts/chat-engine-facts.sh:460` |
-| A fork has the caller's tools and permission mode                                                     | The chat's rights                                | `scripts/chat-engine-facts.sh:464` |
-| The fork's transcript holds the earlier turns                                                         | The history after the first turn                 | `scripts/chat-engine-facts.sh:468` |
-| A fork works in the middle of the session's turn                                                      | **Continue in Kode Stream** on a working session | `scripts/chat-engine-facts.sh:477` |
-| Nothing refuses a second process on a held session, and the second process's turn is lost             | A chat never resumes in place                    | `scripts/chat-engine-facts.sh:484` |
-| A second file with the session's id makes a resume and a fork from another directory fail             | A chat never copies a transcript                 | `scripts/chat-engine-facts.sh:492` |
-| The registry has a file per live process, with the session's id and `busy` or `idle`                  | **Working** and **Open**                         | `scripts/chat-engine-facts.sh:500` |
-| `procStart` is what `ps` says of the process                                                          | An entry of a dead process does not count        | `scripts/chat-engine-facts.sh:504` |
-| The file goes when the process ends on SIGTERM, and stays after `kill -9`                             | The comparison of the start times                | `scripts/chat-engine-facts.sh:510` |
-| Each line of a person's turn names `cwd`, `sessionId`, `entrypoint` and `version`                     | The directory and the source                     | `scripts/chat-engine-facts.sh:514` |
-| A fork's cost starts with the session's. `model_usage_since_last_result` is the turn's own            | The chat's cost                                  | `scripts/chat-engine-facts.sh:519` |
-| A fork's first turn takes the brief, the added directory and the chat tools                           | A linked chat from its first message             | `scripts/chat-engine-facts.sh:532` |
-| A fork whose first turn was cut goes on under its own id, with the history                            | A stopped first reply                            | `scripts/chat-engine-facts.sh:539` |
+| Fact                                                                                                                                 | What rests on it                                                        | Check                              |
+|--------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|------------------------------------|
+| A fork from another directory has the session's history and leaves the session's transcript as it was                                | **Continue in Kode Stream**                                             | `scripts/chat-engine-facts.sh:453` |
+| A later `--resume` from the fork's directory goes on with the fork                                                                   | Every later turn                                                        | `scripts/chat-engine-facts.sh:460` |
+| A fork has the caller's tools and permission mode                                                                                    | The chat's rights                                                       | `scripts/chat-engine-facts.sh:464` |
+| The fork's transcript holds the earlier turns, with their times                                                                      | The history after the first turn                                        | `scripts/chat-engine-facts.sh:468` |
+| A fork works in the middle of the session's turn                                                                                     | **Continue in Kode Stream** on a working session                        | `scripts/chat-engine-facts.sh:477` |
+| Nothing refuses a second process on a held session, and the second process's turn is lost                                            | A chat never resumes in place                                           | `scripts/chat-engine-facts.sh:484` |
+| A second file with the session's id makes a resume and a fork from another directory fail, and the refused fork leaves no transcript | A chat never copies a transcript, and a refused fork can be tried again | `scripts/chat-engine-facts.sh:492` |
+| The registry has a file per live process, with the session's id and `busy` or `idle`                                                 | **Working** and **Open**                                                | `scripts/chat-engine-facts.sh:500` |
+| `procStart` is what `ps` says of the process                                                                                         | An entry of a dead process does not count                               | `scripts/chat-engine-facts.sh:504` |
+| The file goes when the process ends on SIGTERM, and stays after `kill -9`                                                            | The comparison of the start times                                       | `scripts/chat-engine-facts.sh:510` |
+| Each line of a person's turn names `cwd`, `sessionId`, `entrypoint` and `version`                                                    | The directory and the source                                            | `scripts/chat-engine-facts.sh:514` |
+| A fork's cost starts with the session's. `model_usage_since_last_result` is the turn's own                                           | The chat's cost                                                         | `scripts/chat-engine-facts.sh:519` |
+| A fork's first turn takes the brief, the added directory and the chat tools                                                          | A linked chat from its first message                                    | `scripts/chat-engine-facts.sh:532` |
+| A fork whose first turn was cut goes on under its own id, with the history                                                           | A stopped first reply                                                   | `scripts/chat-engine-facts.sh:539` |
 
 [live] With `--long`, the script also forks a session of about 200,000 tokens. Evidence: `scripts/chat-engine-facts.sh:558`. The first turn of a fork reads the whole session, so the session's page shows its size before the person continues.
+
+[open] What does the first turn of a long fork cost on the model of the chat? These numbers are one measurement on Haiku 5.5, and no check holds them. Other models have other prices.
+
+| First turn of a fork           | Session         | Read from the cache | Written to the cache | Cost     |
+|--------------------------------|-----------------|---------------------|----------------------|----------|
+| Without a brief and chat tools | ~16,900 tokens  | 16,890              | 128                  | $0.00020 |
+| With a chat's arguments        | ~16,900 tokens  | 4,512               | 13,666               | $0.00281 |
+| Without a brief and chat tools | ~207,000 tokens | 206,664             | Not recorded         | $0.012   |
+
+- A chat's fork costs about as much as a turn without a cache, also right after the session's own turn.
+- Haiku 5.5 costs five times as much for a prompt of more than 100,000 tokens.
+- The fork of ~207,000 tokens fits a window of 1,000,000, and Claude Code compacts nothing.
+
+[open] Does a fork work on another model than the session's, or for a session that is larger than the model's window? No check covers either. A refusal of Claude Code shows as a failed turn, and the session stays as it was.
+
+[open] Which `entrypoint` does a session in a terminal have? No check has seen one. The source does not depend on it, because every listed value but `claude-desktop` counts as `cli`.
 
 ## Tables
 <!-- chunkId: workspace-chat-reference-tables -->
