@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../shared/api';
 import type { AppState, RuntimeContext, WorkspaceConfig } from '../lib/types';
 import { pathForRoute, routeDescriptors, routeFromLocation } from './router';
@@ -153,9 +153,6 @@ export function useAppState() {
   const activeRepo = workspaces.find((repo) => repo.id === routedWorkspaceId)
     ?? workspaces.find((repo) => repo.id === activeWorkspaceId)
     ?? workspaces[0];
-  const lastSync = useMemo(() => {
-    return lastScanText(activeRepo?.lastScannedAt, Date.now());
-  }, [activeRepo]);
 
   return {
     route,
@@ -171,8 +168,7 @@ export function useAppState() {
     selectWorkspace,
     activateWorkspace,
     refreshAppData,
-    refreshAppStateOnly,
-    lastSync
+    refreshAppStateOnly
   };
 }
 
@@ -181,9 +177,3 @@ function workspaceIdFromRoute(route: Route): string | undefined {
   return undefined;
 }
 
-/** A workspace that was never scanned has no time, or year 1 from an older server. */
-export function lastScanText(scannedAt: string | undefined, now: number): string {
-  const time = scannedAt ? new Date(scannedAt).getTime() : NaN;
-  if (!(time > 0)) return 'Not scanned';
-  return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round((time - now) / 60000), 'minute');
-}

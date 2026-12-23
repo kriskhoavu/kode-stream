@@ -1,9 +1,29 @@
 /* Configure workspace: Sources and AI & Harness in one dialog. */
 .configure-workspace-modal {
 	width: min(980px, calc(100vw - 40px));
-	/* One height for every tab, so switching tabs does not move the dialog. A longer tab scrolls inside it. */
+	/* One height for every tab, so switching tabs does not move the dialog. */
 	height: min(880px, calc(100vh - 40px));
-	align-content: start;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+/* The title and the tabs stay. Only what a tab holds scrolls, with its scrollbar at the dialog's edge. */
+.configure-workspace-body {
+	flex: 1;
+	min-height: 0;
+	margin: 0 -16px -16px 0;
+	padding: 0 16px 16px 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+/* The tabs of a workspace's own settings stay at the top of what scrolls. */
+.configure-workspace-body .workspace-own-settings > .hx-tabs {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	background: var(--surface);
 }
 
 .configure-workspace-modal > header {

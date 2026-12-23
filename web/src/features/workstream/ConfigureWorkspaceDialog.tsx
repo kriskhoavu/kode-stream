@@ -58,10 +58,12 @@ export function ConfigureWorkspaceDialog({ workspace, section: initialSection, i
 					))}
 				</div>
 				{hosted && <p className="configure-readonly-note" role="note">This workspace is declared in the server's workspaces file. Change its declared settings there and restart Kode Stream.</p>}
-				{section === 'sources' && (hosted
-					? <HostedSources workspace={workspace} />
-					: <SourcesSection workspace={workspace} initialDirectory={initialDirectory} saving={saving} setSaving={setSaving} onClose={onClose} onSaved={onSaved} />)}
-				{section === 'harness' && <WorkspaceOwnSettings workspace={workspace} />}
+				<div className="configure-workspace-body">
+					{section === 'sources' && (hosted
+						? <HostedSources workspace={workspace} />
+						: <SourcesSection workspace={workspace} initialDirectory={initialDirectory} saving={saving} setSaving={setSaving} onClose={onClose} onSaved={onSaved} />)}
+					{section === 'harness' && <WorkspaceOwnSettings workspace={workspace} />}
+				</div>
 			</div>
 		</div></ModalLayer>
 	);

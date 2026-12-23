@@ -34,7 +34,9 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 <!-- chunkId: platform-harness-repository-procedure -->
 <!-- keywords: role skills, track, skill file, brief -->
 
-[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder`, `code_reviewer` or `qa_fixer`. Set it under Role skills on the workspace's AI and headless tab. Evidence: `internal/harness/build.go:250`, `internal/harness/application/brief/brief.go:116`.
+[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder` or `code_reviewer`. Set it in the role's row under Roles on the workspace's AI and headless tab. Evidence: `internal/harness/build.go:250`, `internal/harness/application/brief/brief.go:116`.
+
+[live] A person sets one Builder. The fixer of a failed test, `qa_fixer`, takes the Builder's engine, profile, Easy model, skill and track each time settings are saved, and keeps only its own turns. Evidence: `internal/harness/domain/settings_normalize.go:117`.
 
 - The brief tells the role to follow that skill and track, or to read `.claude/skills/<skill>/SKILL.md` where the CLI cannot load skills.
 - The brief's scope, constraints, report and verification still win over the skill.
@@ -169,7 +171,7 @@ Task actions:
 - **New agent** offers **Interactive**, a terminal on the checkout, and **Headless**. Each opens a dialog before anything starts: **Interactive** opens the session's settings, and **Headless** opens **Run headless**, which starts the key's queued task or hands its plan to the harness. Once a session choice is saved, a play button on **Interactive** starts with it in one click. Each says why when it cannot start: the harness is off, already works on the key or has finished it, or the plan is on another branch. A ticket without a plan starts headless only. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:149`.
 - The harness row shows the gates waiting for a person, the steps, then the chosen step, as [[workspace-agent-sessions]] describes. **Your review** opens the review panel. The run page keeps its own workbench, with Plan, Changes and Agents, and Info, Jira, Checker and Steps.
 - The plan a run writes is readable before the merge. The workbench's Plan panel reads the run's plan folder from its worktree, uncommitted work included, then from its branch.
-- `/harness/runs/{id}` opens the key's item page on the Agents tab, and so does an old `?view=run` link. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:82`, `web/src/app/router.ts:53`.
+- `/harness/runs/{id}` opens the key's item page on the Agents tab, and so does an old `?view=run` link. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:81`, `web/src/app/router.ts:53`.
 
 Each harness agent round is a **harness session**. [[workspace-agent-sessions]] explains how Agent Space lists them beside interactive sessions.
 

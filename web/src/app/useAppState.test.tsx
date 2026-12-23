@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { lastScanText, useAppState } from './useAppState';
+import { useAppState } from './useAppState';
 
 describe('useAppState runtime context', () => {
   afterEach(() => {
@@ -155,13 +155,4 @@ describe('useAppState runtime context', () => {
 		expect(result.current.route).toEqual({ name: 'workstream' });
 		expect(window.location.pathname).toBe('/workstream');
 	});
-});
-
-describe('lastScanText', () => {
-  it('says that a workspace was never scanned, also for the year 1 of an older server', () => {
-    const now = new Date('2026-06-01T10:00:00Z').getTime();
-    expect(lastScanText(undefined, now)).toBe('Not scanned');
-    expect(lastScanText('0001-01-01T00:00:00Z', now)).toBe('Not scanned');
-    expect(lastScanText('2026-06-01T09:55:00Z', now)).toBe(new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-5, 'minute'));
-  });
 });

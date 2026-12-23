@@ -10,11 +10,10 @@ import type { Route } from './router';
  * The header's workspace menu switches workspaces; the nav only links to Manage Workspaces. On a narrow window the nav
  * is a drawer over the page.
  */
-export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapsed, onToggle, drawer, chats, claudeSessions }: {
+export function LeftNav({ route, navigate, activeWorkspaceId, collapsed, onToggle, drawer, chats, claudeSessions }: {
   route: Route;
   navigate: (route: Route) => void;
   activeWorkspaceId?: string;
-  lastSync: string;
   collapsed: boolean;
   onToggle: () => void;
   /** Set on a narrow window. */
@@ -44,10 +43,6 @@ export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapse
         <Settings size={16} />
         <span>Manage Workspaces</span>
       </button>
-      <div className="repo-status">
-        <span className="repo-status-label">Last scan</span>
-        <span>{lastSync}</span>
-      </div>
     </aside>
   );
 }

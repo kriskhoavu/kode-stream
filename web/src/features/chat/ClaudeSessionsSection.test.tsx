@@ -26,7 +26,7 @@ const list = [
 
 function Nav({ route, sessions, collapsed, navigate }: { route: Route; sessions?: ClaudeSession[]; collapsed: boolean; navigate: (route: Route) => void }) {
 	const [open, setOpen] = useState(false);
-	return <LeftNav route={route} navigate={navigate} lastSync="now" collapsed={collapsed} onToggle={vi.fn()} chats={{ list: [chat('x', { title: 'Voucher codes' })], waiting: 0 }} claudeSessions={{ list: sessions, open, setOpen }} />;
+	return <LeftNav route={route} navigate={navigate} collapsed={collapsed} onToggle={vi.fn()} chats={{ list: [chat('x', { title: 'Voucher codes' })], waiting: 0 }} claudeSessions={{ list: sessions, open, setOpen }} />;
 }
 
 function nav({ route = { name: 'workstream' }, sessions = list, collapsed = false }: { route?: Route; sessions?: ClaudeSession[]; collapsed?: boolean } = {}) {

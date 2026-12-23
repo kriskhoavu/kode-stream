@@ -120,9 +120,9 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 
 - A **hand** marks a chat whose task waits on the person, with a line such as "REQ-3 waits for your approval". Evidence: `web/src/features/chat/chatDisplay.ts:35`.
 - A **running dot** marks a chat whose turn or whose task's run works. The hand wins over the dot. Evidence: `web/src/features/chat/chatDisplay.ts:18`, `web/src/features/chat/ChatHistory.tsx:91`.
-- The **waiting count** counts the chats that wait on the person, not the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:28`, `web/src/App.tsx:140`, `internal/server/chat_tasks.go:68`.
+- The **waiting count** counts the chats that wait on the person, not the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:28`, `web/src/App.tsx:139`, `internal/server/chat_tasks.go:68`.
 
-[live] **New chat** has a tint of the accent and is no solid button, because **Send** is the page's primary action. Evidence: `web/src/features/chat/chat-nav.css:32`.
+[live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:32`.
 
 [live] The board marks a card whose request came from a chat, and an item's Agents tab names the chat that created it. Both open the chat. Evidence: `web/src/features/workstream/PlanCard.tsx:100`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.
 
@@ -192,7 +192,7 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-off -->
 <!-- keywords: capability, ks_disable, sign-in, harness off -->
 
-[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:52`, `web/src/App.tsx:258`.
+[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:52`, `web/src/App.tsx:257`.
 
 [live] Without the harness, a chat still reads, but it creates no request. Evidence: `internal/server/server.go:138`.
 

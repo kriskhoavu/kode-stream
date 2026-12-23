@@ -13,12 +13,12 @@ import { effectiveRoleModel, ownSettings, withOwnSettings, withRoleSkill } from 
 // Bitbucket Server has no issue tracker, so its work comes in through Jira.
 const addableKinds: HarnessSourceKind[] = ['jira', 'github', 'local'];
 
+// The Builder also fixes a failed test: the server gives the fixer the Builder's tool, profile, model and skill.
 const policyRows: { role: HarnessAgentRole; name: string; does: string }[] = [
 	{ role: 'planner', name: 'Planner', does: 'Writes the plan' },
 	{ role: 'plan_reviewer', name: 'Checker', does: 'Checks the plan' },
-	{ role: 'coder', name: 'Builder', does: 'Writes the code' },
-	{ role: 'code_reviewer', name: 'Checker', does: 'Checks the code' },
-	{ role: 'qa_fixer', name: 'Builder', does: 'Fixes a failed test' }
+	{ role: 'coder', name: 'Builder', does: 'Writes and fixes the code' },
+	{ role: 'code_reviewer', name: 'Checker', does: 'Checks the code' }
 ];
 
 const pauseConsequence: Record<HarnessRoleId, string> = {
@@ -203,10 +203,10 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 
 			{workspaceId && part === 'workspace' && view !== 'choices' && <>
 			<section className="settings-section hx-settings-policy">
-				<header><div><span className="settings-group-label">Models</span><h2>Who does what here</h2><p>Each role runs a coding tool already on this machine. These are this workspace's own: a new workspace starts from Kode Stream's defaults, and changing them here changes no other workspace. The Tester runs the project's own tests and uses no model.</p></div></header>
+				<header><div><span className="settings-group-label">Roles</span><h2>Who does what here</h2><p>Each role runs a coding tool already on this machine. A role given a skill follows that skill of the repository, and the track of it when one is named. Without a skill it keeps the headless run's own instructions. These are this workspace's own: a new workspace starts from Kode Stream's defaults, and changing them here changes no other workspace. The Tester runs the project's own tests and uses no model.</p></div></header>
 				<div className="hx-table-card">
 					<table className="hx-table">
-						<thead><tr><th scope="col">Role</th><th scope="col">Tool</th><th scope="col">Profile</th><th scope="col">Model</th><th scope="col">Most turns</th></tr></thead>
+						<thead><tr><th scope="col">Role</th><th scope="col">Tool</th><th scope="col">Profile</th><th scope="col">Model</th><th scope="col">Most turns</th><th scope="col">Skill</th><th scope="col">Track</th></tr></thead>
 						<tbody>
 							{policyRows.map((row) => {
 								const model = roleModel(row.role);
@@ -218,16 +218,18 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 										<td>
 											{row.role === 'coder' ? (
 												<div className="hx-model-pair">
-													<ModelInput label="Easy" hint="Builds every plan the Planner rates easy: a few files, no change to how two parts talk to each other." value={model.model} onChange={(value) => updateModel(row.role, { model: value })} />
+													<ModelInput label="Easy" hint="Builds every plan the Planner rates easy: a few files, no change to how two parts talk to each other. It also fixes a failed test." value={model.model} onChange={(value) => updateModel(row.role, { model: value })} />
 													<ModelInput label="Hard" hint="Builds every plan the Planner rates hard: it touches many files, changes how two parts talk to each other, or its check found must-fix items twice. Blank keeps hard work on the Easy model." value={model.highDifficultyModel} placeholder="Same as Easy" onChange={(value) => updateModel(row.role, { highDifficultyModel: value })} />
 												</div>
 											) : <ModelInput label={`${row.name} model for “${row.does}”`} hideLabel value={model.model} onChange={(value) => updateModel(row.role, { model: value })} />}
 										</td>
 										<td><input className="hx-number" type="number" min={1} max={200} aria-label={`Most turns for “${row.does}”`} value={model.maxTurns} onChange={(event) => updateModel(row.role, { maxTurns: Math.max(1, Number(event.target.value) || 1) })} /></td>
+										<td><input className="hx-select hx-skill-input" aria-label={`Skill for “${row.does}”`} placeholder="Built-in" value={own.procedure[row.role]?.skill ?? ''} onChange={(event) => updateSkill(row.role, { skill: event.target.value.trim() })} /></td>
+										<td><input className="hx-select hx-skill-input" aria-label={`Track for “${row.does}”`} placeholder="Whole skill" value={own.procedure[row.role]?.track ?? ''} onChange={(event) => updateSkill(row.role, { track: event.target.value })} /></td>
 									</tr>
 								);
 							})}
-							<tr><th scope="row"><b>Tester</b><br /><small className="hx-muted">Runs the tests twice</small></th><td colSpan={4} className="hx-muted">No model.</td></tr>
+							<tr><th scope="row"><b>Tester</b><br /><small className="hx-muted">Runs the tests twice</small></th><td colSpan={6} className="hx-muted">No model.</td></tr>
 						</tbody>
 					</table>
 				</div>
@@ -238,24 +240,6 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 						))}
 					</ul>
 				)}
-			</section>
-
-			<section className="settings-section">
-				<header><div><span className="settings-group-label">Role skills</span><h2>The repository's own procedure</h2><p>A role given a skill follows that skill of the repository, and the track of it when one is named. A role without one keeps the headless run's own instructions.</p></div></header>
-				<div className="hx-table-card">
-					<table className="hx-table">
-						<thead><tr><th scope="col">Role</th><th scope="col">Skill</th><th scope="col">Track</th></tr></thead>
-						<tbody>
-							{policyRows.map((row) => (
-								<tr key={row.role}>
-									<th scope="row"><b>{row.name}</b><br /><small className="hx-muted">{row.does}</small></th>
-									<td><input className="hx-select hx-skill-input" aria-label={`Skill for “${row.does}”`} placeholder="Built-in instructions" value={own.procedure[row.role]?.skill ?? ''} onChange={(event) => updateSkill(row.role, { skill: event.target.value.trim() })} /></td>
-									<td><input className="hx-select hx-skill-input" aria-label={`Track for “${row.does}”`} placeholder="Whole skill" value={own.procedure[row.role]?.track ?? ''} onChange={(event) => updateSkill(row.role, { track: event.target.value })} /></td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
 			</section>
 			</>}
 

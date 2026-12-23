@@ -116,13 +116,13 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 [live] Every new workspace copies these defaults. Evidence: `internal/harness/domain/model_policy.go:35`.
 
-| Role            | Engine       | Model                         | Turns | Permission mode |
-|-----------------|--------------|-------------------------------|-------|-----------------|
-| `planner`       | `claudecode` | `opus`                        | 60    | `acceptEdits`   |
-| `plan_reviewer` | `claudecode` | `opus`                        | 25    | `plan`          |
-| `coder`         | `claudecode` | `sonnet`, `opus` on hard work | 120   | `acceptEdits`   |
-| `code_reviewer` | `claudecode` | `opus`                        | 40    | `plan`          |
-| `qa_fixer`      | `claudecode` | `sonnet`                      | 60    | `acceptEdits`   |
+| Role            | Engine        | Model                         | Turns | Permission mode |
+|-----------------|---------------|-------------------------------|-------|-----------------|
+| `planner`       | `claudecode`  | `opus`                        | 60    | `acceptEdits`   |
+| `plan_reviewer` | `claudecode`  | `opus`                        | 25    | `plan`          |
+| `coder`         | `claudecode`  | `sonnet`, `opus` on hard work | 120   | `acceptEdits`   |
+| `code_reviewer` | `claudecode`  | `opus`                        | 40    | `plan`          |
+| `qa_fixer`      | the `coder`'s | the `coder`'s Easy model      | 60    | `acceptEdits`   |
 
 - Producers may read, write and edit, and run `git diff`, `git log` and the test commands. Reviewers only read, and `plan` mode lets them edit nothing.
 - Every role is refused `git commit`, `git push`, `git checkout`, `git switch`, `git reset` and `rm -rf`. Evidence: `internal/harness/domain/model_policy.go:33`.

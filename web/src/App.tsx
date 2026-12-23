@@ -50,8 +50,7 @@ export function App() {
     selectWorkspace: selectWorkspaceState,
     activateWorkspace,
     refreshAppData,
-    refreshAppStateOnly,
-    lastSync
+    refreshAppStateOnly
   } = useAppState();
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [leftNavCollapsed, setLeftNavCollapsed] = useState(() => readStringPreference('leftNavCollapsed') === 'true');
@@ -133,7 +132,7 @@ export function App() {
     <ToastProvider>
     <div className={shellClasses}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
-      <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} claudeSessions={claudeSessions} />
+      <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} claudeSessions={claudeSessions} />
       {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
       <header className={onChat || onClaudeSession ? 'topbar is-chat' : 'topbar'} inert={drawer}>

@@ -12,7 +12,7 @@ const list = [chat('a', { title: 'Voucher codes', state: 'answering' }), chat('b
 
 function nav({ route = { name: 'workstream' }, chats = { list, waiting: 0 }, collapsed = false }: { route?: Route; chats?: { list?: Chat[]; waiting: number } | null; collapsed?: boolean } = {}) {
 	const navigate = vi.fn();
-	render(<LeftNav route={route} navigate={navigate} lastSync="now" collapsed={collapsed} onToggle={vi.fn()} chats={chats ?? undefined} />);
+	render(<LeftNav route={route} navigate={navigate} collapsed={collapsed} onToggle={vi.fn()} chats={chats ?? undefined} />);
 	return navigate;
 }
 
@@ -84,7 +84,7 @@ describe('the Chats section of the left nav', () => {
 		const shop = { id: 'w2', name: 'Shop', linkedBy: 'agent' as const };
 		const docs = { id: 'w1', name: 'Docs', linkedBy: 'person' as const };
 		const chats = [chat('a', { title: 'Voucher codes', workspace: shop, state: 'answering' }), chat('b', { title: 'Invoice export', workspace: docs }), chat('c', { title: 'An idea' })];
-		const show = (list: Chat[]) => <LeftNav route={{ name: 'chat', chatId: 'c' }} navigate={vi.fn()} lastSync="now" collapsed={false} onToggle={vi.fn()} chats={{ list, waiting: 0 }} />;
+		const show = (list: Chat[]) => <LeftNav route={{ name: 'chat', chatId: 'c' }} navigate={vi.fn()} collapsed={false} onToggle={vi.fn()} chats={{ list, waiting: 0 }} />;
 		const view = render(show(chats));
 		const heads = () => screen.getAllByRole('button', { expanded: undefined }).filter((button) => button.classList.contains('chat-group-head')).map((button) => button.querySelector('.chat-group-name')?.textContent);
 		expect(heads()).toEqual(['No Workspace', 'Docs', 'Shop']);

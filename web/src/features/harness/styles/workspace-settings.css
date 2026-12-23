@@ -190,9 +190,29 @@
 	max-width: none;
 }
 
-/* A role's skill and track: the same field as the rest of the harness settings, filling most of its column. */
-.hx-skill-input {
-	width: min(260px, 100%);
+/* One row per role: its tool, its model, then its skill and track. The fields fill their columns, so seven columns fit. */
+.hx-settings-policy .hx-table th,
+.hx-settings-policy .hx-table td {
+	padding-inline: 8px;
+}
+
+.hx-settings-policy .hx-table select.hx-select,
+.hx-settings-policy .hx-model-input input,
+.hx-settings-policy .hx-skill-input {
+	width: 100%;
+}
+
+.hx-settings-policy .hx-table select.hx-select { min-width: 92px; }
+/* "Its one profile" shows whole. */
+.hx-settings-policy .hx-table td:nth-child(3) select.hx-select { min-width: 128px; }
+.hx-settings-policy .hx-model-input input { min-width: 104px; }
+.hx-settings-policy .hx-skill-input { min-width: 104px; }
+.hx-settings-policy .hx-number { width: 64px; }
+
+/* The Builder's two models stand one above the other. */
+.hx-settings-policy .hx-model-pair {
+	display: grid;
+	gap: 6px;
 }
 
 /* A picked value (a tool, a model) sits in the middle of its field. */

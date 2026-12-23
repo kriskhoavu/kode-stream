@@ -112,3 +112,36 @@ func TestPoolsShareTheReviewerSlot(t *testing.T) {
 		t.Fatal("pool roles changed")
 	}
 }
+
+func TestNormalizeGivesTheFixerTheBuildersToolModelAndSkill(t *testing.T) {
+	settings := DefaultSettings()
+	settings.Workspaces = []WorkspaceSettings{{
+		WorkspaceID: "shop",
+		Models: map[Role]RoleModel{
+			RoleCoder:   {Engine: "codex", Profile: "work", Model: "gpt-5", HighDifficultyModel: "gpt-5-pro", MaxTurns: 90},
+			RoleQAFixer: {Engine: "claudecode", Model: "sonnet", MaxTurns: 30},
+		},
+		Procedure: map[Role]ProcedureStep{RoleCoder: {Skill: "feature-planning", Track: "Implement"}, RoleQAFixer: {Skill: "other"}},
+	}, {
+		WorkspaceID: "docs",
+		Procedure:   map[Role]ProcedureStep{RoleQAFixer: {Skill: "other"}},
+	}}
+	normalized, err := settings.Normalize()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shop := normalized.Workspaces[0]
+	if got, want := shop.Models[RoleQAFixer], (RoleModel{Engine: "codex", Profile: "work", Model: "gpt-5", MaxTurns: 30}); got != want {
+		t.Fatalf("the fixer's model = %+v, want %+v", got, want)
+	}
+	if got, want := shop.Procedure[RoleQAFixer], shop.Procedure[RoleCoder]; got != want {
+		t.Fatalf("the fixer's skill = %+v, want the Builder's %+v", got, want)
+	}
+	if _, has := normalized.Workspaces[1].Procedure[RoleQAFixer]; has {
+		t.Fatal("the fixer kept a skill that the Builder does not have")
+	}
+	builder, fixer := normalized.ModelPolicy.Roles[RoleCoder], normalized.ModelPolicy.Roles[RoleQAFixer]
+	if fixer.Engine != builder.Engine || fixer.Model != builder.Model || fixer.MaxTurns != 60 {
+		t.Fatalf("the default fixer = %+v, want the Builder's tool and model with its own 60 turns", fixer)
+	}
+}

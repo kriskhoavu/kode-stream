@@ -180,7 +180,10 @@ describe('HarnessSettings', () => {
 		expect(easy).toHaveValue('claude-sonnet-5-5');
 		fireEvent.change(easy, { target: { value: 'haiku' } });
 		expect(screen.getByRole('textbox', { name: 'Skill for “Writes the plan”' })).toHaveValue('feature-planning');
-		fireEvent.change(screen.getByRole('textbox', { name: 'Skill for “Writes the code”' }), { target: { value: 'feature-planning' } });
+		// One table holds a role's model and its skill, and the Builder has one row.
+		expect(screen.getAllByRole('table')).toHaveLength(1);
+		expect(screen.getAllByText('Builder')).toHaveLength(1);
+		fireEvent.change(screen.getByRole('textbox', { name: 'Skill for “Writes and fixes the code”' }), { target: { value: 'feature-planning' } });
 		fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 		await waitFor(() => expect(notifications()).toHaveTextContent('Headless settings saved.'));
 		const saved = await client.settings();

@@ -11,6 +11,7 @@ func (s Settings) Normalize() (Settings, error) {
 		func() error { return s.normalizeRetention(defaults) },
 		s.normalizeWorkspaces,
 		s.normalizeModelPolicy,
+		s.normalizeFixer,
 		s.Ranker.normalize,
 	}
 	for _, step := range steps {
@@ -109,6 +110,40 @@ func (s *Settings) normalizeModelPolicy() error {
 	}
 	s.ModelPolicy = policy
 	return nil
+}
+
+// A fix of a failed test is the Builder's work. The fixer runs on the Builder's tool, profile, Easy model and skill, so
+// a person sets one Builder. The fixer's turns stay its own.
+func (s *Settings) normalizeFixer() error {
+	builder, fixer := s.ModelPolicy.Roles[RoleCoder], s.ModelPolicy.Roles[RoleQAFixer]
+	fixer.Engine, fixer.Profile, fixer.Model = builder.Engine, builder.Profile, builder.Model
+	s.ModelPolicy.Roles[RoleQAFixer] = fixer
+	for i := range s.Workspaces {
+		s.Workspaces[i].followBuilder()
+	}
+	return nil
+}
+
+func (w *WorkspaceSettings) followBuilder() {
+	builder, fixer := w.Models[RoleCoder], w.Models[RoleQAFixer]
+	fixer.Engine, fixer.Profile, fixer.Model = builder.Engine, builder.Profile, builder.Model
+	if fixer == (RoleModel{}) {
+		delete(w.Models, RoleQAFixer)
+	} else {
+		if w.Models == nil {
+			w.Models = map[Role]RoleModel{}
+		}
+		w.Models[RoleQAFixer] = fixer
+	}
+	step, has := w.Procedure[RoleCoder]
+	if !has {
+		delete(w.Procedure, RoleQAFixer)
+		return
+	}
+	if w.Procedure == nil {
+		w.Procedure = map[Role]ProcedureStep{}
+	}
+	w.Procedure[RoleQAFixer] = step
 }
 
 func (w *WorkspaceSettings) normalize() error {

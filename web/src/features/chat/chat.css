@@ -1,13 +1,17 @@
 /* The Chat page fills the window below the top bar. The conversation scrolls, and the composer stays at the bottom. */
-.app-shell:has(.chat-page) { min-height: 100dvh; }
-/* This page has no title row, so its header band is the top bar alone. */
-.app-shell.header-band:has(.chat-page) { --band-height: 68px; }
-.app-shell.header-band:has(.chat-page) .topbar { border-bottom-color: var(--line); }
+.app-shell:has(.chat-page) { min-height: 100dvh; --chat-band: 0px; }
+/*
+ * This page has no title row. Its header band goes on below the top bar, as tall as the band of the other pages. The
+ * conversation starts under the band, behind a line, and never scrolls over it.
+ */
+.app-shell.header-band:has(.chat-page) { --chat-band: 76px; --band-height: calc(68px + var(--chat-band)); }
 .main-content:has(> .chat-page) { padding: 0; overflow: hidden; }
 
 .chat-page {
 	--chat-gutter: max(24px, calc((100% - 860px) / 2));
 	height: calc(100dvh - 68px);
+	box-sizing: border-box;
+	padding-top: var(--chat-band);
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
@@ -18,6 +22,7 @@
 	align-content: start;
 	gap: 16px;
 	padding: 22px var(--chat-gutter) 18px;
+	border-top: 1px solid var(--line-strong);
 	overscroll-behavior: contain;
 	scrollbar-gutter: stable both-edges;
 	scrollbar-width: thin;
@@ -254,7 +259,7 @@
 .primary.chat-send.is-stop { background: var(--text); color: var(--surface); box-shadow: none; }
 
 @media (max-width: 1020px) {
-	.app-shell.header-band:has(.chat-page) { --band-height: 58px; }
+	.app-shell.header-band:has(.chat-page) { --chat-band: 48px; --band-height: calc(58px + var(--chat-band)); }
 	.chat-page { height: calc(100dvh - 58px); }
 }
 

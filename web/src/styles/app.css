@@ -2047,6 +2047,7 @@ select {
   padding: 0 4px 4px;
 }
 
+/* A box at the foot of the left nav. Kode Stream shows none. The console vendors this rule for its sign-in box. */
 .repo-status {
   margin-top: 8px;
   border: 1px solid color-mix(in srgb, var(--nav-text) 16%, var(--nav-bg));
@@ -2057,13 +2058,14 @@ select {
   background: var(--nav-active);
 }
 
+/* The left nav is dark in most themes, also in light mode, so the button mixes the nav's own two colours. */
 .add-repository-button {
-  border: 1px solid color-mix(in srgb, var(--muted) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nav-text) 48%, var(--nav-bg));
   border-radius: calc(8px * var(--radius-scale));
   min-height: 42px;
   margin-top: auto;
   padding: 0 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--muted) 16%, transparent), color-mix(in srgb, var(--muted) 8%, transparent));
+  background: color-mix(in srgb, var(--nav-text) 15%, var(--nav-bg));
   color: var(--nav-text);
   display: inline-flex;
   align-items: center;
@@ -2075,6 +2077,11 @@ select {
    */
   font-size: 14px;
   font-weight: 700;
+}
+
+.add-repository-button:hover {
+  border-color: color-mix(in srgb, var(--nav-text) 68%, var(--nav-bg));
+  background: color-mix(in srgb, var(--nav-text) 23%, var(--nav-bg));
 }
 
 .repo-status strong {
