@@ -111,6 +111,7 @@ func TestParseRefusesWhatTheFileMayNotHold(t *testing.T) {
 		"unknown harness key":         "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n    harness: {shell: true}\n",
 		"duplicate id":                "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: /r.git\n  - id: a\n    remoteUrl: /s.git\n",
 		"token in url":                "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: https://bot:secret@git.example.com/r.git\n",
+		"token in a malformed url":    "version: 1\nworkspaces:\n  - id: a\n    remoteUrl: https://bot:secret@git.example.com:1:2/r.git\n",
 		"bad id":                      "version: 1\nworkspaces:\n  - id: A b\n    remoteUrl: /r.git\n",
 		"no remote":                   "version: 1\nworkspaces:\n  - id: a\n",
 		"wrong version":               "version: 2\nworkspaces: []\n",

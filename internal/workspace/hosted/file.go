@@ -204,7 +204,15 @@ func checkRemote(remote string) error {
 	if strings.HasPrefix(remote, "-") {
 		return errors.New("remoteUrl must not start with -")
 	}
-	if parsed, err := url.Parse(remote); err == nil && parsed.User != nil {
+	parsed, err := url.Parse(remote)
+	if err != nil {
+		// git@host:path is not a URL. A URL that does not parse may hide a token, and the error would print it.
+		if strings.Contains(remote, "://") {
+			return errors.New("remoteUrl is not a valid URL")
+		}
+		return nil
+	}
+	if parsed.User != nil {
 		if _, hasPassword := parsed.User.Password(); hasPassword {
 			return errors.New("remoteUrl must not hold a password or token")
 		}
