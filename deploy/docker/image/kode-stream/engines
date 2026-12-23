@@ -1,4 +1,4 @@
 # The coding CLIs the image can hold, one line each: the engine id, the command, the npm package and its version.
 # The build argument ENGINES names the lines the image installs. A new CLI version is a commit to this file.
 claudecode  claude  @anthropic-ai/claude-code  2.1.352
-codex       codex   @openai/codex              0.173.0
+codex       codex   @openai/codex              0.178.0
