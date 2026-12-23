@@ -32,7 +32,7 @@ const signInOnlyRemote = 'A server with sign-in adds a workspace from a remote a
 const noHostedJira = 'No Jira on this server';
 const openRuntimeContext: RuntimeContext = {
   role: 'admin',
-  capabilities: { read: true, write: true, workspace_registration: true, git: true, system: true, terminal: true, ai: true, host: true, verification: true, harness: true }
+  capabilities: { read: true, write: true, workspace_registration: true, git: true, system: true, terminal: true, ai: true, host: true, verification: true, harness: true, chat: true }
 };
 export function WorkspacesPage({ workspaces, runtimeContext = openRuntimeContext, onChanged }: { workspaces: WorkspaceConfig[]; runtimeContext?: RuntimeContext; onChanged: () => void | Promise<void> }) {
   const [systemConfig, setSystemConfig] = useState<SystemConfigPaths | null>(null);

@@ -992,6 +992,8 @@ func TestZeroValueAPIRoutesReturnUnavailableForExtractedControllers(t *testing.T
 		{name: "Search", owner: "search", method: http.MethodGet, path: "/api/search?q=x", status: http.StatusOK},
 		{name: "Harness bot", owner: "harness-bot", method: http.MethodGet, path: "/api/harness/bot/status", status: http.StatusServiceUnavailable},
 		{name: "Harness", owner: "harness", method: http.MethodGet, path: "/api/harness/status", status: http.StatusServiceUnavailable},
+		{name: "Chat", owner: "chat", method: http.MethodGet, path: "/api/chat/sessions", status: http.StatusServiceUnavailable},
+		{name: "Chat tools", owner: "chat-tools", method: http.MethodPost, path: "/api/chat/tools/call", status: http.StatusServiceUnavailable},
 		{name: "Workspace stream", owner: "workspace-stream", method: http.MethodPost, path: "/api/workspaces/stream-create", body: `{}`, status: http.StatusServiceUnavailable},
 	}
 	covered := map[string]bool{}

@@ -13,6 +13,10 @@ making implementation changes.
   gate. Agents never commit. The harness has no model runtime and does not use `agent-plane`. Only `internal/server`,
   `internal/server/api` and `internal/storage` import its service. Other packages import only its `domain` and
   `profiles` packages. Behavior is on [the harness page](wiki/platform/harness.md).
+- It also owns the chat in `internal/chat/`: a conversation with Claude Code, one headless process per turn. A chat
+  reads the workspace it is linked to and changes it only through a harness request, which a person starts. Never give a
+  chat a tool that writes, starts a task or decides a gate. Of the harness, `internal/chat` imports only the `domain`
+  package. Behavior is on [the chat page](wiki/domains/workspace/concepts/chat.md).
 - One binary and one store, a SQLite file, serve every server. Four settings describe a server:
   `KS_AUTH_MODE` (`none` or `oauth2_proxy`), `KS_DISABLE` (capabilities to turn off),
   `KS_WORKSPACES_FILE` (hosted workspaces) and `KS_ALLOWED_REMOTES` (remotes an admin may add as hosted
@@ -21,7 +25,7 @@ making implementation changes.
   them, and the route policy in `internal/server/api/gin_routes.go` is the only gate. Do not branch feature code on
   whether people sign in.
 - The harness runs on every server. A server with sign-in and a hosted workspace take no
-  terminal, AI session, Git, write, host, verification or workspace registration action. See the
+  terminal, AI session, chat, Git, write, host, verification or workspace registration action. See the
   [sign-in reference](wiki/platform/sign-in-reference.md).
 - Knowledge publication, retrieval, and the release registry belong to `context-cellar`. Tenancy, provider routing,
   conversation memory, and the guidance API belong to `agent-plane`. Do not add either capability here.
@@ -40,7 +44,7 @@ making implementation changes.
 ## Security
 
 - Never commit OAuth client secrets, cookie secrets, Keycloak realm credentials, database URLs, Jira tokens, or
-  terminal session transcripts.
+  terminal session or chat transcripts.
 - Guarded writes stay inside the workspace boundary: `pathguard`, `sourceguard`, and `writeguard` are not optional
   and must not be bypassed for convenience.
 - A server with sign-in signs people in through oauth2-proxy. Do not add a public route that skips sign-in and the route

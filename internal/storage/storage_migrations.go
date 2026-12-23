@@ -254,8 +254,18 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 18,
 		Name:    "harness_agent_run_profile",
 		SQL:     `ALTER TABLE harness_agent_runs ADD COLUMN profile TEXT NOT NULL DEFAULT '';`,
+	}, {
+		Version: 19,
+		Name:    "chats",
+		SQL:     chatsSQL,
 	}}
 }
+
+// A chat's row holds its title and no other text of the conversation. A workspace_id of NULL is No Workspace.
+const chatsSQL = `CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', workspace_id TEXT, linked_by TEXT NOT NULL DEFAULT '', engine TEXT NOT NULL, conversation_id TEXT NOT NULL DEFAULT '', transcript_path TEXT NOT NULL DEFAULT '', state TEXT NOT NULL, failure TEXT NOT NULL DEFAULT '', turns INTEGER NOT NULL DEFAULT 0, cost_usd REAL NOT NULL DEFAULT 0, conversation_cost_usd REAL NOT NULL DEFAULT 0, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0, cache_read_tokens INTEGER NOT NULL DEFAULT 0, cache_write_tokens INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS chats_owner ON chats (owner_id, updated_at);
+CREATE TABLE IF NOT EXISTS chat_events (seq INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT NOT NULL DEFAULT '', workspace_id TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS chat_events_chat ON chat_events (chat_id, seq);`
 
 // A local task file belongs to its workspace, so two workspaces may each hold task T-1.
 // A tracker ticket stays one task: the poller looks it up in every workspace.

@@ -12,7 +12,8 @@ sourceRef: |
   PM-016 (plan retired) | Remote clone registration
   PM-024 (plan retired) | Existing workspace import
   PM-044 (plan retired) | Sources say where they show
-lastVerified: 2026-12-19
+  KS-011 (plan retired) | A chat belongs to at most one workspace
+lastVerified: 2026-12-22
 ---
 
 # Workspace Lifecycle And Safe Changes
@@ -28,6 +29,8 @@ Registering, importing and removing a workspace need the `workspace_registration
 [live] **Add workspace** on the Workspaces page is one form on every server. Where people register, it takes a local path, a Git URL or a registry file to import. On a server with sign-in an admin gives a Git URL of the allowed remotes, the other two choices are off, and the server clones and hosts the workspace. The form's second step connects Jira: a whole connection where people register, and a Jira integration of the server with a project key on a server with sign-in. Evidence: `web/src/pages/WorkspacesPage.tsx:76`, `web/src/pages/WorkspacesPage.tsx:331`, `web/src/features/workspaces/HostedWorkspaces.tsx:67`.
 
 A managed clone records its origin and managed root, so removal can tell Kode Stream's clone from a user's checkout. Import starts with a preview of candidates, duplicates and invalid records. A person then picks which to register.
+
+[live] Removing a workspace keeps the chats that were linked to it. They go to No Workspace. Evidence: `internal/storage/sqlite_workspace_repository.go:219`, `internal/storage/sqlite_chat_repository.go:177`. See [[workspace-chat]].
 
 ## Source Structure Becomes Workspace Policy
 <!-- chunkId: workspace-lifecycle-source-structure -->

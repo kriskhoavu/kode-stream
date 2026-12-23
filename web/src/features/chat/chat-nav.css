@@ -1,0 +1,398 @@
+/*
+ * The Chats section of the left nav, and the Chat page's part of the top bar. The left nav is dark in most themes,
+ * also in light mode, so its marks mix a role colour with the nav's own text colour.
+ */
+.chat-history,
+.chat-rail {
+	--chat-nav-accent: color-mix(in srgb, var(--accent) 52%, var(--nav-text));
+	--chat-nav-waiting: color-mix(in srgb, var(--warning) 62%, var(--nav-text));
+	--chat-nav-rule: color-mix(in srgb, var(--nav-text) 14%, var(--nav-bg));
+	margin-top: 6px;
+	padding-top: 12px;
+	border-top: 1px solid var(--chat-nav-rule);
+}
+
+.chat-history {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.chat-history-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 0 8px 4px;
+}
+
+.chat-history-head .nav-section-label { padding: 0; }
+
+/* A tint of the accent, not a solid button: Send stays the primary action. */
+.chat-new,
+.chat-rail .nav-button.chat-new {
+	border: 1px solid color-mix(in srgb, var(--chat-nav-accent) 55%, var(--nav-bg));
+	background: color-mix(in srgb, var(--chat-nav-accent) 15%, var(--nav-bg));
+	color: var(--chat-nav-accent);
+}
+
+.chat-new:hover,
+.chat-rail .nav-button.chat-new:hover {
+	border-color: var(--chat-nav-accent);
+	background: color-mix(in srgb, var(--chat-nav-accent) 25%, var(--nav-bg));
+}
+
+.chat-rail .nav-button.chat-new svg { color: inherit; }
+
+.chat-history-head .chat-new {
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 10px 0 8px;
+	border-radius: calc(7px * var(--radius-scale));
+	font-size: 12.5px;
+	font-weight: 650;
+	white-space: nowrap;
+}
+
+.chat-waiting-count {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 20px;
+	padding: 0 7px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--warning) 55%, var(--nav-text));
+	color: var(--nav-bg);
+	font-size: 11px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.chat-filter {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	flex: none;
+	height: 32px;
+	margin-bottom: 6px;
+	padding: 0 4px 0 9px;
+	border: 1px solid color-mix(in srgb, var(--nav-text) 18%, var(--nav-bg));
+	border-radius: calc(7px * var(--radius-scale));
+	background: color-mix(in srgb, var(--nav-text) 5%, var(--nav-bg));
+	color: var(--nav-muted);
+}
+
+.chat-filter:focus-within { border-color: var(--chat-nav-accent); }
+.chat-filter svg { flex: none; }
+
+.chat-filter input {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: var(--nav-text);
+	font-size: 13px;
+}
+
+/* The field around it shows the focus. */
+.chat-filter input:focus-visible { outline: 0; box-shadow: none; }
+.chat-filter input::placeholder { color: var(--nav-muted); opacity: 1; }
+.chat-filter input::-webkit-search-cancel-button { display: none; }
+
+.chat-filter button {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: inherit;
+}
+
+.chat-history-list {
+	flex: 1;
+	min-height: 0;
+	margin: 0 -6px;
+	padding: 2px 6px 8px;
+	overflow: auto;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--nav-text) 24%, transparent) transparent;
+}
+
+.chat-history-empty {
+	margin: 0;
+	padding: 4px 8px 6px;
+	color: var(--nav-muted);
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+
+.chat-history-empty.is-group { padding-left: 23px; }
+
+.chat-group-head {
+	width: 100%;
+	min-height: 28px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 8px 0 4px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--nav-muted);
+	font-size: 12px;
+	font-weight: 700;
+	text-align: left;
+}
+
+.chat-group-head:hover { color: var(--nav-text); }
+.chat-group-head svg { flex: none; }
+.chat-group-chevron { transition: transform 150ms; }
+.chat-group-head[aria-expanded="true"] .chat-group-chevron { transform: rotate(90deg); }
+.chat-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-group-count { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.chat-group ul {
+	display: grid;
+	gap: 1px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.chat-item {
+	width: 100%;
+	min-height: 32px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 8px;
+	padding: 5px 8px 5px 23px;
+	border: 0;
+	border-radius: calc(8px * var(--radius-scale));
+	background: transparent;
+	color: var(--nav-text);
+	font-size: 13px;
+	text-align: left;
+}
+
+.chat-item:hover { background: color-mix(in srgb, var(--nav-text) 8%, var(--nav-bg)); }
+.chat-item.active { background: var(--nav-active); box-shadow: inset 3px 0 0 var(--accent); }
+.chat-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-item-title mark { border-radius: 2px; background: var(--match); color: var(--on-match); }
+.chat-item-age { color: var(--nav-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+.chat-running {
+	--chat-live: color-mix(in srgb, var(--success) 64%, var(--nav-text));
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin: 0 5px;
+	border-radius: 50%;
+	background: var(--chat-live);
+	animation: chat-running 2s ease-out infinite;
+}
+
+@keyframes chat-running {
+	from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--chat-live) 55%, transparent); }
+	70%, to { box-shadow: 0 0 0 5px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chat-running { animation: none; }
+	/* The change still shows, without the motion. */
+	.chat-workspace.is-changed { animation-timing-function: step-end; }
+	.chat-group-chevron { transition: none; }
+}
+
+/* A gate of the chat's task waits. */
+.chat-waiting { flex: none; display: grid; place-items: center; width: 18px; color: var(--chat-nav-waiting); }
+.chat-group-head .chat-waiting { height: 18px; }
+
+/* What the chat's task waits for or does, under the title. */
+.chat-item-task { grid-column: 1 / -1; overflow: hidden; color: var(--nav-muted); font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.chat-item-task.is-waiting { color: var(--chat-nav-waiting); }
+
+/* The menu button of the drawer. Its count stands for the hidden left nav. */
+.nav-menu-button { position: relative; }
+
+.chat-menu-count {
+	position: absolute;
+	top: 2px;
+	right: 0;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: 999px;
+	background: var(--warning);
+	color: var(--canvas);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 16px;
+	text-align: center;
+}
+
+/* Collapsed, the left nav has no room for the history. */
+.chat-rail {
+	width: 100%;
+	display: grid;
+	gap: 6px;
+}
+
+.chat-rail .nav-button { position: relative; }
+
+.left-nav-collapsed .left-nav .chat-rail .chat-waiting-count {
+	position: absolute;
+	top: -3px;
+	right: -3px;
+	display: inline-flex;
+	height: 16px;
+	padding: 0 5px;
+}
+
+.chat-rail .chat-waiting-count svg { display: none; }
+
+/* ---- the top bar of the Chat page ---- */
+/* A long title is cut in the header. It must not widen the page. */
+.topbar.is-chat { min-width: 0; }
+
+.chat-head {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.chat-head h1 {
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	font-size: 15px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	/* The band's lines run behind the top bar. The title has no box of its own, so it gets a soft one. */
+	background: color-mix(in srgb, var(--canvas) 86%, transparent);
+	box-shadow: 0 0 6px 5px color-mix(in srgb, var(--canvas) 86%, transparent);
+}
+
+.chat-head .workspace-title.chat-workspace {
+	max-width: 100%;
+	border-style: dashed;
+	color: var(--muted);
+	font-weight: 500;
+}
+
+.chat-head .workspace-title.chat-workspace:hover:not(:disabled),
+.chat-head .workspace-title.chat-workspace[aria-expanded="true"] { border-color: var(--accent-text); color: var(--accent-text); }
+.chat-head .workspace-title.chat-workspace:disabled { cursor: default; }
+
+.chat-head .workspace-title.chat-workspace.is-linked { border-style: solid; color: var(--text); font-weight: 600; }
+.chat-workspace-wrapper { position: relative; flex: none; min-width: 0; max-width: min(320px, 40vw); }
+.chat-workspace svg { flex: none; }
+.chat-workspace-name { white-space: nowrap; }
+
+.chat-head .chat-workspace-mode {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	flex: none;
+	padding-left: 9px;
+	border-left: 1px solid var(--line-strong);
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.chat-workspace.is-changed { animation: chat-workspace-changed 1.4s ease-out; }
+
+@keyframes chat-workspace-changed {
+	from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+	to { box-shadow: 0 0 0 9px transparent; }
+}
+
+/* The third column holds the check of the current workspace. */
+.workspace-menu .chat-workspace-item { grid-template-columns: 20px minmax(0, 1fr) auto; }
+
+.chat-workspace-note {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin: 0;
+	padding: 2px 4px;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.chat-menu-wrapper { position: relative; flex: none; margin-left: -6px; }
+.chat-menu-wrapper .chat-menu { right: auto; left: 0; min-width: 150px; gap: 2px; }
+.chat-menu .profile-menu-item { justify-content: flex-start; font-size: 14px; font-weight: 600; }
+.chat-menu .profile-menu-item.is-danger { color: var(--danger); }
+
+.chat-rename { display: grid; gap: 14px; }
+
+.chat-rename input {
+	width: 100%;
+	min-height: 38px;
+	padding: 0 10px;
+	border: 1px solid var(--line-strong);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
+	color: var(--text);
+}
+
+@media (max-width: 1020px) {
+	.chat-item { min-height: 40px; font-size: 14px; }
+	.chat-group-head { min-height: 36px; }
+	.chat-history-head .chat-new { height: 34px; }
+	.chat-filter { height: 40px; }
+	/* 16px keeps iOS from zooming in on the field. */
+	.chat-filter input { font-size: 16px; }
+	.chat-filter button { width: 32px; height: 32px; }
+}
+
+/* On a phone the title stands above the workspace, and the search and the activity make room for it. */
+@media (max-width: 640px) {
+	.topbar.is-chat .search-trigger,
+	.topbar.is-chat .topbar-actions > .topbar-icon[aria-label="Recent activity"] { display: none; }
+
+	.chat-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 1px 4px;
+	}
+
+	.chat-head h1 { grid-area: 1 / 1; font-size: 13.5px; line-height: 1.25; }
+
+	.chat-workspace-wrapper { grid-area: 2 / 1; justify-self: start; max-width: 100%; }
+
+	.chat-head .workspace-title.chat-workspace,
+	.chat-head .workspace-title.chat-workspace.is-linked {
+		min-height: 20px;
+		gap: 5px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+		font-size: 12px;
+	}
+
+	.chat-head .workspace-title.chat-workspace .chat-workspace-name { display: inline; }
+	/* Two rows share the top bar, so the button takes the touches around it. */
+	.chat-head .workspace-title.chat-workspace::after { content: ''; position: absolute; inset: -4px -8px -12px; }
+	.chat-head .chat-workspace-mode { display: inline-flex; padding-left: 6px; }
+	.chat-workspace-wrapper .workspace-menu { left: -44px; }
+	.chat-head .workspace-title.chat-workspace svg { width: 13px; height: 13px; }
+	.chat-menu-wrapper { grid-area: 1 / 2 / span 2; margin: 0; }
+	.chat-menu-wrapper .chat-menu { right: 0; left: auto; }
+	.chat-rename input { font-size: 16px; }
+}

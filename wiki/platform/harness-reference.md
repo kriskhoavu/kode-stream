@@ -10,14 +10,15 @@ sourceRef: |
   KS-005 (plan retired) | Implementation plan
   KS-006 (plan retired) | Implementation plan
   PM-044 (plan retired) | Model policy
-lastVerified: 2026-12-17
+  KS-011 (plan retired) | A chat reads. Changes go through tasks
+lastVerified: 2026-12-22
 ---
 
 ## Package And Ownership
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file and the Canvas import only its `domain` and `profiles` packages. Evidence: `internal/server/server.go:213`, `internal/storage/storage.go:45`, `internal/canvas/agent_nodes.go:9`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file, the Canvas and the chat import only its `domain` and `profiles` packages, and the chat imports `domain` alone. Evidence: `internal/server/server.go:235`, `internal/storage/storage.go:46`, `internal/canvas/agent_nodes.go:9`, `internal/chat/ports.go:7`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
@@ -45,13 +46,14 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - A workspace may read several local folders. Every folder but one has a name, and a named folder's keys read `<name>.<file key>`, so `ops/T-1.md` in the folder named `ops` is task `ops.T-1`. Evidence: `internal/harness/domain/settings.go:93`. Jira, GitHub and Bitbucket stay one source each per workspace.
 - A local task belongs to its workspace, so two workspaces may each hold task `T-1`. A tracker ticket is one task across every workspace that finds it. Evidence: `internal/harness/application/scout/poller.go:142`.
 - A workspace with a local folder hands off by pushing its branch to origin. It opens no pull request.
-- A request is not a source. Its task has kind `request`, which no scout polls, so no poll updates it or marks it stale. Its text is the task's body, and the digest of the caller's idempotency key is its request id. `harness_sequences` holds each workspace's next request number. Evidence: `internal/harness/requests.go:76`, `internal/storage/sql_harness_tasks.go:71`.
+- A request is not a source. Its task has kind `request`, which no scout polls, so no poll updates it or marks it stale. Its text is the task's body, and the digest of the caller's idempotency key is its request id. Its `channel` is `webex` or `chat`. `harness_sequences` holds each workspace's next request number. Evidence: `internal/harness/requests.go:76`, `internal/storage/sql_harness_tasks.go:71`.
+- A request of channel `chat` starts only when a person asks for it. `autoStart` skips it. Evidence: `internal/harness/work.go:107`.
 - A request ends in a draft pull request when its workspace has a GitHub or Bitbucket repository, because the workspace chooses the provider, not the task. Evidence: `internal/harness/stages.go:159`.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 
 [live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:186`.
 
-[live] `POST /api/harness/queue/clear` deletes every task no run has touched (discovered, ranked, stale or dismissed) in one workspace or all, and records `task.removed`. The next poll adds back what a source still returns. Evidence: `internal/harness/task_lifecycle.go:155`.
+[live] `POST /api/harness/queue/clear` deletes every task no run has touched (discovered, ranked, stale or dismissed) in one workspace or all, and records `task.removed`. The next poll adds back what a source still returns. Evidence: `internal/harness/task_lifecycle.go:157`.
 
 ## Settings API
 <!-- chunkId: platform-harness-reference-settings -->
@@ -90,7 +92,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 [live] Plan and build each run up to three producer and reviewer rounds. Requested changes carry into the next brief. The last round blocks the run with a resume approval. A failed agent run retries within three attempts. A missing report gets one reminder. Evidence: `internal/harness/pipeline.go:402`, `internal/harness/pipeline.go:133`.
 
-[live] After each builder and tester run, the harness reverts paths outside scope and runs the verification commands. A failure sends the builder back with the end of the log. Evidence: `internal/harness/build.go:59`, `internal/harness/build.go:213`.
+[live] After each builder and tester run, the harness reverts paths outside scope and runs the verification commands. A failure sends the builder back with the end of the log. Evidence: `internal/harness/build.go:59`, `internal/harness/build.go:217`.
 
 [live] QA runs the verification and the runtime smoke check twice. Both must pass, with at most two tester rounds. The draft PR stage pushes `harness/<key>-<run>` as `feature/<key>-<run>`, which matches hooks such as `feature/[A-Z0-9]+-\d+-.+`, and opens a draft pull request on GitHub or Bitbucket, retrying a minute apart. Evidence: `internal/harness/stages.go:73`, `internal/harness/adapters/worktree/gitworktree/gitworktree.go:21`.
 
@@ -123,7 +125,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 - Producers may read, write and edit, and run `git diff`, `git log` and the test commands. Reviewers only read, and `plan` mode lets them edit nothing.
 - Every role is refused `git commit`, `git push`, `git checkout`, `git switch`, `git reset` and `rm -rf`. Evidence: `internal/harness/domain/model_policy.go:33`.
-- The caps are 200 turns and 25 US dollars per agent run. Claude Code receives the spending limit as `--max-budget-usd`. Evidence: `internal/harness/domain/settings.go:357`, `internal/harness/adapters/engine/claudecode/claudecode.go:76`.
+- The caps are 200 turns and 25 US dollars per agent run. Claude Code receives the spending limit as `--max-budget-usd`. Evidence: `internal/harness/domain/settings.go:357`, `internal/harness/adapters/engine/claudecode/claudecode.go:77`.
 
 [live] The optional re-ranker posts the top unpinned tasks to `<endpoint>/chat/completions` of an OpenAI-compatible service. It applies only an exact permutation of those tasks, and any other answer keeps the rules' order. Evidence: `internal/harness/adapters/ranker/openai/openai.go:82`.
 
@@ -131,9 +133,11 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 <!-- chunkId: platform-harness-reference-engines -->
 <!-- keywords: claude code, codex, opencode, process group, task-data -->
 
-[live] Each engine runs in its own process group. Cancel sends SIGTERM, then SIGKILL after five seconds. The lease is the wall-clock limit. Evidence: `internal/harness/adapters/engine/process/process.go:47`.
+[live] Each engine runs in its own process group. Cancel sends SIGTERM, then SIGKILL after five seconds. The lease is the wall-clock limit. Evidence: `internal/cliprocess/cliprocess.go:49`.
 
-[live] Claude Code runs as `claude -p --output-format stream-json`, with model, turn limit, permission mode, tool lists, session ID and spending limit as flags and the brief on stdin. Evidence: `internal/harness/adapters/engine/claudecode/claudecode.go:56`.
+[live] The server starts each engine and each verification command under `kode-stream guard`, which leads the process group. The guard ends the group when the server is gone, also after a kill that cancels nothing. Windows has no guard. Evidence: `internal/harness/adapters/engine/process/stream.go:39`, `internal/harness/build.go:132`, `internal/cliprocess/cliprocess.go:135`, `internal/cliprocess/process_unix.go:40`.
+
+[live] Claude Code runs as `claude -p --output-format stream-json`, with model, turn limit, permission mode, tool lists, session ID and spending limit as flags and the brief on stdin. Evidence: `internal/harness/adapters/engine/claudecode/claudecode.go:57`.
 
 Codex runs `codex exec --json`, with its sandbox in place of the permission mode. OpenCode runs `opencode run --format json` with the brief attached as a file. Each engine reports the settings it cannot pass.
 

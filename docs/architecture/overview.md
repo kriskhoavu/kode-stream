@@ -14,7 +14,7 @@ boundaries, packages, data ownership and the main flows. Behavior details live i
 
 ## Server Settings
 
-One binary serves every deployment. Three settings describe a server:
+One binary serves every deployment. Four settings describe a server:
 
 | Setting              | Values                                                                                        |
 |----------------------|-----------------------------------------------------------------------------------------------|
@@ -57,10 +57,10 @@ Server diagrams and the store: [runtime](runtime/README.md). The classes that re
 
 ```text
               web/src/                          internal/
-         (React frontend)          ai  audit  canvas  common  e2eresult  filesystem
-                  │                git  harness  item  jira  knowledge  navigation
-                  │                runtime  search  server  storage  system
-                  │                verification  workspace  workstream
+         (React frontend)          ai  audit  canvas  chat  cliprocess  common
+                  │                e2eresult  filesystem  git  harness  item  jira
+                  │                knowledge  navigation  runtime  search  server
+                  │                storage  system  verification  workspace  workstream
                   │                                     │
                   │  npm run build → embedded           │
                   └──────────────────┬──────────────────┘
@@ -81,57 +81,63 @@ framework request objects, so their tests need no server.
 
 ## Backend Packages
 
-| Package                 | Role                                                                            |
-|-------------------------|---------------------------------------------------------------------------------|
-| `cmd/kode-stream`       | Starts the server, runs diagnostics and checks a workspaces file                |
-| `internal/server`       | Wires services, resolves paths, serves the embedded frontend                    |
-| `internal/server/api`   | Routes, middleware, request parsing and JSON responses                          |
-| `internal/common`       | Errors, HTTP helpers and shared DTOs                                            |
-| `internal/filesystem`   | Guarded path validation, bounded reads and writes                               |
-| `internal/storage`      | The store: SQLite repositories, migrations and status                           |
-| `internal/workspace`    | Registration, import, hosted workspaces, scanning, source settings, files       |
-| `internal/workstream`   | Checkout board loading, commit-pinned branch review, filters                    |
-| `internal/item`         | Item detail, Markdown writes, metadata, status, creation, refresh               |
-| `internal/search`       | Item search, content search and path search                                     |
-| `internal/knowledge`    | Wiki indexing, graph, sync, reads and enrichment                                |
-| `internal/git`          | Status, fetch, pull, push, commit, branch create and switch                     |
-| `internal/jira`         | Issue lookup, REST access, caching and guarded attachments                      |
-| `internal/ai`           | Provider detection, settings, external launch, embedded sessions                |
-| `internal/verification` | Bounded verification jobs, status, checkpoints and artifacts                    |
-| `internal/runtime`      | A workspace's runtime and browser automation settings, validated                |
-| `internal/e2eresult`    | Bounded parsing of E2E evidence                                                 |
-| `internal/system`       | Config paths, native dialogs, path reveal, health, diagnostics                  |
-| `internal/audit`        | Operation event append and query                                                |
-| `internal/navigation`   | Saved filters and recent items                                                  |
-| `internal/canvas`       | Branch-scoped layouts, placements, references and projections                   |
-| `internal/harness`      | The engineering harness. See [the harness page](../../wiki/platform/harness.md) |
+| Package                 | Role                                                                                                                 |
+|-------------------------|----------------------------------------------------------------------------------------------------------------------|
+| `cmd/kode-stream`       | Starts the server, runs diagnostics, checks a workspaces file and serves the chat tools of a turn                    |
+| `internal/server`       | Wires services, resolves paths, serves the embedded frontend                                                         |
+| `internal/server/api`   | Routes, middleware, request parsing and JSON responses                                                               |
+| `internal/common`       | Errors, HTTP helpers and shared DTOs                                                                                 |
+| `internal/filesystem`   | Guarded path validation, bounded reads and writes                                                                    |
+| `internal/storage`      | The store: SQLite repositories, migrations and status                                                                |
+| `internal/workspace`    | Registration, import, hosted workspaces, scanning, source settings, files                                            |
+| `internal/workstream`   | Checkout board loading, commit-pinned branch review, filters                                                         |
+| `internal/item`         | Item detail, Markdown writes, metadata, status, creation, refresh                                                    |
+| `internal/search`       | Item search, content search and path search                                                                          |
+| `internal/knowledge`    | Wiki indexing, graph, sync, reads and enrichment                                                                     |
+| `internal/git`          | Status, fetch, pull, push, commit, branch create and switch                                                          |
+| `internal/jira`         | Issue lookup, REST access, caching and guarded attachments                                                           |
+| `internal/ai`           | Provider detection, settings, external launch, embedded sessions                                                     |
+| `internal/verification` | Bounded verification jobs, status, checkpoints and artifacts                                                         |
+| `internal/runtime`      | A workspace's runtime and browser automation settings, validated                                                     |
+| `internal/e2eresult`    | Bounded parsing of E2E evidence                                                                                      |
+| `internal/system`       | Config paths, native dialogs, path reveal, health, diagnostics                                                       |
+| `internal/audit`        | Operation event append and query                                                                                     |
+| `internal/navigation`   | Saved filters and recent items                                                                                       |
+| `internal/canvas`       | Branch-scoped layouts, placements, references and projections                                                        |
+| `internal/chat`         | Chats: turns, the link, the chat tools, requests. See [the chat page](../../wiki/domains/workspace/concepts/chat.md) |
+| `internal/cliprocess`   | What it takes to run a coding CLI: its environment, process group and output. The chat and the harness share it      |
+| `internal/harness`      | The engineering harness. See [the harness page](../../wiki/platform/harness.md)                                      |
 
 ## Frontend Areas
 
-| Path                                   | Role                                                     |
-|----------------------------------------|----------------------------------------------------------|
-| `web/src/App.tsx`                      | Layout and top-level navigation                          |
-| `web/src/app/useAppState.ts`           | Workspace, route, refresh, theme and stale state         |
-| `web/src/shared/api`                   | Fetch wrapper and endpoint methods                       |
-| `web/src/pages/WorkstreamPage.tsx`     | Board, cards, filters, intake and preview drawer         |
-| `web/src/pages/WorkspacesPage.tsx`     | Workspace setup, import, edit, delete, scan, reveal      |
-| `web/src/pages/ItemWorkspacePage.tsx`  | Files, preview, editor, diff, metadata, Jira, Git tools  |
-| `web/src/pages/WorkstreamExplorer.tsx` | Embedded tree, file editor, content search, inspector    |
-| `web/src/pages/CanvasPage.tsx`         | Agent Space: the Sessions view and the Canvas            |
-| `web/src/pages/BranchReviewPage.tsx`   | Read-only plans and files from a pinned non-checkout ref |
-| `web/src/pages/KnowledgePage.tsx`      | Knowledge: wiki pages and the link graph                 |
-| `web/src/pages/SettingsPage.tsx`       | Defaults, storage, AI and harness settings               |
-| `web/src/features/*`                   | Feature modules                                          |
-| `web/src/shared/*`                     | Reusable API, domain and UI code                         |
+| Path                                   | Role                                                       |
+|----------------------------------------|------------------------------------------------------------|
+| `web/src/App.tsx`                      | Layout and top-level navigation                            |
+| `web/src/app/useAppState.ts`           | Workspace, route, refresh, theme and stale state           |
+| `web/src/shared/api`                   | Fetch wrapper and endpoint methods                         |
+| `web/src/pages/WorkstreamPage.tsx`     | Board, cards, filters, intake and preview drawer           |
+| `web/src/pages/ChatPage.tsx`           | One chat: its conversation, task cards, gates and composer |
+| `web/src/pages/WorkspacesPage.tsx`     | Workspace setup, import, edit, delete, scan, reveal        |
+| `web/src/pages/ItemWorkspacePage.tsx`  | Files, preview, editor, diff, metadata, Jira, Git tools    |
+| `web/src/pages/WorkstreamExplorer.tsx` | Embedded tree, file editor, content search, inspector      |
+| `web/src/pages/CanvasPage.tsx`         | Agent Space: the Sessions view and the Canvas              |
+| `web/src/pages/BranchReviewPage.tsx`   | Read-only plans and files from a pinned non-checkout ref   |
+| `web/src/pages/KnowledgePage.tsx`      | Knowledge: wiki pages and the link graph                   |
+| `web/src/pages/SettingsPage.tsx`       | Defaults, storage, AI and harness settings                 |
+| `web/src/features/*`                   | Feature modules                                            |
+| `web/src/shared/*`                     | Reusable API, domain and UI code                           |
 
 Shared modules never import pages. Pages compose feature and shared modules.
 
+Of the harness, `internal/chat` imports only its `domain` package. `internal/server` connects the chat's ports to the
+harness, the search, the items, the wiki and the workspace registry.
+
 ## Data Ownership
 
-| Owner      | Examples                                                                                 | Write policy                               |
-|------------|------------------------------------------------------------------------------------------|--------------------------------------------|
-| App state  | Workspace registry, indexes, audit, UI settings, Canvas placements, safe session records | Kode Stream writes to the store            |
-| Repository | Markdown, metadata, wiki pages, Git history                                              | Written only through explicit user actions |
+| Owner      | Examples                                                                                        | Write policy                               |
+|------------|-------------------------------------------------------------------------------------------------|--------------------------------------------|
+| App state  | Workspace registry, indexes, audit, UI settings, Canvas placements, safe session records, chats | Kode Stream writes to the store            |
+| Repository | Markdown, metadata, wiki pages, Git history                                                     | Written only through explicit user actions |
 
 Indexes are derived, and a scan rebuilds them. Canvas stores only layout. It resolves labels, Git state, verification
 and process availability from their owners on read.
@@ -170,6 +176,11 @@ Load an operational page
 Write
   -> validate workspace, item, file identity, path scope and content hash
   -> write, rescan affected data, refresh open views
+
+Answer a chat message
+  -> read the chat's link, start one headless Claude Code process in the chat's own directory
+  -> stream its text and tool calls to the open pages; the chat tools call back over loopback
+  -> save the state and the usage; the text stays in Claude Code's transcript
 ```
 
 Branch Review, plan import and the shared workspace mutation lock are in the
@@ -192,6 +203,7 @@ Branch Review, plan import and the shared workspace mutation lock are in the
 | Streaming    | Workspace creation events and embedded session channels                     |
 | Canvas       | Default resolution, branch-scoped projections, placements, viewport         |
 | Harness      | Tasks, runs, approvals, settings, events, bot routes                        |
+| Chat         | Chats, messages, stop, turns, events, timeline, the chat tools' calls       |
 
 The [API transport reference](../../wiki/platform/api-transport-reference.md) covers middleware and error codes.
 
@@ -202,4 +214,6 @@ The [API transport reference](../../wiki/platform/api-transport-reference.md) co
 - Markdown writes need the expected content hash.
 - Previews sanitize or escape workspace content.
 - Git commits stage only selected paths.
-- Credentials, prompts and terminal content never enter managed repositories or SQL.
+- Credentials, prompts and terminal content never enter managed repositories or SQL. Of a chat's conversation,
+  the store keeps only the title, by default the first line of its first message.
+- A chat reads the workspace it is linked to and changes nothing. The capability `chat` is off on a server with sign-in.

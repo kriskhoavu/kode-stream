@@ -22,6 +22,8 @@ const (
 	ChannelWebex     Channel = "webex"
 	ChannelAPI       Channel = "api"
 	ChannelSource    Channel = "source"
+	// ChannelChat is a request that an agent wrote in a chat. Only a person starts it.
+	ChannelChat Channel = "chat"
 )
 
 type Actor struct {
@@ -29,6 +31,9 @@ type Actor struct {
 	DisplayName string `json:"displayName"`
 	Email       string `json:"email,omitempty"`
 }
+
+// LocalActor is the person at a server without sign-in.
+var LocalActor = Actor{ActorID: "local", DisplayName: "Local user"}
 
 type ApprovalContext struct {
 	Difficulty   string   `json:"difficulty,omitempty"`

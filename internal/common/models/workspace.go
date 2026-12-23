@@ -19,7 +19,7 @@ type WorkspaceConfig struct {
 	LastSelectedBranch         string                    `json:"lastSelectedBranch,omitempty" yaml:"lastSelectedBranch,omitempty"`
 	Sources                    []WorkspaceSource         `json:"sources" yaml:"sources"`
 	CreatedAt                  time.Time                 `json:"createdAt" yaml:"createdAt"`
-	LastScannedAt              time.Time                 `json:"lastScannedAt,omitempty" yaml:"lastScannedAt,omitempty"`
+	LastScannedAt              time.Time                 `json:"lastScannedAt,omitzero" yaml:"lastScannedAt,omitempty"`
 	Jira                       *JiraConnection           `json:"jira,omitempty" yaml:"jira,omitempty"`
 	Knowledge                  *KnowledgeSettings        `json:"knowledge,omitempty" yaml:"knowledge,omitempty"`
 	Runtime                    *WorkspaceRuntimeConfig   `json:"runtime,omitempty" yaml:"runtime,omitempty"`
@@ -159,6 +159,7 @@ const (
 	CapabilityHost                  Capability = "host"
 	CapabilityVerification          Capability = "verification"
 	CapabilityHarness               Capability = "harness"
+	CapabilityChat                  Capability = "chat"
 )
 
 type DeploymentTopology string

@@ -107,7 +107,7 @@ export const gateTitles: Record<HarnessApprovalGate, string> = {
 
 export const sourceLabels: Record<HarnessSourceKind, string> = { jira: 'Jira', github: 'GitHub', bitbucket: 'Bitbucket', local: 'Local folder', request: 'Request' };
 
-export const channelLabels: Record<HarnessChannel, string> = { dashboard: 'here', webex: 'via Webex', api: 'via the API', source: 'on the ticket' };
+export const channelLabels: Record<HarnessChannel, string> = { dashboard: 'here', webex: 'via Webex', api: 'via the API', source: 'on the ticket', chat: 'from a chat' };
 
 const engineLabels: Record<HarnessEngineId, string> = { claudecode: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 

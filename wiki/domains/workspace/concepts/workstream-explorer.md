@@ -14,7 +14,8 @@ sourceRef: |
   PM-011 (plan retired) | Primary navigation consolidation
   PM-012 (plan retired) | Workstream card movement
   PM-028 (plan retired) | Unified Workstream and Explorer
-lastVerified: 2026-12-15
+  KS-011 (plan retired) | The page
+lastVerified: 2026-12-22
 ---
 
 # Workstream, Explorer, And Search
@@ -53,6 +54,14 @@ The tree loads directories lazily and offers Git state, path search, scoped cont
 
 It picks a safe view for Markdown, structured text, images, HTML and source. Large or unsupported content falls back to source. Repository content never runs in the app.
 
+## The Left Nav
+<!-- chunkId: workspace-workstream-explorer-left-nav -->
+<!-- keywords: navigation, sidebar, chats, manage workspaces, drawer -->
+
+[live] The left nav has a **Workspace** section with Workstream, Agent Space and Knowledge, then **Chats** where the server serves chats, then **Manage Workspaces** and the last scan. It folds to icons, and the browser keeps that choice. Settings opens from the user menu. Evidence: `web/src/app/AppNavigation.tsx:34`, `web/src/App.tsx:91`, `web/src/App.tsx:191`.
+
+[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:97`, `web/src/App.tsx:131`.
+
 ## Not supported
 <!-- chunkId: workspace-workstream-explorer-not-supported -->
 <!-- keywords: standalone explorer, snapshot mutation, global branch selector -->
@@ -63,8 +72,8 @@ It picks a safe view for Markdown, structured text, images, HTML and source. Lar
 <!-- chunkId: workspace-workstream-explorer-known-conflicts -->
 <!-- keywords: kanban, explorer route, branches route -->
 
-- "Kode Stream has Kanban, Explorer, Items and Branches pages." The pages are Workstream, Knowledge, Agent Space, Workspaces and Settings. Explorer lives inside Item Workspace. Other branches open in Branch Review.
+- "Kode Stream has Kanban, Explorer, Items and Branches pages." The pages are Workstream, Knowledge, Agent Space, Chat, Workspaces and Settings. Explorer lives inside Item Workspace. Other branches open in Branch Review.
 
 ## Related pages
 
-See [[workspace-workstream-explorer-reference]] and [[workspace-branch-context]].
+See [[workspace-workstream-explorer-reference]], [[workspace-chat]] and [[workspace-branch-context]].

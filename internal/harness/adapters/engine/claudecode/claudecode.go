@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"kode-stream/internal/cliprocess"
 	"kode-stream/internal/harness/adapters/engine/process"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
@@ -86,7 +87,7 @@ func (e *Engine) Start(ctx context.Context, invocation ports.Invocation) (ports.
 	if err != nil {
 		return nil, fmt.Errorf("Claude Code is not installed: %w", err)
 	}
-	spec := process.Spec{Path: path, Args: Args(invocation), Dir: invocation.WorktreePath, Env: process.Environment(e.Getenv, e.EnvAllowList, invocation.Env), Stdin: invocation.Brief, Timeout: invocation.Timeout, SessionID: invocation.SessionID}
+	spec := process.Spec{Path: path, Args: Args(invocation), Dir: invocation.WorktreePath, Env: cliprocess.Environment(e.Getenv, e.EnvAllowList, invocation.Env), Stdin: invocation.Brief, Timeout: invocation.Timeout, SessionID: invocation.SessionID}
 	if e.TranscriptPath != nil {
 		spec.TranscriptRef = func(sessionID string) string {
 			ref, _ := e.TranscriptPath(invocation.WorktreePath, sessionID)
@@ -162,7 +163,7 @@ func (p *parser) Line(raw []byte, emit func(ports.EngineEvent)) {
 			}
 		}
 		p.result.Turns++
-		emit(ports.EngineEvent{Kind: ports.EngineTurn, Turns: p.result.Turns, Tools: tools, Summary: process.Summary(text.String(), domain.MaxProgressChars)})
+		emit(ports.EngineEvent{Kind: ports.EngineTurn, Turns: p.result.Turns, Tools: tools, Summary: cliprocess.Summary(text.String(), domain.MaxProgressChars)})
 	case "result":
 		p.finished = true
 		p.result.IsError = line.IsError || (line.Subtype != "" && line.Subtype != "success")

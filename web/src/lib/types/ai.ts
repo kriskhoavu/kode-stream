@@ -46,6 +46,13 @@ export interface AISettings {
   providers: Record<string, AILaunchTemplate>;
   terminals: Record<string, AILaunchTemplate>;
   workspaceProviders?: Record<string, string>;
+  chat?: AIChatSettings;
+}
+
+/** What every chat runs on. An empty model keeps Claude Code's own default. */
+export interface AIChatSettings {
+  model: string;
+  turnsTogether: number;
 }
 
 export const workspaceDefaultProvider = 'claude';

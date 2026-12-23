@@ -6,14 +6,15 @@ topics: sessions, harness, agent space, api, session browser
 summary: Reference for how Agent Space's Sessions view reads, groups, filters and shows interactive and harness sessions, and which routes each kind uses.
 sourceRef: |
   PM-044 (plan retired) | Agent Space sessions
-lastVerified: 2026-12-15
+  KS-011 (plan retired) | A chat is a third kind of session
+lastVerified: 2026-12-22
 ---
 
 ## Sources
 <!-- chunkId: workspace-agent-sessions-reference-sources -->
 <!-- keywords: session records, harness runs, event feed, run limit -->
 
-[live] The Sessions view reads each kind from its owner and stores neither. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:32`.
+[live] The Sessions view reads interactive and harness sessions from their owners and stores neither. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:32`.
 
 | Kind        | Read from                                                                                              | Kept fresh by                                                |
 |-------------|--------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
@@ -29,7 +30,7 @@ A harness row is one ticket: its runs among those 12, newest first, with their a
 
 [live] Rows group by key. A harness row's key is its ticket key (`APP-664`). An interactive row's key is its plan identifier, else its plan title, intent or provider. A group is titled `key · title`. A harness card's badge reads Working, Waiting on you, Done, Failed or Stopped. Evidence: `web/src/features/sessions/agentSessions.ts:62`.
 
-- **Mode** makes two sections, **Interactive** and **Headless**, each holding its own groups. A ticket with both kinds has a group in each.
+- **Mode** makes two sections, **Interactive** and **Headless**, each holding its own groups. A ticket with interactive and harness sessions has a group in each.
 - **Branch** makes one section per branch, without groups: an interactive session's requested branch, a terminal conversation's branch, and a run's branch, its remote branch once a pull request exists. The checked-out branch comes first and reads **checked out**, then branches with a live row, then by name. Evidence: `web/src/features/sessions/SessionBrowser.tsx:35`.
 - The choice is stored in the browser under `sessionBrowser.groupBy`. A section opens and closes from its title and starts open.
 - Groups with a live row come first, then by title. Inside a group, live rows come first, then newest.
@@ -51,7 +52,7 @@ A terminal card is a Claude Code conversation in the person's own terminal. It r
 <!-- chunkId: workspace-agent-sessions-reference-detail -->
 <!-- keywords: terminal tab, conversation tab, changes source, run page -->
 
-[live] Both kinds share the Changes panel. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:114`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
+[live] Interactive and harness sessions share the Changes panel. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:114`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
 
 |            | Interactive                                                                    | Harness                                                                                                         |
 |------------|--------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
@@ -74,7 +75,7 @@ The harness detail opens on the working agent, else the last to start, or on **Y
 <!-- chunkId: workspace-agent-sessions-reference-not-supported -->
 <!-- keywords: older runs, per-agent diff, harness on canvas, live count -->
 
-[live] Runs beyond the 12 newest are not listed. Their agents stay on each run's page. A harness card's Changes are its run's, because the harness keeps one worktree per run. The header's live count and the Canvas count interactive sessions only.
+[live] Runs beyond the 12 newest are not listed. Their agents stay on each run's page. A harness card's Changes are its run's, because the harness keeps one worktree per run. The header's live count and the Canvas count interactive sessions only. No source of this view returns a chat. [[workspace-chat-reference]] has the chat's routes. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:32`.
 
 ## Known conflicts
 <!-- chunkId: workspace-agent-sessions-reference-known-conflicts -->
@@ -84,4 +85,4 @@ The harness detail opens on the working agent, else the last to start, or on **Y
 
 ## Related pages
 
-See [[workspace-agent-sessions]], [[platform-harness-reference]] and [[workspace-session-focus-reference]].
+See [[workspace-agent-sessions]], [[workspace-chat-reference]], [[platform-harness-reference]] and [[workspace-session-focus-reference]].

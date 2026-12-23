@@ -46,8 +46,18 @@
 	overflow: visible;
 	font-size: 13.5px;
 	line-height: 1.6;
+	white-space: normal;
 }
 
+.agent-turn .agent-turn-text.content-viewer-markdown p {
+	margin: 0 0 10px;
+	font-size: inherit;
+	line-height: inherit;
+	white-space: inherit;
+}
+
+.agent-turn .agent-turn-text.content-viewer-markdown li > p { margin-bottom: 4px; }
+.agent-turn .agent-turn-text.content-viewer-markdown li + li { margin-top: 4px; }
 .agent-turn .agent-turn-text.content-viewer-markdown > :first-child { margin-top: 0; }
 .agent-turn .agent-turn-text.content-viewer-markdown > :last-child { margin-bottom: 0; }
 .agent-turn .agent-turn-text.content-viewer-markdown h1,
@@ -55,7 +65,9 @@
 .agent-turn .agent-turn-text.content-viewer-markdown h3 { margin: 12px 0 6px; font-size: 14px; }
 .agent-turn .agent-turn-text.content-viewer-markdown ul,
 .agent-turn .agent-turn-text.content-viewer-markdown ol { padding-left: 20px; }
-.agent-turn .agent-turn-text.content-viewer-markdown pre { max-width: 100%; overflow: auto; }
+.agent-turn .agent-turn-text.content-viewer-markdown pre { max-width: 100%; margin: 8px 0; padding: 10px 12px; overflow: auto; }
+/* Beside a line wider than the block, the button stays at the block's visible edge. */
+.agent-turn .agent-turn-text.content-viewer-markdown .markdown-code-copy { left: calc(100% - 50px); margin: -4px -6px 4px 12px; }
 
 /* Files an answer read or changed: each opens in the Explorer beside the conversation. */
 .agent-files {
@@ -194,3 +206,14 @@
 
 .agent-brief[open] > summary::before { transform: rotate(45deg); }
 .agent-brief > p { max-height: 420px; margin-top: 8px; overflow: auto; }
+
+/* The key of a plan or a task in an answer. */
+.agent-key-link {
+	color: var(--accent-text);
+	font-weight: 650;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.agent-key-link:hover,
+.agent-key-link:focus-visible { text-decoration: underline; }

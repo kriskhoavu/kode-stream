@@ -36,7 +36,8 @@ export function normalizeAISettings(input: AISettings): AISettings {
     defaultTerminal: input.defaultTerminal ?? '',
     providers: normalizeAILaunchTemplates(input.providers),
     terminals: normalizeAILaunchTemplates(input.terminals),
-    workspaceProviders: input.workspaceProviders ?? {}
+    workspaceProviders: input.workspaceProviders ?? {},
+    chat: { model: input.chat?.model ?? '', turnsTogether: input.chat?.turnsTogether || 3 }
   };
 }
 

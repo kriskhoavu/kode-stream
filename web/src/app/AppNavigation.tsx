@@ -1,26 +1,35 @@
 import type { ReactNode } from 'react';
-import { Bot, BookOpen, Boxes, FolderGit2, KanbanSquare as WorkstreamIcon, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
-import type { WorkspaceConfig } from '../lib/types';
+import { Bot, BookOpen, Boxes, FolderGit2, KanbanSquare as WorkstreamIcon, PanelLeftClose, PanelLeftOpen, Settings, X } from 'lucide-react';
+import type { Chat, WorkspaceConfig } from '../lib/types';
+import { ChatHistory } from '../features/chat/ChatHistory';
 import { sourcePaths } from '../lib/sources';
 import type { Route } from './router';
 
-/** The header's workspace menu switches workspaces; the nav only links to Manage Workspaces. */
-export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapsed, onToggle }: {
+/**
+ * The header's workspace menu switches workspaces; the nav only links to Manage Workspaces. On a narrow window the nav
+ * is a drawer over the page.
+ */
+export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapsed, onToggle, drawer, chats }: {
   route: Route;
   navigate: (route: Route) => void;
   activeWorkspaceId?: string;
   lastSync: string;
   collapsed: boolean;
   onToggle: () => void;
+  /** Set on a narrow window. */
+  drawer?: { open: boolean; onClose: () => void };
+  /** Unset without the chat capability. */
+  chats?: { list?: Chat[]; waiting: number };
 }) {
+  const label = drawer ? 'Close the navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation';
   return (
-    <aside className="left-nav">
+    <aside className="left-nav" id="left-nav" aria-label="Main navigation" inert={drawer ? !drawer.open : undefined}>
       <div className="left-nav-brand-row">
         <button className="brand" onClick={() => navigate({ name: 'workstream' })} aria-label="Kode Stream home">
           <Boxes size={20} />
           <span>Kode Stream</span>
         </button>
-        <button className="left-nav-toggle" type="button" onClick={onToggle} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}>{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button>
+        <button className="left-nav-toggle" type="button" onClick={drawer ? drawer.onClose : onToggle} aria-label={label} title={label}>{drawer ? <X size={17} /> : collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button>
       </div>
       <div className="nav-section">
         <span className="nav-section-label">Workspace</span>
@@ -28,6 +37,7 @@ export function LeftNav({ route, navigate, activeWorkspaceId, lastSync, collapse
         <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspaceId } })} icon={<Bot size={18} />} label="Agent Space" />
         <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={18} />} label="Knowledge" />
       </div>
+      {chats && <ChatHistory chats={chats.list} waiting={chats.waiting} route={route} navigate={navigate} collapsed={collapsed} />}
       <button className="add-repository-button" type="button" onClick={() => navigate({ name: 'workspaces' })} aria-label="Manage workspaces" title="Manage workspaces">
         <Settings size={16} />
         <span>Manage Workspaces</span>

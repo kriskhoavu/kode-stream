@@ -2070,11 +2070,8 @@ select {
   justify-content: center;
   gap: 8px;
   /*
-   * 14px, not the inherited 16. The nav is 232px wide, which leaves 156px for
-   * the label once the icon, the gap and the padding are taken: at 16px the
-   * label needs 160 and wraps to two lines. 15px fits with 5px to spare, which
-   * a longer label or a different font would eat. This also puts the button a
-   * step below the three nav destinations, which is the hierarchy it wants.
+   * 14px, not the inherited 16, so the button stands a step below the three
+   * nav destinations.
    */
   font-size: 14px;
   font-weight: 700;
@@ -3920,7 +3917,7 @@ select:disabled {
 
 .drawer-scrim {
   position: fixed;
-  inset: var(--drawer-top, 68px) 0 0 232px;
+  inset: var(--drawer-top, 68px) 0 0 272px;
   z-index: 45;
   border: 0;
   background: transparent;
@@ -8558,26 +8555,66 @@ body.is-resizing-panel {
   color: var(--text);
 }
 
-.bottom-nav {
-  display: none;
-}
-
 @media (max-width: 1020px) {
   .app-shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: 58px 1fr 64px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 58px 1fr;
   }
 
-  .left-nav,
   .sync-dot {
     display: none;
   }
 
-  .topbar {
+  /* The left nav is a drawer over the page, above the plan drawer and below the dialogs. */
+  .app-shell .left-nav,
+  .app-shell.header-band .left-nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 56;
+    width: min(320px, 86vw);
+    height: auto;
+    max-height: none;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 240ms cubic-bezier(.2, .8, .2, 1), visibility 0s 240ms;
+  }
+
+  .app-shell.drawer-open .left-nav {
+    transform: none;
+    visibility: visible;
+    transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .app-shell > .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: var(--scrim);
+  }
+
+  /* The top bar holds the button that opens the drawer, so it stays in view while the page scrolls. */
+  .app-shell .topbar,
+  .app-shell.header-band .topbar {
     grid-column: 1;
     grid-row: 1;
+    position: sticky;
+    top: 0;
+    z-index: 30;
     padding: 0 12px;
     gap: 10px;
+  }
+
+  .app-shell.header-band .topbar {
+    background: color-mix(in srgb, var(--canvas) 84%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .nav-menu-button {
+    width: 40px;
+    height: 40px;
+    margin-left: -6px;
+    color: var(--text);
   }
 
   .workspace-title {
@@ -8724,31 +8761,12 @@ body.is-resizing-panel {
   .drawer-meta {
     order: -1;
   }
+}
 
-  .bottom-nav {
-    position: sticky;
-    bottom: 0;
-    /* Above the page, which raises its own layer, and below drawers and dialogs. */
-    z-index: 30;
-    grid-row: 3;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    background: var(--nav-bg);
-    border-top: 1px solid color-mix(in srgb, var(--nav-text) 16%, var(--nav-bg));
-  }
-
-  .bottom-nav button {
-    min-height: 64px;
-    border: 0;
-    background: transparent;
-    color: var(--nav-text);
-    display: grid;
-    place-items: center;
-    font-size: 12px;
-  }
-
-  .bottom-nav button.active {
-    color: var(--nav-text);
+@media (max-width: 1020px) and (prefers-reduced-motion: reduce) {
+  .app-shell .left-nav,
+  .app-shell.drawer-open .left-nav {
+    transition: none;
   }
 }
 
@@ -8825,7 +8843,6 @@ body.is-resizing-panel {
     flex: 1 1 auto;
   }
 
-  .brand span,
   .workspace-title span,
   .theme-toggle span {
     display: none;

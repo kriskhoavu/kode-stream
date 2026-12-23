@@ -333,7 +333,7 @@ func TestResetTaskDropsItsRunsAndKeepsItsPlaceInTheQueue(t *testing.T) {
 	actor := domain.Actor{ActorID: "local"}
 	now := testNow
 	ask := false
-	stopped := domain.Task{ID: "tsk-reset", WorkspaceID: "ws", Source: domain.Source{Kind: domain.SourceJira, Key: "PM-3", Labels: []string{}}, Title: "Three", Body: "Do three.", State: domain.TaskCancelled, Note: "Cancelled by Anna", RunID: "run-3", Attempts: 2, Pinned: true, PriorityOverride: 5, AskQuestions: &ask, ScoreReasons: []string{}, DependsOn: []string{}, Revision: 7, DiscoveredAt: now, UpdatedAt: now}
+	stopped := domain.Task{ID: "tsk-reset", WorkspaceID: "ws", Source: domain.Source{Kind: domain.SourceJira, Key: "PM-3", Labels: []string{}}, Title: "Three", Channel: domain.ChannelChat, Body: "Do three.", State: domain.TaskCancelled, Note: "Cancelled by Anna", RunID: "run-3", Attempts: 2, Pinned: true, PriorityOverride: 5, AskQuestions: &ask, ScoreReasons: []string{}, DependsOn: []string{}, Revision: 7, DiscoveredAt: now, UpdatedAt: now}
 	if err := repository.InsertTask(ctx, stopped); err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ func TestResetTaskDropsItsRunsAndKeepsItsPlaceInTheQueue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reset.ID != stopped.ID || reset.State != domain.TaskRanked || reset.RunID != "" || reset.Attempts != 0 || reset.Note != "" || reset.StartRequested || reset.Revision <= stopped.Revision {
+	if reset.ID != stopped.ID || reset.State != domain.TaskRanked || reset.RunID != "" || reset.Attempts != 0 || reset.Note != "" || reset.StartRequested || reset.Channel != domain.ChannelChat || reset.ResetAt == nil || reset.Revision <= stopped.Revision {
 		t.Fatalf("reset = %#v", reset)
 	}
 	stored, err := repository.GetTask(ctx, stopped.ID)

@@ -14,6 +14,7 @@ import { canStartTask, startPending } from '../harness/harnessState';
 import type { ItemAgents } from '../workstream/useItemSessions';
 import { KeyHeader } from './KeyTabs';
 import type { AgentsFrame } from './PlanWorkspace';
+import { TaskChatRow } from './TaskChatRow';
 import { useAgentsFrame } from './useAgentsFrame';
 import { FlowModeSwitch, PlanFlow, useFlowMode, useItemPhases } from '../plan-flow/PlanFlow';
 import { itemPipeline } from '../plan-flow/itemPipeline';
@@ -28,7 +29,7 @@ export type HeadlessStart = { onStart: () => void; label?: string } | { disabled
 
 // ItemAgentsView is an item page's Agents tab: Agent Space's session list and detail, kept to the agents of one
 // plan or task. Interactive sessions, conversations in the person's own terminal and the headless run share it.
-export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, planFlow = false, itemStatus = 'in_progress', verification, onOpenQuality, onReloadAgents, onBack }: {
+export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, planFlow = false, itemStatus = 'in_progress', verification, onOpenQuality, onOpenChat, onReloadAgents, onBack }: {
 	title: string;
 	path: ReactNode;
 	tabs: ReactNode;
@@ -54,6 +55,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 	/** The page's latest verify, for the pipeline's Check step. */
 	verification?: VerificationJob | null;
 	onOpenQuality?: () => void;
+	onOpenChat?: (chatId: string) => void;
 	onReloadAgents: () => Promise<unknown> | void;
 	onBack: () => void;
 }) {
@@ -108,7 +110,7 @@ export function ItemAgentsView({ title, path, tabs, actions, frame, itemId, work
 				grouping="plan"
 				hideGroupTitles
 				openLatest
-				toolbar={toolbar}
+				toolbar={<>{toolbar}{work && onOpenChat && <TaskChatRow task={work.task} onOpenChat={onOpenChat} />}</>}
 				focusId={focusId}
 				persistKey={`item:${itemId}`}
 				onStop={stop}

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"kode-stream/internal/cliprocess"
 	"kode-stream/internal/harness/ports"
 )
 
@@ -35,26 +36,31 @@ type Spec struct {
 }
 
 func Start(ctx context.Context, spec Spec, parser Parser) (ports.Handle, error) {
-	cmd := exec.Command(spec.Path, spec.Args...)
+	cmd, release, err := cliprocess.Command(spec.Path, spec.Args...)
+	if err != nil {
+		return nil, err
+	}
 	cmd.Dir = spec.Dir
 	cmd.Env = spec.Env
 	cmd.Stdin = strings.NewReader(spec.Stdin)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
+		release()
 		return nil, err
 	}
-	stderr := NewRing(stderrBytes)
+	stderr := cliprocess.NewRing(stderrBytes)
 	cmd.Stderr = stderr
-	Prepare(cmd)
+	cliprocess.Prepare(cmd)
 	started := time.Now()
 	if err := cmd.Start(); err != nil {
+		release()
 		if spec.Cleanup != nil {
 			spec.Cleanup()
 		}
 		return nil, err
 	}
 	done := make(chan struct{})
-	h := &handle{events: make(chan ports.EngineEvent, 64), done: done, stop: NewStop(cmd, done)}
+	h := &handle{events: make(chan ports.EngineEvent, 64), done: done, stop: cliprocess.NewStop(cmd, done)}
 	timeout := spec.Timeout
 	if timeout <= 0 {
 		timeout = 45 * time.Minute
@@ -74,8 +80,9 @@ func Start(ctx context.Context, spec Spec, parser Parser) (ports.Handle, error) 
 	}()
 	go func() {
 		defer cancel()
-		parseErr := Lines(stdout, MaxLineBytes, func(line []byte) { parser.Line(line, h.emit) })
+		parseErr := cliprocess.Lines(stdout, MaxLineBytes, func(line []byte) { parser.Line(line, h.emit) })
 		waitErr := cmd.Wait()
+		release()
 		if spec.Cleanup != nil {
 			spec.Cleanup()
 		}
@@ -117,7 +124,7 @@ func Start(ctx context.Context, spec Spec, parser Parser) (ports.Handle, error) 
 type handle struct {
 	events     chan ports.EngineEvent
 	done       chan struct{}
-	stop       *Stop
+	stop       *cliprocess.Stop
 	mu         sync.Mutex
 	result     ports.Result
 	forcedStop string

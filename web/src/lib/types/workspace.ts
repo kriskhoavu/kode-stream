@@ -43,7 +43,7 @@ export type WorkspaceRegistrationMode = 'local_path' | 'remote_clone' | 'existin
 export type WorkspaceLocation = 'local_path';
 export type WorkspaceAccessMode = 'hosted';
 export type Role = 'admin' | 'editor' | 'viewer';
-export type Capability = 'read' | 'write' | 'workspace_registration' | 'git' | 'system' | 'terminal' | 'ai' | 'host' | 'verification' | 'harness';
+export type Capability = 'read' | 'write' | 'workspace_registration' | 'git' | 'system' | 'terminal' | 'ai' | 'host' | 'verification' | 'harness' | 'chat';
 
 export interface User {
   id: string;

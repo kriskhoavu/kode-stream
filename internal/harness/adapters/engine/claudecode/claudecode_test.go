@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"kode-stream/internal/harness/adapters/engine/process"
+	"kode-stream/internal/cliprocess"
 	"kode-stream/internal/harness/ports"
 )
 
@@ -135,7 +135,7 @@ func TestTheAllowListPassesTheProfileAndNothingElse(t *testing.T) {
 	getenv := func(name string) string {
 		return map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "loose-oauth", "ANTHROPIC_API_KEY": "loose-api", "SECRET_TOKEN": "leak", "GITHUB_TOKEN": "push", "CLAUDE_CONFIG_DIR": "/cfg"}[name]
 	}
-	env := strings.Join(process.Environment(getenv, DefaultEnv, map[string]string{"ANTHROPIC_API_KEY": "profile-api"}), "\n")
+	env := strings.Join(cliprocess.Environment(getenv, DefaultEnv, map[string]string{"ANTHROPIC_API_KEY": "profile-api"}), "\n")
 	for _, want := range []string{"ANTHROPIC_API_KEY=profile-api", "CLAUDE_CONFIG_DIR=/cfg"} {
 		if !strings.Contains(env, want) {
 			t.Fatalf("env lacks %s:\n%s", want, env)

@@ -54,7 +54,7 @@ describe('existing workspace import state', () => {
 
 	it('shows a hosted workspace without reveal or edit on a server with sign-in', () => {
 		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
-		render(<WorkspacesPage workspaces={[{ id: 'hosted', name: 'Hosted Repo', path: '/srv/workspaces/repo', location: 'local_path', accessMode: 'hosted', baselineBranch: 'main', sources: ['plans'], createdAt: '' }]} runtimeContext={{ role: 'admin', capabilities: { read: true, write: false, workspace_registration: false, git: false, system: true, terminal: false, ai: false, host: false, verification: false, harness: true } }} onChanged={vi.fn()} />);
+		render(<WorkspacesPage workspaces={[{ id: 'hosted', name: 'Hosted Repo', path: '/srv/workspaces/repo', location: 'local_path', accessMode: 'hosted', baselineBranch: 'main', sources: ['plans'], createdAt: '' }]} runtimeContext={{ role: 'admin', capabilities: { read: true, write: false, workspace_registration: false, git: false, system: true, terminal: false, ai: false, host: false, verification: false, harness: true, chat: false } }} onChanged={vi.fn()} />);
 
 		expect(screen.getByText('Hosted')).toBeInTheDocument();
 		expect(screen.getAllByText('/srv/workspaces/repo').length).toBeGreaterThan(0);
@@ -64,7 +64,7 @@ describe('existing workspace import state', () => {
 
 	it('gates workspace commands by capability', () => {
 		vi.spyOn(api, 'systemConfigPaths').mockResolvedValue({ dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' });
-		render(<WorkspacesPage workspaces={[{ id: 'hosted', name: 'Hosted Repo', path: '/srv/workspaces/repo', location: 'local_path', accessMode: 'hosted', baselineBranch: 'main', sources: ['plans'], createdAt: '' }]} runtimeContext={{ role: 'viewer', capabilities: { read: true, write: false, workspace_registration: false, git: true, system: false, terminal: false, ai: false, host: false, verification: false, harness: false } }} onChanged={vi.fn()} />);
+		render(<WorkspacesPage workspaces={[{ id: 'hosted', name: 'Hosted Repo', path: '/srv/workspaces/repo', location: 'local_path', accessMode: 'hosted', baselineBranch: 'main', sources: ['plans'], createdAt: '' }]} runtimeContext={{ role: 'viewer', capabilities: { read: true, write: false, workspace_registration: false, git: true, system: false, terminal: false, ai: false, host: false, verification: false, harness: false, chat: false } }} onChanged={vi.fn()} />);
 
 		expect(screen.getByRole('button', { name: 'Add workspace' })).toBeDisabled();
 		expect(screen.getByRole('button', { name: 'Scan all' })).toBeDisabled();

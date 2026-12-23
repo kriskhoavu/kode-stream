@@ -81,18 +81,22 @@ type Task struct {
 	StartRequested   bool      `json:"startRequested"`
 	AskQuestions     *bool     `json:"askQuestions,omitempty"`
 	// RequestID is the digest of the idempotency key a request was created with.
-	RequestID        string    `json:"requestId,omitempty"`
-	Note             string    `json:"note,omitempty"`
-	RunID            string    `json:"runId,omitempty"`
-	Attempts         int       `json:"attempts"`
-	DependsOn        []string  `json:"dependsOn"`
-	DependsOnKeys    []string  `json:"dependsOnKeys,omitempty"`
-	EstimatedMinutes int       `json:"estimatedMinutes,omitempty"`
-	Comments         []Comment `json:"comments,omitempty"`
-	MissedPolls      int       `json:"missedPolls,omitempty"`
-	Revision         int64     `json:"revision"`
-	DiscoveredAt     time.Time `json:"discoveredAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
+	RequestID string `json:"requestId,omitempty"`
+	// Channel is where a request came from. A task that a source lists has none.
+	Channel Channel `json:"channel,omitempty"`
+	// ResetAt is set while the task waits after a reset, until its next run.
+	ResetAt          *time.Time `json:"resetAt,omitempty"`
+	Note             string     `json:"note,omitempty"`
+	RunID            string     `json:"runId,omitempty"`
+	Attempts         int        `json:"attempts"`
+	DependsOn        []string   `json:"dependsOn"`
+	DependsOnKeys    []string   `json:"dependsOnKeys,omitempty"`
+	EstimatedMinutes int        `json:"estimatedMinutes,omitempty"`
+	Comments         []Comment  `json:"comments,omitempty"`
+	MissedPolls      int        `json:"missedPolls,omitempty"`
+	Revision         int64      `json:"revision"`
+	DiscoveredAt     time.Time  `json:"discoveredAt"`
+	UpdatedAt        time.Time  `json:"updatedAt"`
 }
 
 type Candidate struct {

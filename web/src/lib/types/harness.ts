@@ -13,7 +13,7 @@ export type HarnessAgentRunState = 'queued' | 'running' | 'succeeded' | 'failed'
 /** `clarify` waits for the ticket's reporter, not the assignee. */
 export type HarnessApprovalGate = 'start' | 'plan' | 'resume' | 'review' | 'question' | 'clarify';
 export type HarnessApprovalState = 'requested' | 'approved' | 'rejected' | 'expired' | 'superseded';
-export type HarnessChannel = 'dashboard' | 'webex' | 'api' | 'source';
+export type HarnessChannel = 'dashboard' | 'webex' | 'api' | 'source' | 'chat';
 export type HarnessRoleId = 'scout' | 'sorter' | 'planner' | 'coder' | 'reviewer' | 'qa';
 export type HarnessEngineId = 'claudecode' | 'codex' | 'opencode';
 /** `replan` sends a Review back to Plan. `reject` sends it back to Build. */
@@ -49,6 +49,10 @@ export interface HarnessTask {
   needsYou: boolean;
   waitingFor?: string;
   startRequested?: boolean;
+  /** Where the task was asked for, when a person asked for it. */
+  channel?: HarnessChannel;
+  /** A reset took its runs away, and none has started since. */
+  resetAt?: string;
   /** Null or absent follows the workspace, then the settings. */
   askQuestions?: boolean | null;
   note?: string;

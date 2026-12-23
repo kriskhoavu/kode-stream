@@ -158,3 +158,21 @@
 	grid-auto-columns: minmax(0, 1fr);
 	gap: 8px;
 }
+
+/* The text field of a card that opens it in place. */
+.hx-gate-form {
+	flex: 1 1 100%;
+	min-width: 0;
+}
+
+.hx-gate-form form {
+	display: grid;
+	gap: 10px;
+}
+
+.hx-gate-form footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+}

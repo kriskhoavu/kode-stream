@@ -1,0 +1,76 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../../components/Toasts';
+import type { Chat, WorkspaceConfig } from '../../lib/types';
+import { ChatHeader } from './ChatHeader';
+import { chat } from './testData';
+
+afterEach(cleanup);
+
+const workspaces = [
+	{ id: 'w1', name: 'Docs', path: '/docs', baselineBranch: 'main', sources: [{ path: 'plans', shownIn: ['workstream'] }] },
+	{ id: 'w2', name: 'Shop', path: '/shop', baselineBranch: 'master', sources: [] },
+	{ id: 'w3', name: 'Server', path: '/data/hosted/server', baselineBranch: 'main', accessMode: 'hosted', sources: [] }
+] as unknown as WorkspaceConfig[];
+
+function header(shown?: Chat, change: object = {}) {
+	const chats = { rename: vi.fn(), remove: vi.fn(), link: vi.fn().mockResolvedValue(undefined), pick: vi.fn(), picked: undefined, ...change };
+	render(<ToastProvider><ChatHeader chatId={shown?.id} chat={shown} chats={chats} workspaces={workspaces} onDeleted={vi.fn()} /></ToastProvider>);
+	return chats;
+}
+const chip = () => screen.getByRole('button', { name: /^Workspace for this chat/ });
+const pick = (role: 'menuitemradio' | 'menuitem', name: RegExp) => {
+	fireEvent.click(chip());
+	return act(async () => { fireEvent.click(screen.getByRole(role, { name })); });
+};
+
+describe('the workspace in the header of a chat', () => {
+	it('links a chat, and shows each workspace with its facts', async () => {
+		const chats = header(chat('a'));
+		expect(chip()).toHaveAccessibleName('Workspace for this chat: No workspace');
+		fireEvent.click(chip());
+		const menu = screen.getByRole('menu', { name: 'Workspace for this chat' });
+		expect(within(menu).getByRole('menuitemradio', { name: /Docs/ })).toHaveTextContent('main · plans');
+		expect(within(menu).getByRole('menuitemradio', { name: /Shop/ })).toHaveTextContent('master · plans');
+		expect(within(menu).queryByRole('menuitemradio', { name: /Server/ })).not.toBeInTheDocument();
+		expect(menu).toHaveTextContent('2 workspaces');
+		expect(within(menu).queryByRole('menuitem', { name: 'Remove the link' })).not.toBeInTheDocument();
+		await act(async () => { fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Shop/ })); });
+		expect(chats.link).toHaveBeenCalledWith('a', 'w2');
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+	});
+
+	it('moves and removes a link, and leaves the current one alone', async () => {
+		const chats = header(chat('a', { workspace: { id: 'w1', name: 'Docs', linkedBy: 'agent' } }));
+		expect(chip()).toHaveTextContent('Reads only');
+		await pick('menuitemradio', /Docs/);
+		expect(chats.link).not.toHaveBeenCalled();
+		await pick('menuitemradio', /Shop/);
+		expect(chats.link).toHaveBeenLastCalledWith('a', 'w2');
+		await pick('menuitem', /Remove the link/);
+		expect(chats.link).toHaveBeenLastCalledWith('a', null);
+	});
+
+	it('says why a link was not changed', async () => {
+		header(chat('a'), { link: vi.fn().mockRejectedValue(new Error('no workspace has the id w2')) });
+		await pick('menuitemradio', /Shop/);
+		expect(await screen.findByText('The link was not changed')).toBeInTheDocument();
+	});
+
+	it('keeps the workspace of a new chat until its first message', async () => {
+		const chats = header(undefined, { picked: 'w1' });
+		expect(chip()).toHaveAccessibleName('Workspace for this chat: Docs');
+		await pick('menuitemradio', /Shop/);
+		expect(chats.pick).toHaveBeenCalledWith('w2');
+		expect(chats.link).not.toHaveBeenCalled();
+	});
+
+	it('closes with Escape and gives the focus back', () => {
+		header(chat('a'));
+		fireEvent.click(chip());
+		fireEvent.keyDown(window, { key: 'ArrowDown' });
+		fireEvent.keyDown(window, { key: 'Escape' });
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+		expect(chip()).toHaveFocus();
+	});
+});

@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useDismiss } from './components/useDismiss';
 import { LeftNav, WorkspaceMenu } from './app/AppNavigation';
-import { Bell, BookOpen, ChevronDown, Globe, KanbanSquare as WorkstreamIcon, Moon, Search, Sun, FolderGit2, Settings, Bot } from 'lucide-react';
+import { Bell, ChevronDown, Globe, KanbanSquare as WorkstreamIcon, Menu, Moon, Search, Sun, Settings } from 'lucide-react';
 import type { WorkspaceConfig } from './lib/types';
 import { useAppState } from './app/useAppState';
-import { routeFromPath } from './app/router';
+import { useNarrow } from './app/useNarrow';
+import { routeFromPath, type Route } from './app/router';
 import { api } from './shared/api';
 import { ActivityPanel } from './components/ReliabilityPanels';
 import { HeaderBackdrop, bandClasses } from './components/HeaderBackdrop';
@@ -16,6 +17,9 @@ import { EmbeddedTerminalDock } from './features/ai-session/EmbeddedTerminalDock
 import { readStringPreference, writePreference } from './shared/preferences/store';
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
 import { ToastProvider } from './components/Toasts';
+import { ChatHeader } from './features/chat/ChatHeader';
+import { waitingChats } from './features/chat/chatDisplay';
+import { useChats } from './features/chat/useChats';
 import { runItemId } from './features/workstream/runItem';
 import './features/harness/harness.css';
 
@@ -25,6 +29,7 @@ const WorkspacesPage = lazy(() => import('./pages/WorkspacesPage').then((module)
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const KnowledgePage = lazy(() => import('./pages/KnowledgePage').then((module) => ({ default: module.KnowledgePage })));
 const CanvasPage = lazy(() => import('./pages/CanvasPage').then((module) => ({ default: module.CanvasPage })));
+const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })));
 const BranchReviewPage = lazy(() => import('./pages/BranchReviewPage').then((module) => ({ default: module.BranchReviewPage })));
 
 export function App() {
@@ -40,16 +45,23 @@ export function App() {
     navigate,
     replace,
     selectWorkspace: selectWorkspaceState,
+    activateWorkspace,
     refreshAppData,
     refreshAppStateOnly,
     lastSync
   } = useAppState();
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [leftNavCollapsed, setLeftNavCollapsed] = useState(() => readStringPreference('leftNavCollapsed') === 'true');
+  const narrow = useNarrow();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [appSettings, setAppSettings] = useAppSettings();
   const quickSwitcher = useQuickSwitcher();
+  const chatOn = runtimeContext.capabilities.chat !== false;
+  const chats = useChats(chatOn);
+  const waiting = waitingChats(chats.list);
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   // A server people sign in to names the person. One nobody signs in to has no person to name.
@@ -82,20 +94,42 @@ export function App() {
     return next;
   });
 
+  // On a narrow window the left nav is a drawer. It closes with every move to another page, Back included.
+  const drawer = narrow && drawerOpen;
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+  };
+  const navigateFromNav = (next: Route) => {
+    setDrawerOpen(false);
+    navigate(next);
+  };
+  useEffect(() => setDrawerOpen(false), [route, narrow]);
+  useEffect(() => {
+    if (!drawer) return;
+    document.querySelector<HTMLElement>('#left-nav .left-nav-toggle')?.focus();
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') closeDrawer(); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [drawer]);
+
   useEffect(() => applyTheme(appSettings.theme), [appSettings.theme]);
 
+  const onChat = route.name === 'chat' && chatOn;
   const band = bandClasses(route.name, bandOf(appSettings.theme));
-  const shellClasses = ['app-shell', leftNavCollapsed ? 'left-nav-collapsed' : '', band, appSettings.agentFaces ? '' : 'plain-agent-status'].filter(Boolean).join(' ');
+  const shellClasses = ['app-shell', leftNavCollapsed && !narrow ? 'left-nav-collapsed' : '', drawer ? 'drawer-open' : '', band, appSettings.agentFaces ? '' : 'plain-agent-status'].filter(Boolean).join(' ');
 
   return (
     <RuntimeContextProvider value={runtimeContext}>
     <ToastProvider>
     <div className={shellClasses}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
-      <LeftNav route={route} navigate={navigate} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed} onToggle={toggleLeftNav} />
+      <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} lastSync={lastSync} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} />
+      {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
-      <header className="topbar">
-        <div className="workspace-switcher" ref={workspaceMenuRef}>
+      <header className={onChat ? 'topbar is-chat' : 'topbar'} inert={drawer}>
+        {narrow && <button ref={menuButtonRef} className="icon-button topbar-icon nav-menu-button" type="button" aria-label={waiting > 0 ? `Open the navigation, ${waiting} ${waiting === 1 ? 'chat waits' : 'chats wait'} on you` : 'Open the navigation'} aria-controls="left-nav" aria-expanded={drawer} onClick={() => setDrawerOpen(true)}><Menu size={20} />{waiting > 0 && <span className="chat-menu-count" aria-hidden="true">{waiting}</span>}</button>}
+        {onChat ? <ChatHeader key={route.chatId ?? ''} chatId={route.chatId} chat={chats.list?.find((chat) => chat.id === route.chatId)} chats={chats} workspaces={workspaces} onDeleted={() => replace({ name: 'chat' })} /> : <div className="workspace-switcher" ref={workspaceMenuRef}>
           <button className="workspace-title" type="button" onClick={() => {
             setProfileMenuOpen(false);
             setActivityOpen(false);
@@ -110,7 +144,7 @@ export function App() {
             setWorkspaceMenuOpen(false);
             navigate({ name: 'workspaces' });
           }} />}
-        </div>
+        </div>}
         <div className="topbar-actions">
           <button className="search-trigger" type="button" onClick={() => {
             setWorkspaceMenuOpen(false);
@@ -187,7 +221,7 @@ export function App() {
       {activityOpen && <ActivityPanel workspaceId={activeRepo?.id} onClose={() => setActivityOpen(false)} />}
       {quickSwitcher.open && <SearchDialog workspaceId={activeRepo?.id} onClose={quickSwitcher.close} onNavigate={(path) => navigate(routeFromNavigationPath(path))} />}
 
-      <main id="app-main" className="main-content" tabIndex={-1}>
+      <main id="app-main" className="main-content" tabIndex={-1} inert={drawer}>
         {dataStatus === 'unavailable' && <section className="empty-state" role="alert"><p>Application data is unavailable. Your existing workspace view is retained.</p><button type="button" className="primary" onClick={() => void refreshAppData()}>Retry</button></section>}
         {route.name === 'workstream' && <Suspense fallback={<section className="empty-state">Loading Workstream...</section>}>
           <WorkstreamPage
@@ -201,13 +235,19 @@ export function App() {
             onWorkspacesChanged={async () => { await refreshAppStateOnly(); }}
             onOpenWorkspaces={() => navigate({ name: 'workspaces' })}
             onOpenReview={() => navigate({ name: 'review', location: { workspaceId: activeRepo?.id } })}
+            chats={chats.list}
+            onOpenChat={(chatId) => navigate({ name: 'chat', chatId })}
           />
         </Suspense>}
-        {route.name === 'item' && <Suspense fallback={<section className="empty-state">Loading item...</section>}><ItemWorkspacePage key={route.itemId} itemId={route.itemId} view={route.view} onViewChange={(view) => navigate({ name: 'item', itemId: route.itemId, view })} refreshKey={contentRefreshKey} workspaces={workspaces} onBack={() => navigate({ name: 'workstream' })} onContentChanged={async () => { await refreshAppStateOnly(); }} /></Suspense>}
+        {route.name === 'item' && <Suspense fallback={<section className="empty-state">Loading item...</section>}><ItemWorkspacePage key={route.itemId} itemId={route.itemId} view={route.view} onViewChange={(view) => navigate({ name: 'item', itemId: route.itemId, view })} refreshKey={contentRefreshKey} workspaces={workspaces} onOpenChat={(chatId) => navigate({ name: 'chat', chatId })} onBack={() => navigate({ name: 'workstream' })} onContentChanged={async () => { await refreshAppStateOnly(); }} /></Suspense>}
         {route.name === 'workspaces' && <Suspense fallback={<section className="empty-state">Loading workspaces...</section>}><WorkspacesPage workspaces={workspaces} runtimeContext={runtimeContext} onChanged={async () => { await refreshAppData(); }} /></Suspense>}
         {route.name === 'settings' && <Suspense fallback={<section className="empty-state">Loading settings...</section>}><SettingsPage settings={appSettings} onChange={setAppSettings} /></Suspense>}
         {route.name === 'knowledge' && <Suspense fallback={<section className="empty-state">Loading Knowledge...</section>}><KnowledgePage workspaces={workspaces} activeWorkspace={activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'knowledge', location })} /></Suspense>}
 		{route.name === 'canvas' && <Suspense fallback={<section className="empty-state">Loading Agent Space...</section>}><CanvasPage workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'canvas', location })} onOpenItem={(itemId) => navigate({ name: 'item', itemId })} onOpenOnCard={(itemId, sessionId) => navigate({ name: 'workstream', focusedItemId: itemId, focusedSessionId: sessionId })} onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })} onOpenWorkspaces={() => navigate({ name: 'workspaces' })} /></Suspense>}
+        {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage key={route.chatId ?? ''} chatId={route.chatId} chats={chats} workspaces={workspaces} focusComposer={!narrow} onCreated={(chatId) => replace({ name: 'chat', chatId })} onNew={() => navigate({ name: 'chat' })} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} onOpenBoard={(workspaceId, itemId) => { activateWorkspace(workspaceId); navigate({ name: 'workstream', focusedItemId: itemId }); }} /></Suspense>}
+        {route.name === 'chat' && !chatOn && (dataStatus === 'loading'
+          ? <section className="empty-state">Loading Chat...</section>
+          : <section className="empty-state" role="alert"><h1>Chat is off</h1><p>This server does not serve chats.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>)}
         {route.name === 'review' && <Suspense fallback={<section className="empty-state">Loading Branch Review...</section>}><BranchReviewPage
           workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo}
           location={route.location}
@@ -220,13 +260,6 @@ export function App() {
         {route.name === 'not-found' && <section className="empty-state" role="alert"><h1>Page not found</h1><p>This link is not a Kode Stream route.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>}
       </main>
 
-      <nav className="bottom-nav">
-        <button className={route.name === 'workstream' ? 'active' : ''} onClick={() => navigate({ name: 'workstream' })}><WorkstreamIcon size={18} />Workstream</button>
-        <button className={route.name === 'knowledge' ? 'active' : ''} onClick={() => navigate({ name: 'knowledge' })}><BookOpen size={18} />Knowledge</button>
-		<button className={route.name === 'canvas' ? 'active' : ''} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeRepo?.id } })}><Bot size={18} />Agent Space</button>
-        <button className={route.name === 'workspaces' ? 'active' : ''} onClick={() => navigate({ name: 'workspaces' })}><FolderGit2 size={18} />Workspaces</button>
-        <button className={route.name === 'settings' ? 'active' : ''} onClick={() => navigate({ name: 'settings' })}><Settings size={18} />Settings</button>
-      </nav>
 		<EmbeddedTerminalDock workspaces={workspaces} />
     </div>
     </ToastProvider>

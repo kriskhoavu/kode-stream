@@ -27,16 +27,17 @@ change in Git, so your work stays reviewable, portable and yours.
 
 ## Features
 
-| Area             | What you get                                                                                                |
-|------------------|-------------------------------------------------------------------------------------------------------------|
-| **Workstream**   | A board with one card per plan or ticket, filters, saved views and quick search.                            |
-| **Item page**    | The plan's files, a Markdown editor with preview and diff, metadata, Jira context and Git tools.            |
-| **Agent Space**  | Every agent session of a workspace: terminals a person drives and headless runs of the engineering harness. |
-| **Canvas**       | Workspace, plan and session nodes arranged on a board per branch.                                           |
-| **Knowledge**    | A browsable wiki with a relationship graph built from front matter and `[[links]]`.                         |
-| **Verification** | Test and browser checks per workspace, with status and artifacts.                                           |
-| **Jira**         | Read-only ticket context that seeds a plan. Kode Stream never writes to Jira.                               |
-| **Themes**       | Five themes, each in a light and a dark mode, that colour every screen. Chosen in Settings → Appearance.    |
+| Area             | What you get                                                                                                                        |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| **Workstream**   | A board with one card per plan or ticket, filters, saved views and quick search.                                                    |
+| **Item page**    | The plan's files, a Markdown editor with preview and diff, metadata, Jira context and Git tools.                                    |
+| **Agent Space**  | Every agent session of a workspace: terminals a person drives and headless runs of the engineering harness.                         |
+| **Chat**         | A conversation with Claude Code that starts without a workspace, reads the one you link, and turns a wish into a request you start. |
+| **Canvas**       | Workspace, plan and session nodes arranged on a board per branch.                                                                   |
+| **Knowledge**    | A browsable wiki with a relationship graph built from front matter and `[[links]]`.                                                 |
+| **Verification** | Test and browser checks per workspace, with status and artifacts.                                                                   |
+| **Jira**         | Read-only ticket context that seeds a plan. Kode Stream never writes to Jira.                                                       |
+| **Themes**       | Five themes, each in a light and a dark mode, that colour every screen. Chosen in Settings → Appearance.                            |
 
 
 ## Install
@@ -142,6 +143,10 @@ workspace settings through `.kode-stream/settings.yaml`. See
 Kode Stream starts the AI command-line tools you already have: **Claude Code** (`claude`) and **Codex** (`codex`).
 Install and sign in to at least one of them. Kode Stream passes the plan as context and opens the session in an
 embedded terminal or your system terminal. It never bypasses a provider's sign-in, approval prompts or sandbox.
+
+A **chat** runs on Claude Code too, and it needs no plan and no workspace to start. It reads the plans, the wiki and the
+code of the workspace it is linked to, and it edits nothing. When you want a change, it writes a request, and the
+harness works on it after you press **Start**. See [Chat](wiki/domains/workspace/concepts/chat.md).
 
 ## Where your data lives
 

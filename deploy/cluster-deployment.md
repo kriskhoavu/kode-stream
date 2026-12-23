@@ -16,7 +16,7 @@ Every server with sign-in keeps these rules. No setting turns one off.
 |--------------------|-------------------------------------------------------------------------------------------------------------|
 | Identity           | Counts only from a trusted proxy range, with the proxy's signature. No header names a role                  |
 | Roles              | A viewer reads. An editor also runs the harness. An admin also administers                                  |
-| Fixed capabilities | Terminal, AI session, Git, write, host, verification and browser registration are off for every role        |
+| Fixed capabilities | Terminal, AI session, Git, write, host, verification, browser registration and chat are off for every role  |
 | Workspaces         | Hosted only: declared in the workspaces file, or added by an admin from `KS_ALLOWED_REMOTES`                |
 | Jira               | The browser names an integration and a project key. The file gives the host, account and token variable     |
 | Engine credentials | From the providers file only. One in the server's environment stops start                                   |

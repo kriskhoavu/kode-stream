@@ -1,19 +1,31 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import type { ClaudeTurn } from '../../lib/types';
 import { AgentFace } from '../../components/AgentFace';
 import { ThinkingIndicator } from '../../components/ThinkingIndicator';
 import { ToolSteps, type ToolStep } from '../../components/ToolSteps';
-import { renderMarkdown } from '../content-viewer/renderers/MarkdownPreview';
+import { copyCodeBlock, renderMarkdown } from '../content-viewer/renderers/MarkdownPreview';
+import { isPlainClick, linkKeys, useKeyLinks } from './keyLinks';
 import { useOpenFile, workspacePath } from './openFile';
+import '../content-viewer/content-viewer.css';
 import './transcript.css';
 
 function plural(count: number, one: string): string { return `${count} ${count === 1 ? one : `${one}s`}`; }
 
 // Within this many pixels of the end, the list follows new turns.
 const followSlack = 48;
+// Within this many pixels of the start, the list asks for older turns.
+const olderSlack = 160;
 
-export function TranscriptTurns({ turns, label, placeholder, names = { user: 'You', assistant: 'Claude' }, className, userFoldLabel, live = false, assistantTone = 'var(--accent-2)' }: {
+/** A line or a card between the turns. */
+export interface TranscriptInsert {
+	id: string;
+	/** The position of the turn it stands before, counted as `first` counts. */
+	at: number;
+	node: ReactNode;
+}
+
+export function TranscriptTurns({ turns, label, placeholder, names = { user: 'You', assistant: 'Claude' }, className, userFoldLabel, live = false, assistantTone = 'var(--accent-2)', first = 0, inserts, onReachStart, endButton = false }: {
 	turns?: ClaudeTurn[];
 	label: string;
 	placeholder?: ReactNode;
@@ -24,13 +36,27 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 	live?: boolean;
 	/** The colour of the agent's face, its role's or its provider's. */
 	assistantTone?: string;
+	/** The position of the first turn. It goes down when older turns come in, so what the person reads stays in place. */
+	first?: number;
+	inserts?: TranscriptInsert[];
+	/** The person is near the first turn, so older ones can come in. */
+	onReachStart?: () => void;
+	/** Offers a way to the end whenever the person has scrolled up, not only when something new arrived. */
+	endButton?: boolean;
 }) {
-	const blocks = turns ? transcriptBlocks(turns) : undefined;
+	const rows = turns ? transcriptRows(turns, first, inserts) : undefined;
 	const list = useRef<HTMLOListElement>(null);
 	const following = useRef(true);
 	const seen = useRef(0);
+	const shown = useRef(first);
 	const [unread, setUnread] = useState(0);
-	const count = blocks?.length ?? 0;
+	const [away, setAway] = useState(false);
+	const count = rows?.length ?? 0;
+	const lastBlock = rows?.map((row) => 'work' in row).lastIndexOf(true);
+
+	// Older turns push the text down. Measure before they are in the page, to scroll by exactly as much after.
+	const measured = useRef<{ top: number; height: number }>(undefined);
+	if (first < shown.current && list.current) measured.current = { top: list.current.scrollTop, height: list.current.scrollHeight };
 
 	// Follow the conversation while the person reads its end. Once they scroll up, count what arrives instead.
 	useLayoutEffect(() => {
@@ -40,13 +66,31 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 			element.scrollTop = element.scrollHeight;
 			seen.current = count;
 			setUnread(0);
+		} else if (measured.current) {
+			element.scrollTop = measured.current.top + element.scrollHeight - measured.current.height;
+			seen.current = count;
 		} else if (count > seen.current) setUnread(count - seen.current);
-	}, [count, turns]);
+		measured.current = undefined;
+		shown.current = first;
+		if (count > 0 && element.scrollTop <= olderSlack) onReachStart?.();
+	}, [count, turns, inserts]);
+	// An answer grows once more when its Markdown is ready, and the list shrinks when something below it grows.
+	const keepEnd = useCallback(() => {
+		if (list.current && following.current) list.current.scrollTop = list.current.scrollHeight;
+	}, []);
+	useEffect(() => {
+		if (!list.current || typeof ResizeObserver === 'undefined') return;
+		const observer = new ResizeObserver(keepEnd);
+		observer.observe(list.current);
+		return () => observer.disconnect();
+	}, [keepEnd]);
 	const onScroll = () => {
 		const element = list.current;
 		if (!element) return;
 		following.current = element.scrollHeight - element.scrollTop - element.clientHeight <= followSlack;
+		setAway(!following.current);
 		if (following.current) { seen.current = count; setUnread(0); }
+		if (element.scrollTop <= olderSlack) onReachStart?.();
 	};
 	const jump = () => {
 		const element = list.current;
@@ -54,18 +98,20 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 		following.current = true;
 		seen.current = count;
 		setUnread(0);
+		setAway(false);
 		element.scrollTo({ top: element.scrollHeight });
 	};
 
 	return (
 		<ol ref={list} className={className ? `agent-transcript ${className}` : 'agent-transcript'} aria-label={label} onScroll={onScroll}>
 			{turns === undefined && placeholder !== undefined && <li className="agent-pane-placeholder" role="status">{placeholder}</li>}
-			{blocks?.map((block, index) => {
+			{rows?.map((block, index) => {
+				if ('node' in block) return <Fragment key={block.id}>{block.node}</Fragment>;
 				const role = block.turn?.role ?? 'assistant';
-				const last = index === blocks.length - 1;
+				const last = index === lastBlock;
 				const working = live && last;
 				if (role === 'user') return (
-					<li key={index} className="agent-turn role-user">
+					<li key={block.at} className="agent-turn role-user">
 						<span className="agent-turn-role">{names.user}</span>
 						{block.turn && (userFoldLabel
 							? <details className="agent-brief"><summary>{`${userFoldLabel} · ${plural(block.turn.text.split('\n').length, 'line')}`}</summary><p>{block.turn.text}</p></details>
@@ -73,7 +119,7 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 					</li>
 				);
 				return (
-					<li key={index} className="agent-turn role-assistant">
+					<li key={block.at} className="agent-turn role-assistant">
 						<AgentFace status={working ? 'working' : 'done'} tone={assistantTone} size="sm" />
 						<div className="agent-turn-body">
 							<span className="agent-turn-role">{names.assistant}</span>
@@ -90,27 +136,42 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 									</div>
 								</details>
 							)}
-							{block.turn && <TurnText text={block.turn.text} />}
+							{block.turn && <TurnText text={block.turn.text} onDrawn={keepEnd} />}
 							<FileChips work={block.work} />
 						</div>
 					</li>
 				);
 			})}
-			{unread > 0 && <li className="agent-transcript-jump"><button type="button" onClick={jump}>{unread === 1 ? '1 new message' : `${unread} new messages`}</button></li>}
+			{(unread > 0 || (endButton && away)) && <li className="agent-transcript-jump"><button type="button" onClick={jump}>{unread === 0 ? 'Go to the end' : unread === 1 ? '1 new message' : `${unread} new messages`}</button></li>}
 		</ol>
 	);
 }
 
-// An answer in Markdown. It shows as plain text until the Markdown is ready, so nothing flashes.
-function TurnText({ text }: { text: string }) {
+// An answer in Markdown. It shows as plain text until the Markdown is ready, so nothing flashes. An answer that still
+// grows keeps the Markdown it has until the next is ready.
+function TurnText({ text, onDrawn }: { text: string; onDrawn: () => void }) {
 	const [html, setHtml] = useState<{ source: string; value: string }>();
+	const latest = useRef(text);
+	latest.current = text;
 	useEffect(() => {
-		let active = true;
-		void renderMarkdown(text).then((value) => { if (active) setHtml({ source: text, value }); }).catch(() => undefined);
-		return () => { active = false; };
+		void renderMarkdown(text).then((value) => {
+			if (latest.current.startsWith(text)) setHtml((drawn) => (drawn && drawn.source.length > text.length && latest.current.startsWith(drawn.source) ? drawn : { source: text, value }));
+		}).catch(() => undefined);
 	}, [text]);
-	if (html?.source !== text) return <p className="agent-turn-text">{text}</p>;
-	return <div className="agent-turn-text content-viewer-markdown" dangerouslySetInnerHTML={{ __html: html.value }} />;
+	useLayoutEffect(onDrawn, [html, onDrawn]);
+	const links = useKeyLinks();
+	const linked = useMemo(() => (html && links ? linkKeys(html.value, links) : html?.value ?? ''), [html, links]);
+	// React writes the HTML again for each new object, which would clear a selection in the answer.
+	const inner = useMemo(() => ({ __html: linked }), [linked]);
+	const click = (event: MouseEvent<HTMLElement>) => {
+		copyCodeBlock(event);
+		const link = (event.target as HTMLElement).closest<HTMLElement>('a[data-item-id]');
+		if (!link || !links || !isPlainClick(event)) return;
+		event.preventDefault();
+		links.open(link.dataset.itemId ?? '');
+	};
+	if (!html || !text.startsWith(html.source)) return <p className="agent-turn-text">{text}</p>;
+	return <div className="agent-turn-text content-viewer-markdown" onClick={click} dangerouslySetInnerHTML={inner} />;
 }
 
 const fileTools = new Set(['Read', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
@@ -133,23 +194,36 @@ function FileChips({ work }: { work: ClaudeTurn[] }) {
 	const files = touchedFiles(work, target.root);
 	if (files.length === 0) return null;
 	return <ul className="agent-files" aria-label="Files">
-		{files.map((path) => <li key={path}><button type="button" className="agent-file-chip" title={`Open ${path} in the Explorer`} onClick={() => target.open(path)}>{path.split('/').pop()}</button></li>)}
+		{files.map((path) => <li key={path}><button type="button" className="agent-file-chip" title={`Open ${path} ${target.place ?? 'in the Explorer'}`} onClick={() => target.open(path)}>{path.split('/').pop()}</button></li>)}
 	</ul>;
 }
 
-type TranscriptBlock = { work: ClaudeTurn[]; turn?: ClaudeTurn };
+type TranscriptBlock = { /** The position of its first turn. */ at: number; work: ClaudeTurn[]; turn?: ClaudeTurn };
 
-export function transcriptBlocks(turns: ClaudeTurn[]): TranscriptBlock[] {
+export function transcriptBlocks(turns: ClaudeTurn[], first = 0): TranscriptBlock[] {
 	const blocks: TranscriptBlock[] = [];
 	let work: ClaudeTurn[] = [];
-	for (const turn of turns) {
-		if (turn.role === 'tool' || turn.role === 'thinking') { work.push(turn); continue; }
-		if (turn.role === 'assistant') { blocks.push({ work, turn }); work = []; continue; }
-		if (work.length > 0) { blocks.push({ work }); work = []; }
-		blocks.push({ work: [], turn });
-	}
-	if (work.length > 0) blocks.push({ work });
+	turns.forEach((turn, index) => {
+		const at = first + index;
+		if (turn.role === 'tool' || turn.role === 'thinking') { work.push(turn); return; }
+		if (turn.role === 'assistant') { blocks.push({ at: at - work.length, work, turn }); work = []; return; }
+		if (work.length > 0) { blocks.push({ at: at - work.length, work }); work = []; }
+		blocks.push({ at, work: [], turn });
+	});
+	if (work.length > 0) blocks.push({ at: first + turns.length - work.length, work });
 	return blocks;
+}
+
+/** The blocks with the inserts between them. An insert parts the work around it. */
+function transcriptRows(turns: ClaudeTurn[], first: number, inserts: TranscriptInsert[] = []): (TranscriptBlock | TranscriptInsert)[] {
+	const rows: (TranscriptBlock | TranscriptInsert)[] = [];
+	let from = 0;
+	for (const insert of inserts) {
+		const to = Math.min(Math.max(insert.at - first, from), turns.length);
+		rows.push(...transcriptBlocks(turns.slice(from, to), first + from), insert);
+		from = to;
+	}
+	return [...rows, ...transcriptBlocks(turns.slice(from), first + from)];
 }
 
 type WorkGroup = { kind: 'thinking'; text: string } | { kind: 'tools'; turns: ClaudeTurn[] };

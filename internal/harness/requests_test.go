@@ -146,3 +146,56 @@ func TestAPollLeavesAQueuedRequestAlone(t *testing.T) {
 		t.Fatal("a request takes no readiness check")
 	}
 }
+
+func TestARequestFromAChatStartsOnlyWhenAPersonStartsIt(t *testing.T) {
+	ctx := context.Background()
+	service, repository := newQueueService(t)
+	settings, err := service.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.AutoStart = true
+	chat, _, err := service.CreateRequest(ctx, CreateRequestInput{WorkspaceID: "ws", Text: "From a chat", IdempotencyKey: "a"}, requestActor, domain.ChannelChat)
+	if err != nil || chat.Channel != domain.ChannelChat || chat.StartRequested {
+		t.Fatalf("chat = %#v err=%v", chat, err)
+	}
+	startable := func() string {
+		t.Helper()
+		task, found, err := service.nextStartable(ctx, settings, "ws")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !found {
+			return ""
+		}
+		return task.Source.Key
+	}
+	if key := startable(); key != "" {
+		t.Fatalf("%s starts on its own", key)
+	}
+	reset, err := service.ResetTask(ctx, chat.ID, chat.Revision, requestActor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if key := startable(); key != "" {
+		t.Fatalf("%s starts on its own after a reset", key)
+	}
+	if _, err := service.StartTask(ctx, chat.ID, reset.Revision, "start", requestActor, ""); err != nil {
+		t.Fatal(err)
+	}
+	if key := startable(); key != chat.Source.Key {
+		t.Fatalf("startable = %q after a person started %s", key, chat.Source.Key)
+	}
+	// autoStart still starts a request that a person sent through another channel.
+	started, _ := repository.GetTask(ctx, chat.ID)
+	if _, err := service.RemoveTask(ctx, chat.ID, started.Revision, requestActor); err != nil {
+		t.Fatal(err)
+	}
+	webex, _, err := service.CreateRequest(ctx, CreateRequestInput{WorkspaceID: "ws", Text: "From a room", IdempotencyKey: "b"}, requestActor, domain.ChannelWebex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if key := startable(); key != webex.Source.Key {
+		t.Fatalf("startable = %q, want %s", key, webex.Source.Key)
+	}
+}

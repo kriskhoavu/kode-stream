@@ -1,0 +1,26 @@
+import type { Chat, ChatEvent } from '../../lib/types';
+
+export function chat(id: string, change: Partial<Chat> = {}): Chat {
+	return {
+		id, title: `Chat ${id}`, engine: 'claude', state: 'idle', turns: 1,
+		usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
+		transcriptMissing: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...change
+	};
+}
+
+/** The browser's stream, driven by a test. */
+export class FakeEventSource {
+	static readonly CLOSED = 2;
+	static instances: FakeEventSource[] = [];
+	onmessage: ((message: { data: string }) => void) | null = null;
+	onopen?: () => void;
+	onerror: (() => void) | null = null;
+	readyState = 1;
+	constructor(public url: string) { FakeEventSource.instances.push(this); }
+	/** The harness's feed names its events. A test sends them to `onmessage`. */
+	addEventListener() { /* nothing to hear */ }
+	close() { this.readyState = FakeEventSource.CLOSED; }
+	send(...events: ChatEvent[]) { for (const event of events) this.onmessage?.({ data: JSON.stringify(event) }); }
+	refuse() { this.readyState = FakeEventSource.CLOSED; this.onerror?.(); }
+	static latest() { return FakeEventSource.instances.at(-1) as FakeEventSource; }
+}

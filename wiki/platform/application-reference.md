@@ -10,7 +10,7 @@ sourceRef: |
   PM-017 (plan retired) | Rollout and distribution
   PM-023 (plan retired) | Domain-oriented packaging
   KS-002 (plan retired) | Coding CLIs in the image
-lastVerified: 2026-12-17
+lastVerified: 2026-12-22
 ---
 
 # Application Architecture And Distribution Reference
@@ -19,7 +19,7 @@ lastVerified: 2026-12-17
 <!-- chunkId: platform-application-reference-boundary -->
 <!-- keywords: Go service, embedded assets, domain packages -->
 
-[live] Kode Stream is one Go binary. The server composes the domain services and exposes them through one Gin transport package. The built web client is embedded in the same binary. Evidence: `internal/server/server.go:59`, `internal/server/api/boundary_test.go:37`.
+[live] Kode Stream is one Go binary. The server composes the domain services and exposes them through one Gin transport package. The built web client is embedded in the same binary. Evidence: `internal/server/server.go:61`, `internal/server/api/boundary_test.go:37`.
 
 Domain packages own behavior. `internal/server/api` owns HTTP adaptation and routes, not domain policy. The package map is in `docs/architecture/overview.md`.
 
@@ -27,7 +27,7 @@ Domain packages own behavior. `internal/server/api` owns HTTP adaptation and rou
 <!-- chunkId: platform-application-reference-frontend -->
 <!-- keywords: React, feature module, shared API, lazy chunks -->
 
-[live] The client is built from feature modules composed by pages. The router and the shared API client are its integration points. Evidence: `web/src/app/router.ts:9`, `web/src/shared/api/index.ts:17`.
+[live] The client is built from feature modules composed by pages. The router and the shared API client are its integration points. Evidence: `web/src/app/router.ts:9`, `web/src/shared/api/index.ts:18`.
 
 Large surfaces may load lazily, but the production build still reports a large main chunk.
 
@@ -49,7 +49,9 @@ Each binary includes the frontend. Release CI checks the lockfile's registry ori
 <!-- chunkId: platform-application-reference-installation -->
 <!-- keywords: Homebrew, formula, doctor -->
 
-[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. `kode-stream workspaces check` checks a workspaces file. Evidence: `cmd/kode-stream/main.go:41`.
+[live] Local installation uses the `kriskhoavu/homebrew-tap` formula. `kode-stream doctor` checks the environment and repository setup. `kode-stream workspaces check` checks a workspaces file. Evidence: `cmd/kode-stream/main.go:49`.
+
+[live] `kode-stream chat-tools` and `kode-stream guard` are no commands for a person. Claude Code starts the first during a chat's turn. The server starts the second around every CLI and check it runs for a chat or the harness, so that they end with the server. Evidence: `cmd/kode-stream/main.go:57`, `cmd/kode-stream/main.go:62`, `cmd/kode-stream/main.go:40`. See [[workspace-chat-reference]].
 
 The formula updater moves every release URL and checksum together, so a formula never mixes versions.
 
@@ -57,7 +59,7 @@ The formula updater moves every release URL and checksum together, so a formula 
 <!-- chunkId: platform-application-reference-not-supported -->
 <!-- keywords: plan CLI, init command, publish command -->
 
-[live] The CLI has no `init`, `plan create` or `plan publish` command. Evidence: `cmd/kode-stream/main.go:27`.
+[live] The CLI has no `init`, `plan create` or `plan publish` command. Evidence: `cmd/kode-stream/main.go:31`.
 
 ## Known conflicts
 <!-- chunkId: platform-application-reference-known-conflicts -->

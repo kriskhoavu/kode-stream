@@ -16,6 +16,20 @@ describe('router', () => {
     expect(pathForRoute({ name: 'workstream', focusedItemId: 'p1', focusedSessionId: 'embedded-1' })).toBe('/workstream?itemId=p1&agent=embedded-1');
   });
 
+  it('parses and builds a chat, a new chat and nothing deeper', () => {
+    window.history.pushState(null, '', '/chat');
+    expect(routeFromLocation()).toEqual({ name: 'chat' });
+    window.history.pushState(null, '', '/chat/');
+    expect(routeFromLocation()).toEqual({ name: 'chat' });
+    window.history.pushState(null, '', '/chat/chat%201');
+    expect(routeFromLocation()).toEqual({ name: 'chat', chatId: 'chat 1' });
+    window.history.pushState(null, '', '/chat/one/two');
+    expect(routeFromLocation()).toEqual({ name: 'not-found', path: '/chat/one/two' });
+    expect(pathForRoute({ name: 'chat' })).toBe('/chat');
+    expect(pathForRoute({ name: 'chat', chatId: 'chat 1' })).toBe('/chat/chat%201');
+    expect(routeDescriptors.chat.title).toBe('Chat · Kode Stream');
+  });
+
   it('builds paths for routes', () => {
     expect(pathForRoute({ name: 'workstream' })).toBe('/workstream');
     expect(pathForRoute({ name: 'workstream', focusedItemId: 'item 1' })).toBe('/workstream?itemId=item+1');

@@ -53,6 +53,29 @@ describe('TranscriptTurns', () => {
 		expect(screen.getByRole('button', { name: 'Planner is thinking' })).toBeInTheDocument();
 	});
 
+	it('puts an insert before the turn at its position, counted from the first', () => {
+		render(<TranscriptTurns label="Chat" first={-1} turns={[{ role: 'user', text: 'Old' }, { role: 'user', text: 'Hello' }, { role: 'assistant', text: 'Hi' }]} inserts={[{ id: 'stop', at: 0, node: <li>A line</li> }, { id: 'end', at: 99, node: <li>The end</li> }]} />);
+		expect(within(screen.getByRole('list', { name: 'Chat' })).getAllByRole('listitem').map((item) => item.querySelector('p')?.textContent ?? item.textContent)).toEqual(['Old', 'A line', 'Hello', 'Hi', 'The end']);
+	});
+
+	it('asks for older turns near the start, and offers the end when the person scrolled up', () => {
+		const onReachStart = vi.fn();
+		render(<TranscriptTurns label="Chat" turns={turns} onReachStart={onReachStart} endButton />);
+		const list = screen.getByRole('list', { name: 'Chat' });
+		Object.defineProperties(list, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } });
+		list.scrollTo = vi.fn();
+		onReachStart.mockClear();
+		list.scrollTop = 400;
+		fireEvent.scroll(list);
+		expect(onReachStart).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole('button', { name: 'Go to the end' }));
+		expect(list.scrollTo).toHaveBeenCalledWith({ top: 1000 });
+		expect(screen.queryByRole('button', { name: 'Go to the end' })).not.toBeInTheDocument();
+		list.scrollTop = 20;
+		fireEvent.scroll(list);
+		expect(onReachStart).toHaveBeenCalled();
+	});
+
 	it('groups thoughts and tool runs in order, and reads a tool turn without a separator as its title', () => {
 		expect(workGroups(turns.slice(1, 4)).map((group) => group.kind)).toEqual(['thinking', 'tools']);
 		expect(toolSteps([{ role: 'tool', text: 'Compacted the conversation' }], false)).toEqual([{ id: 0, title: 'Compacted the conversation', status: 'done' }]);

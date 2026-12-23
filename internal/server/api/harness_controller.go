@@ -56,7 +56,7 @@ func harnessActor(r *http.Request) domain.Actor {
 		}
 		return domain.Actor{ActorID: session.User.ID, DisplayName: name, Email: session.User.Email}
 	}
-	return domain.Actor{ActorID: "local", DisplayName: "Local user"}
+	return domain.LocalActor
 }
 
 func queryLimit(r *http.Request, fallback, max int) int {

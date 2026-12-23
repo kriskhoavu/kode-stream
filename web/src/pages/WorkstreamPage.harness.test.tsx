@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkstreamPage, sourceCheckSummary } from './WorkstreamPage';
 import type { ItemSummary, WorkstreamBranchLoadResult } from '../lib/types';
+import { chat } from '../features/chat/testData';
 import { approval, run, stage, status, task } from '../features/harness/testData';
 
 const workspace = { id: 'ws', name: 'Sample', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '2026-10-01T00:00:00Z' };
@@ -47,8 +48,8 @@ function stubBoard(options: { enabled?: boolean } = {}) {
 	return fetchMock;
 }
 
-function renderBoard() {
-	return render(<WorkstreamPage workspace={workspace} refreshKey={0} onOpenPlan={() => undefined} onWorkspacesChanged={() => undefined} />);
+function renderBoard(more: Partial<Parameters<typeof WorkstreamPage>[0]> = {}) {
+	return render(<WorkstreamPage {...more} workspace={workspace} refreshKey={0} onOpenPlan={() => undefined} onWorkspacesChanged={() => undefined} />);
 }
 
 function column(status: string): HTMLElement {
@@ -58,6 +59,20 @@ function column(status: string): HTMLElement {
 afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
 describe('WorkstreamPage with Headless', () => {
+	it('marks the card of a task that a chat created, and opens on a card without a plan', async () => {
+		stubBoard();
+		const onOpenChat = vi.fn();
+		renderBoard({ chats: [chat('a', { title: 'Invoice export', tasks: [{ id: found.id }] })], onOpenChat, focusedItemId: `harness:${found.id}` });
+		const mark = await screen.findByRole('button', { name: 'Open the chat that created PM-9' });
+		expect(mark).toHaveAttribute('title', 'From the chat “Invoice export”');
+		expect(screen.getAllByRole('button', { name: /^Open the chat that created/ })).toHaveLength(1);
+		// The board stands on that card: it is the one found, and its drawer is open.
+		expect(await screen.findByRole('button', { name: 'Resize details panel' })).toBeInTheDocument();
+		expect(screen.queryByText('Quiet card')).not.toBeInTheDocument();
+		fireEvent.click(mark);
+		expect(onOpenChat).toHaveBeenCalledWith('a');
+	});
+
 	it('shows one card per key: who works on it, its stage and progress, a ticket no plan holds, and plans by hand', async () => {
 		stubBoard();
 		renderBoard();

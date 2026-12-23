@@ -146,6 +146,8 @@ func resetTask(task domain.Task, now time.Time) domain.Task {
 		DependsOn:        task.DependsOn,
 		DependsOnKeys:    task.DependsOnKeys,
 		EstimatedMinutes: task.EstimatedMinutes,
+		Channel:          task.Channel,
+		ResetAt:          &now,
 		Revision:         task.Revision + 1,
 		DiscoveredAt:     task.DiscoveredAt,
 		UpdatedAt:        now,

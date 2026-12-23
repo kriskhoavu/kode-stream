@@ -18,7 +18,7 @@ function normalizeRuntimeContext(state?: AppState): RuntimeContext {
 const unavailableRuntimeContext: RuntimeContext = {
   role: 'viewer', capabilities: {
     read: false, write: false, workspace_registration: false, git: false, system: false,
-    terminal: false, ai: false, host: false, verification: false, harness: false
+    terminal: false, ai: false, host: false, verification: false, harness: false, chat: false
   }
 };
 
@@ -127,9 +127,13 @@ export function useAppState() {
     }
   }, [activeWorkspaceId, dataStatus, route, workspaces]);
 
+  const activateWorkspace = (id: string) => {
+    setActiveWorkspaceId(id);
+    writePreference('activeWorkspaceId', id);
+  };
+
   const selectWorkspace = (repo: WorkspaceConfig) => {
-    setActiveWorkspaceId(repo.id);
-    writePreference('activeWorkspaceId', repo.id);
+    activateWorkspace(repo.id);
     if (route.name === 'knowledge') {
       navigate({ name: 'knowledge', location: { workspaceId: repo.id, view: 'browse' } });
       return;
@@ -150,11 +154,7 @@ export function useAppState() {
     ?? workspaces.find((repo) => repo.id === activeWorkspaceId)
     ?? workspaces[0];
   const lastSync = useMemo(() => {
-    if (!activeRepo?.lastScannedAt) return 'Not scanned';
-    return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(
-      Math.round((new Date(activeRepo.lastScannedAt).getTime() - Date.now()) / 60000),
-      'minute'
-    );
+    return lastScanText(activeRepo?.lastScannedAt, Date.now());
   }, [activeRepo]);
 
   return {
@@ -169,6 +169,7 @@ export function useAppState() {
     navigate,
     replace,
     selectWorkspace,
+    activateWorkspace,
     refreshAppData,
     refreshAppStateOnly,
     lastSync
@@ -178,4 +179,11 @@ export function useAppState() {
 function workspaceIdFromRoute(route: Route): string | undefined {
   if (route.name === 'canvas' || route.name === 'knowledge' || route.name === 'review') return route.location?.workspaceId;
   return undefined;
+}
+
+/** A workspace that was never scanned has no time, or year 1 from an older server. */
+export function lastScanText(scannedAt: string | undefined, now: number): string {
+  const time = scannedAt ? new Date(scannedAt).getTime() : NaN;
+  if (!(time > 0)) return 'Not scanned';
+  return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round((time - now) / 60000), 'minute');
 }

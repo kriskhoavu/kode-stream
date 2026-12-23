@@ -6,14 +6,15 @@ topics: workspace, settings, harness, ai provider, settings file
 summary: Settings holds the machine-wide defaults, and each workspace's page holds its own provider, harness switches, tests, models, role skills and sources, which a team shares through .kode-stream/settings.yaml.
 sourceRef: |
   PM-044 (plan retired) | Workspace settings
-lastVerified: 2026-12-15
+  KS-011 (plan retired) | One engine process per turn
+lastVerified: 2026-12-22
 ---
 
 ## Two Layers
 <!-- chunkId: workspace-settings-two-layers -->
 <!-- keywords: defaults, workspace override, workspaces page, own models -->
 
-[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (AI and headless tab), and its sources beside its Jira connection (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:26`, `web/src/features/workspaces/workspaceDetailTabs.ts:6`.
+[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the model of every chat and how many chats answer together, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (AI and headless tab), and its sources beside its Jira connection (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:27`, `web/src/pages/SettingsPage.tsx:246`, `web/src/features/workspaces/workspaceDetailTabs.ts:6`.
 
 - A workspace's switches follow the defaults until it sets them. Each switch shows **On** and **Off**, with the default selected until the workspace chooses. Evidence: `web/src/features/harness/settingsFields.tsx:8`.
 - A workspace with no provider starts with Claude while Claude is enabled, else with the default provider.
@@ -26,12 +27,13 @@ lastVerified: 2026-12-15
 
 | Area           | The workspace's page                                             | Settings, for every workspace                                           |
 |----------------|------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Chats          | —                                                                | The model, and the turns that run together                              |
 | Local AI tools | The provider a new session starts with                           | Executables, terminals and their arguments, the default provider        |
 | Harness        | Run here, start on its own, Review before hand-off, stop and ask | The same switches as defaults, role pauses, slots, intervals, retention |
 | Models         | Each role's engine or profile, model, hard model and most turns  | Tool permissions and allowed tools                                      |
 | Work           | Test command, paths the Builder may change, role skills, sources | —                                                                       |
 
-[live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings.go:49`.
+[live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings.go:50`.
 
 [live] Role skills name the repository's own skill, and its track, that a role follows. If a repository still holds `.kode-stream/harness.yaml`, Kode Stream moves its role skills into the workspace's settings once, on start, and never reads the file again. Evidence: `internal/harness/teamfile.go:106`.
 

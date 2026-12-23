@@ -21,8 +21,8 @@ func TestRouteManifestMatchesRegisteredAPIInventory(t *testing.T) {
 	}
 
 	manifest := routeManifest(apiHandler)
-	if got := len(manifest); got != 164 {
-		t.Fatalf("API route baseline = %d, want 164", got)
+	if got := len(manifest); got != 176 {
+		t.Fatalf("API route baseline = %d, want 176", got)
 	}
 	expected := make(map[string]routeSpec, len(manifest))
 	owners := map[string]bool{}
@@ -80,7 +80,7 @@ func TestRouteManifestMatchesRegisteredAPIInventory(t *testing.T) {
 		}
 	}
 
-	for _, owner := range []string{"health", "auth", "audit", "navigation", "system", "storage", "canvas", "state", "search", "ai", "workspace", "workspace-files", "workspace-search", "workspace-health", "item", "item-search", "jira", "knowledge", "verification", "git", "workspace-stream", "harness", "harness-bot"} {
+	for _, owner := range []string{"health", "auth", "audit", "navigation", "system", "storage", "canvas", "state", "search", "ai", "workspace", "workspace-files", "workspace-search", "workspace-health", "item", "item-search", "jira", "knowledge", "verification", "git", "workspace-stream", "harness", "harness-bot", "chat", "chat-tools"} {
 		if !owners[owner] {
 			t.Errorf("route family %q owns no manifest route", owner)
 		}

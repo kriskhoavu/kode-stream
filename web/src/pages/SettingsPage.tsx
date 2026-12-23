@@ -8,6 +8,7 @@ import { providerEngines } from '../lib/types';
 import type { AICapabilityKind, AILaunchTemplate, AISettings, HarnessProfileStatus } from '../lib/types';
 import { ProfileSelect } from '../features/harness/settingsFields';
 import { StorageSettings } from '../features/settings/StorageSettings';
+import { useCapability } from '../app/runtimeCapabilities';
 import { themeDetails, themeIds, themeSwatches, useThemeMode } from '../app/theme';
 import { HarnessSettingsSection } from '../features/workstream/HarnessSettingsSection';
 import '../features/harness/harness.css';
@@ -25,6 +26,7 @@ const areas: { id: SettingsArea; label: string; hint: string; icon: typeof Palet
 export function SettingsPage({ settings, onChange }: { settings: AppSettings; onChange: (settings: AppSettings) => void }) {
   const visible = new Set(settings.visibleWorkstreamStatuses);
   const ai = useAISettings();
+  const chat = useCapability('chat');
   const [area, setArea] = useState<SettingsArea>('appearance');
   const mode = useThemeMode();
   const profiles = useProviderProfiles(area === 'ai');
@@ -157,6 +159,7 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
                 <div className="ai-tool-groups">
                   <ToolSettingsGroup kind="provider" templates={ai.settings.providers} settings={ai.settings} capabilities={ai.capabilities} profiles={profiles} onChange={ai.setSettings} />
                   <ToolSettingsGroup kind="terminal" templates={ai.settings.terminals} settings={ai.settings} capabilities={ai.capabilities} onChange={ai.setSettings} />
+                  {chat && <ChatSettingsGroup settings={ai.settings} onChange={ai.setSettings} />}
                 </div>
                 <div className="settings-actions">
                   {ai.saved && <span role="status">AI settings saved.</span>}
@@ -236,6 +239,20 @@ function ToolSettingsGroup({ kind, templates, settings, capabilities, profiles =
           </div>
         );
       })}
+    </fieldset>
+  );
+}
+
+/** What every chat runs on. A chat takes the command and the provider profile of the Claude provider. */
+function ChatSettingsGroup({ settings, onChange }: { settings: AISettings; onChange: (settings: AISettings) => void }) {
+  const chat = settings.chat ?? { model: '', turnsTogether: 3 };
+  return (
+    <fieldset className="ai-tool-group">
+      <legend>Chat</legend>
+      <div className="ai-tool-row">
+        <label>Model<input value={chat.model} placeholder="Claude Code's default" onChange={(event) => onChange({ ...settings, chat: { ...chat, model: event.target.value } })} /></label>
+        <label>Turns that run together<input inputMode="numeric" value={chat.turnsTogether || ''} onChange={(event) => onChange({ ...settings, chat: { ...chat, turnsTogether: Number(event.target.value.replace(/\D/g, '')) } })} /></label>
+      </div>
     </fieldset>
   );
 }

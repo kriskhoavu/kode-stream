@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { BookmarkPlus, RotateCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { FacetMenu, SelectedFilters } from '../components/FacetMenu';
 import { api, statusLabels, statusOrder } from '../shared/api';
-import type { ItemStatus, ItemSummary, WorkspaceConfig } from '../lib/types';
+import type { Chat, ItemStatus, ItemSummary, WorkspaceConfig } from '../lib/types';
 import { sourcesShownIn } from '../lib/sources';
 import { emptyFilters, filterPlans, sourceFacetOptions, sourceLabel } from '../features/workstream/filtering';
 import type { FacetOption, FilterKey, Filters } from '../features/workstream/filtering';
@@ -40,9 +40,10 @@ import { boardLayouts, columnLabels, taskStartColumn } from '../features/workstr
 import { unique } from '../features/workstream/workstreamUtils';
 import { WorkstreamColumn } from '../features/workstream/WorkstreamColumn';
 import { PlanCard } from '../features/workstream/PlanCard';
+import { chatTitle } from '../features/chat/chatDisplay';
 import { PlanPreviewDrawer } from '../features/workstream/plan-drawer/PlanPreviewDrawer';
 
-export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = statusOrder, focusedItemId, focusedSessionId, onOpenPlan, onOpenHarnessRun, onWorkspacesChanged, onOpenWorkspaces, onOpenReview }: {
+export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = statusOrder, focusedItemId, focusedSessionId, onOpenPlan, onOpenHarnessRun, onWorkspacesChanged, onOpenWorkspaces, onOpenReview, chats, onOpenChat }: {
   workspace?: WorkspaceConfig;
   refreshKey: number;
   visibleStatuses?: ItemStatus[];
@@ -53,6 +54,9 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   onWorkspacesChanged: () => void | Promise<void>;
   onOpenWorkspaces?: () => void;
   onOpenReview?: () => void;
+  /** The person's chats, which mark the cards of the tasks they created. */
+  chats?: Chat[];
+  onOpenChat?: (chatId: string) => void;
 }) {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [query, setQuery] = useState('');
@@ -72,6 +76,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const { gitStatus: workspaceGitStatus, currentBranch: workspaceBranchCurrent, branches: workspaceBranchList } = useWorkspaceGitInfo(workspace?.id);
   const { byItem: itemAgents, reload: reloadItemAgents } = useItemSessions(workspace?.id, selectedBranch);
   const harness = useBoardHarness();
+  const chatOfTask = useMemo(() => new Map((chats ?? []).flatMap((chat) => (chat.tasks ?? []).map((task) => [task.id, chat] as const))), [chats]);
   const harnessOn = Boolean(harness.state.loaded && harness.state.status?.enabled);
   const { layout: shownLayout, setLayout, planScope, setPlanScope } = useBoardView();
   // With Headless off, the board holds plans only.
@@ -79,6 +84,10 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const cardById = useMemo(() => new Map(cards.map((card) => [card.item.id, card])), [cards]);
   const boardItems = useMemo(() => cards.map((card) => card.item), [cards]);
   const workOf = useCallback((id: string) => cardById.get(id)?.work, [cardById]);
+  const chatMark = (taskId?: string) => {
+    const chat = taskId ? chatOfTask.get(taskId) : undefined;
+    return chat && onOpenChat ? { chatTitle: chatTitle(chat), onOpenChat: () => onOpenChat(chat.id) } : undefined;
+  };
   const movable = useCallback((id: string) => { const card = cardById.get(id); return Boolean(card && movableByHand(card)); }, [cardById]);
   const workedByOf = useCallback((item: ItemSummary) => workedBy(cardById.get(item.id)?.work), [cardById]);
   const boardTasks = useMemo(() => tasksForWorkspace(harness.state, workspace?.id), [harness.state, workspace?.id]);
@@ -110,13 +119,21 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
     const focusKey = `${workspace?.id ?? ''}:${focusedItemId}:${focusedSessionId ?? ''}:${selectedBranch}`;
     if (appliedFocusRef.current === focusKey) return;
     const item = items.find((candidate) => candidate.id === focusedItemId);
-    if (!item) return;
+    if (!item) {
+      // A task without a plan has a card of its own, once the harness is read.
+      const card = cardById.get(focusedItemId);
+      if (!card?.work) return;
+      appliedFocusRef.current = focusKey;
+      setQuery(card.item.identifier);
+      openTask(card.work.task);
+      return;
+    }
     appliedFocusRef.current = focusKey;
     if (item.sourceMode === 'snapshot') setPlanScope('all');
     setQuery(item.identifier || item.title);
     setDrawerPlanId(item.id);
     setDrawerAgent(focusedSessionId ? { kind: 'session', id: focusedSessionId } : undefined);
-  }, [focusedItemId, focusedSessionId, items, loading, selectedBranch, workspace?.id]);
+  }, [cardById, focusedItemId, focusedSessionId, items, loading, openTask, selectedBranch, workspace?.id]);
 
   useEffect(() => {
     if (!createdItemId) return;
@@ -427,6 +444,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
                   }}
                   onOpen={() => onOpenPlan(plan.id)}
                   onMove={(status) => moveItem(plan.id, status)}
+                  {...chatMark(workOf(plan.id)?.task.id)}
                 />
               ))}
             </WorkstreamColumn>

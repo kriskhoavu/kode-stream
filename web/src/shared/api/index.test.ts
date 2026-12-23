@@ -128,7 +128,8 @@ describe('shared api facade', () => {
       defaultTerminal: '',
       providers: { codex: { enabled: true, executable: 'codex', args: [] } },
       terminals: {},
-      workspaceProviders: {}
+      workspaceProviders: {},
+      chat: { model: '', turnsTogether: 3 }
     });
   });
 

@@ -12,7 +12,7 @@ afterEach(() => {
 // A server with sign-in: an admin reads and reaches the server's settings, and registers no workspace.
 const signedIn = (role: 'admin' | 'editor'): RuntimeContext => ({
   role,
-  capabilities: { read: true, write: false, workspace_registration: false, git: false, system: role === 'admin', terminal: false, ai: false, host: false, verification: false, harness: true }
+  capabilities: { read: true, write: false, workspace_registration: false, git: false, system: role === 'admin', terminal: false, ai: false, host: false, verification: false, harness: true, chat: false }
 });
 
 const paths = { dataDir: '/data', defaultDataDir: '/default', cloneRootDir: '/data/clones' };

@@ -47,7 +47,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-appearance-shared-header-band -->
 <!-- keywords: header backdrop, workspace routes, lattice, lantern-river, variant -->
 
-[live] Workstream, the harness board, Canvas and Knowledge share one decorative header band. The theme chooses it: each theme draws the band of its name, and `plain` draws none. Evidence: `web/src/app/theme.ts`, `web/src/components/HeaderBackdrop.tsx:89`.
+[live] Workstream, Agent Space, Knowledge and Chat share one decorative header band. The theme chooses it: each theme draws the band of its name, and `plain` draws none. Evidence: `web/src/app/theme.ts`, `web/src/components/HeaderBackdrop.tsx:89`.
 
 ## Agent Faces
 <!-- chunkId: workspace-appearance-agent-faces -->

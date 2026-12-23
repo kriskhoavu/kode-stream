@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -10,6 +11,9 @@ import (
 	"os"
 	"strings"
 
+	"kode-stream/internal/chat/chattools"
+	"kode-stream/internal/cliprocess"
+	"kode-stream/internal/common/environ"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/profiles"
 	"kode-stream/internal/server"
@@ -31,6 +35,10 @@ func main() {
 		if err := fs.Parse(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
+		// Every CLI and check that the server starts ends with it.
+		if executable, err := os.Executable(); err == nil {
+			cliprocess.UseGuard(executable)
+		}
 		server, err := server.NewServer(*port)
 		if err != nil {
 			log.Fatal(err)
@@ -46,10 +54,25 @@ func main() {
 		if err := runWorkspaces(os.Args[2:], os.Stdout); err != nil {
 			log.Fatal(err)
 		}
+	case chattools.Command:
+		// Standard output carries the protocol, so nothing else may write to it.
+		if err := runChatTools(os.Stdin, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+	case cliprocess.GuardCommand:
+		os.Exit(cliprocess.RunGuard(os.Args[2:]))
 	default:
 		usage()
 		os.Exit(2)
 	}
+}
+
+func runChatTools(in io.Reader, out io.Writer) error {
+	tools, err := chattools.New(environ.Get(chattools.EnvURL), environ.Get(chattools.EnvToken))
+	if err != nil {
+		return err
+	}
+	return tools.Serve(context.Background(), in, out)
 }
 
 // runWorkspaces checks a workspaces file before a deployment mounts it. With --providers it also checks the profile of
@@ -147,4 +170,6 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  kode-stream serve [-port 4317]")
 	fmt.Fprintln(os.Stderr, "  kode-stream doctor [--provider github|bitbucket] [--repo <path-or-url>] [--format text|json] [--strict] [--port <n>]")
 	fmt.Fprintln(os.Stderr, "  kode-stream workspaces check <workspaces.yaml> [--providers <providers.yaml>]")
+	fmt.Fprintln(os.Stderr, "  kode-stream chat-tools (a chat's engine starts it for one turn)")
+	fmt.Fprintln(os.Stderr, "  kode-stream guard (the server starts it around a chat's engine)")
 }

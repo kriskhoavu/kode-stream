@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"kode-stream/internal/cliprocess"
 	"kode-stream/internal/harness/adapters/engine/process"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
@@ -73,7 +74,7 @@ func (e *Engine) Start(ctx context.Context, invocation ports.Invocation) (ports.
 	if err != nil {
 		return nil, fmt.Errorf("Codex is not installed: %w", err)
 	}
-	spec := process.Spec{Path: path, Args: Args(invocation), Dir: invocation.WorktreePath, Env: process.Environment(e.Getenv, e.EnvAllowList, invocation.Env), Stdin: invocation.Brief, Timeout: invocation.Timeout}
+	spec := process.Spec{Path: path, Args: Args(invocation), Dir: invocation.WorktreePath, Env: cliprocess.Environment(e.Getenv, e.EnvAllowList, invocation.Env), Stdin: invocation.Brief, Timeout: invocation.Timeout}
 	return process.Start(ctx, spec, &parser{})
 }
 
@@ -131,10 +132,10 @@ func (p *parser) Line(raw []byte, emit func(ports.EngineEvent)) {
 		switch line.Item.Type {
 		case "agent_message":
 			p.result.FinalText = line.Item.Text
-			emit(ports.EngineEvent{Kind: ports.EngineText, Turns: p.result.Turns, Summary: process.Summary(line.Item.Text, domain.MaxProgressChars)})
+			emit(ports.EngineEvent{Kind: ports.EngineText, Turns: p.result.Turns, Summary: cliprocess.Summary(line.Item.Text, domain.MaxProgressChars)})
 		case "command_execution", "file_change", "mcp_tool_call":
 			p.result.Turns++
-			emit(ports.EngineEvent{Kind: ports.EngineTurn, Turns: p.result.Turns, Tools: []string{line.Item.Type}, Summary: process.Summary(line.Item.Command, domain.MaxProgressChars)})
+			emit(ports.EngineEvent{Kind: ports.EngineTurn, Turns: p.result.Turns, Tools: []string{line.Item.Type}, Summary: cliprocess.Summary(line.Item.Command, domain.MaxProgressChars)})
 		}
 	case "turn.completed":
 		p.finished = true
@@ -149,6 +150,6 @@ func (p *parser) Line(raw []byte, emit func(ports.EngineEvent)) {
 		if line.Error != nil {
 			message = line.Error.Message
 		}
-		p.result.StopReason = "error: " + process.Summary(message, 300)
+		p.result.StopReason = "error: " + cliprocess.Summary(message, 300)
 	}
 }

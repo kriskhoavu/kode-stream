@@ -1,4 +1,4 @@
-package process
+package cliprocess
 
 import (
 	"strings"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import rehypeExternalLinks from 'rehype-external-links';
 import rehypeHighlight from 'rehype-highlight';
@@ -69,12 +69,6 @@ export async function renderMarkdown(content: string): Promise<string> {
 
 export function MarkdownPreview({ content }: { content: string }) {
   const [view, setView] = useState<{ source: string; html: string; error: string }>();
-	const copyTimers = useRef(new Set<number>());
-
-	useEffect(() => () => {
-		for (const timer of copyTimers.current) window.clearTimeout(timer);
-		copyTimers.current.clear();
-	}, []);
 
   useEffect(() => {
     let active = true;
@@ -88,21 +82,18 @@ export function MarkdownPreview({ content }: { content: string }) {
     };
   }, [content]);
 
-  const copyCode = (event: MouseEvent<HTMLElement>) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.markdown-code-copy');
-    if (!button) return;
-    void navigator.clipboard.writeText(button.dataset.code ?? '');
-    button.textContent = 'Copied';
-		const timer = window.setTimeout(() => {
-			copyTimers.current.delete(timer);
-      button.textContent = 'Copy';
-    }, 1200);
-		copyTimers.current.add(timer);
-  };
-
   if (view?.source !== content) return <div className="viewer-loading">Rendering preview...</div>;
   if (view.error) return <p className="viewer-error">{view.error}</p>;
-  return <article className="content-viewer-markdown" onClick={copyCode} dangerouslySetInnerHTML={{ __html: view.html }} />;
+  return <article className="content-viewer-markdown" onClick={copyCodeBlock} dangerouslySetInnerHTML={{ __html: view.html }} />;
+}
+
+/** The click handler of an element that holds rendered Markdown. It serves the Copy button of each code block. */
+export function copyCodeBlock(event: MouseEvent<HTMLElement>) {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.markdown-code-copy');
+  if (!button) return;
+  void navigator.clipboard.writeText(button.dataset.code ?? '');
+  button.textContent = 'Copied';
+  window.setTimeout(() => { button.textContent = 'Copy'; }, 1200);
 }
 
 function decorateCodeBlocks(html: string): string {

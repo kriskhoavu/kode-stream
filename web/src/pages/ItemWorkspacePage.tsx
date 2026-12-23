@@ -49,15 +49,15 @@ import { EmptyDocumentState, StatusBadge } from '../features/item-workspace/Item
 import { useCapability } from '../app/runtimeCapabilities';
 import { SlidingGroup } from '../components/SlidingMarker';
 
-type ItemPageProps = { itemId: string; /** The tab to show; without one the page picks. */ view?: ItemView; onViewChange?: (view: ItemView) => void; refreshKey: number; workspaces: WorkspaceConfig[]; onBack: () => void; onContentChanged?: () => void | Promise<void> };
+type ItemPageProps = { itemId: string; /** The tab to show; without one the page picks. */ view?: ItemView; onViewChange?: (view: ItemView) => void; onOpenChat?: (chatId: string) => void; refreshKey: number; workspaces: WorkspaceConfig[]; onBack: () => void; onContentChanged?: () => void | Promise<void> };
 
 // One key's page. A ticket without a plan has its own page; a plan has its Plan and Run tabs.
 export function ItemWorkspacePage(props: ItemPageProps) {
-  if (props.itemId.startsWith(syntheticItemPrefix)) return <TicketKeyView taskId={props.itemId.slice(syntheticItemPrefix.length)} view={props.view} workspaces={props.workspaces} onViewChange={props.onViewChange} onBack={props.onBack} onContentChanged={props.onContentChanged} />;
+  if (props.itemId.startsWith(syntheticItemPrefix)) return <TicketKeyView taskId={props.itemId.slice(syntheticItemPrefix.length)} view={props.view} workspaces={props.workspaces} onViewChange={props.onViewChange} onOpenChat={props.onOpenChat} onBack={props.onBack} onContentChanged={props.onContentChanged} />;
   return <PlanItemPage {...props} />;
 }
 
-function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBack, onContentChanged }: ItemPageProps) {
+function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, workspaces, onBack, onContentChanged }: ItemPageProps) {
   const canWriteHere = useCapability('write');
   const [plan, setPlan] = useState<ItemDetail | null>(null);
   // A plan on another branch is read from its commit and never written.
@@ -597,6 +597,7 @@ function PlanItemPage({ itemId, view, onViewChange, refreshKey, workspaces, onBa
         verification={quality.verificationJob}
         onOpenQuality={() => { setRightPanelTab('quality'); setRightCollapsed(false); onViewChange?.('plan'); }}
         interactiveDisabledReason={offCheckout ? 'This plan is on another branch. Switch the checkout to it to start an agent.' : undefined}
+        onOpenChat={onOpenChat}
         onReloadAgents={reloadAgents}
         onBack={goBack}
       />

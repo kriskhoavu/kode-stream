@@ -216,12 +216,31 @@ func (r *SQLiteWorkspaceRepository) Update(id string, input models.WorkspaceInpu
 	return normalizeWorkspaceForSQL(workspace), r.upsert(workspace)
 }
 
+// Delete removes the workspace and leaves its chats in No Workspace.
 func (r *SQLiteWorkspaceRepository) Delete(id string) error {
-	result, err := r.db.Exec(`DELETE FROM workspaces WHERE id = ?`, id)
+	tx, err := r.db.Begin()
 	if err != nil {
 		return err
 	}
-	if rows, _ := result.RowsAffected(); rows == 0 {
+	defer tx.Rollback()
+	if err := deleteWorkspace(tx, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func deleteWorkspace(tx *sql.Tx, id string) error {
+	if err := unlinkChats(tx, id, time.Now()); err != nil {
+		return err
+	}
+	result, err := tx.Exec(`DELETE FROM workspaces WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if rows, err := result.RowsAffected(); err != nil || rows == 0 {
+		if err != nil {
+			return err
+		}
 		return fmt.Errorf("workspace not found")
 	}
 	return nil
@@ -246,15 +265,8 @@ func (r *SQLiteWorkspaceRepository) DeleteWorkspaceState(id string) error {
 			return err
 		}
 	}
-	result, err := tx.Exec(`DELETE FROM workspaces WHERE id = ?`, id)
-	if err != nil {
+	if err := deleteWorkspace(tx, id); err != nil {
 		return err
-	}
-	if rows, err := result.RowsAffected(); err != nil || rows == 0 {
-		if err != nil {
-			return err
-		}
-		return fmt.Errorf("workspace not found")
 	}
 	return tx.Commit()
 }

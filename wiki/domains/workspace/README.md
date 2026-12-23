@@ -2,8 +2,8 @@
 slug: workspace-index
 title: Workspace Knowledge
 pageType: REFERENCE
-topics: workspace, checkout, canvas, session
-summary: Workspace behavior separates operational checkout state from review and spatial presentation.
+topics: workspace, checkout, canvas, session, chat
+summary: Workspace behavior separates operational checkout state from review, spatial presentation and chats.
 sourceRef: wiki/domains/workspace/README.md
 lastVerified: never
 ---
@@ -14,21 +14,22 @@ lastVerified: never
 <!-- chunkId: workspace-index-pages -->
 <!-- keywords: operational context, pinned review, terminal placement -->
 
-| Topic                                         | Concept                                                                | Reference                                       |
-|-----------------------------------------------|------------------------------------------------------------------------|-------------------------------------------------|
-| Checkout and Branch Review                    | [[workspace-branch-context]], [[workspace-branch-review-workflows]]    | [[workspace-branch-context-reference]]          |
-| Canvas                                        | [[workspace-terminal-canvas]], [[workspace-terminal-canvas-workflows]] | [[workspace-terminal-canvas-reference]]         |
-| Focus, session list and checkout changes      | [[workspace-session-focus]]                                            | [[workspace-session-focus-reference]]           |
-| Interactive and harness sessions              | [[workspace-agent-sessions]]                                           | [[workspace-agent-sessions-reference]]          |
-| A card's agents and Claude Code conversations | [[workspace-card-agent-sessions]]                                      | [[workspace-card-agent-sessions-reference]]     |
-| AI session launch                             | [[workspace-ai-session-launch]]                                        | [[workspace-ai-launch-reference]]               |
-| Browser automation verification               | [[workspace-automation-verification]]                                  | [[workspace-automation-verification-reference]] |
-| E2E quality coverage                          | [[workspace-e2e-quality]]                                              | [[workspace-e2e-quality-reference]]             |
-| Theme and header band                         | [[workspace-appearance]]                                               | [[workspace-appearance-reference]]              |
-| Defaults and workspace settings               | [[workspace-settings]]                                                 | —                                               |
-| Registration, import, guarded changes         | [[workspace-lifecycle]]                                                | [[workspace-lifecycle-reference]]               |
-| Workstream, Explorer, search, preview         | [[workspace-workstream-explorer]]                                      | [[workspace-workstream-explorer-reference]]     |
-| Jira context and intake                       | [[workspace-jira-workstream]]                                          | [[workspace-jira-workstream-reference]]         |
+| Topic                                           | Concept                                                                | Reference                                       |
+|-------------------------------------------------|------------------------------------------------------------------------|-------------------------------------------------|
+| Checkout and Branch Review                      | [[workspace-branch-context]], [[workspace-branch-review-workflows]]    | [[workspace-branch-context-reference]]          |
+| Canvas                                          | [[workspace-terminal-canvas]], [[workspace-terminal-canvas-workflows]] | [[workspace-terminal-canvas-reference]]         |
+| Focus, session list and checkout changes        | [[workspace-session-focus]]                                            | [[workspace-session-focus-reference]]           |
+| Chat, its link, tools and requests              | [[workspace-chat]]                                                     | [[workspace-chat-reference]]                    |
+| Interactive, harness and chat sessions          | [[workspace-agent-sessions]]                                           | [[workspace-agent-sessions-reference]]          |
+| A card's agents and Claude Code conversations   | [[workspace-card-agent-sessions]]                                      | [[workspace-card-agent-sessions-reference]]     |
+| AI session launch                               | [[workspace-ai-session-launch]]                                        | [[workspace-ai-launch-reference]]               |
+| Browser automation verification                 | [[workspace-automation-verification]]                                  | [[workspace-automation-verification-reference]] |
+| E2E quality coverage                            | [[workspace-e2e-quality]]                                              | [[workspace-e2e-quality-reference]]             |
+| Theme and header band                           | [[workspace-appearance]]                                               | [[workspace-appearance-reference]]              |
+| Defaults and workspace settings                 | [[workspace-settings]]                                                 | —                                               |
+| Registration, import, guarded changes           | [[workspace-lifecycle]]                                                | [[workspace-lifecycle-reference]]               |
+| Workstream, left nav, Explorer, search, preview | [[workspace-workstream-explorer]]                                      | [[workspace-workstream-explorer-reference]]     |
+| Jira context and intake                         | [[workspace-jira-workstream]]                                          | [[workspace-jira-workstream-reference]]         |
 
 Browser journeys: [[e2e-testing-index]].
 

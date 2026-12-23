@@ -1,6 +1,6 @@
 # Deployment Adapter Class Diagrams
 
-Three settings describe a server, and every server keeps its state in one store.
+Four settings describe a server, and every server keeps its state in one store.
 
 ## Runtime And Store
 

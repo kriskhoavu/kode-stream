@@ -48,6 +48,7 @@ var signInOff = []models.Capability{
 	models.CapabilityHost,
 	models.CapabilityVerification,
 	models.CapabilityWorkspaceRegistration,
+	models.CapabilityChat,
 }
 
 // Disableable lists the capabilities KS_DISABLE may name. Read and system stay on: a role limits them.
@@ -60,6 +61,7 @@ var Disableable = []models.Capability{
 	models.CapabilityVerification,
 	models.CapabilityWorkspaceRegistration,
 	models.CapabilityHarness,
+	models.CapabilityChat,
 }
 
 // AllCapabilities lists every capability a route can declare.

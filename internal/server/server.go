@@ -21,6 +21,7 @@ import (
 	"kode-stream/internal/ai"
 	"kode-stream/internal/audit"
 	"kode-stream/internal/canvas"
+	"kode-stream/internal/chat"
 	"kode-stream/internal/common/models"
 	fileaccess "kode-stream/internal/filesystem/content"
 	appgit "kode-stream/internal/git"
@@ -41,6 +42,7 @@ import (
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
 	"kode-stream/internal/harness/profiles"
+	appitem "kode-stream/internal/item"
 	itemwriter "kode-stream/internal/item/writer"
 	appjira "kode-stream/internal/jira"
 	"kode-stream/internal/knowledge"
@@ -66,6 +68,7 @@ type Server struct {
 	sessions    *ai.Manager
 	storage     *storage.SQLStore
 	harness     *harness.Service
+	chats       *chat.Service
 }
 
 func NewServer(port int) (*Server, error) {
@@ -132,6 +135,21 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	var tasksOfChats chat.Tasks
+	if runtimeConfig.Capabilities(models.RoleAdmin)[models.CapabilityHarness] {
+		tasksOfChats = chatTasks{harnessService}
+	}
+	chatService, err := newChatService(chatWiring{
+		paths:    paths,
+		state:    state,
+		sessions: aiSessionService,
+		library:  chatLibrary{search: searchService, items: appitem.New(reg, idx, files, writer, git), knowledge: knowledgeService},
+		tasks:    tasksOfChats,
+		toolsURL: chatToolsURL(runtimeConfig.BindAddress, port),
+	})
+	if err != nil {
+		return nil, err
+	}
 	canvasService := canvas.NewService(state.Canvas, reg, idx, git, aiSessionService, verificationService, runtimeConfig.SignIn(), runtimeConfig.Capabilities(models.RoleAdmin)).ConfigureHarnessRuns(harnessService)
 	hostedManager, hostedFile, err := newHostedManager(runtimeConfig, paths, state, harnessService, profileSet)
 	if err != nil {
@@ -160,6 +178,7 @@ func NewServer(port int) (*Server, error) {
 		WorkspaceCloner:     git,
 		Harness:             harnessService,
 		HostedWorkspaces:    hostedManager,
+		Chats:               chatService,
 	})
 
 	if hostedManager != nil {
@@ -172,11 +191,14 @@ func NewServer(port int) (*Server, error) {
 	if err := harnessService.Start(context.Background()); err != nil {
 		log.Printf("harness did not start: %v", err)
 	}
+	if err := chatService.Start(context.Background()); err != nil {
+		log.Printf("chat did not start: %v", err)
+	}
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiHandler.Routes())
 	mux.Handle("/", spaHandler())
-	return &Server{port: port, bindAddress: runtimeConfig.BindAddress, app: api.Log(mux), sessions: sessionManager, storage: state.SQLStore, harness: harnessService}, nil
+	return &Server{port: port, bindAddress: runtimeConfig.BindAddress, app: api.Log(mux), sessions: sessionManager, storage: state.SQLStore, harness: harnessService, chats: chatService}, nil
 }
 
 type harnessWiring struct {
@@ -281,14 +303,21 @@ func harnessTranscripts(path string, limit int) ([]domain.TranscriptTurn, error)
 	if err != nil {
 		return nil, err
 	}
+	return transcriptTurns(turns), nil
+}
+
+func transcriptTurns(turns []ai.ClaudeTurn) []domain.TranscriptTurn {
 	out := make([]domain.TranscriptTurn, 0, len(turns))
 	for _, turn := range turns {
 		out = append(out, domain.TranscriptTurn{Role: turn.Role, Text: turn.Text, At: turn.At})
 	}
-	return out, nil
+	return out
 }
 
 func (s *Server) Close() error {
+	if s.chats != nil {
+		s.chats.Close(10 * time.Second)
+	}
 	if s.harness != nil {
 		s.harness.Stop(10 * time.Second)
 	}
@@ -319,21 +348,24 @@ func (s *Server) Serve() error {
 	stopping := make(chan os.Signal, 1)
 	signal.Notify(stopping, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(stopping)
-	serveDone := make(chan struct{})
-	defer close(serveDone)
-	go func() {
-		select {
-		case <-stopping:
-			_ = s.Close()
-			_ = httpServer.Close()
-		case <-serveDone:
-		}
-	}()
-	err = httpServer.Serve(listener)
-	if errors.Is(err, http.ErrServerClosed) || errors.Is(err, net.ErrClosed) {
-		return nil
+	return serveUntil(httpServer, listener, stopping, s.Close)
+}
+
+// serveUntil serves until a signal comes. It ends every connection before it closes what the requests read from, so no
+// open page gets an error from a store that is gone. It returns after both.
+func serveUntil(httpServer *http.Server, listener net.Listener, stopping <-chan os.Signal, closeAll func() error) error {
+	served := make(chan error, 1)
+	go func() { served <- httpServer.Serve(listener) }()
+	select {
+	case err := <-served:
+		return err
+	case <-stopping:
 	}
-	return err
+	// An event stream never ends by itself, so nothing waits for the open requests.
+	_ = httpServer.Close()
+	<-served
+	_ = closeAll()
+	return nil
 }
 
 func envPort() int {

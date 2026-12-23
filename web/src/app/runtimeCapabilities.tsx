@@ -14,7 +14,8 @@ export const openRuntimeContext: RuntimeContext = {
     ai: true,
     host: true,
     verification: true,
-    harness: true
+    harness: true,
+    chat: true
   }
 };
 

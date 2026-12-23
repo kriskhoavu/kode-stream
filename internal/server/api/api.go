@@ -8,6 +8,7 @@ import (
 	appaisession "kode-stream/internal/ai"
 	"kode-stream/internal/audit"
 	appcanvas "kode-stream/internal/canvas"
+	"kode-stream/internal/chat"
 	fileaccess "kode-stream/internal/filesystem/content"
 	appgit "kode-stream/internal/git"
 	"kode-stream/internal/harness"
@@ -52,6 +53,7 @@ type API struct {
 	hosted        *hostedController
 	harness       *harnessController
 	harnessBot    *harnessBotController
+	chat          *chatController
 	runtimeConfig system.RuntimeConfig
 }
 
@@ -95,6 +97,7 @@ type Dependencies struct {
 	Harness             *harness.Service
 	// HostedWorkspaces adds and removes hosted workspaces. Without one, the API answers that no remote is allowed.
 	HostedWorkspaces *hosted.Manager
+	Chats            *chat.Service
 }
 
 type databaseHealthChecker interface {
@@ -176,6 +179,7 @@ func New(deps Dependencies) *API {
 		hosted:        &hostedController{manager: hostedManager, workspaces: workspaceService},
 		harness:       &harnessController{harness: deps.Harness, ai: aiSessionsController, workspaces: deps.WorkspaceRepository},
 		harnessBot:    &harnessBotController{harness: deps.Harness},
+		chat:          &chatController{chats: deps.Chats},
 	}
 }
 
@@ -245,5 +249,8 @@ func (a *API) initializeControllers() {
 	}
 	if a.harnessBot == nil {
 		a.harnessBot = &harnessBotController{}
+	}
+	if a.chat == nil {
+		a.chat = &chatController{}
 	}
 }

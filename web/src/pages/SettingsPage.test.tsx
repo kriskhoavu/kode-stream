@@ -43,6 +43,19 @@ describe('SettingsPage AI settings', () => {
     })));
   });
 
+  it('saves the model of a chat and the bound on its turns', async () => {
+    vi.mocked(api.aiSettings).mockResolvedValue({ defaultProvider: '', defaultTerminal: '', providers: {}, terminals: {}, chat: { model: '', turnsTogether: 3 } });
+    vi.mocked(api.aiCapabilities).mockResolvedValue([]);
+    vi.mocked(api.saveAISettings).mockImplementation(async (value) => value);
+    render(<SettingsPage settings={defaultAppSettings} onChange={vi.fn()} />);
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Settings areas' })).getByRole('button', { name: /AI tools/ }));
+    const chat = within(await screen.findByRole('group', { name: 'Chat' }));
+    fireEvent.change(chat.getByLabelText('Model'), { target: { value: 'haiku' } });
+    fireEvent.change(chat.getByLabelText('Turns that run together'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: /save ai settings/i }));
+    await waitFor(() => expect(api.saveAISettings).toHaveBeenCalledWith(expect.objectContaining({ chat: { model: 'haiku', turnsTogether: 5 } })));
+  });
+
   it('shows detection and saves executable overrides', async () => {
     const settings = {
       defaultProvider: 'codex', defaultTerminal: 'terminal',

@@ -1,4 +1,5 @@
-package process
+// Package cliprocess holds what it takes to run a coding CLI: its environment, its process group and its output.
+package cliprocess
 
 import (
 	"bufio"
@@ -7,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -118,4 +120,21 @@ func Summary(text string, limit int) string {
 		return string(runes[:limit-1]) + "…"
 	}
 	return text
+}
+
+// GuardCommand is the command of this binary that runs a CLI and ends it when the server is gone. A server that is
+// killed cancels nothing, so without the guard its CLI would work on with nobody to read the answer.
+const GuardCommand = "guard"
+
+var guard atomic.Pointer[string]
+
+// UseGuard names this binary. From then on Command runs every command under its guard.
+func UseGuard(binary string) { guard.Store(&binary) }
+
+// Command makes the command for a CLI or a check that must end with the server. Call release once it has ended.
+func Command(name string, args ...string) (*exec.Cmd, func(), error) {
+	if binary := guard.Load(); binary != nil && *binary != "" {
+		return Guarded(*binary, name, args...)
+	}
+	return exec.Command(name, args...), func() {}, nil
 }

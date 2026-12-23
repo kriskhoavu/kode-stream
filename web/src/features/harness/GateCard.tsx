@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Hand, MessageCircleQuestion, TriangleAlert } from 'lucide-react';
 import type { HarnessApproval, HarnessApprovalGate, HarnessTask } from '../../lib/types';
 import { useModalDialog } from '../../components/overlay';
@@ -63,13 +63,15 @@ export function gateAsk(approval: HarnessApproval): string {
 	}
 }
 
-export function GateCard({ approval, task, sent, attention = false, compact = false, autoFocus = false, onApprove, onReject, onOpen, openLabel = 'See the plan', onSession, sessionLabel = 'Try it in a session' }: {
+export function GateCard({ approval, task, sent, attention = false, compact = false, inline = false, autoFocus = false, onApprove, onReject, onOpen, openLabel = 'See the plan', onSession, sessionLabel = 'Try it in a session' }: {
 	approval: HarnessApproval;
 	task?: HarnessTask;
 	sent?: SentDecision;
 	attention?: boolean;
 	/** One heading, the facts and the actions: the card around it names the task, and the details open on its page. */
 	compact?: boolean;
+	/** Its text field opens inside the card, not in a dialog. */
+	inline?: boolean;
 	autoFocus?: boolean;
 	onApprove: (reason?: string) => void;
 	onReject: (reason: string, decision?: 'reject' | 'replan') => void;
@@ -85,6 +87,10 @@ export function GateCard({ approval, task, sent, attention = false, compact = fa
 	const decided = approval.state !== 'requested';
 	const sending = sent?.state === 'sending';
 	const line = decisionLine(approval, sent);
+	const back = () => {
+		setDialog(undefined);
+		if (inline) window.setTimeout(() => approveRef.current?.focus(), 0);
+	};
 
 	useEffect(() => {
 		if (autoFocus && !decided) approveRef.current?.focus();
@@ -118,6 +124,21 @@ export function GateCard({ approval, task, sent, attention = false, compact = fa
 		context?.durationMs ? formatMinutes(context.durationMs) : '',
 		context?.costUsd !== undefined ? formatCost(context.costUsd) : ''
 	].filter(Boolean).join(' · ');
+	const decision: DecisionText | undefined = dialog && {
+		label: dialog === 'answer' ? (words.answerLabel ?? 'Answer the question the Planner could not decide') : dialog === 'replan' && words.replan && inline ? words.replan.title : words.askLabel,
+		placeholder: dialog === 'answer' ? (words.answerPlaceholder ?? 'Your answer is added to the task and the Planner starts a fresh round.') : dialog === 'replan' && words.replan ? words.replan.placeholder : words.askPlaceholder,
+		submitLabel: dialog === 'answer' ? (words.answerSubmit ?? 'Send and retry') : approval.gate === 'plan' || dialog === 'replan' ? 'Send to Planner' : approval.gate === 'review' ? 'Send to Builder' : 'Send',
+		// The card itself lists the questions, and the form stands under them.
+		questions: dialog === 'answer' && asking && !inline ? questions : undefined,
+		optional: dialog === 'answer' && Boolean(words.noteLink),
+		onCancel: back,
+		onSubmit: (reason) => {
+			setDialog(undefined);
+			if (dialog === 'answer') onApprove(reason);
+			else if (dialog === 'replan') onReject(reason, 'replan');
+			else onReject(reason);
+		}
+	};
 
 	return (
 		<article className={['hx-card', 'hx-gate', attention ? 'hx-gate-attention' : '', compact ? 'hx-gate-compact' : ''].filter(Boolean).join(' ')} aria-label={gateHeading(approval, task)}>
@@ -148,38 +169,23 @@ export function GateCard({ approval, task, sent, attention = false, compact = fa
 					{facts && <span className="hx-muted hx-num">{facts}</span>}
 					{onSession && <button type="button" className="hx-link" onClick={onSession}>{sessionLabel}</button>}
 					{onOpen && <button type="button" className="hx-link" onClick={onOpen}>{stuck ? 'See what the Checker said' : openLabel}</button>}
-					{words.noteLink && <button type="button" className="hx-link" disabled={sending} onClick={() => setDialog('answer')}>{words.noteLink}</button>}
+					{words.noteLink && <button type="button" className="hx-link" disabled={sending || Boolean(decision)} onClick={() => setDialog('answer')}>{words.noteLink}</button>}
 				</div>
 				{line && <p className={sent?.state === 'failed' ? 'hx-gate-status error' : 'hx-gate-status'} role={sent?.state === 'failed' ? 'alert' : undefined}>{line}</p>}
 			</div>
-			<div className="hx-gate-actions">
-				<button ref={approveRef} type="button" className="primary" disabled={sending} data-autofocus={autoFocus || undefined} onClick={() => words.answerOnApprove ? setDialog('answer') : onApprove()}>{sending && sent?.decision === 'approve' ? 'Sending…' : words.approve}</button>
-				<button type="button" className="secondary" disabled={sending} onClick={() => setDialog('reject')}>{words.reject}</button>
-				{words.replan && <button type="button" className="secondary" disabled={sending} onClick={() => setDialog('replan')}>{words.replan.label}</button>}
-			</div>
-			{dialog && (
-				<GateDecisionDialog
-					title={dialog === 'answer' ? (words.answerLabel ?? 'Your answer') : dialog === 'replan' && words.replan ? words.replan.title : words.askTitle}
-					label={dialog === 'answer' ? (words.answerLabel ?? 'Answer the question the Planner could not decide') : words.askLabel}
-					placeholder={dialog === 'answer' ? (words.answerPlaceholder ?? 'Your answer is added to the task and the Planner starts a fresh round.') : dialog === 'replan' && words.replan ? words.replan.placeholder : words.askPlaceholder}
-					submitLabel={dialog === 'answer' ? (words.answerSubmit ?? 'Send and retry') : approval.gate === 'plan' || dialog === 'replan' ? 'Send to Planner' : approval.gate === 'review' ? 'Send to Builder' : 'Send'}
-					questions={dialog === 'answer' && asking ? questions : undefined}
-					optional={dialog === 'answer' && Boolean(words.noteLink)}
-					onCancel={() => setDialog(undefined)}
-					onSubmit={(reason) => {
-						setDialog(undefined);
-						if (dialog === 'answer') onApprove(reason);
-						else if (dialog === 'replan') onReject(reason, 'replan');
-						else onReject(reason);
-					}}
-				/>
-			)}
+			{decision && inline
+				? <div className="hx-gate-form"><DecisionForm key={dialog} focus {...decision} /></div>
+				: <div className="hx-gate-actions">
+					<button ref={approveRef} type="button" className="primary" disabled={sending} data-autofocus={autoFocus || undefined} onClick={() => words.answerOnApprove ? setDialog('answer') : onApprove()}>{sending && sent?.decision === 'approve' ? 'Sending…' : words.approve}</button>
+					<button type="button" className="secondary" disabled={sending} onClick={() => setDialog('reject')}>{words.reject}</button>
+					{words.replan && <button type="button" className="secondary" disabled={sending} onClick={() => setDialog('replan')}>{words.replan.label}</button>}
+				</div>}
+			{decision && !inline && <GateDecisionDialog title={dialog === 'answer' ? (words.answerLabel ?? 'Your answer') : dialog === 'replan' && words.replan ? words.replan.title : words.askTitle} {...decision} />}
 		</article>
 	);
 }
 
-export function GateDecisionDialog({ title, label, placeholder, submitLabel, questions, optional, onCancel, onSubmit }: {
-	title: string;
+type DecisionText = {
 	label: string;
 	placeholder: string;
 	submitLabel: string;
@@ -187,10 +193,30 @@ export function GateDecisionDialog({ title, label, placeholder, submitLabel, que
 	optional?: boolean;
 	onCancel: () => void;
 	onSubmit: (reason: string) => void;
-}) {
-	const dialog = useModalDialog(onCancel);
+};
+
+export function GateDecisionDialog({ title, ...text }: DecisionText & { title: string }) {
+	const dialog = useModalDialog(text.onCancel);
+	return (
+		<ModalLayer><div className="confirm-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) text.onCancel(); }}>
+			<section ref={dialog.ref} className="confirm-dialog hx-dialog" role="dialog" aria-modal="true" aria-labelledby={dialog.titleId}>
+				<header>
+					<h2 id={dialog.titleId}>{title}</h2>
+					<button className="icon-button" type="button" aria-label="Close dialog" onClick={text.onCancel}>×</button>
+				</header>
+				<DecisionForm {...text} />
+			</section>
+		</div></ModalLayer>
+	);
+}
+
+function DecisionForm({ label, placeholder, submitLabel, questions, optional, focus = false, onCancel, onSubmit }: DecisionText & { /** Takes the focus itself. A dialog does that for its form. */ focus?: boolean }) {
+	const id = useId();
 	const [reason, setReason] = useState('');
 	const [error, setError] = useState('');
+	const form = useRef<HTMLFormElement>(null);
+	// The focus brings the field into view, not the buttons below it.
+	useEffect(() => { if (focus) form.current?.scrollIntoView?.({ block: 'nearest' }); }, [focus]);
 	const submit = () => {
 		if (!reason.trim() && !optional) {
 			setError('Write a few words first. Headless sends them with your decision.');
@@ -199,39 +225,32 @@ export function GateDecisionDialog({ title, label, placeholder, submitLabel, que
 		onSubmit(reason.trim());
 	};
 	return (
-		<ModalLayer><div className="confirm-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
-			<section ref={dialog.ref} className="confirm-dialog hx-dialog" role="dialog" aria-modal="true" aria-labelledby={dialog.titleId}>
-				<header>
-					<h2 id={dialog.titleId}>{title}</h2>
-					<button className="icon-button" type="button" aria-label="Close dialog" onClick={onCancel}>×</button>
-				</header>
-				<form onSubmit={(event) => { event.preventDefault(); submit(); }}>
-					{questions && questions.length > 0 && <ol className="hx-dialog-questions" aria-label="The questions">{questions.map((question, index) => <li key={index}>{question}</li>)}</ol>}
-					<label className="hx-field">
-						<span>{label}</span>
-						<textarea
-							data-autofocus
-							value={reason}
-							placeholder={placeholder}
-							aria-invalid={Boolean(error) || undefined}
-							aria-describedby={error ? `${dialog.titleId}-error` : undefined}
-							onChange={(event) => { setReason(event.target.value); setError(''); }}
-							onKeyDown={(event) => {
-								if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-									event.preventDefault();
-									submit();
-								}
-							}}
-						/>
-					</label>
-					{error && <p className="hx-field-error" id={`${dialog.titleId}-error`} role="alert">{error}</p>}
-					<footer>
-						<button className="ghost" type="button" onClick={onCancel}>Back</button>
-						<button className="primary" type="submit">{submitLabel}</button>
-					</footer>
-				</form>
-			</section>
-		</div></ModalLayer>
+		<form ref={form} onSubmit={(event) => { event.preventDefault(); submit(); }}>
+			{questions && questions.length > 0 && <ol className="hx-dialog-questions" aria-label="The questions">{questions.map((question, index) => <li key={index}>{question}</li>)}</ol>}
+			<label className="hx-field">
+				<span>{label}</span>
+				<textarea
+					data-autofocus
+					autoFocus={focus}
+					value={reason}
+					placeholder={placeholder}
+					aria-invalid={Boolean(error) || undefined}
+					aria-describedby={error ? `${id}-error` : undefined}
+					onChange={(event) => { setReason(event.target.value); setError(''); }}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+							event.preventDefault();
+							submit();
+						}
+					}}
+				/>
+			</label>
+			{error && <p className="hx-field-error" id={`${id}-error`} role="alert">{error}</p>}
+			<footer>
+				<button className="ghost" type="button" onClick={onCancel}>Back</button>
+				<button className="primary" type="submit">{submitLabel}</button>
+			</footer>
+		</form>
 	);
 }
 

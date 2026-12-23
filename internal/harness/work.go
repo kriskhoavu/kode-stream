@@ -104,13 +104,18 @@ func (s *Service) dispatchCycle(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// startsAlone says that a task needs no person to start it. An agent wrote a chat's request, so a person starts that one.
+func startsAlone(settings domain.Settings, task domain.Task) bool {
+	return task.Channel != domain.ChannelChat && (settings.AutoStart || settings.ReadyCheck(task))
+}
+
 func (s *Service) nextStartable(ctx context.Context, settings domain.Settings, workspaceID string) (domain.Task, bool, error) {
 	tasks, err := s.repository.ListTasks(ctx, domain.TaskFilter{WorkspaceID: workspaceID, States: []domain.TaskState{domain.TaskRanked}, Limit: 500})
 	if err != nil {
 		return domain.Task{}, false, err
 	}
 	for _, task := range tasks {
-		if !settings.AutoStart && !task.StartRequested && !settings.ReadyCheck(task) {
+		if !task.StartRequested && !startsAlone(settings, task) {
 			continue
 		}
 		ready := true
@@ -172,7 +177,7 @@ func (s *Service) startRun(ctx context.Context, settings domain.Settings, task d
 			return domain.ErrStateMoved
 		}
 		expect := domain.Expect{State: string(current.State), Revision: current.Revision}
-		current.State, current.RunID, current.NeedsYou, current.Note, current.UpdatedAt = domain.TaskRunning, runID, false, "", now
+		current.State, current.RunID, current.NeedsYou, current.Note, current.ResetAt, current.UpdatedAt = domain.TaskRunning, runID, false, "", nil, now
 		current.Attempts++
 		if _, err := tx.SaveTask(ctx, current, expect); err != nil {
 			return err

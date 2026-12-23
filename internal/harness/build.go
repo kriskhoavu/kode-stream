@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"kode-stream/internal/harness/adapters/engine/process"
+	"kode-stream/internal/cliprocess"
 	"kode-stream/internal/harness/application/brief"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
@@ -129,17 +129,21 @@ func runCommand(ctx context.Context, dir, command string, timeout time.Duration)
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := exec.Command("sh", "-c", command)
+	cmd, release, err := cliprocess.Command("sh", "-c", command)
+	if err != nil {
+		return -1, err.Error()
+	}
+	defer release()
 	cmd.Dir = dir
 	cmd.Env = gateEnvironment()
-	output := process.NewRing(domain.MaxLogTailBytes * 4)
+	output := cliprocess.NewRing(domain.MaxLogTailBytes * 4)
 	cmd.Stdout, cmd.Stderr = output, output
-	process.Prepare(cmd)
+	cliprocess.Prepare(cmd)
 	if err := cmd.Start(); err != nil {
 		return -1, err.Error()
 	}
 	done := make(chan struct{})
-	stop := process.NewStop(cmd, done)
+	stop := cliprocess.NewStop(cmd, done)
 	go func() {
 		select {
 		case <-ctx.Done():
@@ -147,7 +151,7 @@ func runCommand(ctx context.Context, dir, command string, timeout time.Duration)
 		case <-done:
 		}
 	}()
-	err := cmd.Wait()
+	err = cmd.Wait()
 	close(done)
 	if ctx.Err() != nil {
 		return -1, output.String() + "\n[stopped: " + ctx.Err().Error() + "]"

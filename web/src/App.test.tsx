@@ -25,7 +25,7 @@ describe('App route transitions', () => {
     vi.stubGlobal('fetch', vi.fn((path: string) => {
       const payload = path.includes('/api/state')
         ? {}
-        : path.includes('/api/navigation/recent')
+        : path.includes('/api/recent-items')
           ? [{ itemId: 'settings', route: '/settings', title: 'Settings', subtitle: 'Configure Kode Stream' }]
           : [];
       return Promise.resolve(new Response(JSON.stringify(payload), { headers: { 'content-type': 'application/json' } }));
@@ -79,5 +79,48 @@ describe('App workspace routing', () => {
 
     expect(await screen.findByTestId('canvas-page')).toHaveTextContent('Sessions for Workspace A');
     expect(screen.queryByRole('button', { name: 'Sessions' })).not.toBeInTheDocument();
+  });
+});
+
+describe('App on a narrow window', () => {
+  function narrow() {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    vi.spyOn(api, 'state').mockResolvedValue({} as never);
+    vi.spyOn(api, 'workspaces').mockResolvedValue([]);
+    vi.spyOn(api, 'chats').mockResolvedValue([]);
+  }
+
+  it('opens the navigation as a drawer, and closes it with Escape and with a choice', async () => {
+    narrow();
+    render(<App />);
+    const menu = screen.getByRole('button', { name: 'Open the navigation' });
+    const nav = document.getElementById('left-nav');
+    expect(nav).toHaveAttribute('inert');
+    fireEvent.click(menu);
+    expect(nav).not.toHaveAttribute('inert');
+    expect(document.getElementById('app-main')).toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Close the navigation' })).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(nav).toHaveAttribute('inert');
+    await waitFor(() => expect(menu).toHaveFocus());
+
+    fireEvent.click(menu);
+    fireEvent.click(await screen.findByRole('button', { name: 'New chat' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/chat'));
+    expect(nav).toHaveAttribute('inert');
+    expect(document.title).toBe('Chat · Kode Stream');
+  });
+});
+
+describe('App without the chat capability', () => {
+  it('has no Chats section and says on the page that chat is off', async () => {
+    vi.spyOn(api, 'state').mockResolvedValue({ capabilities: { chat: false } } as never);
+    vi.spyOn(api, 'workspaces').mockResolvedValue([]);
+    const chats = vi.spyOn(api, 'chats').mockResolvedValue([]);
+    window.history.replaceState(null, '', '/chat');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Chat is off' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Chats' })).not.toBeInTheDocument();
+    expect(chats).not.toHaveBeenCalled();
   });
 });

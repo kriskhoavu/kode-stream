@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"kode-stream/internal/cliprocess"
 	"kode-stream/internal/harness/adapters/engine/process"
 	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/harness/ports"
@@ -88,7 +89,7 @@ func (e *Engine) Start(ctx context.Context, invocation ports.Invocation) (ports.
 	if err := os.WriteFile(briefPath, []byte(invocation.Brief), 0o600); err != nil {
 		return nil, err
 	}
-	spec := process.Spec{Path: path, Args: Args(invocation), Dir: invocation.WorktreePath, Env: process.Environment(e.Getenv, e.EnvAllowList, invocation.Env), Timeout: invocation.Timeout, SessionID: invocation.SessionID, Cleanup: func() { _ = os.Remove(briefPath) }}
+	spec := process.Spec{Path: path, Args: Args(invocation), Dir: invocation.WorktreePath, Env: cliprocess.Environment(e.Getenv, e.EnvAllowList, invocation.Env), Timeout: invocation.Timeout, SessionID: invocation.SessionID, Cleanup: func() { _ = os.Remove(briefPath) }}
 	return process.Start(ctx, spec, &parser{})
 }
 
@@ -150,7 +151,7 @@ func (p *parser) Line(raw []byte, emit func(ports.EngineEvent)) {
 		if line.Part != nil {
 			p.text.Reset()
 			p.text.WriteString(line.Part.Text)
-			emit(ports.EngineEvent{Kind: ports.EngineText, Turns: p.result.Turns, Summary: process.Summary(line.Part.Text, domain.MaxProgressChars)})
+			emit(ports.EngineEvent{Kind: ports.EngineText, Turns: p.result.Turns, Summary: cliprocess.Summary(line.Part.Text, domain.MaxProgressChars)})
 		}
 	case "tool_use", "tool":
 		if line.Part != nil {
@@ -176,7 +177,7 @@ func (p *parser) Line(raw []byte, emit func(ports.EngineEvent)) {
 		if line.Error != nil {
 			reason = "error: " + line.Error.Name
 			if line.Error.Data != nil && line.Error.Data.Message != "" {
-				reason += ": " + process.Summary(line.Error.Data.Message, 300)
+				reason += ": " + cliprocess.Summary(line.Error.Data.Message, 300)
 			}
 		}
 		p.result.StopReason = reason

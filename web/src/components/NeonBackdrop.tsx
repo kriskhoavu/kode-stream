@@ -23,7 +23,7 @@ type NeonIcon = {
  */
 const icons: NeonIcon[] = [
   /*
-   * Left-nav band (x under ~18%): the sidebar is only 232px wide and densely
+   * Left-nav band (x under ~18%): the sidebar is only 272px wide and densely
    * packed, so these dodge the brand row and the three nav buttons vertically
    * and sit in the gaps between them.
    */

@@ -42,6 +42,7 @@ type Settings struct {
 	Providers          map[string]LaunchTemplate `json:"providers" yaml:"providers"`
 	Terminals          map[string]LaunchTemplate `json:"terminals" yaml:"terminals"`
 	WorkspaceProviders map[string]string         `json:"workspaceProviders,omitempty" yaml:"workspaceProviders,omitempty"`
+	Chat               ChatSettings              `json:"chat" yaml:"chat"`
 }
 
 const WorkspaceDefaultProvider = "claude"
@@ -66,6 +67,9 @@ func Validate(settings Settings) error {
 		return err
 	}
 	if err := validateTemplates(KindTerminal, settings.Terminals); err != nil {
+		return err
+	}
+	if err := validateChat(settings.Chat); err != nil {
 		return err
 	}
 	if settings.DefaultProvider != "" {

@@ -91,7 +91,7 @@ func (s *Service) insertRequest(ctx context.Context, workspaceID, text string, i
 	}
 	task := domain.Task{
 		ID: domain.NewID("tsk"), WorkspaceID: workspaceID, Source: source,
-		Title: requestTitle(input.Title, text), Body: text, State: domain.TaskRanked, AskQuestions: input.AskQuestions, RequestID: id,
+		Title: requestTitle(input.Title, text), Body: text, State: domain.TaskRanked, AskQuestions: input.AskQuestions, RequestID: id, Channel: channel,
 		ScoreReasons: []string{}, DependsOn: []string{}, DiscoveredAt: now, UpdatedAt: now,
 	}
 	s.rescore(s.settingsNow(ctx), &task)

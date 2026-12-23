@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { DragEvent, MouseEvent } from 'react';
-import { BookOpen, Bot, FileText, Folder, GitBranch, Hand, Play, Ticket, TriangleAlert } from 'lucide-react';
+import { BookOpen, Bot, FileText, Folder, GitBranch, Hand, MessageSquare, Play, Ticket, TriangleAlert } from 'lucide-react';
 import { StatusMenu } from '../../components/StatusMenu';
 import type { ItemStatus, ItemSummary, WorkspaceConfig } from '../../lib/types';
 import { isDocumentationMetadataSource } from '../../lib/vocabulary';
@@ -11,7 +11,7 @@ import { type ItemAgents } from './useItemSessions';
 import { isSyntheticItem, taskCardLabels, ticketLabels, type CardWork } from './harnessJoin';
 import { HarnessCardChips } from './HarnessCardChips';
 
-export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending, active, created, agents, work, harnessOn = false, movable = true, startable = false, onRunWithHarness, onOpenTask, onDragStart, onDragEnd, onPreview, onOpen, onMove, onOpenAgent }: {
+export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending, active, created, agents, work, harnessOn = false, movable = true, startable = false, onRunWithHarness, onOpenTask, onDragStart, onDragEnd, onPreview, onOpen, onMove, onOpenAgent, chatTitle, onOpenChat }: {
   item: ItemSummary;
   workspace?: WorkspaceConfig;
   pending: boolean;
@@ -31,6 +31,9 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
   onOpen: () => void;
   onMove: (status: ItemStatus) => void;
   onOpenAgent: (focus: AgentFocus) => void;
+  /** The person's chat that created this card's task. */
+  chatTitle?: string;
+  onOpenChat?: () => void;
 }) {
   const source = sourceLabel(plan, workspace);
   const docs = isDocumentationMetadataSource(plan.metadataSource);
@@ -90,10 +93,11 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
         <div className="card-kind-row">
           <span className={synthetic ? 'card-kind ticket' : 'card-kind plan'} title={synthetic ? `${ticketOrigin}. No plan yet: Headless writes it.` : undefined}>
             {synthetic ? <Ticket size={13} aria-hidden="true" /> : <FileText size={13} aria-hidden="true" />}
-            <span>{synthetic ? ticketLabel : 'Plan'}</span>
-            {keyOpens && <><span aria-hidden="true">·</span><button type="button" className="card-kind-key" title={`Open ${plan.identifier}`} onPointerDown={(event) => event.stopPropagation()} onClick={navigate}>{plan.identifier}</button></>}
+            <span className="card-kind-word">{synthetic ? ticketLabel : 'Plan'}</span>
+            {keyOpens && <><span className="card-kind-word" aria-hidden="true">·</span><button type="button" className="card-kind-key" title={`Open ${plan.identifier}`} onPointerDown={(event) => event.stopPropagation()} onClick={navigate}>{plan.identifier}</button></>}
           </span>
           {!synthetic && <AgentCluster agents={agents} title={plan.title} onOpen={onOpenAgent} />}
+          {onOpenChat && <button type="button" className="card-chat-mark" title={`From the chat “${chatTitle}”`} aria-label={`Open the chat that created ${plan.identifier}`} onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onOpenChat(); }}><MessageSquare size={14} aria-hidden="true" /></button>}
         </div>
       )}
       {/* The card shows the title alone; the description waits in the preview. A hover shows it. */}

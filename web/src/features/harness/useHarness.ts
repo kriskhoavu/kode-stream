@@ -26,7 +26,8 @@ export interface HarnessController {
 	resumeRole: (role: HarnessRoleId) => Promise<void>;
 }
 
-export function useHarness(client: HarnessClient): HarnessController {
+/** `enabled` false reads nothing, for a page that may need no task. */
+export function useHarness(client: HarnessClient, enabled = true): HarnessController {
 	const [state, dispatch] = useReducer(harnessReducer, initialHarnessState);
 	const controller = useRef<AbortController | undefined>(undefined);
 	const keys = useRef(new Map<string, string>());
@@ -52,9 +53,9 @@ export function useHarness(client: HarnessClient): HarnessController {
 	}, [client]);
 
 	useEffect(() => {
-		void refresh();
+		if (enabled) void refresh();
 		return () => controller.current?.abort();
-	}, [refresh]);
+	}, [enabled, refresh]);
 
 	const loadRun = useCallback(async (runId: string) => {
 		try {
@@ -86,8 +87,9 @@ export function useHarness(client: HarnessClient): HarnessController {
 		try {
 			dispatch({ type: 'task.saved', task: await save() });
 		} catch (error) {
+			// The refresh comes first, because a snapshot clears the error.
+			await refresh();
 			dispatch({ type: 'snapshot.failed', error: plainError(error, 'The change was not saved.') });
-			void refresh();
 		}
 	}, [refresh]);
 
@@ -119,13 +121,15 @@ export function useHarness(client: HarnessClient): HarnessController {
 	}, [client, refresh]);
 
 	const cancelRun = useCallback(async (run: HarnessRun, reason?: string) => {
+		let failure = '';
 		try {
 			await client.cancelRun(run, reason);
 		} catch (error) {
-			dispatch({ type: 'snapshot.failed', error: plainError(error, 'The run could not be stopped.') });
+			failure = plainError(error, 'The run could not be stopped.');
 		}
 		await refresh();
 		await loadRun(run.id);
+		if (failure) dispatch({ type: 'snapshot.failed', error: failure });
 	}, [client, loadRun, refresh]);
 
 	const roleChange = useCallback(async (change: () => Promise<unknown>) => {

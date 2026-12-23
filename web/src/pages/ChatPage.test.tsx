@@ -1,0 +1,214 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Chats } from '../features/chat/useChats';
+import { chat, FakeEventSource } from '../features/chat/testData';
+import type { ChatTimelineEvent, ClaudeTurn, WorkspaceConfig } from '../lib/types';
+import { api, ApiError } from '../shared/api';
+import { ChatPage } from './ChatPage';
+
+const user = (text: string): ClaudeTurn => ({ role: 'user', text });
+const claude = (text: string): ClaudeTurn => ({ role: 'assistant', text });
+
+const workspaces = [{ id: 'w1', name: 'Docs', path: '/work/docs', baselineBranch: 'main', sources: [] }] as unknown as WorkspaceConfig[];
+let chats: Chats;
+const onCreated = vi.fn();
+const onNew = vi.fn();
+
+function open(chatId?: string) {
+	return render(<ChatPage key={chatId ?? ''} chatId={chatId} chats={chats} workspaces={workspaces} focusComposer={false} onCreated={onCreated} onNew={onNew} onOpenItem={vi.fn()} onOpenBoard={vi.fn()} />);
+}
+const stream = async (...events: Parameters<FakeEventSource['send']>) => act(async () => FakeEventSource.latest().send(...events));
+const write = (text: string) => fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: text } });
+
+beforeEach(() => {
+	FakeEventSource.instances = [];
+	vi.stubGlobal('EventSource', FakeEventSource);
+	chats = { list: [], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), drafts: new Map() };
+	vi.spyOn(api, 'chatTimeline').mockResolvedValue([]);
+	onCreated.mockReset();
+	onNew.mockReset();
+});
+
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+describe('ChatPage', () => {
+	it('opens the stream before it reads the text, and joins a running turn', async () => {
+		const turns = vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: [user('First'), claude('One')], before: 0 });
+		open('a');
+		expect(FakeEventSource.latest().url).toBe('/api/chat/sessions/a/events');
+		expect(turns).not.toHaveBeenCalled();
+		await stream({ type: 'chat', chat: chat('a', { state: 'answering' }) }, { type: 'started', message: 'Second' }, { type: 'text', text: 'Two' });
+		expect(turns).toHaveBeenCalledTimes(1);
+		expect(await screen.findByText('One')).toBeInTheDocument();
+		expect(screen.getByText('Second')).toBeInTheDocument();
+		await stream({ type: 'text', text: ' and more' });
+		expect(await screen.findByText('Two and more')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Stop the reply' })).toBeInTheDocument();
+	});
+
+	it('reads the text again after a turn ended by itself', async () => {
+		const turns = vi.spyOn(api, 'chatTurns').mockResolvedValueOnce({ turns: [], before: 0 }).mockResolvedValue({ turns: [user('Hello'), { role: 'thinking', text: 'A greeting' }, claude('Hi')], before: 0 });
+		open('a');
+		await stream({ type: 'chat', chat: chat('a') });
+		await stream({ type: 'started', message: 'Hello' }, { type: 'text', text: 'Hi' });
+		await stream({ type: 'ended', chat: chat('a') });
+		expect(turns).toHaveBeenCalledTimes(2);
+		expect(await screen.findByText('1 thought')).toBeInTheDocument();
+		expect(screen.getAllByText('Hi')).toHaveLength(1);
+		expect(screen.getByText('Claude answered.')).toBeInTheDocument();
+	});
+
+	it('keeps a stopped answer and does not read the text again', async () => {
+		const turns = vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: [], before: 0 });
+		const stop = vi.spyOn(api, 'stopChat').mockResolvedValue(chat('a'));
+		open('a');
+		await stream({ type: 'chat', chat: chat('a') });
+		await stream({ type: 'started', message: 'Tell me a story' }, { type: 'text', text: 'Once upon' });
+		await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Stop the reply' })); });
+		expect(stop).toHaveBeenCalledWith('a');
+		await stream({ type: 'ended', chat: chat('a'), stopped: true });
+		expect(turns).toHaveBeenCalledTimes(1);
+		expect(screen.getByText('Once upon')).toBeInTheDocument();
+		expect(screen.getAllByText('You stopped this reply.')).toHaveLength(1);
+	});
+
+	it('shows an interrupted turn, a failed turn and a lost transcript as a line', async () => {
+		vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: [user('Hello')], before: 0 });
+		open('a');
+		await stream({ type: 'chat', chat: chat('a', { state: 'interrupted' }) });
+		expect(await screen.findByText(/The server stopped during the last turn/)).toBeInTheDocument();
+		await stream({ type: 'started', message: 'Again' }, { type: 'ended', chat: chat('a', { state: 'failed', failure: 'engine_error' }), error: 'overloaded' });
+		expect(screen.getByText(/Claude Code reported an error/)).toHaveTextContent('overloaded');
+		cleanup();
+		vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: [], before: 0 });
+		open('b');
+		await stream({ type: 'chat', chat: chat('b', { transcriptMissing: true }) });
+		expect(await screen.findByText(/The text of this chat is gone/)).toBeInTheDocument();
+	});
+
+	it('creates a new chat with its first message', async () => {
+		const create = vi.spyOn(api, 'createChat').mockResolvedValue(chat('new', { title: '', turns: 0 }));
+		const send = vi.spyOn(api, 'sendChatMessage').mockResolvedValue(chat('new', { state: 'answering' }));
+		open();
+		expect(FakeEventSource.instances).toHaveLength(0);
+		expect(screen.getByRole('heading', { name: 'What do you want to work on?' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+		write('Hello');
+		expect(create).not.toHaveBeenCalled();
+		fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message' }), { key: 'Enter', shiftKey: true });
+		expect(create).not.toHaveBeenCalled();
+		fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message' }), { key: 'Enter' });
+		await waitFor(() => expect(onCreated).toHaveBeenCalledWith('new'));
+		expect(send).toHaveBeenCalledWith('new', 'Hello');
+		expect(chats.drafts.get('')).toBe('');
+	});
+
+	it('removes the empty chat of a refused first message and keeps the text', async () => {
+		vi.spyOn(api, 'createChat').mockResolvedValue(chat('new', { title: '' }));
+		vi.spyOn(api, 'sendChatMessage').mockRejectedValue(new ApiError('Too many chats answer at once.', 'Wait for one to end.'));
+		const remove = vi.spyOn(api, 'deleteChat').mockResolvedValue(undefined);
+		open();
+		write('Hello');
+		fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Too many chats answer at once. Wait for one to end.');
+		expect(remove).toHaveBeenCalledWith('new');
+		expect(onCreated).not.toHaveBeenCalled();
+		expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Hello');
+	});
+
+	it('says that a chat does not exist, and tries again when only the connection is lost', async () => {
+		vi.spyOn(api, 'chat').mockRejectedValue(new ApiError('Not found', undefined, undefined, { status: 404 }));
+		open('gone');
+		await act(async () => FakeEventSource.latest().refuse());
+		fireEvent.click(await screen.findByRole('button', { name: 'New chat' }));
+		expect(onNew).toHaveBeenCalled();
+		cleanup();
+		vi.spyOn(api, 'chat').mockRejectedValue(new TypeError('Failed to fetch'));
+		open('b');
+		const opened = FakeEventSource.instances.length;
+		await act(async () => FakeEventSource.latest().refuse());
+		expect(await screen.findByText(/connection to the server is lost/)).toBeInTheDocument();
+		await waitFor(() => expect(FakeEventSource.instances.length).toBe(opened + 1), { timeout: 4000 });
+	});
+
+	it('asks for older turns at the start of the list', async () => {
+		const turns = vi.spyOn(api, 'chatTurns').mockImplementation((_id, before) => Promise.resolve(before ? { turns: [user('A'), claude('a')], before: 0 } : { turns: [user('B'), claude('b')], before: 2 }));
+		open('a');
+		await stream({ type: 'chat', chat: chat('a') });
+		expect(await screen.findByText('A')).toBeInTheDocument();
+		expect(turns.mock.calls.map(([, before]) => before)).toEqual([undefined, 2]);
+		expect(screen.getAllByRole('listitem').map((item) => item.querySelector('p')?.textContent)).toEqual(['A', 'a', 'B', 'b']);
+	});
+
+	describe('the link', () => {
+		const at = (minute: number) => `2026-01-01T10:${String(minute).padStart(2, '0')}:00.000Z`;
+		const said = [{ ...user('First'), at: at(1) }, { ...claude('One'), at: at(3) }, { ...user('Second'), at: at(5) }, { ...claude('Two'), at: at(7) }];
+		const event = (id: number, minute: number, change: Partial<ChatTimelineEvent>): ChatTimelineEvent => ({ id, kind: 'linked', actor: 'person', workspaceId: 'w1', workspaceName: 'Docs', at: at(minute), ...change });
+		const lines = () => [...document.querySelectorAll('.agent-turn, .chat-link-line')].map((line) => (line.classList.contains('chat-link-line') ? line.textContent : '·'));
+
+		it('stands between the turns by its time, and only the agent\'s last link has Undo', async () => {
+			vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: said, before: 0 });
+			vi.spyOn(api, 'chatTimeline').mockResolvedValue([event(1, 0, {}), event(2, 2, { actor: 'agent' }), event(3, 4, { workspaceName: 'Shop', workspaceId: 'w2' }), event(4, 6, { kind: 'unlinked', actor: undefined, workspaceName: undefined }), event(5, 8, { actor: 'agent' })]);
+			open('a');
+			await stream({ type: 'chat', chat: chat('a', { workspace: { id: 'w1', name: 'Docs', linkedBy: 'agent' } }) });
+			await screen.findAllByRole('button', { name: 'Undo' });
+			expect(lines()).toEqual(['·', 'The agent linked this chat to Docs', '·', 'You moved this chat to Shop', '·', 'The linked workspace was removed from Kode Stream, so this chat has no workspace now', '·', 'The agent linked this chat to DocsUndo']);
+			fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+			expect(chats.link).toHaveBeenCalledWith('a', null);
+		});
+
+		it('leaves out what is older than the turns it has read', async () => {
+			vi.spyOn(api, 'chatTurns').mockResolvedValueOnce({ turns: said.slice(2), before: 2 }).mockReturnValue(new Promise(() => undefined));
+			vi.spyOn(api, 'chatTimeline').mockResolvedValue([event(2, 2, { actor: 'agent' }), event(3, 6, { kind: 'unlinked' })]);
+			open('a');
+			await stream({ type: 'chat', chat: chat('a') });
+			await screen.findByText(/You removed the link to/);
+			expect(lines()).toEqual(['·', 'You removed the link to Docs', '·']);
+		});
+
+		it('comes in while the agent answers', async () => {
+			vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: [], before: 0 });
+			open('a');
+			await stream({ type: 'chat', chat: chat('a') }, { type: 'started', message: 'The docs button', at: at(1) }, { type: 'tool', tool: 'x', text: 'Kode Stream · Link this chat to a workspace', at: at(2) });
+			vi.spyOn(api, 'chatTimeline').mockResolvedValue([event(1, 3, { actor: 'agent' })]);
+			const linked = chat('a', { state: 'answering', workspace: { id: 'w1', name: 'Docs', linkedBy: 'agent' } });
+			await stream({ type: 'link', link: event(1, 3, { actor: 'agent' }), chat: linked, at: at(3) }, { type: 'text', text: 'I linked it.', at: at(4) });
+			expect(chats.put).toHaveBeenLastCalledWith(linked);
+			await screen.findByRole('button', { name: 'Undo' });
+			expect(lines()).toEqual(['·', '·', 'The agent linked this chat to DocsUndo', '·']);
+			expect(screen.getByText('Reads only')).toBeInTheDocument();
+		});
+
+		it('is made for a new chat before its first message', async () => {
+			chats.picked = 'w1';
+			const calls: string[] = [];
+			vi.spyOn(api, 'createChat').mockImplementation(async () => { calls.push('create'); return chat('n'); });
+			vi.spyOn(api, 'linkChat').mockImplementation(async (id, workspaceId) => { calls.push(`link ${id} ${workspaceId}`); return chat('n'); });
+			vi.spyOn(api, 'sendChatMessage').mockImplementation(async () => { calls.push('send'); return chat('n', { state: 'answering' }); });
+			open();
+			expect(screen.getByText(/This chat is linked to/)).toHaveTextContent('Docs');
+			write('Hello');
+			await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send' })); });
+			expect(calls).toEqual(['create', 'link n w1', 'send']);
+			expect(chats.pick).toHaveBeenCalledWith(undefined);
+			expect(onCreated).toHaveBeenCalledWith('n');
+		});
+
+		it('lets the person read a file that the agent read', async () => {
+			vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: [user('Q'), { role: 'tool', text: 'Read · /work/docs/src/a.ts' }, { role: 'tool', text: 'Read · /etc/hosts' }, claude('A')], before: 0 });
+			const file = vi.spyOn(api, 'workspaceFile').mockRejectedValue(new Error('File not found'));
+			open('a');
+			await stream({ type: 'chat', chat: chat('a', { workspace: { id: 'w1', name: 'Docs', linkedBy: 'person' } }) });
+			fireEvent.click(await screen.findByRole('button', { name: 'a.ts' }));
+			expect(file).toHaveBeenCalledWith('w1', 'src/a.ts');
+			expect(await screen.findByText('File not found')).toBeInTheDocument();
+			fireEvent.keyDown(window, { key: 'Escape' });
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+			expect(screen.queryByRole('button', { name: 'hosts' })).not.toBeInTheDocument();
+		});
+	});
+});

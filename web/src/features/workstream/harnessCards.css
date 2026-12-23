@@ -502,3 +502,33 @@ button.card-kind-key:focus-visible {
 		display: none;
 	}
 }
+
+/* The mark of a card whose task a chat created, at the end of its first row. */
+.card-chat-mark {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	margin: -2px -4px -2px 0;
+	padding: 0;
+	border: 0;
+	border-radius: calc(6px * var(--radius-scale));
+	background: transparent;
+	color: var(--accent-text);
+}
+
+.card-chat-mark:hover,
+.card-chat-mark:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* The key gives way, not the mark, and in a narrow column the kind's word goes first. */
+.card-kind-row:has(> .card-chat-mark) .card-kind { flex: 1 1 0; overflow: hidden; }
+.card-kind-row:has(> .card-chat-mark) .card-kind-key { flex: 0 1 auto; text-overflow: ellipsis; }
+
+@container (max-width: 170px) {
+	.card-kind-row:has(> .card-chat-mark) .card-kind-word { display: none; }
+}
+
+@media (pointer: coarse) {
+	.card-chat-mark { width: 36px; height: 36px; margin: -8px -8px -8px 0; }
+}

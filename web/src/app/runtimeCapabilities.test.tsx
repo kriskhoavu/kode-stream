@@ -7,7 +7,7 @@ import { openRuntimeContext, RuntimeContextProvider } from './runtimeCapabilitie
 
 const shared: RuntimeContext = {
   role: 'admin',
-  capabilities: { read: true, write: false, workspace_registration: false, git: false, system: true, terminal: false, ai: false, host: false, verification: false, harness: true }
+  capabilities: { read: true, write: false, workspace_registration: false, git: false, system: true, terminal: false, ai: false, host: false, verification: false, harness: true, chat: false }
 };
 
 describe('runtime capabilities', () => {

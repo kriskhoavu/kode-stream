@@ -5,6 +5,8 @@ export interface OpenFile {
 	/** The workspace's folder on disk, so an absolute path in a tool call reads as a workspace path. */
 	root?: string;
 	open: (path: string) => void;
+	/** Where the file opens, for the chip's tooltip. */
+	place?: string;
 }
 
 export const OpenFileContext = createContext<OpenFile | undefined>(undefined);

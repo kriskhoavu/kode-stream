@@ -1,0 +1,150 @@
+package claudecode
+
+import (
+	"encoding/json"
+	"strings"
+
+	"kode-stream/internal/chat"
+	"kode-stream/internal/harness/domain"
+)
+
+// parser reads the CLI's stream-json. With partial messages on, an answer comes twice: in parts as it is written, then
+// whole. The parts are used, and the whole text only when no part came, as for a message the CLI makes itself.
+type parser struct {
+	emit     func(chat.Event)
+	toolText func(string, json.RawMessage) string
+	result   chat.Result
+
+	message string
+	// streamed is the message whose text came in parts.
+	streamed string
+	// open says that the last event was text, so another block of text needs a paragraph of its own.
+	open bool
+}
+
+type line struct {
+	Type            string  `json:"type"`
+	Subtype         string  `json:"subtype"`
+	ParentToolUseID string  `json:"parent_tool_use_id"`
+	IsError         bool    `json:"is_error"`
+	Result          string  `json:"result"`
+	TotalCostUSD    float64 `json:"total_cost_usd"`
+	// Error marks a message that the CLI made of a failure.
+	Error json.RawMessage `json:"error"`
+	Usage struct {
+		InputTokens              int64 `json:"input_tokens"`
+		OutputTokens             int64 `json:"output_tokens"`
+		CacheReadInputTokens     int64 `json:"cache_read_input_tokens"`
+		CacheCreationInputTokens int64 `json:"cache_creation_input_tokens"`
+	} `json:"usage"`
+	Event struct {
+		Type    string `json:"type"`
+		Message struct {
+			ID string `json:"id"`
+		} `json:"message"`
+		ContentBlock struct {
+			Type string `json:"type"`
+		} `json:"content_block"`
+		Delta struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"delta"`
+	} `json:"event"`
+	Message struct {
+		ID      string          `json:"id"`
+		Content json.RawMessage `json:"content"`
+	} `json:"message"`
+}
+
+type block struct {
+	Type  string          `json:"type"`
+	Text  string          `json:"text"`
+	Name  string          `json:"name"`
+	Input json.RawMessage `json:"input"`
+}
+
+func (p *parser) line(raw []byte) {
+	var line line
+	if json.Unmarshal(raw, &line) != nil || line.ParentToolUseID != "" {
+		return
+	}
+	switch line.Type {
+	case "stream_event":
+		p.partial(line)
+	case "assistant":
+		// The result repeats the words of an error.
+		if len(line.Error) == 0 || string(line.Error) == "null" {
+			p.whole(line)
+		}
+	case "result":
+		p.result.Finished = true
+		p.result.Failed = line.IsError || (line.Subtype != "" && line.Subtype != "success")
+		if p.result.Failed {
+			p.result.Error = line.Result
+		}
+		p.result.Usage = domain.Usage{InputTokens: line.Usage.InputTokens, OutputTokens: line.Usage.OutputTokens, CacheReadTokens: line.Usage.CacheReadInputTokens, CacheWriteTokens: line.Usage.CacheCreationInputTokens}
+		p.result.ConversationCostUSD = line.TotalCostUSD
+	}
+}
+
+func (p *parser) partial(line line) {
+	switch line.Event.Type {
+	case "message_start":
+		p.message = line.Event.Message.ID
+	case "content_block_start":
+		if line.Event.ContentBlock.Type == "text" {
+			p.paragraph()
+		}
+	case "content_block_delta":
+		if line.Event.Delta.Type == "text_delta" && line.Event.Delta.Text != "" {
+			p.streamed = p.message
+			p.text(line.Event.Delta.Text)
+		}
+	}
+}
+
+func (p *parser) whole(line line) {
+	var blocks []block
+	if json.Unmarshal(line.Message.Content, &blocks) != nil {
+		return
+	}
+	for _, block := range blocks {
+		switch {
+		case block.Type == "tool_use":
+			p.open = false
+			p.emit(chat.Event{Type: chat.EventTool, Tool: block.Name, Text: p.toolText(block.Name, block.Input), Files: files(block.Input)})
+		case block.Type == "text" && strings.TrimSpace(block.Text) != "" && (line.Message.ID == "" || line.Message.ID != p.streamed):
+			p.paragraph()
+			p.text(block.Text)
+		}
+	}
+}
+
+func (p *parser) paragraph() {
+	if p.open {
+		p.text("\n\n")
+	}
+}
+
+func (p *parser) text(text string) {
+	p.open = true
+	p.emit(chat.Event{Type: chat.EventText, Text: text})
+}
+
+// files names what a read tool was asked to open: Read's file, and the folder or file of Grep and Glob.
+func files(input json.RawMessage) []string {
+	var named struct {
+		FilePath string `json:"file_path"`
+		Path     string `json:"path"`
+	}
+	if json.Unmarshal(input, &named) != nil {
+		return nil
+	}
+	found := []string{}
+	for _, path := range []string{named.FilePath, named.Path} {
+		if path != "" {
+			found = append(found, path)
+		}
+	}
+	return found
+}

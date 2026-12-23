@@ -15,7 +15,7 @@ import { TaskPlanView, useRunPlan } from './TaskPlanView';
 // The item page of a key that has a ticket and no plan on the checkout. Its first tab is the plan page with an empty
 // plan folder: the checkout's Plan, Explorer and Git views, and the ticket in the Work Item panel. Its first tab is
 // named Task.
-export function TicketKeyView({ taskId, view, workspaces, onViewChange, onBack, onContentChanged }: { taskId: string; view?: ItemView; workspaces: WorkspaceConfig[]; onViewChange?: (view: ItemView) => void; onBack: () => void; onContentChanged?: () => void | Promise<void> }) {
+export function TicketKeyView({ taskId, view, workspaces, onViewChange, onOpenChat, onBack, onContentChanged }: { taskId: string; view?: ItemView; workspaces: WorkspaceConfig[]; onViewChange?: (view: ItemView) => void; onOpenChat?: (chatId: string) => void; onBack: () => void; onContentChanged?: () => void | Promise<void> }) {
 	const harness = useBoardHarness();
 	const task = harness.state.tasks[taskId];
 	const work = useMemo(() => (task ? cardWork(task, harness.state, true) : undefined), [task, harness.state]);
@@ -35,7 +35,7 @@ export function TicketKeyView({ taskId, view, workspaces, onViewChange, onBack, 
 		: <p className="empty-state" role="alert">The workspace of this ticket is not registered here.</p>;
 	const queued = startableTask(work);
 	const runDialog = runDialogOpen && queued && <RunWithHarnessDialog task={queued} workspace={workspace} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
-	if (tab === 'agents') return <>{runDialog}<ItemAgentsView title={task.title} path={path} tabs={tabs} actions={gitRefresh} frame={workspace ? taskPlan : undefined} itemId={taskId} workspaceId={task.workspaceId} workspaceName={workspace?.name} branch={workspace?.baselineBranch ?? ''} planKey={task.source.key} work={work} harness={harness} headless={headlessStart(harness, work, { onRunWithHarness: () => setRunDialogOpen(true) })} interactiveDisabledReason="An interactive agent starts from a plan. Headless writes this ticket's plan when its run starts." onReloadAgents={() => harness.refresh()} onBack={onBack} /></>;
+	if (tab === 'agents') return <>{runDialog}<ItemAgentsView title={task.title} path={path} tabs={tabs} actions={gitRefresh} frame={workspace ? taskPlan : undefined} itemId={taskId} workspaceId={task.workspaceId} workspaceName={workspace?.name} branch={workspace?.baselineBranch ?? ''} planKey={task.source.key} work={work} harness={harness} headless={headlessStart(harness, work, { onRunWithHarness: () => setRunDialogOpen(true) })} interactiveDisabledReason="An interactive agent starts from a plan. Headless writes this ticket's plan when its run starts." onOpenChat={onOpenChat} onReloadAgents={() => harness.refresh()} onBack={onBack} /></>;
 	return (
 		<section className="workspace-page" aria-label={`${task.source.key}, task`}>
 			<KeyHeader title={task.title} path={path} tabs={tabs} onBack={onBack} actions={gitRefresh} />

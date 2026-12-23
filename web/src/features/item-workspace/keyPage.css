@@ -14,3 +14,11 @@
 .key-tabs .key-tab-count { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 11px; background: color-mix(in srgb, currentColor 16%, transparent); }
 .item-agents-page > .session-browser { margin-top: 12px; }
 .plan-workspace { display: contents; }
+
+/* The chat that created the task, above the agents that worked on it. */
+.item-chat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale)); background: var(--surface); }
+.item-chat-row > svg { color: var(--accent-text); }
+.item-chat-row > div { display: grid; flex: 1 1 150px; min-width: 0; }
+.item-chat-row > button { flex: none; margin-left: auto; }
+.item-chat-row strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.item-chat-row span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
