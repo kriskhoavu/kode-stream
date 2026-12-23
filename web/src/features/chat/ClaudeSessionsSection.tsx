@@ -3,16 +3,17 @@ import { ChevronRight, Folder, FolderGit2 } from 'lucide-react';
 import type { Route } from '../../app/router';
 import type { ClaudeSession } from '../../lib/types';
 import { chatAge, claudeSessionTitle, claudeSources, claudeStates } from './chatDisplay';
-import { claudeSessionTree, groupKey, otherFolders } from './claudeSessionTree';
+import { claudeSessionTree, groupKey, isGroupKey, otherFolders } from './claudeSessionTree';
 import { HistoryGroup, Match, useMinute } from './HistoryGroup';
 import type { ClaudeSessions } from './useClaudeSessions';
 
 /** The left nav's Claude sessions, under Chats: the person's Claude Code conversations that Kode Stream did not start. */
 export function ClaudeSessionsSection({ sessions: { list, open, setOpen }, query, openId, navigate }: { sessions: ClaudeSessions; /** What the search of the history asks for, in lower case. */ query: string; openId?: string; navigate: (route: Route) => void }) {
-	const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+	// A group is open and the sessions under a session are folded, until the person turns one. This holds what was turned.
+	const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
 	const found = useMemo(() => (query ? list?.filter((session) => claudeSessionTitle(session).toLowerCase().includes(query)) : list), [list, query]);
 	const tree = useMemo(() => claudeSessionTree(found ?? []), [found]);
-	const fold = (ids: string[], fold: boolean) => setFolded((held) => { const next = new Set(held); for (const id of ids) { if (fold) next.add(id); else next.delete(id); } return next; });
+	const fold = (ids: string[], fold: boolean) => setTurned((held) => { const next = new Set(held); for (const id of ids) { if (fold === isGroupKey(id)) next.add(id); else next.delete(id); } return next; });
 	// The open session stays in sight: its group and the sessions above it unfold.
 	const above = openId ? tree.above(openId).join(' ') : '';
 	useEffect(() => { if (above) fold(above.split(' '), false); }, [above]);
@@ -21,7 +22,7 @@ export function ClaudeSessionsSection({ sessions: { list, open, setOpen }, query
 	if (query && !found?.length) return null;
 	// A search shows what it found, also while the section is collapsed.
 	const shown = open || query !== '';
-	const isOpen = (id: string) => !folded.has(id) || query !== '';
+	const isOpen = (id: string) => query !== '' || turned.has(id) !== isGroupKey(id);
 	const rows = (sessions: ClaudeSession[], depth: number) => (
 		<ul>{sessions.map((session) => {
 			const started = tree.children.get(session.id);

@@ -29,7 +29,7 @@ To inspect another branch, use [[workspace-branch-review-workflows]].
 <!-- chunkId: workspace-terminal-canvas-workflows-launch -->
 <!-- keywords: ai session button, launch dialog, idempotency, cancel -->
 
-[live] Select a plan and choose **AI session** in the Canvas toolbar. The launch dialog picks the provider. The server rechecks workspace, plan, branch, commit, provider, authorization and limits, and never switches branches on a mismatch. Evidence: `web/src/features/canvas/CanvasBoard.tsx:213`, `web/src/features/canvas/CanvasWorkbench.tsx:195`.
+[live] Select a plan and choose **AI session** in the Canvas toolbar. The launch dialog picks the provider. The server rechecks workspace, plan, branch, commit, provider, authorization and limits, and never switches branches on a mismatch. Evidence: `web/src/features/canvas/CanvasBoard.tsx:213`, `web/src/features/canvas/CanvasWorkbench.tsx:197`.
 
 A launch creates one session record and one process, and opens the new node's terminal. The top-right disclosure action opens or closes the terminal and is saved with the placement. Closing the terminal does not stop the process. **Cancel process** does.
 
@@ -37,7 +37,7 @@ A launch creates one session record and one process, and opens the new node's te
 <!-- chunkId: workspace-terminal-canvas-workflows-verify -->
 <!-- keywords: freshness, stale, historical, smoke -->
 
-[live] Select the workspace node for branch, HEAD, working-tree status, changed-file count and verification detail. **Refresh Git status** reloads them. The workspace node offers **Run smoke verification** when its capability allows. Evidence: `web/src/features/canvas/CanvasWorkbench.tsx:186`. A pass may be fresh, stale or inconclusive. After a relevant change it shows as **Passed (historical)** until you rerun it.
+[live] Select the workspace node for branch, HEAD, working-tree status, changed-file count and verification detail. **Refresh Git status** reloads them. The workspace node offers **Run smoke verification** when its capability allows. Evidence: `web/src/features/canvas/CanvasWorkbench.tsx:188`. A pass may be fresh, stale or inconclusive. After a relevant change it shows as **Passed (historical)** until you rerun it.
 
 ## Not supported
 <!-- chunkId: workspace-terminal-canvas-workflows-not-supported -->

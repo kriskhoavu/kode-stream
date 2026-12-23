@@ -1,7 +1,8 @@
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 272px 1fr;
+  /* The person drags the left nav's edge, and the shell holds the width they chose. */
+  grid-template-columns: var(--left-nav-width, 272px) 1fr;
   grid-template-rows: 68px 1fr;
 }
 

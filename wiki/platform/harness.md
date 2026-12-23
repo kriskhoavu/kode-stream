@@ -171,7 +171,7 @@ Task actions:
 - **New agent** offers **Interactive**, a terminal on the checkout, and **Headless**. Each opens a dialog before anything starts: **Interactive** opens the session's settings, and **Headless** opens **Run headless**, which starts the key's queued task or hands its plan to the harness. Once a session choice is saved, a play button on **Interactive** starts with it in one click. Each says why when it cannot start: the harness is off, already works on the key or has finished it, or the plan is on another branch. A ticket without a plan starts headless only. Evidence: `web/src/features/item-workspace/ItemAgentsView.tsx:149`.
 - The harness row shows the gates waiting for a person, the steps, then the chosen step, as [[workspace-agent-sessions]] describes. **Your review** opens the review panel. The run page keeps its own workbench, with Plan, Changes and Agents, and Info, Jira, Checker and Steps.
 - The plan a run writes is readable before the merge. The workbench's Plan panel reads the run's plan folder from its worktree, uncommitted work included, then from its branch.
-- `/harness/runs/{id}` opens the key's item page on the Agents tab, and so does an old `?view=run` link. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:81`, `web/src/app/router.ts:53`.
+- `/harness/runs/{id}` opens the key's item page on the Agents tab, and so does an old `?view=run` link. Every other `/harness` path opens the board. Evidence: `web/src/App.tsx:82`, `web/src/app/router.ts:53`.
 
 Each harness agent round is a **harness session**. [[workspace-agent-sessions]] explains how Agent Space lists them beside interactive sessions.
 

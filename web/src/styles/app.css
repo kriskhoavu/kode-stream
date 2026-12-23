@@ -3924,7 +3924,7 @@ select:disabled {
 
 .drawer-scrim {
   position: fixed;
-  inset: var(--drawer-top, 68px) 0 0 272px;
+  inset: var(--drawer-top, 68px) 0 0 var(--left-nav-width, 272px);
   z-index: 45;
   border: 0;
   background: transparent;
@@ -6649,6 +6649,24 @@ body.is-resizing-panel .workspace-grid {
 .panel-resize-handle-right {
   left: -9px;
 }
+
+/* The left nav's handle is a child of the shell and not of the nav, which scrolls. It stays on the nav's edge. */
+.left-nav-resize-handle {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  justify-self: end;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  bottom: auto;
+  height: 100vh;
+  margin-right: -9px;
+  border-radius: 0;
+  opacity: 0;
+  z-index: 6;
+}
+
+.left-nav-resize-handle:hover { opacity: 1; }
 
 .side-panel:hover .panel-resize-handle,
 .panel-resize-handle:focus-visible,

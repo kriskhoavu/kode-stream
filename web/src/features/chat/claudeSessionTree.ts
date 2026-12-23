@@ -6,6 +6,7 @@ export const otherFolders = '';
 
 /** A group folds under its own key, so a workspace's id cannot meet a session's. */
 export const groupKey = (id: string) => `group:${id}`;
+export const isGroupKey = (key: string) => key.startsWith('group:');
 
 interface ClaudeSessionTree {
 	/** Each workspace that has a session, by name, then Other folders. A group holds the sessions that no listed session started. */

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useHorizontalDrag } from '../../components/useHorizontalDrag';
+import { usePanelResize, type PanelSize } from '../../components/usePanelResize';
 import { BookOpen, ChevronRight, GripVertical, PanelRightClose, PanelRightOpen, Search } from 'lucide-react';
 import { FileKindIcon, FolderKindIcon } from '../../components/FileKindIcon';
 import type { KnowledgePage, KnowledgeWarning } from '../../lib/types';
 import { KnowledgeWarnings } from './KnowledgeWarnings';
+
+/** The side panel of the Knowledge page. */
+const sidePanelSize: PanelSize = { min: 260, max: 640, collapsed: 44 };
 
 export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, children, sidePanel, rootName = 'wiki' }: { pages: KnowledgePage[]; selectedSlug?: string; warnings: KnowledgeWarning[]; onSelect: (slug: string) => void; children?: ReactNode; sidePanel?: ReactNode; rootName?: string }) {
 	const [query, setQuery] = useState('');
@@ -11,7 +14,7 @@ export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, chil
 	const [sidePanelWidth, setSidePanelWidth] = useState(300);
 	const [expandedDomains, setExpandedDomains] = useState<Set<string>>(() => new Set([rootFolderPath]));
 	const navigationRef = useRef<HTMLElement | null>(null);
-	const startDrag = useHorizontalDrag();
+	const resizePanel = usePanelResize();
 	const filtered = useMemo(() => {
 		const needle = query.trim().toLowerCase();
 		return needle ? pages.filter((page) => [page.title, page.slug, page.summary ?? '', ...page.roles, ...page.topics].some((value) => value.toLowerCase().includes(needle))) : pages;
@@ -49,10 +52,14 @@ export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, chil
 		}
 		if (event.key === 'Enter') { event.preventDefault(); onSelect(slug); }
 	};
-	const startSidePanelResize = (event: React.PointerEvent<HTMLButtonElement>) => {
-		const startingWidth = sidePanelWidth;
-		startDrag(event, { move: (deltaX) => setSidePanelWidth(Math.max(260, Math.min(640, startingWidth - deltaX))) });
-	};
+	const startSidePanelResize = (event: React.PointerEvent<HTMLButtonElement>) => resizePanel(event, {
+		size: sidePanelSize,
+		width: sidePanelWidth,
+		collapsed: sidePanelCollapsed,
+		edge: 'left',
+		onWidth: setSidePanelWidth,
+		onCollapsed: (collapsed, width) => { setSidePanelCollapsed(collapsed); setSidePanelWidth(width); },
+	});
 	const renderFolder = (node: FolderNode, level = 0): ReactNode => {
 		const label = node.path || node.name;
 		const collapsible = node.folders.length > 0 || node.pages.length > 0;
@@ -104,7 +111,7 @@ export function KnowledgeBrowser({ pages, selectedSlug, warnings, onSelect, chil
 			<KnowledgeWarnings warnings={warnings} compact indexDiagnostics />
 		</div>
 		<section className="knowledge-content-pane" aria-label="Knowledge page content">{children ?? <div className="knowledge-welcome"><BookOpen size={28} /><h2>Select a page</h2><p>Choose an entry from the index to read its full content.</p></div>}</section>
-		{sidePanel && <aside className={sidePanelCollapsed ? 'metadata-panel side-panel knowledge-side-panel collapsed' : 'metadata-panel side-panel knowledge-side-panel'} aria-label="Knowledge side panel"><div className="panel-header"><h2><BookOpen size={16} /> Knowledge</h2><button className="icon-button" type="button" title={sidePanelCollapsed ? 'Expand Knowledge Quality' : 'Collapse Knowledge Quality'} onClick={() => setSidePanelCollapsed((current) => !current)}>{sidePanelCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}</button></div>{!sidePanelCollapsed && sidePanel}{!sidePanelCollapsed && <button className="panel-resize-handle panel-resize-handle-right" type="button" aria-label="Resize Knowledge Quality panel" onPointerDown={startSidePanelResize}><GripVertical size={16} /></button>}</aside>}
+		{sidePanel && <aside className={sidePanelCollapsed ? 'metadata-panel side-panel knowledge-side-panel collapsed' : 'metadata-panel side-panel knowledge-side-panel'} aria-label="Knowledge side panel"><div className="panel-header"><h2><BookOpen size={16} /> Knowledge</h2><button className="icon-button" type="button" title={sidePanelCollapsed ? 'Expand Knowledge Quality' : 'Collapse Knowledge Quality'} onClick={() => setSidePanelCollapsed((current) => !current)}>{sidePanelCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}</button></div>{!sidePanelCollapsed && sidePanel}<button className="panel-resize-handle panel-resize-handle-right" type="button" aria-label="Resize Knowledge Quality panel" onPointerDown={startSidePanelResize}><GripVertical size={16} /></button></aside>}
 	</div>;
 }
 

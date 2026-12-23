@@ -6,14 +6,6 @@ export function boundedNumber(value: string | null, fallback: number, bound: (va
   return Number.isFinite(parsed) ? bound(parsed) : fallback;
 }
 
-export function boundedLeftPanelWidth(value: number): number {
-  return Math.min(640, Math.max(300, value));
-}
-
-export function boundedRightPanelWidth(value: number): number {
-  return Math.min(520, Math.max(220, value));
-}
-
 export function tabKey(workspaceId: string, path: string): string {
   return `${workspaceId}:${path}`;
 }

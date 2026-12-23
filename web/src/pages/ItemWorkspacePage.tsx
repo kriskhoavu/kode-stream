@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ItemMetadataEditor, isMetadataDirty, metadataDraftFrom } from '../features/item-metadata/itemMetadata';
-import { useHorizontalDrag } from '../components/useHorizontalDrag';
+import { usePanelResize, type PanelSize } from '../components/usePanelResize';
 import { useFileTabs } from '../features/file-editor/useFileTabs';
 import { createItemPath, relativePathParts, renamedPath, renameItemPath } from '../features/item-workspace/itemPathActions';
 import type { CSSProperties, MutableRefObject } from 'react';
@@ -51,6 +51,9 @@ import { SlidingGroup } from '../components/SlidingMarker';
 type ItemPageProps = { itemId: string; /** The tab to show; without one the page picks. */ view?: ItemView; onViewChange?: (view: ItemView) => void; onOpenChat?: (chatId: string) => void; refreshKey: number; workspaces: WorkspaceConfig[]; onBack: () => void; onContentChanged?: () => void | Promise<void> };
 
 // One key's page. A ticket without a plan has its own page; a plan has its Plan and Run tabs.
+/** The files panel and the item info panel of an item's page. */
+const sidePanelSize: PanelSize = { min: 220, max: 520, collapsed: 44 };
+
 export function ItemWorkspacePage(props: ItemPageProps) {
   if (props.itemId.startsWith(syntheticItemPrefix)) return <TicketKeyView taskId={props.itemId.slice(syntheticItemPrefix.length)} view={props.view} workspaces={props.workspaces} onViewChange={props.onViewChange} onOpenChat={props.onOpenChat} onBack={props.onBack} onContentChanged={props.onContentChanged} />;
   return <PlanItemPage {...props} />;
@@ -90,7 +93,7 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
   const [renameOpen, setRenameOpen] = useState(false);
   const workspaceGridRef = useRef<HTMLDivElement | null>(null);
   const autoSaveRefreshTimerRef = useRef<number | null>(null);
-  const startDrag = useHorizontalDrag();
+  const resizePanel = usePanelResize();
   const [contentSearchIndex, setContentSearchIndex] = useState(0);
   const [matchContext, setMatchContext] = useState<ContentSearchSelection | null>(null);
   const fileTreeRef = useRef<HTMLDivElement | null>(null);
@@ -350,8 +353,8 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
 	const checkoutBranches = useWorkspaceBranches(explorerWorkspaces);
   const currentCheckoutBranch = gitStatus?.branch || plan?.branch || workspaceConfig?.baselineBranch || '';
   const gridStyle = {
-    '--left-panel-width': `${leftCollapsed ? 44 : leftWidth}px`,
-    '--right-panel-width': `${rightCollapsed ? 44 : rightWidth}px`,
+    '--left-panel-width': `${leftCollapsed ? sidePanelSize.collapsed : leftWidth}px`,
+    '--right-panel-width': `${rightCollapsed ? sidePanelSize.collapsed : rightWidth}px`,
   } as CSSProperties & Record<'--left-panel-width' | '--right-panel-width', string>;
   const currentWorkspacePath = workspacePathForSelection(plan, file);
   const itemRootPath = normalizePath(plan?.itemPath ?? '') || undefined;
@@ -359,14 +362,18 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
   useEffect(() => () => clearTimer(autoSaveRefreshTimerRef), []);
 
   const startResize = (side: 'left' | 'right', event: React.PointerEvent<HTMLButtonElement>) => {
-    const startingWidth = side === 'left' ? leftWidth : rightWidth;
-    let latestWidth = startingWidth;
-    startDrag(event, {
-      move: (deltaX) => {
-        latestWidth = Math.min(520, Math.max(220, side === 'left' ? startingWidth + deltaX : startingWidth - deltaX));
-        workspaceGridRef.current?.style.setProperty(side === 'left' ? '--left-panel-width' : '--right-panel-width', `${latestWidth}px`);
-      },
-      end: () => (side === 'left' ? setLeftWidth : setRightWidth)(latestWidth),
+    const left = side === 'left';
+    const setWidth = left ? setLeftWidth : setRightWidth;
+    const setCollapsed = left ? setLeftCollapsed : setRightCollapsed;
+    resizePanel(event, {
+      size: sidePanelSize,
+      width: left ? leftWidth : rightWidth,
+      collapsed: left ? leftCollapsed : rightCollapsed,
+      edge: left ? 'right' : 'left',
+      // The grid takes the width at once. The state follows when the drag ends, so a drag draws the page once.
+      onWidth: (width) => workspaceGridRef.current?.style.setProperty(left ? '--left-panel-width' : '--right-panel-width', `${width}px`),
+      onCollapsed: (collapsed, width) => { setCollapsed(collapsed); setWidth(width); },
+      onEnd: (shape) => setWidth(shape.width),
     });
   };
 
@@ -642,11 +649,9 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
               {files.map((node) => <TreeNode node={node} key={node.id} onOpen={openTreeFile} activePath={selectedTreeNode?.type === 'file' ? selectedTreeNode.path : undefined} depth={0} fileStateByPath={fileStateByPath} selectedDirectoryPath={selectedDirectoryPath} onSelectDirectory={(path) => { setSelectedDirectoryPath(path); setSelectedTreeNode({ path, type: 'directory' }); }} onSelectFile={(path) => { setSelectedDirectoryPath(''); setSelectedTreeNode({ path, type: 'file' }); }} />)}
             </div>
           )}
-          {!leftCollapsed && (
-            <button className="panel-resize-handle panel-resize-handle-left" type="button" aria-label="Resize files panel" onPointerDown={(event) => startResize('left', event)}>
-              <GripVertical size={16} />
-            </button>
-          )}
+          <button className="panel-resize-handle panel-resize-handle-left" type="button" aria-label="Resize files panel" onPointerDown={(event) => startResize('left', event)}>
+            <GripVertical size={16} />
+          </button>
         </aside>
         <div className="document-panel">
           <div className="editor-file-strip">
@@ -702,11 +707,9 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
             </button>
           </div>
           {!rightCollapsed && <WorkItemContent tab={rightPanelTab} onTabChange={setRightPanelTab} info={planInfo} ticket={<JiraItemPanel itemId={itemId} />} quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />} footer={planFooter} />}
-          {!rightCollapsed && (
-            <button className="panel-resize-handle panel-resize-handle-right" type="button" aria-label="Resize item info panel" onPointerDown={(event) => startResize('right', event)}>
-              <GripVertical size={16} />
-            </button>
-          )}
+          <button className="panel-resize-handle panel-resize-handle-right" type="button" aria-label="Resize item info panel" onPointerDown={(event) => startResize('right', event)}>
+            <GripVertical size={16} />
+          </button>
         </aside>
       </div>
       )}

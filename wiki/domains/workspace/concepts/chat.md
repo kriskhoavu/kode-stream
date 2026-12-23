@@ -121,7 +121,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 - A **hand** marks a chat whose task waits on the person, with a line such as "REQ-3 waits for your approval". Evidence: `web/src/features/chat/chatDisplay.ts:35`.
 - A **running dot** marks a chat whose turn or whose task's run works. The hand wins over the dot. Evidence: `web/src/features/chat/chatDisplay.ts:18`, `web/src/features/chat/ChatHistory.tsx:91`.
-- The **waiting count** counts the chats that wait on the person, not the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:28`, `web/src/App.tsx:139`, `internal/server/chat_tasks.go:68`.
+- The **waiting count** counts the chats that wait on the person, not the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:28`, `web/src/App.tsx:144`, `internal/server/chat_tasks.go:68`.
 
 [live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:32`.
 
@@ -150,9 +150,9 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-read-session -->
 <!-- keywords: left nav section, other folders, read only, no composer, source mark -->
 
-[live] The left nav has the section **Claude sessions** under **Chats**. It is collapsed at first and shows its count. It groups the sessions by the workspace whose path is the session's directory, with **Other folders** last. Each row has the title, the source, the age and the state. The search of the chats also filters these titles. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:11`, `web/src/features/chat/claudeSessionTree.ts:23`, `web/src/features/chat/useClaudeSessions.ts:20`.
+[live] The left nav has the section **Claude sessions** under **Chats**. It is collapsed at first and shows its count. It groups the sessions by the workspace whose path is the session's directory, with **Other folders** last. The groups stand a step further in than the section's name, beside a line. Each row has the title, the source, the age and the state. The search of the chats also filters these titles. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:11`, `web/src/features/chat/claudeSessionTree.ts:24`, `web/src/features/chat/useClaudeSessions.ts:20`, `web/src/features/chat/chat-nav.css:245`.
 
-[live] A session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. The session above has a mark that folds them, and it keeps the place of the newest session under it. A session whose parent is not in the list stands alone. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:25`, `web/src/features/chat/claudeSessionTree.ts:23`.
+[live] A session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. They are folded at first. The session above has a mark that unfolds them, and it keeps the place of the newest session under it. The open session is always in sight: the sessions above it unfold. A session whose parent is not in the list stands alone. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:13`, `web/src/features/chat/ClaudeSessionsSection.tsx:26`, `web/src/features/chat/claudeSessionTree.ts:24`.
 
 [live] A session opens on `/chat/claude/<id>`, read only, with the timeline of a chat: the messages, the answers and one line per tool call. In place of the composer, one line has the source, the directory, the number of messages and **Continue in Kode Stream**. Evidence: `web/src/app/router.ts:60`, `web/src/pages/ClaudeSessionPage.tsx:53`, `web/src/features/chat/useClaudeSession.ts:99`.
 
@@ -194,7 +194,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-off -->
 <!-- keywords: capability, ks_disable, sign-in, harness off -->
 
-[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:52`, `web/src/App.tsx:257`.
+[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:52`, `web/src/App.tsx:262`.
 
 [live] Without the harness, a chat still reads, but it creates no request. Evidence: `internal/server/server.go:138`.
 

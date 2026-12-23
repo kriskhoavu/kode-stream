@@ -1,6 +1,6 @@
 import { lastPathSegment, parentDirectoryPath } from '../shared/domain/paths';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useExplorerPanels } from '../features/workstream-explorer/useExplorerPanels';
+import { explorerPanelSizes, useExplorerPanels } from '../features/workstream-explorer/useExplorerPanels';
 import { useFileTabs } from '../features/file-editor/useFileTabs';
 import type { CSSProperties, ReactNode } from 'react';
 import { CaseSensitive, Clipboard, Code2, Eye, GitCompare, FilePlus2, FolderPlus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pencil, RefreshCw, Search, X } from 'lucide-react';
@@ -70,6 +70,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
   const treeRef = useRef<HTMLDivElement | null>(null);
   const workspace = workspaces.find((item) => item.id === location?.workspaceId);
   const rightPanelOpen = rightPanel ? !rightPanel.collapsed : inspectorOpen;
+  const toggleRightPanel = () => rightPanel?.onToggle ? rightPanel.onToggle() : setInspectorOpen((value) => !value);
   const rightPanelTitle = rightPanel?.title ?? 'Inspector';
   const rightPanelExpandedLabel = rightPanel?.expandedLabel ?? 'Collapse inspector';
   const rightPanelCollapsedLabel = rightPanel?.collapsedLabel ?? 'Expand inspector';
@@ -333,8 +334,8 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
   };
 
   const gridStyle = {
-    '--explorer-left-width': `${leftCollapsed ? 44 : leftWidth}px`,
-    '--explorer-right-width': `${rightPanelOpen ? rightWidth : 44}px`
+    '--explorer-left-width': `${leftCollapsed ? explorerPanelSizes.left.collapsed : leftWidth}px`,
+    '--explorer-right-width': `${rightPanelOpen ? rightWidth : explorerPanelSizes.right.collapsed}px`
   } as CSSProperties;
 
   const explorerContent = (
@@ -383,7 +384,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
             {visibleRows.length === 0 && <p className="explorer-empty">No matching paths.</p>}
 			{showModeSelector && explorer.mode === 'sources' && workspaces.every((item) => sourcePaths(item).length === 0) && <button className="secondary" type="button" onClick={() => explorer.setMode('all')}>Browse All Files</button>}
           </div>}
-          {!leftCollapsed && <button className="explorer-resize-handle left" aria-label="Resize workspace tree" onPointerDown={(event) => startResize('left', event)} />}
+          <button className="explorer-resize-handle left" aria-label="Resize workspace tree" onPointerDown={(event) => startResize('left', event, leftCollapsed, setLeftCollapsed)} />
         </aside>
         <main className={agentArea?.active ? 'workspace-file-editor agent-active' : 'workspace-file-editor'}>
           {agentArea && <div className="explorer-agent-area" hidden={!agentArea.active}>{agentArea.content}</div>}
@@ -429,9 +430,9 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
           </>}
         </main>
         <aside className={rightPanelOpen ? `explorer-inspector${rightPanel?.className ? ` ${rightPanel.className}` : ''}` : `explorer-inspector collapsed${rightPanel?.className ? ` ${rightPanel.className}` : ''}`}>
-          <div className="panel-header"><h2>{rightPanelTitle}</h2><button className="icon-button" type="button" aria-label={rightPanelOpen ? rightPanelExpandedLabel : rightPanelCollapsedLabel} onClick={() => rightPanel?.onToggle ? rightPanel.onToggle() : setInspectorOpen((value) => !value)}>{rightPanelOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}</button></div>
+          <div className="panel-header"><h2>{rightPanelTitle}</h2><button className="icon-button" type="button" aria-label={rightPanelOpen ? rightPanelExpandedLabel : rightPanelCollapsedLabel} onClick={toggleRightPanel}>{rightPanelOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}</button></div>
           {rightPanelOpen && (rightPanel ? rightPanel.content : <ExplorerInspector workspace={workspace} row={selectedRow} file={editor.file} />)}
-          {rightPanelOpen && <button className="explorer-resize-handle right" aria-label="Resize inspector" onPointerDown={(event) => startResize('right', event)} />}
+          <button className="explorer-resize-handle right" aria-label="Resize inspector" onPointerDown={(event) => startResize('right', event, !rightPanelOpen, toggleRightPanel)} />
         </aside>
       </div>
       {revertOpen && editor.file && <ConfirmDialog title="Revert file" message={`Revert ${editor.file.path} to HEAD?`} confirmLabel={reverting ? 'Reverting...' : 'Revert File'} busy={reverting} danger onCancel={() => setRevertOpen(false)} onConfirm={revertFile} />}

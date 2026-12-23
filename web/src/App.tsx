@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useDismiss } from './components/useDismiss';
 import { LeftNav, WorkspaceMenu } from './app/AppNavigation';
-import { Bell, ChevronDown, Globe, KanbanSquare as WorkstreamIcon, Menu, Moon, Search, Sun, Settings } from 'lucide-react';
+import { Bell, ChevronDown, Globe, GripVertical, KanbanSquare as WorkstreamIcon, Menu, Moon, Search, Sun, Settings } from 'lucide-react';
 import type { WorkspaceConfig } from './lib/types';
 import { useAppState } from './app/useAppState';
+import { useLeftNavWidth } from './app/useLeftNavWidth';
 import { useNarrow } from './app/useNarrow';
 import { routeFromPath, type Route } from './app/router';
 import { api } from './shared/api';
@@ -93,11 +94,12 @@ export function App() {
     setWorkspaceMenuOpen(false);
   };
 
-  const toggleLeftNav = () => setLeftNavCollapsed((collapsed) => {
-    const next = !collapsed;
+  const collapseLeftNav = (next: boolean) => {
     writePreference('leftNavCollapsed', String(next));
-    return next;
-  });
+    setLeftNavCollapsed(next);
+  };
+  const toggleLeftNav = () => collapseLeftNav(!leftNavCollapsed);
+  const leftNav = useLeftNavWidth(leftNavCollapsed, collapseLeftNav);
 
   // On a narrow window the left nav is a drawer. It closes with every move to another page, Back included.
   const drawer = narrow && drawerOpen;
@@ -125,14 +127,17 @@ export function App() {
   const onClaudeSession = route.name === 'claude-session' && chatOn;
   const claudeSession = onClaudeSession ? claudeSessions.list?.find((session) => session.id === route.sessionId) : undefined;
   const band = bandClasses(route.name === 'claude-session' ? 'chat' : route.name, bandOf(appSettings.theme));
+  // The drawer of a narrow window has its own width.
+  const navResizable = !narrow;
   const shellClasses = ['app-shell', leftNavCollapsed && !narrow ? 'left-nav-collapsed' : '', drawer ? 'drawer-open' : '', band, appSettings.agentFaces ? '' : 'plain-agent-status'].filter(Boolean).join(' ');
 
   return (
     <RuntimeContextProvider value={runtimeContext}>
     <ToastProvider>
-    <div className={shellClasses}>
+    <div className={shellClasses} ref={leftNav.shellRef} style={navResizable ? leftNav.style : undefined}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
       <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} claudeSessions={claudeSessions} />
+      {navResizable && <button className="panel-resize-handle left-nav-resize-handle" type="button" aria-label="Resize the navigation" title="Drag to resize. Double-click for the usual width." onPointerDown={leftNav.startResize} onDoubleClick={leftNav.reset}><GripVertical size={16} /></button>}
       {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
       <header className={onChat || onClaudeSession ? 'topbar is-chat' : 'topbar'} inert={drawer}>

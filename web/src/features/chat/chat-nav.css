@@ -241,6 +241,8 @@
 .left-nav:has(.claude-sessions.is-open) { overflow-y: auto; scrollbar-width: none; }
 
 .claude-sessions-head { flex: none; margin-bottom: 4px; }
+/* The groups stand under the section's name, a step further in, beside a line that ties them to it. */
+.claude-sessions > .chat-history-list { margin-left: 5px; padding-left: 8px; border-left: 1px solid color-mix(in srgb, var(--nav-text) 16%, transparent); }
 .claude-sessions-head .nav-section-label { padding: 0; color: inherit; }
 
 /* A session's row has two lines, so the rows and the groups stand further apart than the chats do. */

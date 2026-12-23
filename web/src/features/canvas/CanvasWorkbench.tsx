@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useHorizontalDrag } from '../../components/useHorizontalDrag';
+import { usePanelResize, type PanelSize } from '../../components/usePanelResize';
 import { Bot, GitCompare, GripVertical, Info, PanelRightClose, PanelRightOpen, Play, RefreshCw, TerminalSquare, Ticket } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { AISessionLaunchResult, AutomationDisplayMode, CanvasNode, CanvasProjection, E2ERunbook, EmbeddedAISessionResult, VerificationJob, VerifyProfile } from '../../lib/types';
@@ -16,6 +16,9 @@ import { SlidingGroup } from '../../components/SlidingMarker';
 
 type WorkbenchTab = 'info' | 'jira' | 'quality' | 'terminal' | 'changes';
 
+/** The Workbench panel beside the Canvas. Its collapsed width is the one of `.canvas-workbench.collapsed`. */
+const workbenchSize: PanelSize = { min: 220, max: 520, collapsed: 52 };
+
 export function CanvasWorkbench({ projection, selectedNode, aiSessionDialogOpen = false, onAISessionDialogOpenChange, onReload, onSelectNode, onPlaceSession, onOpenFullView, onOpenHarnessRun }: { projection: CanvasProjection; selectedNode?: CanvasNode; aiSessionDialogOpen?: boolean; onAISessionDialogOpenChange?: (open: boolean) => void; onReload: () => Promise<unknown> | void; onSelectNode: (id: string) => void; onPlaceSession: (sessionId: string) => Promise<unknown> | void; onOpenFullView?: (node: CanvasNode) => void; onOpenHarnessRun?: (runId: string) => void }) {
 	const [rightPanelTab, setRightPanelTab] = useState<WorkbenchTab>('info');
 	const [collapsed, setCollapsed] = useState(false);
@@ -29,7 +32,7 @@ export function CanvasWorkbench({ projection, selectedNode, aiSessionDialogOpen 
 	const verificationAbortRef = useRef<AbortController | undefined>(undefined);
 	const runbooksAbortRef = useRef<AbortController | undefined>(undefined);
 	const workbenchRef = useRef<HTMLElement>(null);
-	const startDrag = useHorizontalDrag();
+	const resizePanel = usePanelResize();
 	const mountedRef = useRef(false);
 	const workspaceNode = projection.nodes.find((node) => node.kind === 'workspace')?.workspace;
 
@@ -166,17 +169,16 @@ export function CanvasWorkbench({ projection, selectedNode, aiSessionDialogOpen 
 			if (!controller.signal.aborted && verificationPollRef.current === pollID) setVerifying(false);
 		}
 	};
-	const startResize = (event: React.PointerEvent<HTMLButtonElement>) => {
-		const startingWidth = panelWidth;
-		let latestWidth = startingWidth;
-		startDrag(event, {
-			move: (deltaX) => {
-				latestWidth = Math.min(520, Math.max(220, startingWidth - deltaX));
-				workbenchRef.current?.style.setProperty('--canvas-workbench-width', `${latestWidth}px`);
-			},
-			end: () => setPanelWidth(latestWidth),
-		});
-	};
+	const startResize = (event: React.PointerEvent<HTMLButtonElement>) => resizePanel(event, {
+		size: workbenchSize,
+		width: panelWidth,
+		collapsed,
+		edge: 'left',
+		// The panel takes the width at once. The state follows when the drag ends, so a drag draws the Canvas once.
+		onWidth: (width) => workbenchRef.current?.style.setProperty('--canvas-workbench-width', `${width}px`),
+		onCollapsed: (next, width) => { setCollapsed(next); setPanelWidth(width); },
+		onEnd: (shape) => setPanelWidth(shape.width),
+	});
 	if (!selectedNode) return aiSessionDialogOpen && workspaceNode ? <AISessionLaunchDialog workspaceTarget={{ workspaceId: workspaceNode.id }} embeddedLaunchGuards={{ expectedWorkspaceId: projection.layout.workspaceId, expectedBranch: workspaceNode.branch || projection.layout.branchKey, observedCommit: workspaceNode.commit, idempotencyKey: newIdempotencyKey() }} onClose={() => onAISessionDialogOpenChange?.(false)} onLaunched={sessionLaunched} /> : null;
 
 	return <aside ref={workbenchRef} className={collapsed ? 'canvas-workbench open collapsed' : 'canvas-workbench open'} style={{ '--canvas-workbench-width': `${panelWidth}px` } as React.CSSProperties} aria-label="Canvas Workbench">
@@ -190,8 +192,8 @@ export function CanvasWorkbench({ projection, selectedNode, aiSessionDialogOpen 
 		{selectedNode?.transcript && <section className="canvas-item-panel canvas-agent-panel" aria-label="Terminal conversation"><TerminalSessionDetail row={{ transcript: selectedNode.transcript.transcript, workspaceId: projection.layout.workspaceId, itemId: selectedNode.transcript.itemId, ...planOf(projection, selectedNode.transcript.itemId) }} onResumed={() => void onReload()} /></section>}
 		{selectedNode?.harnessRun && <HarnessRunSummary run={selectedNode.harnessRun.run} plan={planOf(projection, selectedNode.harnessRun.itemId)} onOpen={onOpenHarnessRun} />}
 		{error && <p className="canvas-workbench-error" role="alert">{error}</p>}
-		<button className="panel-resize-handle panel-resize-handle-right canvas-workbench-resize-handle" type="button" aria-label="Resize Workbench panel" onPointerDown={startResize}><GripVertical size={16} /></button>
 		</>}
+		<button className="panel-resize-handle panel-resize-handle-right canvas-workbench-resize-handle" type="button" aria-label="Resize Workbench panel" onPointerDown={startResize}><GripVertical size={16} /></button>
 		{aiSessionDialogOpen && (selectedNode.plan || selectedNode.workspace) && <AISessionLaunchDialog itemId={selectedNode.plan?.itemId} workspaceTarget={selectedNode.workspace ? { workspaceId: selectedNode.workspace.id } : undefined} embeddedLaunchGuards={{ expectedWorkspaceId: projection.layout.workspaceId, expectedBranch: selectedNode.plan?.branch || selectedNode.workspace?.branch || projection.layout.branchKey, observedCommit: selectedNode.plan?.commit || selectedNode.workspace?.commit || selectedNode.entityRef.observedCommit, idempotencyKey: newIdempotencyKey() }} onClose={() => onAISessionDialogOpenChange?.(false)} onLaunched={sessionLaunched} />}
 	</aside>;
 }

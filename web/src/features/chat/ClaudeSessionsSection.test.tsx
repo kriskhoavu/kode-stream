@@ -103,12 +103,19 @@ describe('the Claude sessions section of the left nav', () => {
 		fireEvent.click(head());
 		expect([...document.querySelectorAll('.claude-sessions .chat-group-name')].map((name) => name.textContent)).toEqual(['Shop']);
 		expect(row(/^Shop/)).toHaveTextContent('4');
-		const top = row(/^Plan the release/).closest('li') as HTMLElement;
-		expect(within(top).getByRole('button', { name: /^Write the docs/ })).toBeInTheDocument();
-		expect(within(within(top).getByRole('button', { name: /^Write the docs/ }).closest('li') as HTMLElement).getByRole('button', { name: /^Check a link/ })).toBeInTheDocument();
-		expect(within(top).queryByRole('button', { name: /^Its parent is gone/ })).not.toBeInTheDocument();
+		// The sessions that a session started are folded at first.
+		expect(section().queryByRole('button', { name: /^Write the docs/ })).not.toBeInTheDocument();
+		expect(section().getByRole('button', { name: 'Sessions started from Plan the release' })).toHaveAttribute('aria-expanded', 'false');
 		// The session that started others comes first: the newest of them was active last.
 		expect([...document.querySelectorAll('.claude-sessions .chat-group > ul > li > .chat-item .chat-item-title')].map((title) => title.textContent)).toEqual(['Plan the release', 'Its parent is gone']);
+
+		fireEvent.click(section().getByRole('button', { name: 'Sessions started from Plan the release' }));
+		const top = row(/^Plan the release/).closest('li') as HTMLElement;
+		expect(within(top).getByRole('button', { name: /^Write the docs/ })).toBeInTheDocument();
+		expect(within(top).queryByRole('button', { name: /^Check a link/ })).not.toBeInTheDocument();
+		expect(within(top).queryByRole('button', { name: /^Its parent is gone/ })).not.toBeInTheDocument();
+		fireEvent.click(section().getByRole('button', { name: 'Sessions started from Write the docs' }));
+		expect(within(within(top).getByRole('button', { name: /^Write the docs/ }).closest('li') as HTMLElement).getByRole('button', { name: /^Check a link/ })).toBeInTheDocument();
 
 		fireEvent.click(section().getByRole('button', { name: 'Sessions started from Plan the release' }));
 		expect(section().queryByRole('button', { name: /^Write the docs/ })).not.toBeInTheDocument();
@@ -120,7 +127,7 @@ describe('the Claude sessions section of the left nav', () => {
 		const navigate = vi.fn();
 		const view = render(<Nav route={{ name: 'workstream' }} sessions={family} collapsed={false} navigate={navigate} />);
 		fireEvent.click(head());
-		fireEvent.click(section().getByRole('button', { name: 'Sessions started from Plan the release' }));
+		expect(section().queryByRole('button', { name: /^Write the docs/ })).not.toBeInTheDocument();
 		view.rerender(<Nav route={{ name: 'claude-session', sessionId: 'kid' }} sessions={family} collapsed={false} navigate={navigate} />);
 		expect(row(/^Write the docs/)).toHaveAttribute('aria-current', 'page');
 
