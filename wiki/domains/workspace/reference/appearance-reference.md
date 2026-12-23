@@ -2,14 +2,19 @@
 slug: workspace-appearance-reference
 title: Workspace Appearance Reference
 pageType: REFERENCE
-topics: appearance, theme, tokens, backdrop, lattice, settings, motion
+topics: appearance, theme, tokens, backdrop, settings, motion
 summary: Reference for theme ids, stored values, role tokens, backdrop geometry and reduced-motion behavior.
 sourceRef: |
-  KS-010 | Theme model
-  KS-010 | Palettes
+  KS-010 (plan retired) | A theme is an identity and a mode
+  KS-010 (plan retired) | Three layers of tokens
+  KS-010 (plan retired) | A theme changes the look, never the layout
+  KS-010 (plan retired) | Accessibility is a test, not a review
+  KS-010 (plan retired) | The choice stays browser-local
+  KS-010 (plan retired) | The console follows in its own commit
+  KS-010 (plan retired) | Palettes
   PM-041 (plan retired) | Backdrop contract
   PM-041 (plan retired) | Historical validation
-lastVerified: 2026-12-21
+lastVerified: 2026-12-22
 ---
 
 ## Theme Contract
@@ -20,15 +25,35 @@ lastVerified: 2026-12-21
 
 [live] `main.tsx` sets `data-theme-identity` and `data-theme` on `<html>` before the first render. The stylesheets select a palette with `:root[data-theme-identity="<theme>"]` and its dark side with `[data-theme="dark"]`. The band is `bandOf(theme)`: the variant of the same name, or `none` for `plain`. Evidence: `web/src/main.tsx`, `web/src/App.tsx`.
 
+## Theme Values
+<!-- chunkId: workspace-appearance-reference-theme-values -->
+<!-- keywords: corner scale, heading font, label font, glow, texture -->
+
+[live] Each theme sets these values beside its two palettes. The palettes themselves are in the stylesheets. Evidence: `web/src/styles/app.css`, `web/src/styles/themes/`.
+
+| Theme           | `--radius-scale` | Headings      | Labels         | `--focus-glow`     | Canvas texture | Band            |
+|-----------------|------------------|---------------|----------------|--------------------|----------------|-----------------|
+| `plain`         | 1                | Inter         | Inter          | None               | None           | None            |
+| `lattice`       | 0.5              | Space Grotesk | JetBrains Mono | None               | 24 px grid     | `lattice`       |
+| `neon`          | 1.2              | Sora          | Sora           | 3 px ring and glow | None           | `neon`          |
+| `aurora`        | 1.5              | Manrope       | Manrope        | 4 px ring          | None           | `aurora`        |
+| `lantern-river` | 1.35             | Fraunces      | Fraunces       | 4 px ring          | None           | `lantern-river` |
+
+[live] The scale multiplies the corner radius of cards, controls and panels. Pills, circles, floating sheets and corners that differ on one element keep their own radius. Headings are `h1` and `h2`. Labels are table headers, settings group labels and nav section labels. The `lattice` grid is the accent at 4%. Evidence: `web/src/styles/app.css`.
+
 ## Tokens
 <!-- chunkId: workspace-appearance-reference-tokens -->
 <!-- keywords: role tokens, component tokens, radius scale, fonts, terminal -->
 
-[live] Surfaces: `--canvas`, `--surface`, `--surface-2`, `--raised`, `--line`, `--line-strong`, `--nav-bg`, `--nav-active`, `--nav-text`, `--nav-muted`. Text: `--text`, `--muted`. Accent: `--accent`, `--accent-hover`, `--on-accent`, `--accent-text`, `--accent-soft`, `--accent-2`, `--selection`. Status: `--info`, `--on-info`, `--success`, `--warning`, `--danger`. Focus: `--focus`, `--focus-glow`. Shape and type: `--radius-scale`, `--font-display`, `--font-label`, `--canvas-texture`. Ink for mixes: `--shadow-ink`, `--highlight-ink`. The terminal reads `--terminal-*` and reads them again when the theme or mode changes. Evidence: `web/src/styles/app.css`, `web/src/features/ai-session/terminalTheme.ts`.
+[live] Surfaces: `--canvas`, `--surface`, `--surface-2`, `--raised`, `--line`, `--line-strong`, `--nav-bg`, `--nav-active`, `--nav-text`, `--nav-muted`. Text: `--text`, `--muted`. Accent: `--accent`, `--accent-hover`, `--on-accent`, `--accent-text`, `--accent-soft`, `--accent-2`, `--selection`. Status: `--info`, `--on-info`, `--success`, `--warning`, `--danger`. Focus: `--focus`, `--focus-glow`. Shape and type: `--radius-scale`, `--font-display`, `--font-label`, `--canvas-texture`. Ink for mixes: `--shadow-ink`, `--highlight-ink`. Overlay: `--scrim`. Tabs: `--tab-selected-text`, `--tab-selected-mark`. Search match: `--match`, `--on-match`. Document preview: `--document-paper`. Shadows and sheets: `--shadow`, `--shadow-soft`, `--shadow-lg`, `--sheet-shadow`, `--sheet-radius`, `--sheet-gap`. Bands: `--aurora-1` to `--aurora-3`, `--lantern-*`, and `--lattice-ink` and `--lattice-core`, which come from `--accent-text`. No rule reads `--label-case` or `--label-tracking`. The terminal reads `--terminal-*` and reads them again when the theme or mode changes. Evidence: `web/src/styles/app.css`, `web/src/features/ai-session/terminalTheme.ts`.
+
+[live] A theme file sets the surface, text, accent, status, focus, shape and type tokens, `--shadow-ink` and `--terminal-background`. The search match, the document paper, the terminal's 16 ANSI colours, the shadows and the band colours come from `app.css` alone, so they are the same in every theme. A theme's dark block lies on top of its light block, so it lists only what changes. Evidence: `web/src/styles/themes/`.
+
+[live] `tokens.test.ts` reads every stylesheet under `web/src` and fails on a hex, `rgb()`, `hsl()` or named colour outside the token blocks and `styles/themes/`. It allows a colour in a comment and in a mask. `contrast.test.ts` checks 19 text pairs at 4.5:1 and `--focus` on `--surface` at 3:1, per theme and mode, and names the failing pair and its ratio. `theme.test.ts` holds the Settings previews equal to the stylesheets. Evidence: `web/src/styles/tokens.test.ts`, `web/src/styles/themes/contrast.test.ts`, `web/src/app/theme.test.ts`.
 
 [live] The themes bundle their fonts from Fontsource: Space Grotesk and JetBrains Mono for `lattice`, Sora for `neon`, Manrope for `aurora` and Fraunces for `lantern-river`. Each stylesheet imports only the Latin files of the weights it uses, and the browser downloads a file only when a theme draws with it. `plain` uses Inter. `THIRD_PARTY_NOTICES.md` holds the SIL Open Font License. Evidence: `web/src/styles/app.css`, `web/src/styles/themes/`.
 
-[live] The console of the `frontend` repository vendors the token blocks of `app.css`, so it draws as `lattice`. It offers no theme and keeps its own backdrop choice. Evidence: `frontend/scripts/sync-ui.sh`.
+[live] The console of the `frontend` repository vendors the token blocks of `app.css`, so it draws in the `lattice` palette. It vendors no font, so its headings and labels use the next font of each stack. It offers no theme and keeps its own backdrop choice. A change to the token blocks or to a band needs a new sync there. Evidence: `frontend/scripts/sync-ui.sh`, `frontend/package.json`.
 
 ## Geometry And Motion
 <!-- chunkId: workspace-appearance-reference-geometry-motion -->
@@ -50,7 +75,7 @@ lastVerified: 2026-12-21
 <!-- chunkId: workspace-appearance-reference-not-supported -->
 <!-- keywords: synchronized preference, route override, custom geometry -->
 
-[live] Server-synchronized preferences, per-route themes, a user-made theme and custom lattice geometry. Evidence: `web/src/components/HeaderBackdrop.tsx:100`.
+[live] Server-synchronized preferences, per-route themes, a user-made theme and custom lattice geometry. Evidence: `web/src/app/theme.ts`, `web/src/components/HeaderBackdrop.tsx`.
 
 ## Known conflicts
 <!-- chunkId: workspace-appearance-reference-known-conflicts -->
