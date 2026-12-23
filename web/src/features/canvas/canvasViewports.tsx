@@ -10,7 +10,7 @@ export function CanvasSearchViewport({ query }: { query: string }) {
 		if (previousQuery.current === query) return;
 		previousQuery.current = query;
 		const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-		const frame = requestAnimationFrame(() => void fitView({ padding: 0.22, maxZoom: 1.15, duration: reduceMotion ? 0 : 180 }));
+		const frame = requestAnimationFrame(() => void fitView({ padding: '9%', maxZoom: 1.15, duration: reduceMotion ? 0 : 180 }));
 		return () => cancelAnimationFrame(frame);
 	}, [fitView, query]);
 	return null;
@@ -37,7 +37,7 @@ export function CanvasFocusViewport({ focusOn, nodeIdsKey, savedViewportRef, pre
 		const duration = reduceMotion ? 0 : 200;
 		let innerFrame = 0;
 		const outerFrame = requestAnimationFrame(() => {
-			innerFrame = requestAnimationFrame(() => void fitView({ padding: 0.15, maxZoom: 1.2, duration }));
+			innerFrame = requestAnimationFrame(() => void fitView({ padding: '6.5%', maxZoom: 1.2, duration }));
 		});
 		return () => { cancelAnimationFrame(outerFrame); cancelAnimationFrame(innerFrame); };
 	}, [fitView, focusOn, nodeIdsKey]);

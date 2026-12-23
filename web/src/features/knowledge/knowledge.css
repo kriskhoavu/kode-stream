@@ -520,6 +520,10 @@ body.is-resizing-panel .knowledge-browser {
   background: var(--surface-2);
 }
 
+.knowledge-graph-canvas .react-flow {
+  --xy-background-color: transparent;
+}
+
 .knowledge-graph-layout {
   flex: 1;
   display: flex;

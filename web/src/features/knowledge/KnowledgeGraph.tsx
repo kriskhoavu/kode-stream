@@ -56,7 +56,7 @@ function KnowledgeGraphControls({ canResetLayout, onResetLayout, onBeautify, onA
 		<button type="button" className="knowledge-graph-control-button" aria-label="Zoom out" title="Zoom out" onClick={() => void zoomOut()}>
 			<Minus size={15} />
 		</button>
-		<button type="button" className="knowledge-graph-control-button" aria-label="Fit graph to view" title="Fit graph to view" onClick={() => void fitView({ padding: 0.08, maxZoom: 1.35 })}>
+		<button type="button" className="knowledge-graph-control-button" aria-label="Fit graph to view" title="Fit graph to view" onClick={() => void fitView({ padding: '3.7%', maxZoom: 1.35 })}>
 			<Maximize size={15} />
 		</button>
 		<button type="button" className="knowledge-graph-control-button" aria-label={isFullscreen ? 'Exit fullscreen graph' : 'Open fullscreen graph'} title={isFullscreen ? 'Exit fullscreen' : 'Open fullscreen'} onClick={onToggleFullscreen}>
@@ -77,7 +77,7 @@ function KnowledgeGraphControls({ canResetLayout, onResetLayout, onBeautify, onA
 function FocusedRelationshipViewport({ active, nodeCount, revision }: { active: boolean; nodeCount: number; revision: number }) {
 	const { fitView } = useReactFlow();
 	useEffect(() => {
-		if (active || revision > 0) void fitView({ padding: 0.28, maxZoom: 1.25, duration: 240 });
+		if (active || revision > 0) void fitView({ padding: '10.9%', maxZoom: 1.25, duration: 240 });
 	}, [active, fitView, nodeCount, revision]);
 	return null;
 }
@@ -239,7 +239,7 @@ export function KnowledgeGraph({ graph, pages, selectedSlug, selectedDetail, onS
 		{graph.truncated && <p className="knowledge-graph-notice" role="status">Showing {graph.nodes.length} of {graph.totalNodes} pages and {graph.edges.length} of {graph.totalEdges} relationships. Filter by bucket or tier to narrow the graph.</p>}
 		<div className="knowledge-graph-layout">
 			<div className="knowledge-graph-stage">
-				<div className="knowledge-graph-canvas"><ReactFlow nodes={model.nodes} edges={visibleEdges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.08, maxZoom: 1.35 }} minZoom={0.2} maxZoom={2} onNodeClick={(_, node) => { if (!(node.data as KnowledgeNodeData).isDomain) handleSelect(node.id); }} onNodeDoubleClick={(_, node) => { if (!(node.data as KnowledgeNodeData).isDomain) openPanel(node.id); }} onNodeDragStop={handleNodeDragStop} nodesDraggable onlyRenderVisibleElements edgesFocusable={false}><Background color="var(--line)" gap={20} /><FocusedRelationshipViewport active={focusRelationships} nodeCount={model.nodes.length} revision={layoutRevision} /><KnowledgeGraphControls canResetLayout={hasCustomLayout} onResetLayout={() => setNodePositions({})} onBeautify={beautifyLayout} onAutoArrange={autoArrangeLayout} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} /></ReactFlow></div>
+				<div className="knowledge-graph-canvas"><ReactFlow nodes={model.nodes} edges={visibleEdges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: '3.7%', maxZoom: 1.35 }} minZoom={0.2} maxZoom={2} onNodeClick={(_, node) => { if (!(node.data as KnowledgeNodeData).isDomain) handleSelect(node.id); }} onNodeDoubleClick={(_, node) => { if (!(node.data as KnowledgeNodeData).isDomain) openPanel(node.id); }} onNodeDragStop={handleNodeDragStop} nodesDraggable onlyRenderVisibleElements edgesFocusable={false}><Background color="var(--line)" gap={20} /><FocusedRelationshipViewport active={focusRelationships} nodeCount={model.nodes.length} revision={layoutRevision} /><KnowledgeGraphControls canResetLayout={hasCustomLayout} onResetLayout={() => setNodePositions({})} onBeautify={beautifyLayout} onAutoArrange={autoArrangeLayout} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} /></ReactFlow></div>
 				{isPanelOpen && selectedGraphNode && <aside className="knowledge-graph-panel" aria-label="Knowledge graph review panel">
 					<div className="knowledge-graph-panel-header">
 						<p className="knowledge-graph-panel-eyebrow"><Network size={14} /> {selectedGraphNode.domain || 'root'} · {selectedGraphNode.pageType || 'PAGE'}</p>

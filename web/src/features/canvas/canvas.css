@@ -57,6 +57,9 @@
  * faint accent tint to separate the two deliberately rather than by accident. */
 .canvas-toolbar { position: absolute; z-index: 6; inset: 0 0 auto; min-height: 144px; display: grid; align-content: start; gap: 8px; padding: 10px 12px 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: var(--surface); }
 .canvas-board .react-flow {
+  /* The graph paints no background and no edge colour of its own, so the theme's tokens show in both modes. */
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--line-strong);
   background:
     radial-gradient(140% 70% at 50% 0%, color-mix(in srgb, var(--info) 4%, transparent), transparent 64%),
     color-mix(in srgb, var(--surface-2) 88%, var(--line) 12%);
@@ -118,7 +121,6 @@
 .canvas-node-summary strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .canvas-node-summary span { display: flex; align-items: center; gap: 5px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .canvas-derived-handle { opacity: 0; pointer-events: none; }
-.canvas-edge { stroke: var(--line); stroke-width: 1.5; }
 .canvas-edge-session_launched_from, .canvas-edge-agent_works_on { stroke-dasharray: 5 4; }
 .canvas-session-state.state-running { color: var(--success); font-weight: 700; }
 .canvas-verification-result { font-weight: 700; text-transform: capitalize; }
