@@ -2,7 +2,13 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenFileContext, workspacePath } from './openFile';
 import type { ClaudeTurn } from '../../lib/types';
+import { renderMarkdown } from '../content-viewer/renderers/MarkdownPreview';
 import { TranscriptTurns, toolSteps, touchedFiles, transcriptBlocks, workGroups } from './TranscriptTurns';
+
+vi.mock('../content-viewer/renderers/MarkdownPreview', async (original) => {
+	const actual = await original<typeof import('../content-viewer/renderers/MarkdownPreview')>();
+	return { ...actual, renderMarkdown: vi.fn(actual.renderMarkdown) };
+});
 
 afterEach(cleanup);
 
@@ -89,6 +95,23 @@ describe('TranscriptTurns', () => {
 		expect(items[1].querySelector('.agent-face')).toHaveAttribute('data-mood', 'happy');
 		expect(await within(items[1]).findByRole('heading', { name: 'The flow' })).toBeInTheDocument();
 		expect(within(items[1]).getByText('list()', { selector: 'code' })).toBeInTheDocument();
+	});
+
+	it('draws an answer that grows at most once in a while, and always its last text', async () => {
+		const answer = (text: string) => <TranscriptTurns turns={[{ role: 'user', text: 'Go.' }, { role: 'assistant', text }]} label="Chat" live />;
+		vi.mocked(renderMarkdown).mockClear();
+		const { rerender, unmount } = render(answer('A'));
+		for (let length = 2; length <= 30; length++) rerender(answer('A'.repeat(length)));
+		rerender(answer(`${'A'.repeat(30)} **end**`));
+		expect(await screen.findByText('end', { selector: 'strong' })).toBeInTheDocument();
+		// The first text at once and the last one after the wait. A slow machine may fit in more.
+		expect(vi.mocked(renderMarkdown).mock.calls.length).toBeLessThan(10);
+
+		rerender(answer(`${'A'.repeat(30)} **end** more`));
+		unmount();
+		const drawn = vi.mocked(renderMarkdown).mock.calls.length;
+		await new Promise((resolve) => { setTimeout(resolve, 150); });
+		expect(vi.mocked(renderMarkdown).mock.calls.length).toBe(drawn);
 	});
 
 	it('turns the files an answer read or changed into chips that open in the Explorer', () => {

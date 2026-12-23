@@ -239,3 +239,13 @@ func TestFirstPromptLineSkipsCommandsAndMarkup(t *testing.T) {
 		t.Fatalf("long topic = %q", string(got))
 	}
 }
+
+func TestTheTranscriptCacheDropsScansOlderThanTheListsShow(t *testing.T) {
+	cache := &claudeTranscriptCache{scans: map[string]claudeTranscriptScan{}}
+	cache.keep("old", claudeTranscriptScan{modified: time.Now().Add(-claudeTranscriptWindow - time.Hour)})
+	cache.keep("recent", claudeTranscriptScan{modified: time.Now().Add(-claudeTranscriptWindow + time.Hour)})
+	cache.keep("new", claudeTranscriptScan{modified: time.Now()})
+	if _, old := cache.scans["old"]; old || len(cache.scans) != 2 {
+		t.Fatalf("scans = %v, want recent and new", cache.scans)
+	}
+}

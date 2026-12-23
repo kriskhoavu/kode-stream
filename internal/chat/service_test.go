@@ -571,3 +571,26 @@ func TestATurnWithoutAResultFails(t *testing.T) {
 		t.Fatalf("chat = %+v", failed)
 	}
 }
+
+func TestASendThatFailsAfterItsTurnIsRecordedLeavesTheChatAsItWas(t *testing.T) {
+	f := newFixture(t)
+	id := f.create()
+	f.send(id, "First")
+	before := f.settled(id)
+	if _, err := f.repository.AddTask(context.Background(), owner, id, chat.TaskAdded{TaskID: "task", WorkspaceID: "docs", At: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	f.tasks.worksErr = errors.New("the harness is not there")
+	if _, err := f.service.Send(context.Background(), owner, id, "Second"); !errors.Is(err, f.tasks.worksErr) {
+		t.Fatalf("err = %v, want %v", err, f.tasks.worksErr)
+	}
+	f.tasks.worksErr = nil
+	after, err := f.service.Get(context.Background(), owner, id)
+	if err != nil || after.State != chat.StateIdle || after.Turns != before.Turns || after.Usage != before.Usage || after.ConversationCostUSD != before.ConversationCostUSD {
+		t.Fatalf("chat = %+v, err = %v, want it as before: %+v", after, err, before)
+	}
+	f.send(id, "Third")
+	if done := f.settled(id); done.State != chat.StateIdle || done.Turns != 2 || len(f.engine.invocations()) != 2 {
+		t.Fatalf("chat = %+v after %d turns of the engine", done, len(f.engine.invocations()))
+	}
+}

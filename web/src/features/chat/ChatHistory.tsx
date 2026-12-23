@@ -66,7 +66,7 @@ export function ChatHistory({ chats, waiting = 0, claudeSessions, route, navigat
 const noWorkspace = '';
 
 /** No Workspace first, then each workspace that has a chat, by name. */
-export function chatGroups(chats: Chat[]): { id: string; name: string; chats: Chat[] }[] {
+function chatGroups(chats: Chat[]): { id: string; name: string; chats: Chat[] }[] {
 	const { linked, free } = byWorkspace(chats);
 	return [{ id: noWorkspace, name: 'No Workspace', chats: free }, ...linked.map(({ id, name, items }) => ({ id, name, chats: items }))];
 }

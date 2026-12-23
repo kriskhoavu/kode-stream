@@ -196,10 +196,15 @@ func TestOnlyALiveProcessGivesAClaudeSessionAState(t *testing.T) {
 	}
 
 	sessions := NewClaudeSessions(nil)
-	sessions.startOf = func(pid int) string {
-		return map[int]string{101: startedAt + "    \n", 102: "Wed Dec 2 08:05:04 2026", 104: "Wed Dec  2 09:00:00 2026"}[pid]
+	asked := [][]int{}
+	sessions.startsOf = func(_ context.Context, pids []int) map[int]string {
+		asked = append(asked, pids)
+		return map[int]string{101: startedAt + "    ", 102: "Wed Dec 2 08:05:04 2026", 104: "Wed Dec  2 09:00:00 2026"}
 	}
 	found := listedSessions(t, sessions)
+	if want := [][]int{{101, 102, 103, 104}}; !reflect.DeepEqual(asked, want) {
+		t.Errorf("one list asked for the processes %v, want one question %v", asked, want)
+	}
 	for id, want := range map[string]struct {
 		state ClaudeSessionState
 		title string
@@ -219,7 +224,7 @@ func TestOnlyALiveProcessGivesAClaudeSessionAState(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(config, "sessions", "105.json"), []byte(entry), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	sessions.startOf = func(int) string { return "" }
+	sessions.startsOf = func(context.Context, []int) map[int]string { return nil }
 	for id, session := range listedSessions(t, sessions) {
 		if session.State != "" {
 			t.Errorf("%s: state %q without a process", id, session.State)
@@ -237,15 +242,20 @@ func TestProcessStartIsTheTimeInUTC(t *testing.T) {
 		t.Fatal(err)
 	}
 	pid := child.Process.Pid
-	got := strings.Join(strings.Fields(processStart(pid)), " ")
+	starts := processStarts(context.Background(), []int{pid, os.Getpid()})
+	got := strings.Join(strings.Fields(starts[pid]), " ")
+	if starts[os.Getpid()] == "" {
+		t.Errorf("starts = %v, want one for each process", starts)
+	}
 	_ = child.Process.Kill()
 	_ = child.Wait()
 	at, err := time.Parse("Mon Jan 2 15:04:05 2006", got)
 	if err != nil || time.Since(at).Abs() > time.Minute {
 		t.Fatalf("start = %q, err=%v", got, err)
 	}
-	if after := processStart(pid); after != "" {
-		t.Fatalf("a process that ended started at %q", after)
+	after := processStarts(context.Background(), []int{pid, os.Getpid()})
+	if _, has := after[pid]; has || after[os.Getpid()] == "" {
+		t.Fatalf("after its end: %v, want this test's process alone", after)
 	}
 }
 
@@ -285,7 +295,7 @@ func TestASessionNamesTheListedSessionItWasStartedFrom(t *testing.T) {
 		t.Fatal(err)
 	}
 	sessions := NewClaudeSessions(nil)
-	sessions.desktopDir = desktop
+	sessions.desktop.directory = desktop
 	listed, err := sessions.List(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -298,10 +308,43 @@ func TestASessionNamesTheListedSessionItWasStartedFrom(t *testing.T) {
 		t.Fatalf("parents = %v, want %v", parents, want)
 	}
 
-	sessions.desktopDir = filepath.Join(desktop, "missing")
+	sessions.desktop.directory = filepath.Join(desktop, "missing")
 	listed, err = sessions.List(context.Background())
 	if err != nil || len(listed) != 3 || listed[1].ParentID != "" {
 		t.Fatalf("without Claude Desktop's records: %v, %+v", err, listed)
+	}
+}
+
+func TestClaudeDesktopsRecordsAreReadAgainOnlyWhenTheyChangeAndForgottenWhenTheyGo(t *testing.T) {
+	directory := t.TempDir()
+	writeDesktopRecord(t, directory, "local_kept", conversationD, archivedRecord)
+	writeDesktopRecord(t, directory, "local_gone", conversationE, archivedRecord)
+	records := &desktopRecords{directory: directory}
+	if archived := records.sessions().archived; len(archived) != 2 || len(records.held) != 2 {
+		t.Fatalf("archived = %v, held = %d", archived, len(records.held))
+	}
+	folder := filepath.Join(directory, "account", "organization")
+	kept := filepath.Join(folder, "local_kept.json")
+	info, err := os.Stat(kept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The size and the time stay, so the text is not read again.
+	if err := os.WriteFile(kept, []byte(strings.Repeat(" ", int(info.Size()))), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(kept, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(folder, "local_gone.json")); err != nil {
+		t.Fatal(err)
+	}
+	if archived := records.sessions().archived; !reflect.DeepEqual(archived, map[string]bool{conversationD: true}) || len(records.held) != 1 {
+		t.Fatalf("archived = %v, held = %d", archived, len(records.held))
+	}
+	writeDesktopRecord(t, directory, "local_kept", conversationD, "")
+	if archived := records.sessions().archived; len(archived) != 0 {
+		t.Fatalf("a changed record was not read again: %v", archived)
 	}
 }
 
@@ -314,7 +357,7 @@ func TestASessionThatThePersonArchivedInClaudeDesktopIsNotListed(t *testing.T) {
 	// The session it was started from is put away, so it stands alone.
 	writeDesktopRecord(t, desktop, "local_child", conversationE, "local_put_away")
 	sessions := NewClaudeSessions(nil)
-	sessions.desktopDir = desktop
+	sessions.desktop.directory = desktop
 	listed := listedSessions(t, sessions)
 	if e, has := listed[conversationE]; len(listed) != 1 || !has || e.ParentID != "" {
 		t.Fatalf("sessions = %+v, want E alone", listed)

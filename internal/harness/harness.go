@@ -178,11 +178,6 @@ func (s *Service) emit(ctx context.Context, event domain.Event) domain.Event {
 	return stored
 }
 
-// The caller publishes the event after the commit.
-func emitIn(ctx context.Context, tx domain.Repository, event domain.Event) (domain.Event, error) {
-	return tx.AppendEvent(ctx, event)
-}
-
 func (s *Service) publish(events ...domain.Event) {
 	for _, event := range events {
 		s.feed.Publish(event)

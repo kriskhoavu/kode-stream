@@ -19,9 +19,9 @@ const (
 	maxErrorChars = 600
 )
 
-// ReadTools are the only built-in tools a chat has. No list of allowed tools names them: a bare Read there would open
+// readTools are the only built-in tools a chat has. No list of allowed tools names them: a bare Read there would open
 // every file the server can read.
-var ReadTools = []string{"Read", "Grep", "Glob"}
+var readTools = []string{"Read", "Grep", "Glob"}
 
 // inherited names what the CLI may read from the server besides its profile. It holds no credential.
 var inherited = []string{"CLAUDE_CONFIG_DIR", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
@@ -46,7 +46,7 @@ func Args(invocation chat.Invocation) []string {
 	args := []string{
 		"-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
 		"--setting-sources", "project", "--strict-mcp-config",
-		"--permission-mode", "dontAsk", "--tools", strings.Join(ReadTools, ","),
+		"--permission-mode", "dontAsk", "--tools", strings.Join(readTools, ","),
 	}
 	if invocation.Settings.Model != "" {
 		args = append(args, "--model", invocation.Settings.Model)

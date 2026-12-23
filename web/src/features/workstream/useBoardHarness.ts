@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HarnessClient } from '../harness/harnessClient';
 import { apiHarnessClient } from '../harness/harnessClient';
 import { loadHarnessClient, wantsHarnessFixture } from '../harness/loadHarnessClient';
@@ -17,7 +17,7 @@ export function useBoardHarness(enabled = true): HarnessController {
 	const active = enabled && Boolean(harness.state.status?.enabled);
 	useHarnessEvents(harness, active);
 	// The left nav shows which chats wait or work, on every page.
-	const position = harnessPosition(harness.state);
+	const position = useMemo(() => harnessPosition(harness.state), [harness.state]);
 	const told = useRef(position);
 	useEffect(() => {
 		if (told.current !== undefined && told.current !== position) notifyHarnessMoved();

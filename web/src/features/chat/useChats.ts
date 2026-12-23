@@ -4,7 +4,7 @@ import { api } from '../../shared/api';
 import { onHarnessMoved } from '../harness/moved';
 import { chatWorks } from './chatDisplay';
 
-export const workingPollMs = 3000;
+const workingPollMs = 3000;
 export const idlePollMs = 15_000;
 
 export interface Chats {

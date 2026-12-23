@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import type { ClaudeTurn } from '../../lib/types';
 import { AgentFace } from '../../components/AgentFace';
@@ -16,6 +16,8 @@ function plural(count: number, one: string): string { return `${count} ${count =
 const followSlack = 48;
 // Within this many pixels of the start, the list asks for older turns.
 const olderSlack = 160;
+// An answer that grows is drawn again at most this often. Each draw reads the whole answer.
+const redrawMs = 100;
 
 /** A line or a card between the turns. */
 export interface TranscriptInsert {
@@ -149,14 +151,22 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 
 // An answer in Markdown. It shows as plain text until the Markdown is ready, so nothing flashes. An answer that still
 // grows keeps the Markdown it has until the next is ready.
-function TurnText({ text, onDrawn }: { text: string; onDrawn: () => void }) {
+const TurnText = memo(function TurnText({ text, onDrawn }: { text: string; onDrawn: () => void }) {
 	const [html, setHtml] = useState<{ source: string; value: string }>();
 	const latest = useRef(text);
 	latest.current = text;
+	const drawnAt = useRef(-Infinity);
 	useEffect(() => {
-		void renderMarkdown(text).then((value) => {
-			if (latest.current.startsWith(text)) setHtml((drawn) => (drawn && drawn.source.length > text.length && latest.current.startsWith(drawn.source) ? drawn : { source: text, value }));
-		}).catch(() => undefined);
+		const draw = () => {
+			drawnAt.current = performance.now();
+			void renderMarkdown(text).then((value) => {
+				if (latest.current.startsWith(text)) setHtml((drawn) => (drawn && drawn.source.length > text.length && latest.current.startsWith(drawn.source) ? drawn : { source: text, value }));
+			}).catch(() => undefined);
+		};
+		const wait = drawnAt.current + redrawMs - performance.now();
+		if (wait <= 0) { draw(); return; }
+		const timer = window.setTimeout(draw, wait);
+		return () => window.clearTimeout(timer);
 	}, [text]);
 	useLayoutEffect(onDrawn, [html, onDrawn]);
 	const links = useKeyLinks();
@@ -172,7 +182,7 @@ function TurnText({ text, onDrawn }: { text: string; onDrawn: () => void }) {
 	};
 	if (!html || !text.startsWith(html.source)) return <p className="agent-turn-text">{text}</p>;
 	return <div className="agent-turn-text content-viewer-markdown" onClick={click} dangerouslySetInnerHTML={inner} />;
-}
+});
 
 const fileTools = new Set(['Read', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 

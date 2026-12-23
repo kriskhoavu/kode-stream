@@ -37,14 +37,14 @@ type ClaudeSessions struct {
 	records SessionRecordRepository
 	// own are the directories that Kode Stream runs its own conversations in.
 	own []string
-	// startOf is when a process started, as `ps` says it, or empty when there is no such process.
-	startOf func(pid int) string
-	// desktopDir holds Claude Desktop's records of its sessions, which say what a session was started from.
-	desktopDir string
+	// startsOf is when each of these processes started, as `ps` says it. A process that is gone has no entry.
+	startsOf func(ctx context.Context, pids []int) map[int]string
+	// desktop says what a session was started from, and which ones the person put away.
+	desktop *desktopRecords
 }
 
 func NewClaudeSessions(records SessionRecordRepository, own ...string) *ClaudeSessions {
-	return &ClaudeSessions{records: records, own: own, startOf: processStart, desktopDir: claudeDesktopSessionsDir()}
+	return &ClaudeSessions{records: records, own: own, startsOf: processStarts, desktop: &desktopRecords{directory: claudeDesktopSessionsDir()}}
 }
 
 // List returns the sessions whose files changed last, the last active first.
@@ -53,7 +53,7 @@ func (c *ClaudeSessions) List(ctx context.Context) ([]ClaudeSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	desktop := readDesktopSessions(c.desktopDir)
+	desktop := c.desktop.sessions()
 	listed, err := c.scan(ctx, configDir, desktop.archived)
 	if err != nil {
 		return nil, err
@@ -62,7 +62,7 @@ func (c *ClaudeSessions) List(ctx context.Context) ([]ClaudeSession, error) {
 	for _, found := range listed {
 		ids[found.session.ID] = true
 	}
-	running := c.running(configDir, ids)
+	running := c.running(ctx, configDir, ids)
 	sessions := make([]ClaudeSession, 0, len(listed))
 	for _, found := range listed {
 		session := found.session
@@ -85,7 +85,7 @@ func (c *ClaudeSessions) Page(ctx context.Context, id string, before, limit int)
 	if err != nil {
 		return ClaudeTranscriptPage{}, err
 	}
-	listed, err := c.scan(ctx, configDir, readDesktopSessions(c.desktopDir).archived)
+	listed, err := c.scan(ctx, configDir, c.desktop.sessions().archived)
 	if err != nil {
 		return ClaudeTranscriptPage{}, err
 	}

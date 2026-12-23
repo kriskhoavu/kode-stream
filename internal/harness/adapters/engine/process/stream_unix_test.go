@@ -39,6 +39,26 @@ func script(t *testing.T, body string) string {
 	return path
 }
 
+func TestTheCleanupRunsOnceForAnEngineThatEndsAndForOneThatNeverStarts(t *testing.T) {
+	cleaned := 0
+	cleanup := func() { cleaned++ }
+	handle, err := Start(context.Background(), Spec{Path: script(t, "echo done"), Cleanup: cleanup}, &lastLine{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if handle.Wait(); cleaned != 1 {
+		t.Fatalf("cleaned %d times after an engine ended", cleaned)
+	}
+	if _, err := Start(context.Background(), Spec{Path: filepath.Join(t.TempDir(), "missing"), Cleanup: cleanup}, &lastLine{}); err == nil || cleaned != 2 {
+		t.Fatalf("err = %v, cleaned %d times after an engine that is not there", err, cleaned)
+	}
+	cliprocess.UseGuard(filepath.Join(t.TempDir(), "missing"))
+	t.Cleanup(func() { cliprocess.UseGuard("") })
+	if _, err := Start(context.Background(), Spec{Path: script(t, "echo done"), Cleanup: cleanup}, &lastLine{}); err == nil || cleaned != 3 {
+		t.Fatalf("err = %v, cleaned %d times after a guard that is not there", err, cleaned)
+	}
+}
+
 func TestAnEngineUnderTheGuardGivesTheSameResultAndEndsItsGroupOnCancel(t *testing.T) {
 	cliprocess.UseGuard(os.Args[0])
 	t.Cleanup(func() { cliprocess.UseGuard("") })

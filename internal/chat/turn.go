@@ -105,9 +105,17 @@ func (s *Service) begin(ctx context.Context, owner, id, message string, settings
 	if err := s.repository.StartTurn(ctx, owner, id, TurnStart{Title: titleFrom(message), Conversation: invocation.Conversation, TranscriptPath: path, At: now}); err != nil {
 		return Chat{}, Invocation{}, err
 	}
+	started, err := s.Get(ctx, owner, id)
+	if err != nil {
+		// No turn runs, so the chat goes back to how it was and must not stay answering.
+		back := TurnEnd{State: chat.State, Failure: chat.Failure, At: now}
+		if invocation.Resume {
+			back.ConversationCostUSD = chat.ConversationCostUSD
+		}
+		return Chat{}, Invocation{}, errors.Join(err, s.repository.EndTurn(ctx, owner, id, back))
+	}
 	turn.begin(earlier, Event{Type: EventStarted, Message: message, At: &now})
-	chat, err = s.Get(ctx, owner, id)
-	return chat, invocation, err
+	return started, invocation, nil
 }
 
 // readLink reads the chat for a turn. A change of the link after it finds the turn, and ends it when it has to.

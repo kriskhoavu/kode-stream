@@ -21,6 +21,8 @@ type fakeTasks struct {
 	requests []chat.TaskRequest
 	owners   []string
 	err      error
+	// worksErr is what Works answers while it is set.
+	worksErr error
 }
 
 func (f *fakeTasks) Create(_ context.Context, owner string, request chat.TaskRequest) (domain.Task, error) {
@@ -46,7 +48,9 @@ func (f *fakeTasks) Task(_ context.Context, id string) (chat.TaskView, bool, err
 	return view, found, nil
 }
 
-func (f *fakeTasks) Works(context.Context) (map[string]chat.TaskWork, error) { return f.works, nil }
+func (f *fakeTasks) Works(context.Context) (map[string]chat.TaskWork, error) {
+	return f.works, f.worksErr
+}
 
 const oneRequest = `{"title":"Say why","text":"The answer stops early."}`
 

@@ -86,7 +86,7 @@ Evidence: `internal/server/api/chat_controller.go:50`, `internal/server/api/chat
 
 [live] A Claude session is `id`, `title`, `source` (`desktop` or `cli`), `directory`, `parentId`, `workspace` (`id`, `name`), `state` (`working` or `open`), `messages` and `updatedAt`. `parentId`, `workspace` and `state` are absent when there is none. Evidence: `internal/chat/claude_sessions.go:26`.
 
-[live] The server scans every folder under `<config dir>/projects` for transcripts with a UUID as name that changed in the last 14 days, newest file first, until it has 50 sessions. The configuration directory is `CLAUDE_CONFIG_DIR`, else `~/.claude`. A scan is kept per file until its size or time changes. Evidence: `internal/ai/claude_sessions.go:107`, `internal/ai/claude_transcripts.go:82`, `internal/ai/claude_transcripts.go:178`, `internal/ai/claude_transcript_scan.go:25`.
+[live] The server scans every folder under `<config dir>/projects` for transcripts with a UUID as name that changed in the last 14 days, newest file first, until it has 50 sessions. The configuration directory is `CLAUDE_CONFIG_DIR`, else `~/.claude`. A scan is kept per file until its size or time changes. Evidence: `internal/ai/claude_sessions.go:107`, `internal/ai/claude_transcripts.go:82`, `internal/ai/claude_transcripts.go:178`, `internal/ai/claude_transcript_scan.go:27`.
 
 | Field       | Comes from                                                                                                       |
 |-------------|------------------------------------------------------------------------------------------------------------------|
@@ -99,16 +99,16 @@ Evidence: `internal/server/api/chat_controller.go:50`, `internal/server/api/chat
 | `messages`  | The text turns of both sides                                                                                     |
 | `updatedAt` | The time of the transcript's last line                                                                           |
 
-Evidence: `internal/ai/claude_sessions.go:65`, `internal/ai/claude_transcript_scan.go:50`, `internal/server/chat.go:74`, `internal/chat/claude_sessions.go:68`, `internal/ai/claude_registry.go:71`.
+Evidence: `internal/ai/claude_sessions.go:65`, `internal/ai/claude_transcript_scan.go:52`, `internal/server/chat.go:74`, `internal/chat/claude_sessions.go:68`, `internal/ai/claude_registry.go:68`.
 
 - The scan leaves out a transcript in `<data dir>/chats` or in the harness's worktree root, one that a session record names, one whose `entrypoint` is `sdk-cli`, and one without a message. Clones in the data directory are listed. Evidence: `internal/server/chat.go:96`, `internal/ai/claude_sessions.go:142`, `internal/ai/claude_sessions.go:147`.
 - The scan leaves out a session whose record in Claude Desktop has `isArchived` set, before it counts the 50. Its page then answers as for an id that is not listed. Evidence: `internal/ai/claude_sessions.go:142`, `internal/ai/claude_sessions.go:88`.
 - When two project folders hold one id, the file that changed last is the session. Evidence: `internal/ai/claude_sessions.go:105`.
 - An id never becomes a path. The server looks it up in its own scan. Evidence: `internal/ai/claude_sessions.go:83`.
 
-[live] The **registry** is `<config dir>/sessions/<pid>.json`, one file per live Claude Code process. An entry counts only when `LC_ALL=C TZ=UTC ps -o lstart= -p <pid>` equals its `procStart`, because a killed process leaves its file behind. `busy` gives `working`, and any other status `open`. Kode Stream opens no key file and no socket of the registry. On Windows there is no state. Evidence: `internal/ai/claude_registry.go:37`, `internal/ai/claude_registry.go:61`, `internal/ai/claude_registry.go:87`.
+[live] The **registry** is `<config dir>/sessions/<pid>.json`, one file per live Claude Code process. An entry counts only when the start that `LC_ALL=C TZ=UTC ps -o pid=,lstart=` gives for its process equals its `procStart`, because a killed process leaves its file behind. `busy` gives `working`, and any other status `open`. Kode Stream opens no key file and no socket of the registry. On Windows there is no state. Evidence: `internal/ai/claude_registry.go:78`, `internal/ai/claude_registry.go:58`, `internal/ai/claude_registry.go:110`.
 
-[live] **Claude Desktop's records** are the files `local_<id>.json` under `Claude/claude-code-sessions` in the person's configuration directory, which is `~/Library/Application Support` on macOS. Kode Stream reads four fields of a record: `sessionId`, `cliSessionId`, which is the id of the transcript, `isArchived` and `spawnedFrom.sessionId`. It keeps what a record said until the file's size or time changes, and it writes nothing there. A session whose chain of parents comes back to itself has no parent. Evidence: `internal/ai/claude_desktop.go:14`, `internal/ai/claude_desktop.go:36`, `internal/ai/claude_desktop.go:98`, `internal/ai/claude_desktop.go:125`.
+[live] **Claude Desktop's records** are the files `local_<id>.json` under `Claude/claude-code-sessions` in the person's configuration directory, which is `~/Library/Application Support` on macOS. Kode Stream reads four fields of a record: `sessionId`, `cliSessionId`, which is the id of the transcript, `isArchived` and `spawnedFrom.sessionId`. It keeps what a record said until the file's size or time changes, and it writes nothing there. A session whose chain of parents comes back to itself has no parent. Evidence: `internal/ai/claude_desktop.go:14`, `internal/ai/claude_desktop.go:36`, `internal/ai/claude_desktop.go:88`, `internal/ai/claude_desktop.go:144`.
 
 [live] The browser reads the list once, and again when the window becomes visible. It polls every 15 seconds only while the section is open or a session's page is. Evidence: `web/src/features/chat/useClaudeSessions.ts:22`, `web/src/features/chat/useClaudeSessions.ts:33`.
 
@@ -130,7 +130,7 @@ Evidence: `internal/ai/claude_sessions.go:65`, `internal/ai/claude_transcript_sc
 
 Evidence: `internal/chat/stream.go:17`, `internal/chat/stream.go:34`.
 
-[live] An event's id is `<turn>:<number>`. After a reconnect, `Last-Event-ID` continues a turn that still runs. Events live in memory until the turn ends. After that, the transcript is the only source. Evidence: `internal/chat/stream.go:34`, `internal/chat/stream.go:148`.
+[live] An event's id is `<turn>:<number>`. After a reconnect, `Last-Event-ID` continues a turn that still runs. Events live in memory until the turn ends. After that, the transcript is the only source. Evidence: `internal/chat/stream.go:34`, `internal/chat/stream.go:146`.
 
 [live] The list of chats has no stream. The browser reads it every 3 seconds while a chat works, every 15 seconds otherwise, and when the harness moves. Evidence: `web/src/features/chat/useChats.ts:7`, `web/src/features/chat/useChats.ts:55`.
 
@@ -185,7 +185,7 @@ Evidence: `internal/chat/tools.go:131`, `internal/chat/tools.go:16`, `internal/c
 
 Evidence: `internal/chat/adapters/claudecode/claudecode.go:45`, `internal/chat/adapters/claudecode/claudecode.go:64`, `internal/chat/adapters/claudecode/claudecode.go:67`.
 
-[live] No arguments of a chat resume a Claude session without `--fork-session`, and a test holds that. Only the first turn forks. A chat that loses its own text later starts an empty conversation, not a second fork. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `internal/chat/turn.go:153`, `internal/chat/origin_test.go:129`.
+[live] No arguments of a chat resume a Claude session without `--fork-session`, and a test holds that. Only the first turn forks. A chat that loses its own text later starts an empty conversation, not a second fork. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `internal/chat/turn.go:161`, `internal/chat/origin_test.go:129`.
 
 [live] No list of allowed tools names `Read`, `Grep` or `Glob`: a bare `Read` there would open every file the server can read. They reach the chat's directory and the added one. Evidence: `internal/chat/adapters/claudecode/claudecode.go:22`, `scripts/chat-engine-facts.sh:416`.
 
@@ -264,9 +264,9 @@ Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`
 
 [live] An event of kind `linked` or `unlinked` names its actor. An unlink without an actor is a workspace that was removed. A `task_created` event holds the task's id, and the harness holds the rest. Evidence: `internal/chat/link.go:26`, `internal/storage/sqlite_chat_repository.go:185`.
 
-[live] Claude Code reports the cost of a whole conversation on each turn, so a turn's cost is the difference to the turn before. A stopped turn without a result adds nothing. Evidence: `internal/chat/turn.go:188`.
+[live] Claude Code reports the cost of a whole conversation on each turn, so a turn's cost is the difference to the turn before. A stopped turn without a result adds nothing. Evidence: `internal/chat/turn.go:196`.
 
-[live] The first result of a fork states the session's cost and the turn's together. The script proves that on a session whose process has ended. A chat with an origin therefore books the sum of `model_usage_since_last_result` until a result has stated a total, and the difference after that. A first turn that was cut does not change this. Evidence: `internal/chat/turn.go:195`, `internal/chat/adapters/claudecode/stream.go:33`, `internal/chat/origin_test.go:112`, `scripts/chat-engine-facts.sh:519`.
+[live] The first result of a fork states the session's cost and the turn's together. The script proves that on a session whose process has ended. A chat with an origin therefore books the sum of `model_usage_since_last_result` until a result has stated a total, and the difference after that. A first turn that was cut does not change this. Evidence: `internal/chat/turn.go:203`, `internal/chat/adapters/claudecode/stream.go:33`, `internal/chat/origin_test.go:112`, `scripts/chat-engine-facts.sh:519`.
 
 [live] `turns` counts the turns that the transcript holds. A rename and a link do not move a chat in the list, and a turn does. Evidence: `internal/chat/ports.go:51`, `internal/storage/sqlite_chat_repository.go:67`, `internal/storage/sqlite_chat_repository.go:71`.
 

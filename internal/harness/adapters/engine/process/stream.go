@@ -32,12 +32,18 @@ type Spec struct {
 	// SessionID is used until the stream names its own.
 	SessionID     string
 	TranscriptRef func(sessionID string) string
-	Cleanup       func()
+	// Cleanup runs when the process is gone, and when it never started.
+	Cleanup func()
 }
 
 func Start(ctx context.Context, spec Spec, parser Parser) (ports.Handle, error) {
+	cleanup := spec.Cleanup
+	if cleanup == nil {
+		cleanup = func() {}
+	}
 	cmd, release, err := cliprocess.Command(spec.Path, spec.Args...)
 	if err != nil {
+		cleanup()
 		return nil, err
 	}
 	cmd.Dir = spec.Dir
@@ -46,6 +52,7 @@ func Start(ctx context.Context, spec Spec, parser Parser) (ports.Handle, error) 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		release()
+		cleanup()
 		return nil, err
 	}
 	stderr := cliprocess.NewRing(stderrBytes)
@@ -54,9 +61,7 @@ func Start(ctx context.Context, spec Spec, parser Parser) (ports.Handle, error) 
 	started := time.Now()
 	if err := cmd.Start(); err != nil {
 		release()
-		if spec.Cleanup != nil {
-			spec.Cleanup()
-		}
+		cleanup()
 		return nil, err
 	}
 	done := make(chan struct{})
@@ -83,9 +88,7 @@ func Start(ctx context.Context, spec Spec, parser Parser) (ports.Handle, error) 
 		parseErr := cliprocess.Lines(stdout, MaxLineBytes, func(line []byte) { parser.Line(line, h.emit) })
 		waitErr := cmd.Wait()
 		release()
-		if spec.Cleanup != nil {
-			spec.Cleanup()
-		}
+		cleanup()
 		result, finished := parser.Result()
 		if result.SessionID == "" {
 			result.SessionID = spec.SessionID

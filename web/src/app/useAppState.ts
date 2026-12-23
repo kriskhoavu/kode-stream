@@ -176,4 +176,3 @@ function workspaceIdFromRoute(route: Route): string | undefined {
   if (route.name === 'canvas' || route.name === 'knowledge' || route.name === 'review') return route.location?.workspaceId;
   return undefined;
 }
-

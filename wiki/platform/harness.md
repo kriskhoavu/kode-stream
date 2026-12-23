@@ -90,7 +90,7 @@ A gate can be decided on the Workstream board, in the chat that created the task
 
 [live] An engine reaches a model through a provider profile: one file of the catalog in `internal/harness/profiles/`, with its engine, its billing and its fields. The providers file, `KS_PROVIDERS_FILE`, gives each profile's values, keyed by profile id. `deploy/headless-harness.md` lists the catalog, the file's format and the profile states. Evidence: `internal/harness/profiles/catalog.go:24`, `internal/harness/profiles/set.go:128`.
 
-[live] A role runs only on an engine whose CLI the server's image holds, by default Claude Code alone. The server refuses to move a role to another engine, and the runs of a role that was there before wait. A local server limits nothing. Evidence: `internal/harness/harness.go:274`, `internal/harness/credentials.go:42`. See [[platform-harness-reference]].
+[live] A role runs only on an engine whose CLI the server's image holds, by default Claude Code alone. The server refuses to move a role to another engine, and the runs of a role that was there before wait. A local server limits nothing. Evidence: `internal/harness/harness.go:269`, `internal/harness/credentials.go:42`. See [[platform-harness-reference]].
 
 [live] A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A role that names an engine runs on that engine's one configured profile. Evidence: `internal/harness/credentials.go:51`, `internal/harness/profiles/set.go:128`.
 

@@ -41,7 +41,7 @@ A chat is one of the three kinds of session that [[workspace-agent-sessions]] na
 
 [live] A **turn** is one message and its answer. Each turn is one headless Claude Code process, and no process runs between turns. The first turn starts a conversation under an id that Kode Stream chooses, or forks a Claude session under such an id. Every later turn resumes the chat's own conversation. Evidence: `internal/chat/adapters/claudecode/claudecode.go:45`, `internal/chat/turn.go:78`.
 
-[live] A turn belongs to the server, not to the page. It continues when the person closes the page, and a page that opens later gets the running turn from its start. Evidence: `internal/chat/turn.go:22`, `internal/chat/stream.go:148`.
+[live] A turn belongs to the server, not to the page. It continues when the person closes the page, and a page that opens later gets the running turn from its start. Evidence: `internal/chat/turn.go:22`, `internal/chat/stream.go:146`.
 
 | How a turn ends                 | What the chat says after it                                                  |
 |---------------------------------|------------------------------------------------------------------------------|
@@ -51,7 +51,7 @@ A chat is one of the three kinds of session that [[workspace-agent-sessions]] na
 | It runs for 30 minutes          | The turn ran past its time limit                                             |
 | Claude Code fails or breaks off | The turn failed, with Claude Code's own words while the page is open         |
 
-Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:114`.
+Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:114`.
 
 [live] Claude Code writes a part of an answer to its transcript when that part is complete. A part that the person cut is therefore on the page that saw it, and not on a page that loads the chat later. Evidence: `web/src/features/chat/conversation.ts:4`.
 
@@ -63,7 +63,7 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-directory -->
 <!-- keywords: chats directory, working directory, add-dir, guide files, brief -->
 
-[live] Every turn works in the chat's own directory, `<data dir>/chats/<chat id>`, linked or not. Claude Code files a conversation under the directory it ran in, so the conversation survives a link, a move and an unlink. Evidence: `internal/server/chat.go:44`, `internal/chat/turn.go:143`.
+[live] Every turn works in the chat's own directory, `<data dir>/chats/<chat id>`, linked or not. Claude Code files a conversation under the directory it ran in, so the conversation survives a link, a move and an unlink. Evidence: `internal/server/chat.go:44`, `internal/chat/turn.go:151`.
 
 [live] A linked turn gets the workspace's directory as an added one. The workspace's rules do not load from there. Kode Stream's **brief**, which goes with every turn, therefore names the guides at the workspace's root (`AGENTS.md`, `CLAUDE.md`, `README.md`) and asks the agent to read them. Evidence: `internal/chat/adapters/claudecode/claudecode.go:58`, `internal/chat/brief.go:70`, `internal/server/chat_library.go:56`.
 
@@ -141,17 +141,17 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 
 [live] A session has a **source**: **Desktop** when Claude Desktop ran it, and **CLI** otherwise. Evidence: `internal/server/chat.go:74`.
 
-[live] A session of Claude Desktop can have a **parent**: the session that started it. Kode Stream reads this from Claude Desktop's own records of its sessions. Those records have no document, so a record or a field that is missing gives no parent and hides no session. Only the nesting and the archived sessions depend on them. A session of a terminal has no parent. Evidence: `internal/ai/claude_desktop.go:47`, `internal/ai/claude_desktop.go:114`.
+[live] A session of Claude Desktop can have a **parent**: the session that started it. Kode Stream reads this from Claude Desktop's own records of its sessions. Those records have no document, so a record or a field that is missing gives no parent and hides no session. Only the nesting and the archived sessions depend on them. A session of a terminal has no parent. Evidence: `internal/ai/claude_desktop.go:63`, `internal/ai/claude_desktop.go:133`.
 
-[live] A session that a process holds has a **state**: **Working** in the middle of a turn, and **Open** while it waits for the person. A session that does not run has none. The state is a hint. It comes from Claude Code's registry of live processes, which has no document, so nothing but the mark depends on it. Evidence: `internal/ai/claude_registry.go:18`, `internal/ai/claude_registry.go:34`.
+[live] A session that a process holds has a **state**: **Working** in the middle of a turn, and **Open** while it waits for the person. A session that does not run has none. The state is a hint. It comes from Claude Code's registry of live processes, which has no document, so nothing but the mark depends on it. Evidence: `internal/ai/claude_registry.go:18`, `internal/ai/claude_registry.go:46`.
 
 ## Reading A Claude Session
 <!-- chunkId: workspace-chat-read-session -->
 <!-- keywords: left nav section, other folders, read only, no composer, source mark -->
 
-[live] The left nav has the section **Claude sessions** under **Chats**. It is collapsed at first and shows its count. It groups the sessions by the workspace whose path is the session's directory, with **Other folders** last. Each row has the title, the source, the age and the state. The search of the chats also filters these titles. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:12`, `web/src/features/chat/ClaudeSessionsSection.tsx:78`, `web/src/features/chat/useClaudeSessions.ts:20`.
+[live] The left nav has the section **Claude sessions** under **Chats**. It is collapsed at first and shows its count. It groups the sessions by the workspace whose path is the session's directory, with **Other folders** last. Each row has the title, the source, the age and the state. The search of the chats also filters these titles. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:11`, `web/src/features/chat/claudeSessionTree.ts:23`, `web/src/features/chat/useClaudeSessions.ts:20`.
 
-[live] A session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. The session above has a mark that folds them, and it keeps the place of the newest session under it. A session whose parent is not in the list stands alone. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:26`, `web/src/features/chat/ClaudeSessionsSection.tsx:78`.
+[live] A session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. The session above has a mark that folds them, and it keeps the place of the newest session under it. A session whose parent is not in the list stands alone. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:25`, `web/src/features/chat/claudeSessionTree.ts:23`.
 
 [live] A session opens on `/chat/claude/<id>`, read only, with the timeline of a chat: the messages, the answers and one line per tool call. In place of the composer, one line has the source, the directory, the number of messages and **Continue in Kode Stream**. Evidence: `web/src/app/router.ts:60`, `web/src/pages/ClaudeSessionPage.tsx:53`, `web/src/features/chat/useClaudeSession.ts:99`.
 
@@ -161,7 +161,7 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-continue -->
 <!-- keywords: continue in kode stream, fork-session, origin, own cost, unchanged session -->
 
-[live] **Continue in Kode Stream** creates a chat with the session's title and, when the session's directory is a local workspace, the link to it. The chat's first turn forks the session: a new conversation starts with the whole history, and the session stays as it was. Evidence: `internal/chat/claude_sessions.go:83`, `internal/chat/turn.go:155`, `internal/chat/adapters/claudecode/claudecode.go:67`.
+[live] **Continue in Kode Stream** creates a chat with the session's title and, when the session's directory is a local workspace, the link to it. The chat's first turn forks the session: a new conversation starts with the whole history, and the session stays as it was. Evidence: `internal/chat/claude_sessions.go:83`, `internal/chat/turn.go:163`, `internal/chat/adapters/claudecode/claudecode.go:67`.
 
 - A fork works while the session runs, also in the middle of its turn. It holds what the transcript held then. Evidence: `scripts/chat-engine-facts.sh:477`.
 - The fork has the rights of a chat, whatever the session was allowed. It reads, and it changes a workspace only through a request. Evidence: `internal/chat/adapters/claudecode/claudecode.go:46`.
@@ -172,7 +172,7 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 
 [live] A chat never resumes a Claude session without a fork, never copies its transcript and never sends a message to its process. A second process on a held session loses its turn, and a copy of the transcript makes the session's id impossible to resume from another directory. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `scripts/chat-engine-facts.sh:484`, `scripts/chat-engine-facts.sh:492`.
 
-[live] The chat books only the cost of its own turns. The first cost that Claude Code states for a fork also holds the session's, and the chat leaves that part out. Evidence: `internal/chat/turn.go:195`.
+[live] The chat books only the cost of its own turns. The first cost that Claude Code states for a fork also holds the session's, and the chat leaves that part out. Evidence: `internal/chat/turn.go:203`.
 
 [live] The first turn of a fork writes the session's whole history to the prompt cache once, at the price of new text, because a chat's system prompt is not the session's. The turns after it read the history from there. So the session's page shows the number of messages beside **Continue in Kode Stream**. Evidence: `internal/chat/adapters/claudecode/claudecode.go:56`, `scripts/chat-engine-facts.sh:545`, `web/src/pages/ClaudeSessionPage.tsx:56`.
 
@@ -184,7 +184,7 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 
 [live] The messages and the answers live in one place: Claude Code's own transcript file. Kode Stream reads the page's text from there. When that file is gone, the chat says so, and a new message starts a new conversation. Evidence: `internal/chat/service.go:191`, `internal/chat/service.go:186`, `internal/chat/turn.go:78`.
 
-[live] A chat sums the cost and the tokens of its turns. That cost is no part of the harness's daily budget, which sums the billed cost of agent runs. Evidence: `internal/chat/turn.go:188`, `internal/harness/credentials.go:166`.
+[live] A chat sums the cost and the tokens of its turns. That cost is no part of the harness's daily budget, which sums the billed cost of agent runs. Evidence: `internal/chat/turn.go:196`, `internal/harness/credentials.go:166`.
 
 [live] Deleting a chat removes its transcript, its directory and its rows. The requests it created stay on the board. Evidence: `internal/chat/service.go:221`, `web/src/features/chat/ChatHeader.tsx:61`.
 
@@ -204,7 +204,7 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 
 [live] The Claude sessions hold no session of Codex or OpenCode, and no conversation of Claude Desktop's Chat tab, which is in no file of Claude Code. A person cannot write in a Claude session, rename it, archive it or delete it from the Chat page. The page shows no thinking and no tool result. Evidence: `internal/ai/claude_sessions.go:107`, `internal/server/api/gin_routes.go:315`, `web/src/features/chat/useClaudeSession.ts:99`.
 
-[live] A fork made in the middle of a session's turn shows the session's running tool call as finished. The history holds a tool call without its result, and the page marks a call as running only in the chat's own answer. Evidence: `internal/ai/claude_transcript_activity.go:116`, `web/src/features/ai-session/TranscriptTurns.tsx:131`.
+[live] A fork made in the middle of a session's turn shows the session's running tool call as finished. The history holds a tool call without its result, and the page marks a call as running only in the chat's own answer. Evidence: `internal/ai/claude_transcript_activity.go:116`, `web/src/features/ai-session/TranscriptTurns.tsx:133`.
 
 ## Known conflicts
 <!-- chunkId: workspace-chat-known-conflicts -->
@@ -218,7 +218,7 @@ Evidence: `internal/chat/turn.go:231`, `internal/chat/service.go:23`, `web/src/f
 - "**Continue in Kode Stream** goes on in the Claude session itself." It makes a fork. The session does not get the chat's turns.
 - "**Continue here** on a card forks too." It does not. It runs `claude --resume <id>` in an embedded terminal, so the conversation goes on in place. When another process still holds the session, one of the two can lose a turn. See [[workspace-card-agent-sessions]]. Evidence: `internal/ai/ai_embedded_service.go:186`, `scripts/chat-engine-facts.sh:484`.
 - "A fork reads the session's prompt cache." It does only without a chat's brief. The first turn of a chat's fork writes the history again. Evidence: `internal/chat/adapters/claudecode/claudecode.go:56`.
-- "A session without a state does not run." It may run. A registry entry that Kode Stream cannot match to a live process shows no state. Evidence: `internal/ai/claude_registry.go:61`.
+- "A session without a state does not run." It may run. A registry entry that Kode Stream cannot match to a live process shows no state. Evidence: `internal/ai/claude_registry.go:58`.
 
 ## Related pages
 

@@ -10,11 +10,13 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"kode-stream/internal/common/models"
 )
 
-// A file's scan is kept until the file changes, so board polling re-reads only active conversations.
+// A file's scan is kept until the file changes, so board polling re-reads only active conversations. A scan older than
+// the window that the lists show is dropped.
 type claudeTranscriptCache struct {
 	mu    sync.Mutex
 	scans map[string]claudeTranscriptScan
@@ -82,10 +84,20 @@ func (c *claudeTranscriptCache) scan(path string, info os.FileInfo, needles []st
 	if scan.summary.LastActiveAt.IsZero() {
 		scan.summary.LastActiveAt = info.ModTime()
 	}
-	c.mu.Lock()
-	c.scans[path] = scan
-	c.mu.Unlock()
+	c.keep(path, scan)
 	return scan, nil
+}
+
+func (c *claudeTranscriptCache) keep(path string, scan claudeTranscriptScan) {
+	cutoff := time.Now().Add(-claudeTranscriptWindow)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for held, old := range c.scans {
+		if old.modified.Before(cutoff) {
+			delete(c.scans, held)
+		}
+	}
+	c.scans[path] = scan
 }
 
 func needlesKey(needles []string) string { return "\x00" + strings.Join(needles, "\x00") }

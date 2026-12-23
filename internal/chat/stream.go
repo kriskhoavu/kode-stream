@@ -139,8 +139,6 @@ type Stream struct {
 	chatID  string
 	first   *Chat
 	turn    *liveTurn
-	// done is the last turn that the stream read to its end.
-	done    *liveTurn
 	read    int
 	started <-chan struct{}
 }
@@ -171,7 +169,7 @@ func (st *Stream) join() {
 	st.service.mu.Lock()
 	defer st.service.mu.Unlock()
 	st.started = st.service.started
-	if turn := st.service.turns[st.chatID]; turn != nil && turn != st.done {
+	if turn := st.service.turns[st.chatID]; turn != nil {
 		st.turn, st.read = turn, 0
 	}
 }
@@ -200,7 +198,8 @@ func (st *Stream) Next(ctx context.Context) ([]Event, error) {
 			return joinText(events), nil
 		}
 		if over {
-			st.done, st.turn = st.turn, nil
+			// Service.release takes a turn away before it ends it, so join never finds this one again.
+			st.turn = nil
 			continue
 		}
 		select {

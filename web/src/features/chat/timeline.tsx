@@ -22,7 +22,7 @@ export function useTimeline(chatId: string | undefined, chat: Pick<Chat, 'worksp
 }
 
 /** The position an event stands before: the first turn that is later. Unset when it is older than what the page holds. */
-export function eventPosition({ turns = [], live = [], older }: Pick<Conversation, 'turns' | 'live' | 'older'>, at: string): number | undefined {
+function eventPosition({ turns = [], live = [], older }: Pick<Conversation, 'turns' | 'live' | 'older'>, at: string): number | undefined {
 	const all: ClaudeTurn[] = [...turns, ...live];
 	const time = Date.parse(at);
 	const later = all.findIndex((turn) => turn.at !== undefined && Date.parse(turn.at) > time);
@@ -32,9 +32,9 @@ export function eventPosition({ turns = [], live = [], older }: Pick<Conversatio
 }
 
 /** An insert that knows when it happened, so what stands at one position keeps its order. */
-export type TimedInsert = TranscriptInsert & { time: number };
+type TimedInsert = TranscriptInsert & { time: number };
 
-export function linkText(event: ChatTimelineEvent, previous?: ChatTimelineEvent): { before: string; name?: string } {
+function linkText(event: ChatTimelineEvent, previous?: ChatTimelineEvent): { before: string; name?: string } {
 	const name = event.workspaceName;
 	const target = name ? '' : 'a workspace that is no longer here';
 	if (event.kind === 'unlinked') return event.actor ? { before: `You removed the link to ${target}`, name } : { before: 'The linked workspace was removed from Kode Stream, so this chat has no workspace now' };

@@ -16,7 +16,7 @@ lastVerified: 2026-12-23
 
 [live] `GET /api/workspaces/{id}/claude-transcripts?branch=` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`, then `projects/<workspace path with each non-alphanumeric character as ->`. It keeps UUID-named transcripts changed in the last 14 days, at most 50, whose recorded working directory is the workspace path. Evidence: `internal/ai/claude_transcripts.go:23`, `internal/ai/claude_transcripts.go:135`.
 
-Each result carries the conversation ID, branch, first and last activity, the count of text turns, and the branch's items it mentions as a whole token: the item path, or its identifier when that contains a digit. Only prompts, replies and tool-call inputs count. Conversations named by a session record are left out. Scans are cached per file until its size or modification time changes. Evidence: `internal/ai/claude_transcript_scan.go:25`, `internal/ai/claude_transcript_scan.go:93`.
+Each result carries the conversation ID, branch, first and last activity, the count of text turns, and the branch's items it mentions as a whole token: the item path, or its identifier when that contains a digit. Only prompts, replies and tool-call inputs count. Conversations named by a session record are left out. Scans are cached per file until its size or modification time changes. Evidence: `internal/ai/claude_transcript_scan.go:27`, `internal/ai/claude_transcript_scan.go:105`.
 
 ## Transcript Tail
 <!-- chunkId: workspace-card-agent-sessions-reference-tail -->

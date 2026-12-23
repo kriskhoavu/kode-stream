@@ -136,7 +136,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 [live] Each engine runs in its own process group. Cancel sends SIGTERM, then SIGKILL after five seconds. The lease is the wall-clock limit. Evidence: `internal/cliprocess/cliprocess.go:49`.
 
-[live] The server starts each engine and each verification command under `kode-stream guard`, which leads the process group. The guard ends the group when the server is gone, also after a kill that cancels nothing. Windows has no guard. Evidence: `internal/harness/adapters/engine/process/stream.go:39`, `internal/harness/build.go:132`, `internal/cliprocess/cliprocess.go:135`, `internal/cliprocess/process_unix.go:40`.
+[live] The server starts each engine and each verification command under `kode-stream guard`, which leads the process group. The guard ends the group when the server is gone, also after a kill that cancels nothing. Windows has no guard. Evidence: `internal/harness/adapters/engine/process/stream.go:44`, `internal/harness/build.go:132`, `internal/cliprocess/cliprocess.go:135`, `internal/cliprocess/process_unix.go:40`.
 
 [live] Claude Code runs as `claude -p --output-format stream-json`, with model, turn limit, permission mode, tool lists, session ID and spending limit as flags and the brief on stdin. Evidence: `internal/harness/adapters/engine/claudecode/claudecode.go:57`.
 
@@ -154,7 +154,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 |--------------------------------------------------|--------------------------------------------------------------------------------------------|--------------------------------------|
 | The workspaces file, at start                    | The server does not start                                                                  | `internal/server/server.go:282`      |
 | `kode-stream workspaces check`                   | The check fails                                                                            | `cmd/kode-stream/main.go:106`        |
-| A save of the settings that moves a role there   | The save is refused                                                                        | `internal/harness/harness.go:276`    |
+| A save of the settings that moves a role there   | The save is refused                                                                        | `internal/harness/harness.go:271`    |
 | Settings that had the role there before          | The role stays, so the other settings can be saved. Its runs wait, and the status says why | `internal/harness/credentials.go:42` |
 
 [live] The first three refuse with one text, such as "workspace shop role coder: the image does not hold engine codex, only claudecode". In the workspaces file, a role that names a profile counts as the profile's engine, and a role without a name as the built-in default. A workspace whose harness is off there is not checked. Evidence: `internal/workspace/settingsfile/engines.go:50`, `internal/workspace/hosted/providers.go:32`.
@@ -197,6 +197,6 @@ Changes, diff and plan read the worktree while it exists, else the `harness/*` b
 <!-- chunkId: platform-harness-reference-known-conflicts -->
 <!-- keywords: existing role, lost cli, locked settings -->
 
-- "The server refuses every role on an engine the image lacks." In the settings it refuses only a move to such an engine. A role that was there before stays, and its runs wait. Evidence: `internal/harness/harness.go:274`.
+- "The server refuses every role on an engine the image lacks." In the settings it refuses only a move to such an engine. A role that was there before stays, and its runs wait. Evidence: `internal/harness/harness.go:269`.
 
 The feature itself is [[platform-harness]].

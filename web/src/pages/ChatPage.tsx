@@ -112,10 +112,10 @@ export function ChatPage({ chatId, chats, workspaces, focusComposer, onCreated, 
 		const end = (conversation.turns?.length ?? 0) - conversation.older;
 		// The sort keeps the order of what stands at one position: a stopped answer says so before a later link.
 		return [
-		...conversation.stops.map((at) => ({ id: `stop-${at}`, at, node: <li className="chat-line is-stop">{stoppedText}</li> })),
-		...(notice ? [{ id: 'notice', at: notice.tone === 'plain' ? end : Number.MAX_SAFE_INTEGER, node: notice.tone === 'plain'
-			? <li className="chat-line is-stop">{notice.text}</li>
-			: <li className="chat-line is-warning" role="status"><TriangleAlert size={15} aria-hidden="true" /><span>{notice.text}{notice.detail && <code>{notice.detail}</code>}</span></li> }] : []),
+			...conversation.stops.map((at) => ({ id: `stop-${at}`, at, node: <li className="chat-line is-stop">{stoppedText}</li> })),
+			...(notice ? [{ id: 'notice', at: notice.tone === 'plain' ? end : Number.MAX_SAFE_INTEGER, node: notice.tone === 'plain'
+				? <li className="chat-line is-stop">{notice.text}</li>
+				: <li className="chat-line is-warning" role="status"><TriangleAlert size={15} aria-hidden="true" /><span>{notice.text}{notice.detail && <code>{notice.detail}</code>}</span></li> }] : []),
 			...[...linkLines(timeline, conversation, chat?.workspace, busy, () => void undo()), ...taskCards(timeline, conversation, chatTasks, workspaces, places)].sort((a, b) => a.time - b.time)
 		].sort((a, b) => a.at - b.at);
 	}, [conversation.stops, conversation.turns, conversation.live, conversation.older, notice?.text, notice?.tone, notice?.detail, timeline, chat?.workspace?.id, chat?.workspace?.linkedBy, busy, chatTasks.harness.state, chatTasks.tasks, workspaces, places]);
