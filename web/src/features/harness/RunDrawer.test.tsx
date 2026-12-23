@@ -177,8 +177,7 @@ describe('RunDrawer', () => {
 		expect(drawer.style.getPropertyValue('--drawer-width')).toBe('560px');
 		expect(screen.queryByRole('button', { name: 'Move up' })).not.toBeInTheDocument();
 		const grip = screen.getByRole('button', { name: 'Resize details panel' });
-		// jsdom's PointerEvent drops clientX, so the pointer is a MouseEvent.
-		const pointer = (target: EventTarget, type: string, clientX: number) => act(() => { target.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true })); });
+		const pointer = (target: EventTarget, type: string, clientX: number) => act(() => { target.dispatchEvent(new PointerEvent(type, { clientX, bubbles: true })); });
 		pointer(grip, 'pointerdown', 800);
 		pointer(window, 'pointermove', 600);
 		expect(drawer.style.getPropertyValue('--drawer-width')).toBe('760px');

@@ -15,8 +15,7 @@ function Shell() {
 }
 
 const width = () => screen.getByTestId('shell').style.getPropertyValue('--left-nav-width');
-// jsdom's PointerEvent drops clientX, so the pointer is a MouseEvent.
-const pointer = (target: EventTarget, type: string, clientX: number) => act(() => { target.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true })); });
+const pointer = (target: EventTarget, type: string, clientX: number) => act(() => { target.dispatchEvent(new PointerEvent(type, { clientX, bubbles: true })); });
 function drag(from: number, to: number) {
 	pointer(screen.getByRole('button'), 'pointerdown', from);
 	pointer(window, 'pointermove', to);

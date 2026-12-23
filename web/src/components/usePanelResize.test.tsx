@@ -17,8 +17,7 @@ function Panel({ edge }: { edge: 'left' | 'right' }) {
 	</aside>;
 }
 
-// jsdom's PointerEvent drops clientX, so the pointer is a MouseEvent.
-const pointer = (target: EventTarget, type: string, clientX: number) => act(() => { target.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true })); });
+const pointer = (target: EventTarget, type: string, clientX: number) => act(() => { target.dispatchEvent(new PointerEvent(type, { clientX, bubbles: true })); });
 const panel = () => screen.getByTestId('panel').dataset;
 
 describe('panelUnderDrag', () => {
