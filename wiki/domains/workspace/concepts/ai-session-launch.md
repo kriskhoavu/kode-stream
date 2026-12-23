@@ -8,7 +8,7 @@ sourceRef: |
   PM-018 (plan retired) | External session launch
   PM-020 (plan retired) | Embedded terminal
   PM-027 (plan retired) | Launch composer and layouts
-  KS-012 | The image holds the engines it names
+  KS-012 (plan retired) | The image holds the engines it names
 lastVerified: 2026-12-17
 ---
 

@@ -10,7 +10,7 @@ sourceRef: |
   PM-017 (plan retired) | Rollout and distribution
   PM-023 (plan retired) | Domain-oriented packaging
   KS-002 (plan retired) | Coding CLIs in the image
-  KS-012 | The image holds the engines it names
+  KS-012 (plan retired) | The image holds the engines it names
 lastVerified: 2026-12-23
 ---
 

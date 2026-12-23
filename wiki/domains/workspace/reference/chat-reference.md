@@ -11,14 +11,14 @@ sourceRef: |
   KS-011 (plan retired) | Engine Facts
   KS-011 (plan retired) | Settings
   KS-011 (plan retired) | A chat reads. Changes go through tasks
-  KS-012 | A Claude session is listed, not owned
-  KS-012 | Continue makes a fork
-  KS-012 | Whether a session runs is a hint
-  KS-012 | A fork chat counts its own cost
-  KS-012 | What the store keeps
-  KS-012 | Engine Facts
-  KS-012 | What a long fork costs
-  KS-012 | Not proven
+  KS-012 (plan retired) | A Claude session is listed, not owned
+  KS-012 (plan retired) | Continue makes a fork
+  KS-012 (plan retired) | Whether a session runs is a hint
+  KS-012 (plan retired) | A fork chat counts its own cost
+  KS-012 (plan retired) | What the store keeps
+  KS-012 (plan retired) | Engine Facts
+  KS-012 (plan retired) | What a long fork costs
+  KS-012 (plan retired) | Not proven
 lastVerified: 2026-12-23
 ---
 

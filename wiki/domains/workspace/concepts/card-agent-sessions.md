@@ -9,7 +9,7 @@ sourceRef: |
   PM-043 (plan retired) | Components
   PM-043 (plan retired) | Boundaries
   KS-011 (plan retired) | The page
-  KS-012 | Kode Stream never writes to a Claude session
+  KS-012 (plan retired) | Kode Stream never writes to a Claude session
 lastVerified: 2026-12-23
 ---
 

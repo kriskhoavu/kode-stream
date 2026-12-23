@@ -12,15 +12,15 @@ sourceRef: |
   KS-011 (plan retired) | Non-Goals
   KS-011 (plan retired) | What the store keeps
   KS-011 (plan retired) | The page
-  KS-012 | A Claude session is listed, not owned
-  KS-012 | Where a Claude session shows
-  KS-012 | A person reads a Claude session on the Chat page
-  KS-012 | Continue makes a fork
-  KS-012 | A fork has the chat's rights, not the session's
-  KS-012 | Kode Stream never writes to a Claude session
-  KS-012 | Whether a session runs is a hint
-  KS-012 | A fork chat counts its own cost
-  KS-012 | Risks
+  KS-012 (plan retired) | A Claude session is listed, not owned
+  KS-012 (plan retired) | Where a Claude session shows
+  KS-012 (plan retired) | A person reads a Claude session on the Chat page
+  KS-012 (plan retired) | Continue makes a fork
+  KS-012 (plan retired) | A fork has the chat's rights, not the session's
+  KS-012 (plan retired) | Kode Stream never writes to a Claude session
+  KS-012 (plan retired) | Whether a session runs is a hint
+  KS-012 (plan retired) | A fork chat counts its own cost
+  KS-012 (plan retired) | Risks
 lastVerified: 2026-12-23
 ---
 

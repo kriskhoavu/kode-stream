@@ -10,7 +10,7 @@ sourceRef: |
   KS-004 (plan retired) | Storage
   KS-009 | One store
   KS-011 (plan retired) | What the store keeps
-  KS-012 | What the store keeps
+  KS-012 (plan retired) | What the store keeps
 lastVerified: 2026-12-23
 ---
 

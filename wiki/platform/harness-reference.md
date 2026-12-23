@@ -11,7 +11,7 @@ sourceRef: |
   KS-006 (plan retired) | Implementation plan
   PM-044 (plan retired) | Model policy
   KS-011 (plan retired) | A chat reads. Changes go through tasks
-  KS-012 | The image holds the engines it names
+  KS-012 (plan retired) | The image holds the engines it names
 lastVerified: 2026-12-22
 ---
 

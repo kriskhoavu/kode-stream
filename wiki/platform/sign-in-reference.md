@@ -16,7 +16,7 @@ sourceRef: |
   KS-009 | A server with sign-in keeps its limits
   KS-009 | A route names its capability
   KS-011 (plan retired) | The capability
-  KS-012 | The image holds the engines it names
+  KS-012 (plan retired) | The image holds the engines it names
 lastVerified: 2026-12-22
 ---
 

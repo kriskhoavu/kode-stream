@@ -16,7 +16,7 @@ sourceRef: |
   KS-008 (plan retired) | Provider profiles
   KS-009 | A server with sign-in keeps its limits
   KS-011 (plan retired) | A chat reads. Changes go through tasks
-  KS-012 | The image holds the engines it names
+  KS-012 (plan retired) | The image holds the engines it names
 lastVerified: 2026-12-22
 ---
 

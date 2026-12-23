@@ -7,8 +7,8 @@ summary: Every agent conversation is a session of one of three kinds — interac
 sourceRef: |
   PM-044 (plan retired) | Agent Space sessions
   KS-011 (plan retired) | A chat is a third kind of session
-  KS-012 | Where a Claude session shows
-  KS-012 | A Claude session is listed, not owned
+  KS-012 (plan retired) | Where a Claude session shows
+  KS-012 (plan retired) | A Claude session is listed, not owned
 lastVerified: 2026-12-23
 ---
 
