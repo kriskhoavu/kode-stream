@@ -95,15 +95,15 @@ it first. Otherwise the tap may carry checksums from the losing build.
 
 ## Troubleshooting
 
-| Error                                        | Cause and fix                                                                                                                       |
-|----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| `Dependencies lock file is not found`        | `package-lock.json` is not committed. Commit it. Do not switch CI to `npm install`                                                  |
-| `npm error Exit handler never called!`       | A private-mirror lockfile. The debug log shows `ENOTFOUND`. Node 20 hides it until `Cannot find module 'react'`, so CI pins Node 22 |
-| Tests pass on macOS, fail in CI              | A test asserts at the wrong layer, or shutdown skips its goroutines. Reproduce with `-count=3 -race`                                |
-| Every install fails its checksum             | A URL stayed on the old version. `update_formula.py` refuses this. Always run step 4                                                |
-| `No available formula ... Did you mean ...?` | A stale tap clone. `brew untap kriskhoavu/tap` and reinstall                                                                        |
-| `Homebrew requires formulae to be in a tap`  | Tap a local checkout: `brew tap kriskhoavu/localtest /path/to/homebrew-tap`. Commit first                                           |
-| `SHA256SUMS` returns 404                     | The workflow failed or is still running                                                                                             |
+| Error                                        | Cause and fix                                                                                                   |
+|----------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `Dependencies lock file is not found`        | `package-lock.json` is not committed. Commit it. Do not switch CI to `npm install`                              |
+| `npm error Exit handler never called!`       | A private-mirror lockfile. The debug log shows `ENOTFOUND`. Node 20 hides it until `Cannot find module 'react'` |
+| Tests pass on macOS, fail in CI              | A test asserts at the wrong layer, or shutdown skips its goroutines. Reproduce with `-count=3 -race`            |
+| Every install fails its checksum             | A URL stayed on the old version. `update_formula.py` refuses this. Always run step 4                            |
+| `No available formula ... Did you mean ...?` | A stale tap clone. `brew untap kriskhoavu/tap` and reinstall                                                    |
+| `Homebrew requires formulae to be in a tap`  | Tap a local checkout: `brew tap kriskhoavu/localtest /path/to/homebrew-tap`. Commit first                       |
+| `SHA256SUMS` returns 404                     | The workflow failed or is still running                                                                         |
 
 ## Container Image
 

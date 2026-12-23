@@ -1,8 +1,8 @@
 # One image for every server: the server, Git, bash, Node and the coding CLIs. It starts as a server with sign-in and needs
-# its sign-in settings. KS_AUTH_MODE=none runs it without sign-in. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image.
-ARG RUNTIME_BASE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+# its sign-in settings. KS_AUTH_MODE=none runs it without sign-in. RUNTIME_BASE adds a workspace toolchain: any apt-based image, such as a JDK image. Node needs libatomic1.
+ARG RUNTIME_BASE=debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS node
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS node
 
 # Git tracks the web app's entry page and not its scripts, so the image builds them from the source.
 FROM node AS web-build
@@ -34,7 +34,7 @@ LABEL org.opencontainers.image.title="kode-stream" \
       org.opencontainers.image.created="${BUILD_TIMESTAMP}"
 WORKDIR /app
 RUN apt-get update \
- && apt-get install -y --no-install-recommends bash ca-certificates curl git \
+ && apt-get install -y --no-install-recommends bash ca-certificates curl git libatomic1 \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm

@@ -8,7 +8,7 @@ image, the workspaces file and the harness settings.
 ## The Image
 
 The image is `deploy/docker/image/kode-stream/Dockerfile`, one image for every server. It holds Kode Stream, Git,
-curl, bash, Node 24 and the coding CLIs that its build names. By default that is Claude Code (`claude`) alone.
+curl, bash, Node 26 and the coding CLIs that its build names. By default that is Claude Code (`claude`) alone.
 
 The user is uid 10001, with shell `/bin/bash` and home `/home/kode-stream`, which it owns. Each CLI keeps its state
 under the home. The data directory is `/var/lib/kode-stream`.

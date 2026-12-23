@@ -19,7 +19,7 @@ MANIFEST="$ROOT_DIR/deploy/docker/image/kode-stream/engines"
 DEFAULT_ENGINES="$(sed -n 's/^ARG ENGINES=//p' "$DOCKERFILE")"
 EVERY_ENGINE="$(awk '!/^#/ && NF { print $1 }' "$MANIFEST" | paste -s -d , -)"
 RELEASE_PLATFORM="linux/amd64"
-JDK_BASE="${KS_JDK_BASE:-eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec}"
+JDK_BASE="${KS_JDK_BASE:-eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677}"
 
 log() { printf '[image-check] %s\n' "$*"; }
 

@@ -86,7 +86,7 @@ The container mounts your repository at `/workspace`. `make logs` shows the outp
 
 ### From source
 
-Needs Go 1.27+, Node.js 22, npm and Git.
+Needs Go 1.27+, Node.js 24.15+, npm and Git.
 
 ```bash
 git clone https://github.com/kriskhoavu/kode-stream.git
