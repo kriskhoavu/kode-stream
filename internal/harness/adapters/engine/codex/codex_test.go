@@ -42,7 +42,7 @@ echo '{"type":"turn.completed","usage":{"input_tokens":10,"cached_input_tokens":
 		t.Fatalf("result = %#v", result)
 	}
 	args, _ := os.ReadFile(record + ".args")
-	if !strings.Contains(string(args), "--sandbox\nread-only\n") || !strings.Contains(string(args), "--cd\n"+worktree+"\n") || !strings.HasSuffix(string(args), "-\n") || strings.Contains(string(args), "brief text") {
+	if !strings.Contains(string(args), "--sandbox\nread-only\n") || !strings.Contains(string(args), "--cd\n"+worktree+"\n") || !strings.Contains(string(args), "--config\napproval_policy=\"never\"\n") || !strings.HasSuffix(string(args), "-\n") || strings.Contains(string(args), "brief text") {
 		t.Fatalf("args = %q", args)
 	}
 	if stdin, _ := os.ReadFile(record + ".stdin"); string(stdin) != "brief text" {

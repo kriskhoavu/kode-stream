@@ -60,6 +60,8 @@ func Sandbox(permissionMode string) string {
 
 func Args(invocation ports.Invocation) []string {
 	args := []string{"exec", "--json", "--skip-git-repo-check", "--cd", invocation.WorktreePath, "--sandbox", Sandbox(invocation.PermissionMode)}
+	// Nobody answers an approval in a headless run, so the sandbox is the limit and Codex never asks to leave it.
+	args = append(args, "--config", `approval_policy="never"`)
 	if invocation.Model != "" {
 		args = append(args, "--model", invocation.Model)
 	}
