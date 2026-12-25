@@ -27,6 +27,23 @@ describe('useAppState runtime context', () => {
     });
   });
 
+  it('reports a remote session with the capabilities the server sends', async () => {
+    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({
+      ok: true,
+      json: async () => path === '/api/state'
+        ? { role: 'admin', remote: true, capabilities: { host: false, workspace_registration: false, terminal: false, chat: true } }
+        : []
+    })));
+
+    const { result } = renderHook(() => useAppState());
+
+    await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
+    expect(result.current.runtimeContext).toMatchObject({
+      remote: true,
+      capabilities: { host: false, workspace_registration: false, terminal: false, chat: true }
+    });
+  });
+
   it('fails closed instead of granting an administrator context when state fetch fails', async () => {
     vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve(path === '/api/state'
       ? { ok: false, status: 500, json: async () => ({ error: 'failed' }) }

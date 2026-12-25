@@ -11,7 +11,9 @@ function normalizeRuntimeContext(state?: AppState): RuntimeContext {
   return {
     user: state?.user,
     role: state?.role ?? (state?.user ? 'viewer' : 'admin'),
-    capabilities: { ...openRuntimeContext.capabilities, ...(state?.capabilities ?? {}) }
+    capabilities: { ...openRuntimeContext.capabilities, ...(state?.capabilities ?? {}) },
+    remote: state?.remote === true,
+    remoteAccess: state?.remoteAccess
   };
 }
 

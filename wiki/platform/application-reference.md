@@ -20,7 +20,7 @@ lastVerified: 2026-12-23
 <!-- chunkId: platform-application-reference-boundary -->
 <!-- keywords: Go service, embedded assets, domain packages -->
 
-[live] Kode Stream is one Go binary. The server composes the domain services and exposes them through one Gin transport package. The built web client is embedded in the same binary. Evidence: `internal/server/server.go:61`, `internal/server/api/boundary_test.go:37`.
+[live] Kode Stream is one Go binary. The server composes the domain services and exposes them through one Gin transport package. The built web client is embedded in the same binary. Evidence: `internal/server/server.go:63`, `internal/server/api/boundary_test.go:37`.
 
 Domain packages own behavior. `internal/server/api` owns HTTP adaptation and routes, not domain policy. The package map is in `docs/architecture/overview.md`.
 
@@ -28,7 +28,7 @@ Domain packages own behavior. `internal/server/api` owns HTTP adaptation and rou
 <!-- chunkId: platform-application-reference-frontend -->
 <!-- keywords: React, feature module, shared API, lazy chunks -->
 
-[live] The client is built from feature modules composed by pages. The router and the shared API client are its integration points. Evidence: `web/src/app/router.ts:9`, `web/src/shared/api/index.ts:18`.
+[live] The client is built from feature modules composed by pages. The router and the shared API client are its integration points. Evidence: `web/src/app/router.ts:9`, `web/src/shared/api/index.ts:19`.
 
 Large surfaces may load lazily, but the production build still reports a large main chunk.
 
@@ -62,7 +62,7 @@ Evidence: `deploy/docker/image/kode-stream/engines:3`, `deploy/docker/image/kode
 
 [live] The manifest has Claude Code and Codex. The build fails, and installs nothing, on an id outside the manifest, an empty list or a line of another shape. A test holds that each id of the manifest is an engine of the code. Evidence: `deploy/docker/image/kode-stream/engines:4`, `deploy/docker/image/kode-stream/install-engines.sh:17`, `deploy/docker/image/kode-stream/install-engines.sh:23`, `internal/server/engines_test.go:42`.
 
-[live] An id in `KS_ENGINES` that is no engine stops the server at start and stops `kode-stream workspaces check`. [[platform-harness-reference]] says what refuses a role on an engine that does not count. Evidence: `internal/system/runtime_config.go:167`, `cmd/kode-stream/main.go:98`.
+[live] An id in `KS_ENGINES` that is no engine stops the server at start and stops `kode-stream workspaces check`. [[platform-harness-reference]] says what refuses a role on an engine that does not count. Evidence: `internal/system/runtime_config.go:181`, `cmd/kode-stream/main.go:98`.
 
 [live] `make image-check` builds the default image, one on a JDK base and one with every line of the manifest. Each CLI that an image names must run at the manifest's version, and a CLI that it does not name must not be on the path. Evidence: `scripts/image-check.sh:35`, `scripts/image-check.sh:66`.
 

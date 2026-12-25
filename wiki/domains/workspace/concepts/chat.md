@@ -56,7 +56,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] Claude Code writes a part of an answer to its transcript when that part is complete. A part that the person cut is therefore on the page that saw it, and not on a page that loads the chat later. Evidence: `web/src/features/chat/conversation.ts:4`.
 
-[live] One chat runs one turn at a time, and three chats answer together by default. Settings hold that number and the model. Evidence: `internal/chat/turn.go:51`, `internal/ai/ai_chat_settings.go:10`, `web/src/pages/SettingsPage.tsx:247`.
+[live] One chat runs one turn at a time, and three chats answer together by default. Settings hold that number and the model. Evidence: `internal/chat/turn.go:51`, `internal/ai/ai_chat_settings.go:10`, `web/src/pages/SettingsPage.tsx:263`.
 
 [live] A chat runs on the Claude provider of the AI settings, with that provider's command and profile. Evidence: `internal/ai/ai_chat_settings.go:51`.
 
@@ -121,7 +121,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 - A **hand** marks a chat whose task waits on the person, with a line such as "REQ-3 waits for your approval". Evidence: `web/src/features/chat/chatDisplay.ts:35`.
 - A **running dot** marks a chat whose turn or whose task's run works. The hand wins over the dot. Evidence: `web/src/features/chat/chatDisplay.ts:18`, `web/src/features/chat/ChatHistory.tsx:91`.
-- The **waiting count** counts the chats that wait on the person, not the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:28`, `web/src/App.tsx:144`, `internal/server/chat_tasks.go:68`.
+- The **waiting count** counts the chats that wait on the person, not the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:28`, `web/src/App.tsx:147`, `internal/server/chat_tasks.go:68`.
 
 [live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:32`.
 
@@ -182,7 +182,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-store -->
 <!-- keywords: chats table, chat events, title, transcript, delete -->
 
-[live] The store keeps a chat's title, link, state, the path of its transcript, and what it used. It also keeps when a link changed and which requests the chat created. The title is the only text of a conversation in the store. A chat that continues a Claude session also keeps that session's id and source, as its **origin**. Evidence: `internal/storage/storage_migrations.go:269`, `internal/storage/storage_migrations.go:275`.
+[live] The store keeps a chat's title, link, state, the path of its transcript, and what it used. It also keeps when a link changed and which requests the chat created. The title is the only text of a conversation in the store. A chat that continues a Claude session also keeps that session's id and source, as its **origin**. Evidence: `internal/storage/storage_migrations.go:273`, `internal/storage/storage_migrations.go:279`.
 
 [live] The messages and the answers live in one place: Claude Code's own transcript file. Kode Stream reads the page's text from there. When that file is gone, the chat says so, and a new message starts a new conversation. Evidence: `internal/chat/service.go:191`, `internal/chat/service.go:186`, `internal/chat/turn.go:78`.
 
@@ -194,9 +194,9 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-off -->
 <!-- keywords: capability, ks_disable, sign-in, harness off -->
 
-[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:52`, `web/src/App.tsx:262`.
+[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:285`.
 
-[live] Without the harness, a chat still reads, but it creates no request. Evidence: `internal/server/server.go:138`.
+[live] Without the harness, a chat still reads, but it creates no request. Evidence: `internal/server/server.go:151`.
 
 ## Not supported
 <!-- chunkId: workspace-chat-not-supported -->
@@ -204,7 +204,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] A chat runs on Claude Code only, not on Codex or OpenCode. It has no edit of a workspace, no terminal, no web tool, no file upload and no image. Its agent starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat. Evidence: `internal/server/chat.go:26`, `internal/chat/adapters/claudecode/claudecode.go:24`, `internal/chat/ports.go:10`, `web/src/features/chat/ChatHistory.tsx:43`.
 
-[live] The Claude sessions hold no session of Codex or OpenCode, and no conversation of Claude Desktop's Chat tab, which is in no file of Claude Code. A person cannot write in a Claude session, rename it, archive it or delete it from the Chat page. The page shows no thinking and no tool result. Evidence: `internal/ai/claude_sessions.go:107`, `internal/server/api/gin_routes.go:315`, `web/src/features/chat/useClaudeSession.ts:99`.
+[live] The Claude sessions hold no session of Codex or OpenCode, and no conversation of Claude Desktop's Chat tab, which is in no file of Claude Code. A person cannot write in a Claude session, rename it, archive it or delete it from the Chat page. The page shows no thinking and no tool result. Evidence: `internal/ai/claude_sessions.go:107`, `internal/server/api/gin_routes.go:411`, `web/src/features/chat/useClaudeSession.ts:99`.
 
 [live] A fork made in the middle of a session's turn shows the session's running tool call as finished. The history holds a tool call without its result, and the page marks a call as running only in the chat's own answer. Evidence: `internal/ai/claude_transcript_activity.go:116`, `web/src/features/ai-session/TranscriptTurns.tsx:133`.
 

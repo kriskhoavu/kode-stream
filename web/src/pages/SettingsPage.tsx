@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bot, Database, Palette, RefreshCw, Save, Settings as SettingsIcon, TerminalSquare } from 'lucide-react';
+import { Bot, Database, Palette, RefreshCw, Smartphone, Save, Settings as SettingsIcon, TerminalSquare } from 'lucide-react';
 import { api, statusLabels, statusOrder } from '../shared/api';
 import type { ItemStatus } from '../lib/types';
 import type { AppSettings } from '../features/settings/appSettings';
@@ -8,26 +8,40 @@ import { providerEngines } from '../lib/types';
 import type { AICapabilityKind, AILaunchTemplate, AISettings, HarnessProfileStatus } from '../lib/types';
 import { ProfileSelect } from '../features/harness/settingsFields';
 import { StorageSettings } from '../features/settings/StorageSettings';
-import { useCapability } from '../app/runtimeCapabilities';
+import { RemoteAccessSettings } from '../features/remote/RemoteAccessSettings';
+import { openRemoteSettingsEvent, remoteActivityUnseen } from '../features/remote/remoteNotice';
+import { useCapability, useRemoteAccess, useRemoteSession, useSignedIn } from '../app/runtimeCapabilities';
 import { themeDetails, themeIds, themeSwatches, useThemeMode } from '../app/theme';
 import { HarnessSettingsSection } from '../features/workstream/HarnessSettingsSection';
 import '../features/harness/harness.css';
 import '../features/settings/settings.css';
 
-type SettingsArea = 'appearance' | 'ai' | 'harness' | 'storage';
+type SettingsArea = 'appearance' | 'ai' | 'harness' | 'storage' | 'remote';
 
-const areas: { id: SettingsArea; label: string; hint: string; icon: typeof Palette }[] = [
+const allAreas: { id: SettingsArea; label: string; hint: string; icon: typeof Palette }[] = [
   { id: 'appearance', label: 'Appearance', hint: 'Theme and board columns', icon: Palette },
   { id: 'ai', label: 'AI tools', hint: 'Providers and terminals', icon: TerminalSquare },
   { id: 'harness', label: 'Headless', hint: 'Defaults and role pauses', icon: Bot },
-  { id: 'storage', label: 'Storage', hint: 'Where app state lives', icon: Database }
+  { id: 'storage', label: 'Storage', hint: 'Where app state lives', icon: Database },
+  { id: 'remote', label: 'Remote access', hint: 'Your devices over Tailscale', icon: Smartphone }
 ];
 
 export function SettingsPage({ settings, onChange }: { settings: AppSettings; onChange: (settings: AppSettings) => void }) {
   const visible = new Set(settings.visibleWorkstreamStatuses);
   const ai = useAISettings();
   const chat = useCapability('chat');
-  const [area, setArea] = useState<SettingsArea>('appearance');
+  const remoteSession = useRemoteSession();
+  const signedIn = useSignedIn();
+  // Remote access is managed at the machine, on a server nobody signs in to.
+  const areas = allAreas.filter((candidate) => candidate.id !== 'remote' || (!remoteSession && !signedIn));
+  const remoteAccess = useRemoteAccess();
+  // Unseen remote activity opens Settings on Remote access, where the owner reads it.
+  const [area, setArea] = useState<SettingsArea>(() => !remoteSession && remoteActivityUnseen(remoteAccess?.activityAt) ? 'remote' : 'appearance');
+  useEffect(() => {
+    const open = () => setArea('remote');
+    window.addEventListener(openRemoteSettingsEvent, open);
+    return () => window.removeEventListener(openRemoteSettingsEvent, open);
+  }, []);
   const mode = useThemeMode();
   const profiles = useProviderProfiles(area === 'ai');
   const current = areas.find((candidate) => candidate.id === area) ?? areas[0];
@@ -174,6 +188,8 @@ export function SettingsPage({ settings, onChange }: { settings: AppSettings; on
           {current.id === 'harness' && <HarnessSettingsSection />}
 
           {current.id === 'storage' && <StorageSettings />}
+
+          {current.id === 'remote' && <RemoteAccessSettings />}
         </div>
       </div>
     </section>

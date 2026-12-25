@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"kode-stream/internal/common/models"
+	"kode-stream/internal/remote"
 )
 
 type routeAccess string
@@ -26,12 +27,26 @@ type routeSpec struct {
 
 type routePolicy struct {
 	capability models.Capability
+	// localOnly marks a route a remote request never gets, whatever its capabilities.
+	localOnly bool
 }
 
 func (a *API) registerGinRoutes(api *gin.RouterGroup) {
-	routes := routeManifest(a)
+	registerRoutes(api, routeManifest(a), a.auth, a.remoteRefusals)
+}
+
+// registerRoutes puts every route behind its gate. A route with no policy or no remote decision stops the server.
+func registerRoutes(api *gin.RouterGroup, routes []routeSpec, auth *authController, refusals *remote.Refusals) {
 	for _, route := range routes {
+		localOnly, decided := remoteDecision(route)
+		if !decided {
+			panic("API route has no remote decision: " + route.method + " " + route.path + " (family " + route.owner + ")")
+		}
 		if route.access == publicRoute {
+			if localOnly {
+				api.Handle(route.method, route.path, localOnlyRoute(refusals), route.handler)
+				continue
+			}
 			api.Handle(route.method, route.path, route.handler)
 		}
 	}
@@ -41,8 +56,79 @@ func (a *API) registerGinRoutes(api *gin.RouterGroup) {
 			if !ok {
 				panic("protected API route has no authorization policy: " + route.method + " " + route.path)
 			}
-			api.Handle(route.method, route.path, a.auth.authMiddleware(policy), route.handler)
+			api.Handle(route.method, route.path, auth.authMiddleware(policy), route.handler)
 		}
+	}
+}
+
+// remoteFamilies says, for every route family, whether a remote request may reach it at all. A family that is not
+// here fails registration, so a new one cannot open to a remote session by default. False makes the whole family
+// local-only. A paired browser is the owner, so a family is closed only when a remote browser is never its caller.
+var remoteFamilies = map[string]bool{
+	"health": true,
+	// Sign-in routes serve a server with sign-in, which takes no remote access.
+	"auth": false,
+	// The bot routes take whoever holds the bot's token, and a turn's own process calls the chat tools.
+	"harness-bot":      false,
+	"chat-tools":       false,
+	"hosted-workspace": true,
+	"audit":            true,
+	"navigation":       true,
+	"system":           true,
+	"storage":          true,
+	"canvas":           true,
+	"state":            true,
+	"search":           true,
+	"ai":               true,
+	"workspace":        true,
+	"workspace-files":  true,
+	"workspace-search": true,
+	"workspace-health": true,
+	"workspace-stream": true,
+	"item":             true,
+	"item-search":      true,
+	"jira":             true,
+	"knowledge":        true,
+	"verification":     true,
+	"git":              true,
+	"harness":          true,
+	"chat":             true,
+	// Redeeming a code and ending one's own session are the remote routes. The rest of the family is local-only.
+	"remote": true,
+}
+
+// localOnlyRoutes are the routes of an open family that a remote request never gets: the ones that manage remote
+// access. A pairing starts only at the machine, and only the machine sees and ends other sessions and sees who was
+// refused. They guard the app's screens, not a paired session: its terminal is a process on the machine. The value
+// is the reason.
+var localOnlyRoutes = map[string]string{
+	http.MethodGet + " /remote/access":          "remote access is managed at the machine",
+	http.MethodPost + " /remote/pairings":       "a pairing starts only at the machine",
+	http.MethodGet + " /remote/sessions":        "a remote browser sees no other session",
+	http.MethodDelete + " /remote/sessions/:id": "a remote browser ends only its own session",
+	http.MethodDelete + " /remote/sessions":     "a remote browser ends only its own session",
+	http.MethodDelete + " /remote/attempts":     "only the machine sees and clears the refused attempts",
+}
+
+// remoteDecision says whether a remote request never gets the route. It decides nothing for a family remoteFamilies
+// does not name.
+func remoteDecision(route routeSpec) (localOnly, decided bool) {
+	open, known := remoteFamilies[route.owner]
+	if !known {
+		return false, false
+	}
+	_, listed := localOnlyRoutes[route.method+" "+route.path]
+	return !open || listed, true
+}
+
+func localOnlyRoute(refusals *remote.Refusals) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if remote.Is(c.Request.Context()) {
+			refuseRemote(c.Writer, refusals)
+			c.Abort()
+			return
+		}
+		c.Next()
 	}
 }
 
@@ -71,11 +157,16 @@ var hostRoutes = map[string]bool{
 	http.MethodPut + " /system/config-paths":      true,
 }
 
-// policyForRoute declares the capability of every protected route. It is the only gate: a route answers 403 when its
-// capability is off for the person on this server. A route family fails registration until its policy is declared
-// here, even for GET.
+// policyForRoute declares the capability of every protected route, and whether it is local-only. It is the only gate:
+// a route answers 403 when its capability is off for the person on this server, and a remote request gets 403 from a
+// local-only route. No capability is taken from a remote session. A route family fails registration until its
+// policy and its remote decision are declared here, even for GET.
 func policyForRoute(route routeSpec) (routePolicy, bool) {
-	policy := routePolicy{capability: models.CapabilityRead}
+	localOnly, decided := remoteDecision(route)
+	if !decided {
+		return routePolicy{}, false
+	}
+	policy := routePolicy{capability: models.CapabilityRead, localOnly: localOnly}
 	if registrationRoutes[route.method+" "+route.path] {
 		policy.capability = models.CapabilityWorkspaceRegistration
 		return policy, true
@@ -103,6 +194,11 @@ func policyForRoute(route routeSpec) (routePolicy, bool) {
 		// The review session is a person's terminal in the run's worktree.
 		if strings.HasSuffix(route.path, "/review-session") {
 			policy.capability = models.CapabilityTerminal
+		}
+	case "remote":
+		// Managing remote access is the server's own setting. A remote browser only pairs and ends its own session.
+		if localOnly {
+			policy.capability = models.CapabilitySystem
 		}
 	case "chat":
 		// A list of chats is personal, so reading one needs the capability too.
@@ -315,6 +411,15 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodGet, "/chat/claude-sessions", "chat", protectedRoute, a.chat.route(a.chat.claudeSessions)},
 		{http.MethodGet, "/chat/claude-sessions/:id/turns", "chat", protectedRoute, a.chat.route(a.chat.claudeSessionTurns)},
 		{http.MethodPost, "/chat/tools/call", "chat-tools", protectedRoute, a.chat.route(a.chat.callTool)},
+
+		{http.MethodGet, "/remote/access", "remote", protectedRoute, ginHTTPHandler(a.remote.access)},
+		{http.MethodPost, "/remote/pairings", "remote", protectedRoute, ginHTTPHandler(a.remote.createPairing)},
+		{http.MethodGet, "/remote/sessions", "remote", protectedRoute, ginHTTPHandler(a.remote.sessions)},
+		{http.MethodDelete, "/remote/sessions/:id", "remote", protectedRoute, ginHTTPHandler(a.remote.endSession)},
+		{http.MethodDelete, "/remote/sessions", "remote", protectedRoute, ginHTTPHandler(a.remote.endSessions)},
+		{http.MethodDelete, "/remote/attempts", "remote", protectedRoute, ginHTTPHandler(a.remote.clearAttempts)},
+		{http.MethodPost, "/remote/pair", "remote", protectedRoute, ginHTTPHandler(a.remote.pair)},
+		{http.MethodPost, "/remote/session/end", "remote", protectedRoute, ginHTTPHandler(a.remote.endOwnSession)},
 	}
 }
 

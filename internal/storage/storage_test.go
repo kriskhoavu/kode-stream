@@ -30,8 +30,8 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 	if !health.OK {
 		t.Fatalf("health = %#v", health)
 	}
-	if health.MigrationVersion != 20 {
-		t.Fatalf("health = %#v, want sqlite version 20", health)
+	if health.MigrationVersion != 21 {
+		t.Fatalf("health = %#v, want sqlite version 21", health)
 	}
 	for _, table := range []string{"workspaces", "branch_scans", "indexed_items", "canvas_layouts", "canvas_placements", "ai_session_records", "harness_tasks", "harness_events", "harness_settings", "chats", "chat_events"} {
 		var name string
@@ -71,7 +71,7 @@ func TestSQLiteOwnershipMigrationsUpgradeExistingSchemaWithoutReset(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 20 {
+	if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 21 {
 		t.Fatalf("upgrade version=%d err=%v", version, err)
 	}
 	var owner string
@@ -477,7 +477,7 @@ func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
 	}
 	defer fresh.Close()
 	for name, db := range map[string]*sql.DB{"holding": holding, "fresh": fresh} {
-		if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 20 {
+		if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 21 {
 			t.Fatalf("%s: version=%d err=%v", name, version, err)
 		}
 		for _, table := range cloudAccessStateTables {

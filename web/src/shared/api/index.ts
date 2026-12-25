@@ -7,6 +7,7 @@ import { gitApi } from './gitApi';
 import { harnessApi } from './harnessApi';
 import { itemApi } from './itemApi';
 import { knowledgeApi } from './knowledgeApi';
+import { remoteApi } from './remoteApi';
 import { systemApi } from './systemApi';
 import { verificationApi } from './verificationApi';
 import { workspaceApi } from './workspaceApi';
@@ -28,5 +29,6 @@ export const api = {
 	...itemApi,
 	...gitApi,
 	...harnessApi,
+	...remoteApi,
 };
 

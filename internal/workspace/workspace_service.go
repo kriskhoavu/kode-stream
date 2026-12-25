@@ -24,6 +24,19 @@ type StateResult struct {
 	User           *models.User               `json:"user,omitempty"`
 	Role           models.Role                `json:"role,omitempty"`
 	Capabilities   map[models.Capability]bool `json:"capabilities,omitempty"`
+	// Remote says the request came through remote access. The capabilities are the same as at the machine.
+	Remote bool `json:"remote,omitempty"`
+	// RemoteAccess is set on a server that was started with remote access.
+	RemoteAccess *RemoteAccess `json:"remoteAccess,omitempty"`
+}
+
+// RemoteAccess says whether the remote listener answers, and where.
+type RemoteAccess struct {
+	On  bool   `json:"on"`
+	URL string `json:"url,omitempty"`
+	// ActivityAt is when an unknown device last tried to connect or a browser last paired. Only the machine's own
+	// browser reads it.
+	ActivityAt *time.Time `json:"activityAt,omitempty"`
 }
 
 type SourceStructureSaveResult struct {

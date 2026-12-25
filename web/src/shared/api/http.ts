@@ -20,6 +20,9 @@ export class ApiError extends Error {
   }
 }
 
+export const remotePairingRequired = 'remote_pairing_required';
+export const remotePairingRequiredEvent = 'kode-stream:remote-pairing-required';
+
 export const inFlightRequests = new Map<string, Promise<unknown>>();
 export const maxJSONResponseBytes = 2 * 1024 * 1024;
 export const maxSSEBufferBytes = 256 * 1024;
@@ -44,6 +47,8 @@ export async function request<T>(path: string, options?: RequestInit, dedupe = o
     });
     const payload = await readJSONResponse(res);
     if (!res.ok) {
+      // Remote access answers this to a browser with no remote session. The app then shows how to pair, and nothing else.
+      if (res.status === 401 && stringField(payload, 'code') === remotePairingRequired) window.dispatchEvent(new Event(remotePairingRequiredEvent));
       throw new ApiError(stringField(payload, 'error') || stringField(payload, 'message') || `Request failed: ${res.status}`, stringField(payload, 'recoveryHint'), stringField(payload, 'operationLog') || stringField(payload, 'log'), { code: stringField(payload, 'code'), nodeIds: arrayField(payload, 'nodeIds'), details: recordField(payload, 'details'), status: res.status });
     }
     return payload as T;

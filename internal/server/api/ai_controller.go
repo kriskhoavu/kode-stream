@@ -257,7 +257,7 @@ func (a *aiController) embeddedAISessionChannel(w http.ResponseWriter, r *http.R
 		return
 	}
 	upgrader := websocket.Upgrader{CheckOrigin: func(request *http.Request) bool {
-		return request.Header.Get("Origin") == "http://"+request.Host || request.Header.Get("Origin") == "https://"+request.Host
+		return websocketOriginAllowed(request, a.runtimeConfig.SignIn())
 	}}
 	connection, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {

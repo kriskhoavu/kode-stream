@@ -7,6 +7,8 @@ lists the remotes an admin may add as hosted workspaces. Every server keeps its 
 ```mermaid
 flowchart TB
   person[Browser] -->|no sign-in| api[Kode Stream server]
+  device[Paired browser on the tailnet] -->|HTTPS| serve[tailscale serve]
+  serve -->|remote listener, loopback| api
   person -->|sign-in| gateway[OAuth2Proxy / identity provider]
   gateway -->|signed identity| api
   bot[Chat bot] -->|Bearer token| api
@@ -35,6 +37,24 @@ kode-stream serve -port 4317
 
 The Docker variant runs the server and tools in a container and mounts the host repository at `/workspace`. See the
 [`none` stack](../../../deploy/docker/local/none/README.md).
+
+## Remote Access
+
+A login in `KS_TAILSCALE_USERS` gives a server nobody signs in to a second listener, the remote listener. Both listeners bind
+`127.0.0.1`. The local listener serves the browser on the machine. Only `tailscale serve` forwards to the remote
+listener, on a port the operating system picks. A request is remote because of the listener it arrived on, never
+because of a header.
+
+A remote request passes five gates, and each one fails closed: the machine's exact MagicDNS name as `Host`, the marks
+`serve` sets, a login in `KS_TAILSCALE_USERS`, a remote session that a pairing at the machine created, and the route
+policy with its local-only routes. A paired browser holds the capabilities of a local request, and only the routes
+that manage remote access stay at the machine. The machine lists every device that was refused at the login or the
+session gate. `serve` runs as a guarded child of the server, and a watchdog closes
+the remote listener when Funnel appears or the handler changes.
+
+On both listeners the server checks the Host and the origin of every request. Behavior is in the
+[remote access reference](../../../wiki/platform/remote-access-reference.md), and the procedure is in
+[remote access](../../../deploy/remote-access.md).
 
 ## With Sign-In
 

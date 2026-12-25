@@ -167,12 +167,28 @@ Kode Stream keeps its own state outside your repositories:
 ## Safety
 
 - The server listens on loopback by default.
+- Without sign-in, the server refuses a request whose Host or origin is not its own.
 - Writes stay inside the folders you configure.
 - A Markdown save needs the file's expected content hash, so it never overwrites a newer version.
 - File access refuses path traversal and symlink escapes.
 - A commit stages only the files you select.
 - Pull and branch switch refuse to run on uncommitted changes.
 - Kode Stream stores no credentials.
+
+## Remote access
+
+Your own devices can reach Kode Stream on your machine through Tailscale. The server opens no public port.
+
+1. Set the Tailscale logins that may connect: `export KS_TAILSCALE_USERS=you@example.com`. A login in this list
+   turns remote access on.
+2. Start the server with `kode-stream serve`. It prints the remote address.
+3. On the machine, open Settings, then Remote access, and select **Create pairing**.
+4. Scan the QR code with your phone, or open the link in its browser.
+
+A browser must be paired before the server answers it, and a pairing link works once, for five minutes. A paired
+browser can do what you do at the machine, so pair only your own devices. The machine lists every unknown device
+that tries to connect. See
+[remote access](deploy/remote-access.md) for the prerequisites and the tailnet policy.
 
 ## Command line
 

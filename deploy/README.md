@@ -7,6 +7,7 @@ Operator procedures. Reference lives in [`docs/`](../docs/README.md) and the [wi
 | Docker   | [`none`](docker/local/none/README.md), [`oauth2_proxy`](docker/local/oauth2_proxy/README.md) | `docker/local/<stack>/compose.yaml` and `run.sh` |
 | Cluster  | [Cluster deployment](cluster-deployment.md)                                                  | A hosted VM or container                         |
 | Harness  | [Harness server](headless-harness.md)                                                        | A server with sign-in running the harness        |
+| Remote   | [Remote access](remote-access.md)                                                            | Tailscale `serve` on a machine without sign-in   |
 | Homebrew | [Release](homebrew/release.md), [Tap bootstrap](homebrew/homebrew-tap-bootstrap.md)          | `cmd/scripts/distribution/`                      |
 
 `docker/image/` holds one folder per image. `docker/local/` holds the one-machine Compose stacks. Every image builds

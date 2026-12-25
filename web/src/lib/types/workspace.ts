@@ -2,6 +2,7 @@ import { type WorkspaceSourceLike } from './common';
 import { type ScanResult } from './item';
 import { type JiraConnection } from './jira';
 import { type KnowledgeSettings } from './knowledge';
+import { type RemoteAccessState } from './remote';
 import { type WorkspaceRuntimeConfig } from './runtime';
 
 export interface WorkspaceConfig {
@@ -58,6 +59,10 @@ export interface RuntimeContext {
   user?: User;
   role?: Role;
   capabilities: Record<Capability, boolean>;
+  /** This browser reaches the server through remote access, not at the machine. */
+  remote?: boolean;
+  /** Set on a server that was started with remote access. */
+  remoteAccess?: RemoteAccessState;
 }
 
 export interface WorkspaceImportIssue {

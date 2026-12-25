@@ -262,6 +262,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 20,
 		Name:    "chat_origin",
 		SQL:     chatOriginSQL,
+	}, {
+		Version: 21,
+		Name:    "remote_sessions",
+		SQL:     remoteSessionsSQL,
 	}}
 }
 

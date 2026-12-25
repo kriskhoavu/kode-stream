@@ -31,3 +31,19 @@ export function useRuntimeContext(): RuntimeContext {
 export function useCapability(capability: Capability): boolean {
   return useContext(RuntimeContextValue).capabilities[capability] !== false;
 }
+
+// A remote session reaches the server through remote access. It holds what the machine's own browser holds, and the
+// server refuses it only the routes that manage remote access.
+export function useRemoteSession(): boolean {
+  return useContext(RuntimeContextValue).remote === true;
+}
+
+// Remote access as the server reports it on both listeners: undefined on a server started without it.
+export function useRemoteAccess() {
+  return useContext(RuntimeContextValue).remoteAccess;
+}
+
+// A server people sign in to names the person. Remote access exists only on a server nobody signs in to.
+export function useSignedIn(): boolean {
+  return useContext(RuntimeContextValue).user !== undefined;
+}

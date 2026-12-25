@@ -9,6 +9,7 @@ import (
 
 	"kode-stream/internal/audit"
 	"kode-stream/internal/common/models"
+	"kode-stream/internal/remote"
 	appsearch "kode-stream/internal/search"
 	"kode-stream/internal/system"
 	appworkspace "kode-stream/internal/workspace"
@@ -34,6 +35,7 @@ type auditEventReader interface {
 type stateController struct {
 	workspaces    *appworkspace.Service
 	runtimeConfig system.RuntimeConfig
+	remote        *RemoteServices
 }
 
 type searchController struct{ search *appsearch.SearchService }
@@ -56,6 +58,18 @@ func (a *stateController) state(w http.ResponseWriter, r *http.Request) {
 		state.Role = session.User.Role
 	}
 	state.Capabilities = a.runtimeConfig.Capabilities(state.Role)
+	// Both listeners say that remote access is on, so nobody forgets an open way in.
+	if a.remote != nil && a.remote.State != nil {
+		access := a.remote.State.Snapshot()
+		state.RemoteAccess = &appworkspace.RemoteAccess{On: access.On, URL: access.URL}
+		// A remote browser never learns who else tried to connect.
+		if at := a.remote.Activity.At(); !at.IsZero() && !remote.Is(r.Context()) {
+			state.RemoteAccess.ActivityAt = &at
+		}
+	}
+	if remote.Is(r.Context()) {
+		state.Remote = true
+	}
 	respond(w, state, err)
 }
 

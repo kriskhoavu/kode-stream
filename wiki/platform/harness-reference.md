@@ -19,7 +19,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file, the Canvas and the chat import only its `domain` and `profiles` packages, and the chat imports `domain` alone. Evidence: `internal/server/server.go:242`, `internal/storage/storage.go:46`, `internal/canvas/agent_nodes.go:9`, `internal/chat/ports.go:7`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file, the Canvas and the chat import only its `domain` and `profiles` packages, and the chat imports `domain` alone. Evidence: `internal/server/server.go:259`, `internal/storage/storage.go:47`, `internal/canvas/agent_nodes.go:9`, `internal/chat/ports.go:7`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
@@ -152,7 +152,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 
 | Where a role names an engine that does not count | What happens                                                                               | Evidence                             |
 |--------------------------------------------------|--------------------------------------------------------------------------------------------|--------------------------------------|
-| The workspaces file, at start                    | The server does not start                                                                  | `internal/server/server.go:282`      |
+| The workspaces file, at start                    | The server does not start                                                                  | `internal/server/server.go:299`      |
 | `kode-stream workspaces check`                   | The check fails                                                                            | `cmd/kode-stream/main.go:106`        |
 | A save of the settings that moves a role there   | The save is refused                                                                        | `internal/harness/harness.go:271`    |
 | Settings that had the role there before          | The role stays, so the other settings can be saved. Its runs wait, and the status says why | `internal/harness/credentials.go:42` |
@@ -171,7 +171,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 <!-- chunkId: platform-harness-reference-api -->
 <!-- keywords: capability, event stream, last-event-id, transcript -->
 
-[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability, and the review session needs `terminal`. Evidence: `internal/server/api/gin_routes.go:99`, `internal/server/api/gin_routes.go:104`.
+[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability, and the review session needs `terminal`. Evidence: `internal/server/api/gin_routes.go:190`, `internal/server/api/gin_routes.go:195`.
 
 | Route                                                | Behavior                                                                                                                                     |
 |------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|

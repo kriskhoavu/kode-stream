@@ -12,3 +12,4 @@ export * from './workspaceFiles';
 export * from './git';
 export * from './harness';
 export * from './chat';
+export * from './remote';

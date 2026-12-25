@@ -34,7 +34,7 @@ A URL with credentials is never persisted. Deleting a managed clone requires the
 <!-- chunkId: workspace-lifecycle-reference-import -->
 <!-- keywords: preview, candidate key, registry yaml, scan failed -->
 
-[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:198`.
+[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:294`.
 
 | Method | Path                             | Purpose                                      |
 |--------|----------------------------------|----------------------------------------------|
@@ -83,7 +83,7 @@ Audit records keep workspace, item, path, operation, duration, status, message, 
 <!-- chunkId: workspace-lifecycle-reference-health -->
 <!-- keywords: application health, database health, runtime health -->
 
-[live] The health controller serves application health at `/api/health`. The runtime service evaluates workspace runtime health. They are different signals. Evidence: `internal/server/api/transport_controller.go:45`, `internal/runtime/runtime_service.go:348`.
+[live] The health controller serves application health at `/api/health`. The runtime service evaluates workspace runtime health. They are different signals. Evidence: `internal/server/api/transport_controller.go:47`, `internal/runtime/runtime_service.go:348`.
 
 ## Not supported
 <!-- chunkId: workspace-lifecycle-reference-not-supported -->

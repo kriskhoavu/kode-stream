@@ -57,6 +57,9 @@ func withTestRuntime(api *API, config system.RuntimeConfig) *API {
 	api.auth.runtimeConfig = config
 	api.state.runtimeConfig = config
 	api.aiSessions.runtimeConfig = config
+	if api.remote != nil {
+		api.remote.runtimeConfig = config
+	}
 	return api
 }
 
@@ -994,6 +997,7 @@ func TestZeroValueAPIRoutesReturnUnavailableForExtractedControllers(t *testing.T
 		{name: "Harness", owner: "harness", method: http.MethodGet, path: "/api/harness/status", status: http.StatusServiceUnavailable},
 		{name: "Chat", owner: "chat", method: http.MethodGet, path: "/api/chat/sessions", status: http.StatusServiceUnavailable},
 		{name: "Chat tools", owner: "chat-tools", method: http.MethodPost, path: "/api/chat/tools/call", status: http.StatusServiceUnavailable},
+		{name: "Remote access", owner: "remote", method: http.MethodGet, path: "/api/remote/access", status: http.StatusOK},
 		{name: "Workspace stream", owner: "workspace-stream", method: http.MethodPost, path: "/api/workspaces/stream-create", body: `{}`, status: http.StatusServiceUnavailable},
 	}
 	covered := map[string]bool{}

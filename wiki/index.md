@@ -66,14 +66,15 @@ that matters is the `lastVerified` column below, which is each page's own.
 
 | Page                                                                                     | Slug                               | Type      | Tier | lastVerified | Summary                                                                                                                                                                                      |
 |------------------------------------------------------------------------------------------|------------------------------------|-----------|------|--------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [API Transport Reference](platform/api-transport-reference.md)                           | `platform-api-transport-reference` | REFERENCE | page | 2026-12-22   | Reference for the single Gin API transport, route ownership, middleware, and migration measurements.                                                                                         |
+| [API Transport Reference](platform/api-transport-reference.md)                           | `platform-api-transport-reference` | REFERENCE | page | 2026-12-24   | Reference for the single Gin API transport, route ownership, middleware, origin checks, and migration measurements.                                                                          |
 | [Application Architecture And Distribution Reference](platform/application-reference.md) | `platform-application-reference`   | REFERENCE | page | 2026-12-23   | Reference for Kode Stream's domain-service architecture, centralized API transport, embedded frontend, packaged release boundary, container image, and the coding CLIs that the image holds. |
 | [Documentation Boundary](platform/documentation-audit.md)                                | `platform-documentation-audit`     | REFERENCE | page | never        | Which repository folder owns which kind of documentation, so each fact has one home.                                                                                                         |
 | [Harness Bot Contract](platform/harness-bot-contract.md)                                 | `platform-harness-bot-contract`    | REFERENCE | page | 2026-12-22   | The API chat-bot calls to read and decide harness work, and the signed webhook the harness sends it.                                                                                         |
 | [Engineering Harness Reference](platform/harness-reference.md)                           | `platform-harness-reference`       | REFERENCE | page | 2026-12-22   | Reference for the harness's storage, queue, state machines, stages, engine adapters, scope rules, and the board's API.                                                                       |
 | [Engineering Harness](platform/harness.md)                                               | `platform-harness`                 | CONCEPT   | page | 2026-12-22   | The harness finds issues, ranks them, and runs coding CLIs in worktrees from plan to draft pull request, with a person approving each gate.                                                  |
+| [Remote Access Reference](platform/remote-access-reference.md)                           | `platform-remote-access-reference` | REFERENCE | page | 2026-12-25   | Reference for remote access through Tailscale serve, its five gates, pairing, remote sessions, local-only routes and the list of unknown devices.                                            |
 | [Sign-In Reference](platform/sign-in-reference.md)                                       | `platform-sign-in-reference`       | REFERENCE | page | 2026-12-22   | Reference for the three settings that describe a server, the server with sign-in, capabilities by role and hosted workspaces.                                                                |
-| [Storage Reference](platform/storage-reference.md)                                       | `platform-storage-reference`       | REFERENCE | page | 2026-12-23   | Reference for the store, its settings, its repositories, what it keeps of a chat and of a Claude session, and backup.                                                                        |
+| [Storage Reference](platform/storage-reference.md)                                       | `platform-storage-reference`       | REFERENCE | page | 2026-12-24   | Reference for the store, its settings, its repositories, what it keeps of a chat and of a Claude session, and backup.                                                                        |
 
 ## e2e-testing
 
@@ -102,7 +103,7 @@ that matters is the `lastVerified` column below, which is each page's own.
 
 ## Coverage
 
-48 pages in 7 groups. 37 carry a verification date; 11 carry `never`.
+49 pages in 7 groups. 38 carry a verification date; 11 carry `never`.
 
 Regenerate with:
 

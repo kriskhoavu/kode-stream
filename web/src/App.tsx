@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useDismiss } from './components/useDismiss';
 import { LeftNav, WorkspaceMenu } from './app/AppNavigation';
-import { Bell, ChevronDown, Globe, GripVertical, KanbanSquare as WorkstreamIcon, Menu, Moon, Search, Sun, Settings } from 'lucide-react';
+import { Bell, ChevronDown, Globe, GripVertical, KanbanSquare as WorkstreamIcon, LogOut, Menu, Moon, Search, Sun, Settings } from 'lucide-react';
 import type { WorkspaceConfig } from './lib/types';
 import { useAppState } from './app/useAppState';
 import { useLeftNavWidth } from './app/useLeftNavWidth';
@@ -25,6 +25,8 @@ import { useChats } from './features/chat/useChats';
 import { useClaudeSessions } from './features/chat/useClaudeSessions';
 import { runItemId } from './features/workstream/runItem';
 import './features/harness/harness.css';
+import { openRemoteSettingsEvent, useRemoteNotice } from './features/remote/remoteNotice';
+import './features/remote/remote.css';
 
 const WorkstreamPage = lazy(() => import('./pages/WorkstreamPage').then((module) => ({ default: module.WorkstreamPage })));
 const ItemWorkspacePage = lazy(() => import('./pages/ItemWorkspacePage').then((module) => ({ default: module.ItemWorkspacePage })));
@@ -62,6 +64,7 @@ export function App() {
   const [activityOpen, setActivityOpen] = useState(false);
   const [appSettings, setAppSettings] = useAppSettings();
   const quickSwitcher = useQuickSwitcher();
+  const remoteNotice = useRemoteNotice(runtimeContext);
   const chatOn = runtimeContext.capabilities.chat !== false;
   const chats = useChats(chatOn);
   const waiting = waitingChats(chats.list);
@@ -159,6 +162,7 @@ export function App() {
           }} />}
         </div>}
         <div className="topbar-actions">
+          {runtimeContext.remoteAccess?.on && <span className="remote-access-badge" role="status" title={runtimeContext.remote ? 'You reach this server through remote access.' : `Remote access is on at ${runtimeContext.remoteAccess.url ?? 'this machine'}.`}>{runtimeContext.remote ? 'Remote session' : 'Remote access on'}</span>}
           <button className="search-trigger" type="button" onClick={() => {
             setWorkspaceMenuOpen(false);
             setProfileMenuOpen(false);
@@ -213,6 +217,18 @@ export function App() {
                   <Settings size={15} />
                   <span>Settings</span>
                 </button>
+                {runtimeContext.remote && <button
+                  className="profile-menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    void api.endOwnRemoteSession().finally(() => window.location.reload());
+                  }}
+                >
+                  <LogOut size={15} />
+                  <span>End remote session</span>
+                </button>}
                 {person && <button
                   className="profile-menu-item"
                   type="button"
@@ -235,6 +251,13 @@ export function App() {
       {quickSwitcher.open && <SearchDialog workspaceId={activeRepo?.id} onClose={quickSwitcher.close} onNavigate={(path) => navigate(routeFromNavigationPath(path))} />}
 
       <main id="app-main" className="main-content" tabIndex={-1} inert={drawer}>
+        {remoteNotice && <section className="remote-notice" role="status">
+          <p>An unknown device tried to connect, or a new browser paired. Review it in Settings, Remote access.</p>
+          <button type="button" className="secondary" onClick={() => {
+            navigate({ name: 'settings' });
+            window.dispatchEvent(new Event(openRemoteSettingsEvent));
+          }}>Review</button>
+        </section>}
         {dataStatus === 'unavailable' && <section className="empty-state" role="alert"><p>Application data is unavailable. Your existing workspace view is retained.</p><button type="button" className="primary" onClick={() => void refreshAppData()}>Retry</button></section>}
         {route.name === 'workstream' && <Suspense fallback={<section className="empty-state">Loading Workstream...</section>}>
           <WorkstreamPage

@@ -185,9 +185,10 @@ func recoveryHint(message string) string {
 	}
 }
 
+// Log writes one line for each request to the server's output.
 func Log(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		next.ServeHTTP(w, r)
-		fmt.Printf("%s %s\n", r.Method, r.URL.Path)
+		fmt.Println(logLine(r))
 	})
 }

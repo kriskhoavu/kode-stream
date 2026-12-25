@@ -18,6 +18,7 @@ import (
 	appjira "kode-stream/internal/jira"
 	knowledgeindex "kode-stream/internal/knowledge"
 	"kode-stream/internal/navigation"
+	"kode-stream/internal/remote"
 	appruntime "kode-stream/internal/runtime"
 	appsearch "kode-stream/internal/search"
 	"kode-stream/internal/storage"
@@ -54,7 +55,10 @@ type API struct {
 	harness       *harnessController
 	harnessBot    *harnessBotController
 	chat          *chatController
+	remote        *remoteController
 	runtimeConfig system.RuntimeConfig
+	// remoteRefusals counts the remote requests the route policy refused.
+	remoteRefusals *remote.Refusals
 }
 
 type navigationRoutes interface {
@@ -98,6 +102,10 @@ type Dependencies struct {
 	// HostedWorkspaces adds and removes hosted workspaces. Without one, the API answers that no remote is allowed.
 	HostedWorkspaces *hosted.Manager
 	Chats            *chat.Service
+	// RemoteRefusals counts the refused remote requests by gate. Without remote access nothing counts.
+	RemoteRefusals *remote.Refusals
+	// Remote holds the pairings and the remote sessions when the server runs with remote access.
+	Remote *RemoteServices
 }
 
 type databaseHealthChecker interface {
@@ -149,7 +157,7 @@ func New(deps Dependencies) *API {
 	workspaceFiles := appworkspace.NewWorkspaceFileService(deps.WorkspaceRepository, workspaceFileAccess, deps.Git, deps.Audit, refresher)
 	contentSearch := appsearch.NewContentSearchService(deps.WorkspaceRepository, deps.ItemRepository, workspaceFileAccess)
 	recorder := auditRecorder{repository: deps.Audit, reader: auditReader}
-	auth := &authController{runtimeConfig: runtimeConfig, available: true, workspaces: deps.WorkspaceRepository, items: deps.ItemRepository}
+	auth := &authController{runtimeConfig: runtimeConfig, available: true, workspaces: deps.WorkspaceRepository, items: deps.ItemRepository, remoteRefusals: deps.RemoteRefusals}
 	knowledge := &knowledgeController{knowledge: deps.Knowledge}
 	aiSessionsController := &aiController{aiSessions: deps.AISessions, runtimeConfig: runtimeConfig, workspaces: deps.WorkspaceRepository}
 	return &API{
@@ -157,7 +165,7 @@ func New(deps Dependencies) *API {
 		item:      &itemController{items: itemService, contentSearch: contentSearch, knowledge: deps.Knowledge, audit: recorder},
 		git:       &gitController{gitOps: appgit.NewService(deps.WorkspaceRepository, deps.ItemWriter, deps.Git), audit: recorder},
 		health:    &healthController{database: deps.DatabaseHealth},
-		state:     &stateController{workspaces: workspaceService, runtimeConfig: runtimeConfig},
+		state:     &stateController{workspaces: workspaceService, runtimeConfig: runtimeConfig, remote: deps.Remote},
 		search:    &searchController{search: deps.Search},
 		audit:     &auditController{reader: auditReader},
 		navigation: navigation.NewController(deps.Navigation, itemService, func(ctx context.Context) string {
@@ -166,20 +174,22 @@ func New(deps Dependencies) *API {
 			}
 			return navigation.LocalOwner
 		}),
-		system:        system.NewController(deps.Dialog),
-		canvas:        &canvasController{canvas: deps.Canvas, workstream: appworkstream.New(deps.WorkspaceRepository, deps.ItemRepository, deps.Scanner, deps.Git)},
-		aiSessions:    aiSessionsController,
-		sessions:      &sessionsController{aiController: aiSessionsController},
-		jira:          &jiraController{jira: deps.Jira},
-		knowledge:     knowledge,
-		verification:  &verificationController{workspaces: workspaceService, verification: verificationService},
-		runtimeConfig: runtimeConfig,
-		storage:       &storageController{status: deps.StorageStatus},
-		auth:          auth,
-		hosted:        &hostedController{manager: hostedManager, workspaces: workspaceService},
-		harness:       &harnessController{harness: deps.Harness, ai: aiSessionsController, workspaces: deps.WorkspaceRepository},
-		harnessBot:    &harnessBotController{harness: deps.Harness},
-		chat:          &chatController{chats: deps.Chats},
+		system:         system.NewController(deps.Dialog),
+		canvas:         &canvasController{canvas: deps.Canvas, workstream: appworkstream.New(deps.WorkspaceRepository, deps.ItemRepository, deps.Scanner, deps.Git)},
+		aiSessions:     aiSessionsController,
+		sessions:       &sessionsController{aiController: aiSessionsController},
+		jira:           &jiraController{jira: deps.Jira},
+		knowledge:      knowledge,
+		verification:   &verificationController{workspaces: workspaceService, verification: verificationService},
+		runtimeConfig:  runtimeConfig,
+		remoteRefusals: deps.RemoteRefusals,
+		storage:        &storageController{status: deps.StorageStatus},
+		auth:           auth,
+		hosted:         &hostedController{manager: hostedManager, workspaces: workspaceService},
+		harness:        &harnessController{harness: deps.Harness, ai: aiSessionsController, workspaces: deps.WorkspaceRepository},
+		harnessBot:     &harnessBotController{harness: deps.Harness},
+		chat:           &chatController{chats: deps.Chats},
+		remote:         &remoteController{runtimeConfig: runtimeConfig, services: deps.Remote},
 	}
 }
 
@@ -252,5 +262,8 @@ func (a *API) initializeControllers() {
 	}
 	if a.chat == nil {
 		a.chat = &chatController{}
+	}
+	if a.remote == nil {
+		a.remote = &remoteController{runtimeConfig: a.runtimeConfig}
 	}
 }

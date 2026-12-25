@@ -26,7 +26,7 @@ lastVerified: 2026-12-23
 <!-- chunkId: workspace-chat-reference-routes -->
 <!-- keywords: chat api, sessions, messages, stop, turns -->
 
-[live] Every route is under `/api` and needs the capability `chat`, reads included. Evidence: `internal/server/api/gin_routes.go:107`, `internal/server/api/gin_routes.go:304`.
+[live] Every route is under `/api` and needs the capability `chat`, reads included. Evidence: `internal/server/api/gin_routes.go:203`, `internal/server/api/gin_routes.go:400`.
 
 | Route                                  | Takes                                      | Answers                                                                           |
 |----------------------------------------|--------------------------------------------|-----------------------------------------------------------------------------------|
@@ -273,7 +273,7 @@ Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`
 <!-- chunkId: workspace-chat-reference-tables -->
 <!-- keywords: chats, chat_events, migration, usage, cost -->
 
-[live] Migration 19 creates two tables, and migration 20 adds the origin to `chats`: `origin_conversation` and `origin_source`. Both are empty for a chat that started as a chat. Evidence: `internal/storage/storage_migrations.go:258`, `internal/storage/storage_migrations.go:269`, `internal/storage/storage_migrations.go:262`, `internal/storage/storage_migrations.go:275`.
+[live] Migration 19 creates two tables, and migration 20 adds the origin to `chats`: `origin_conversation` and `origin_source`. Both are empty for a chat that started as a chat. Evidence: `internal/storage/storage_migrations.go:258`, `internal/storage/storage_migrations.go:273`, `internal/storage/storage_migrations.go:262`, `internal/storage/storage_migrations.go:279`.
 
 | Table         | Holds                                                                                                                                                                            |
 |---------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -292,7 +292,7 @@ Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`
 <!-- chunkId: workspace-chat-reference-settings -->
 <!-- keywords: model, turns that run together, ai settings, ks_disable, chat capability -->
 
-[live] Settings → AI tools holds two values for every chat, and a turn reads them when it starts. `GET` and `PUT /api/ai/settings` carry them as `chat`. Evidence: `web/src/pages/SettingsPage.tsx:246`, `internal/ai/ai_chat_settings.go:17`.
+[live] Settings → AI tools holds two values for every chat, and a turn reads them when it starts. `GET` and `PUT /api/ai/settings` carry them as `chat`. Evidence: `web/src/pages/SettingsPage.tsx:262`, `internal/ai/ai_chat_settings.go:17`.
 
 | Field           | Default                  | Rule                                                    |
 |-----------------|--------------------------|---------------------------------------------------------|
@@ -301,7 +301,7 @@ Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`
 
 Evidence: `internal/ai/ai_chat_settings.go:9`, `internal/ai/ai_chat_settings.go:14`, `internal/ai/ai_chat_settings.go:33`.
 
-[live] The capability `chat` is off on every server with sign-in, and `KS_DISABLE=chat` turns it off elsewhere. See [[platform-sign-in-reference]]. Evidence: `internal/common/models/workspace.go:162`, `internal/system/runtime_config.go:52`, `internal/system/runtime_config.go:65`.
+[live] The capability `chat` is off on every server with sign-in, and `KS_DISABLE=chat` turns it off elsewhere. See [[platform-sign-in-reference]]. Evidence: `internal/common/models/workspace.go:162`, `internal/system/runtime_config.go:58`, `internal/system/runtime_config.go:71`.
 
 ## Transcripts
 <!-- chunkId: workspace-chat-reference-transcripts -->
@@ -317,7 +317,7 @@ Evidence: `internal/ai/ai_chat_settings.go:9`, `internal/ai/ai_chat_settings.go:
 
 [live] At start, a chat that still says `answering` becomes `interrupted`. Evidence: `internal/chat/service.go:81`.
 
-[live] At a stop signal, the server closes its HTTP connections, then the chats (up to 10 seconds), the harness (up to 10 seconds), the interactive sessions and the store. Closing the chats ends their processes and marks them `interrupted`. Evidence: `internal/server/server.go:366`, `internal/server/server.go:329`, `internal/chat/service.go:121`.
+[live] At a stop signal, the server closes its HTTP connections, then the chats (up to 10 seconds), the harness (up to 10 seconds), the interactive sessions and the store. Closing the chats ends their processes and marks them `interrupted`. Evidence: `internal/server/server.go:430`, `internal/server/server.go:346`, `internal/chat/service.go:121`.
 
 [live] Ending a turn signals its process group and kills it after 5 seconds. Evidence: `internal/cliprocess/cliprocess.go:15`, `internal/cliprocess/cliprocess.go:49`.
 
@@ -346,18 +346,18 @@ Evidence: `internal/chat/service.go:221`, `internal/chat/service.go:266`, `inter
 <!-- chunkId: workspace-chat-reference-not-supported -->
 <!-- keywords: second engine, message search, start by api, shared chat, sign-in -->
 
-[live] No route starts a task or decides a gate for a chat: a person does it through the harness routes. No route searches the text of chats, uploads a file or shares a chat. The engine is Claude Code, and no setting chooses another. A server with sign-in serves none of these routes. Evidence: `internal/server/api/gin_routes.go:304`, `internal/server/chat.go:33`, `internal/system/runtime_config.go:52`.
+[live] No route starts a task or decides a gate for a chat: a person does it through the harness routes. No route searches the text of chats, uploads a file or shares a chat. The engine is Claude Code, and no setting chooses another. A server with sign-in serves none of these routes. Evidence: `internal/server/api/gin_routes.go:400`, `internal/server/chat.go:33`, `internal/system/runtime_config.go:58`.
 
-[live] No route writes to a Claude session, renames it or deletes it, and none lists a session of another CLI. Evidence: `internal/server/api/gin_routes.go:315`, `internal/server/api/gin_routes.go:316`.
+[live] No route writes to a Claude session, renames it or deletes it, and none lists a session of another CLI. Evidence: `internal/server/api/gin_routes.go:411`, `internal/server/api/gin_routes.go:412`.
 
 ## Known conflicts
 <!-- chunkId: workspace-chat-reference-known-conflicts -->
 <!-- keywords: tool list, get_task, hosted workspace, chat capability -->
 
 - "The MCP server lists only the tools a turn may use." It lists all eight. `--allowedTools` leaves the two task tools out where the harness is off. Evidence: `internal/chat/chattools/chattools.go:125`.
-- "The route check keeps a chat out of a hosted workspace." That check reads the workspace or the item in a route's path, and a chat's routes name neither. The chat service refuses the link itself, and it treats a hosted link in the store as no link. Evidence: `internal/server/api/auth.go:63`, `internal/chat/link.go:118`, `internal/chat/link.go:197`, `internal/server/chat_library.go:66`.
+- "The route check keeps a chat out of a hosted workspace." That check reads the workspace or the item in a route's path, and a chat's routes name neither. The chat service refuses the link itself, and it treats a hosted link in the store as no link. Evidence: `internal/server/api/auth.go:75`, `internal/chat/link.go:118`, `internal/chat/link.go:197`, `internal/server/chat_library.go:66`.
 - "`get_task` reads any task of the workspace." It reads the tasks this chat created, in whatever workspace each was created.
-- "The claude-transcripts routes and the claude-sessions routes give one list." They do not. `/api/workspaces/{id}/claude-transcripts` lists one workspace's conversations for the cards and needs `ai`. `/api/chat/claude-sessions` lists every folder's and needs `chat`. Evidence: `internal/server/api/gin_routes.go:256`, `internal/server/api/gin_routes.go:315`.
+- "The claude-transcripts routes and the claude-sessions routes give one list." They do not. `/api/workspaces/{id}/claude-transcripts` lists one workspace's conversations for the cards and needs `ai`. `/api/chat/claude-sessions` lists every folder's and needs `chat`. Evidence: `internal/server/api/gin_routes.go:352`, `internal/server/api/gin_routes.go:411`.
 - "Kode Stream never resumes a Claude session in place." A chat does not. **Continue here** on a card does, in a terminal. See [[workspace-card-agent-sessions-reference]]. Evidence: `internal/ai/ai_embedded_service.go:186`.
 
 ## Related pages

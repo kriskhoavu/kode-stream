@@ -1,4 +1,5 @@
 import { type ItemStatus } from './common';
+import { type RemoteAccessState } from './remote';
 import { type Capability, type Role, type User } from './workspace';
 
 export interface ItemSummary {
@@ -152,4 +153,8 @@ export interface AppState {
   user?: User;
   role?: Role;
   capabilities?: Record<Capability, boolean>;
+  /** The request came through remote access. The capabilities are the same as at the machine. */
+  remote?: boolean;
+  /** Set on a server that was started with remote access. */
+  remoteAccess?: RemoteAccessState;
 }

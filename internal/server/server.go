@@ -46,6 +46,8 @@ import (
 	itemwriter "kode-stream/internal/item/writer"
 	appjira "kode-stream/internal/jira"
 	"kode-stream/internal/knowledge"
+	"kode-stream/internal/remote"
+	"kode-stream/internal/remote/tailscale"
 	appruntime "kode-stream/internal/runtime"
 	appsearch "kode-stream/internal/search"
 	"kode-stream/internal/server/api"
@@ -65,12 +67,20 @@ type Server struct {
 	port        int
 	bindAddress string
 	app         http.Handler
-	sessions    *ai.Manager
-	storage     *storage.SQLStore
-	harness     *harness.Service
-	chats       *chat.Service
+	// content is the API and the app's pages with no listener's checks around them.
+	content        http.Handler
+	runtimeConfig  system.RuntimeConfig
+	audit          *audit.Recorder
+	remoteRefusals *remote.Refusals
+	// remote holds the Tailscale CLI, the pairings and the remote sessions of a server with remote access.
+	remote   *remoteServices
+	sessions *ai.Manager
+	storage  *storage.SQLStore
+	harness  *harness.Service
+	chats    *chat.Service
 }
 
+// NewServer composes the server. port is the local listener's port, and zero means KS_PORT, else 4317.
 func NewServer(port int) (*Server, error) {
 	paths, err := system.ResolvePaths()
 	if err != nil {
@@ -81,6 +91,9 @@ func NewServer(port int) (*Server, error) {
 		return nil, err
 	}
 	if err := system.ValidateSignInConfig(runtimeConfig); err != nil {
+		return nil, err
+	}
+	if err := system.ValidateRemoteConfig(runtimeConfig); err != nil {
 		return nil, err
 	}
 	profileSet, err := loadProfiles(runtimeConfig, paths, environ.Get)
@@ -162,7 +175,11 @@ func NewServer(port int) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	remoteRefusals := &remote.Refusals{}
+	remoteAccess := newRemoteServices(runtimeConfig, state.RemoteSessions, auditStore)
 	apiHandler := api.New(api.Dependencies{
+		RemoteRefusals:      remoteRefusals,
+		Remote:              remoteAccess.api(),
 		WorkspaceRepository: reg,
 		ItemRepository:      idx,
 		Scanner:             scan,
@@ -205,7 +222,7 @@ func NewServer(port int) (*Server, error) {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiHandler.Routes())
 	mux.Handle("/", spaHandler())
-	return &Server{port: port, bindAddress: runtimeConfig.BindAddress, app: api.Log(mux), sessions: sessionManager, storage: state.SQLStore, harness: harnessService, chats: chatService}, nil
+	return &Server{port: port, bindAddress: runtimeConfig.BindAddress, app: api.Log(api.LocalOriginChecks(runtimeConfig, mux)), content: mux, runtimeConfig: runtimeConfig, audit: auditStore, remoteRefusals: remoteRefusals, remote: remoteAccess, sessions: sessionManager, storage: state.SQLStore, harness: harnessService, chats: chatService}, nil
 }
 
 type harnessWiring struct {
@@ -352,6 +369,14 @@ func (s *Server) Serve() error {
 	}
 	url := "http://" + listener.Addr().String()
 	fmt.Printf("Kode Stream running at %s\n", url)
+	closeAll := s.Close
+	if s.remote != nil {
+		stopRemote := s.startRemoteAccess()
+		closeAll = func() error {
+			stopRemote()
+			return s.Close()
+		}
+	}
 	httpServer := &http.Server{
 		Handler:           s.app,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -360,7 +385,46 @@ func (s *Server) Serve() error {
 	stopping := make(chan os.Signal, 1)
 	signal.Notify(stopping, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(stopping)
-	return serveUntil(httpServer, listener, stopping, s.Close)
+	return serveUntil(httpServer, listener, stopping, closeAll)
+}
+
+// startRemoteAccess opens remote access and returns what stops it. The login list stays set between starts, so a
+// machine whose Tailscale is stopped still serves at the machine: a failure opens nothing, and its reason reaches the
+// server's output, the audit log and the Remote access screen.
+func (s *Server) startRemoteAccess() (stop func()) {
+	remoteAccess, err := s.openRemote()
+	if err != nil {
+		s.remote.state.Close(err.Error())
+		s.remote.record(auditRemoteClosed, "Remote access did not start: "+err.Error())
+		log.Printf("remote access did not start: %v. The server answers at this machine only. Restart Kode Stream to open it", err)
+		return func() {}
+	}
+	fmt.Printf("Remote access at %s for %s\n", remoteAccess.node.URL(), strings.Join(s.runtimeConfig.TailscaleUsers, ", "))
+	return remoteAccess.Stop
+}
+
+// openRemote starts remote access with the Tailscale CLI of this machine.
+func (s *Server) openRemote() (*remoteListener, error) {
+	if s.remote.missing != nil {
+		return nil, s.remote.missing
+	}
+	return startRemote(context.Background(), remoteWiring{
+		cli:      s.remote.cli,
+		cliPath:  s.remote.cliPath,
+		start:    s.remote.start,
+		handler:  s.remoteHandler,
+		record:   s.remote.record,
+		refusals: s.remoteRefusals,
+		state:    s.remote.state,
+		sweep:    s.remote.sweep,
+		confirm:  15 * time.Second,
+	})
+}
+
+// remoteHandler is what the remote listener serves: the gates, then the same API and pages as the local listener.
+func (s *Server) remoteHandler(node tailscale.Node) http.Handler {
+	access := &api.RemoteAccess{Gates: remote.Gates{Host: node.Name, Logins: s.runtimeConfig.TailscaleUsers}, Refusals: s.remoteRefusals, Sessions: s.remote.sessions, Attempts: s.remote.attempts}
+	return api.Log(access.Handler(s.content))
 }
 
 // serveUntil serves until a signal comes. It ends every connection before it closes what the requests read from, so no

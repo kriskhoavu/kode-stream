@@ -16,6 +16,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"kode-stream/internal/common/models"
+	"kode-stream/internal/remote"
+	"kode-stream/internal/system"
 )
 
 const (
@@ -46,12 +48,22 @@ func (a *authController) authMiddleware(policy routePolicy) gin.HandlerFunc {
 			role = session.User.Role
 			c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), authSessionContextKey{}, session))
 		}
-		if !a.runtimeConfig.Capabilities(role)[policy.capability] {
+		granted := a.runtimeConfig.Capabilities(role)
+		// Gate 5. The request is remote because of the listener it arrived on, so no header changes what it may do. A paired
+		// browser is the owner, so past the local-only routes it holds what a local request holds.
+		if remote.Is(c.Request.Context()) {
+			if policy.localOnly {
+				refuseRemote(c.Writer, a.remoteRefusals)
+				c.Abort()
+				return
+			}
+		}
+		if !granted[policy.capability] {
 			ginJSON(c, http.StatusForbidden, map[string]string{"error": string(policy.capability) + " is off for you on this server", "code": "forbidden"})
 			c.Abort()
 			return
 		}
-		if !a.runtimeConfig.HostedCapabilities(role)[policy.capability] && a.hostedRouteWorkspace(c) {
+		if !system.Hosted(granted)[policy.capability] && a.hostedRouteWorkspace(c) {
 			ginJSON(c, http.StatusForbidden, map[string]string{"error": "a hosted workspace takes no " + string(policy.capability) + " action", "code": "forbidden"})
 			c.Abort()
 			return

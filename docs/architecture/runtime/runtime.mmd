@@ -1,5 +1,7 @@
 flowchart TB
   person[Browser] -->|no sign-in| api[Kode Stream server]
+  device[Paired browser on the tailnet] -->|HTTPS| serve[tailscale serve]
+  serve -->|remote listener, loopback| api
   person -->|sign-in| gateway[OAuth2Proxy / identity provider]
   gateway -->|signed identity| api
   bot[Chat bot] -->|Bearer token| api
@@ -16,7 +18,7 @@ flowchart TB
   classDef db fill:#eef7ff,stroke:#2563eb,color:#0f172a
   classDef file fill:#f0fdf4,stroke:#16a34a,color:#052e16
   classDef boundary fill:#fefce8,stroke:#ca8a04,color:#422006
-  class person,gateway,bot,api,harness,engine,remote runtime
+  class person,device,serve,gateway,bot,api,harness,engine,remote runtime
   class store db
   class registered file
   class file,hosted boundary

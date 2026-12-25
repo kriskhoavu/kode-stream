@@ -30,6 +30,12 @@ const (
 	EnvProvidersFile = "KS_PROVIDERS_FILE"
 	// EnvAllowedRemotes lists the remotes an admin may add as a hosted workspace, beside the workspaces file.
 	EnvAllowedRemotes = "KS_ALLOWED_REMOTES"
+	// EnvAllowedHosts lists more Host names the local listener of a server nobody signs in to answers to, beside the
+	// loopback names.
+	EnvAllowedHosts = "KS_ALLOWED_HOSTS"
+	// EnvTailscaleUsers lists the Tailscale logins that may pair a browser and use a remote session. A server with a
+	// login here opens remote access through Tailscale serve, and a server with none has no remote access.
+	EnvTailscaleUsers = "KS_TAILSCALE_USERS"
 )
 
 const (
@@ -86,12 +92,20 @@ type RuntimeConfig struct {
 	WorkspacesFile    string              `json:"-"`
 	ProvidersFile     string              `json:"-"`
 	AllowedRemotes    []string            `json:"-"`
+	// AllowedHosts holds the names of KS_ALLOWED_HOSTS, lower-case and without a port.
+	AllowedHosts []string `json:"-"`
+	// TailscaleUsers holds the logins of KS_TAILSCALE_USERS, lower-case. One login or more turns remote access on.
+	TailscaleUsers []string `json:"-"`
 	// HeldEngines lists the engines that count: those KS_ENGINES names, or every engine of the code.
 	HeldEngines []string `json:"-"`
 }
 
 // SignIn reports a server with sign-in: people sign in through OAuth2 Proxy.
 func (c RuntimeConfig) SignIn() bool { return c.AuthMode == AuthModeOAuth2Proxy }
+
+// RemoteAccess reports a server that opens remote access: a second loopback listener that only Tailscale serve
+// forwards to. The login list is the switch, so no server opens it for nobody.
+func (c RuntimeConfig) RemoteAccess() bool { return len(c.TailscaleUsers) > 0 }
 
 // Capabilities is what a person with this role may do on this server: every capability, minus the fixed set of a
 // server with sign-in, minus KS_DISABLE, then the role. Where nobody signs in, everyone is an admin.
@@ -168,6 +182,10 @@ func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, err
 	if err != nil {
 		return RuntimeConfig{}, err
 	}
+	allowedHosts, err := parseAllowedHosts(getenv(EnvAllowedHosts))
+	if err != nil {
+		return RuntimeConfig{}, err
+	}
 	bindAddress := strings.TrimSpace(getenv(EnvBindAddress))
 	if bindAddress == "" {
 		bindAddress = "127.0.0.1"
@@ -188,6 +206,8 @@ func ResolveRuntimeConfigFromEnv(getenv func(string) string) (RuntimeConfig, err
 		WorkspacesFile:    strings.TrimSpace(getenv(EnvWorkspacesFile)),
 		ProvidersFile:     strings.TrimSpace(getenv(EnvProvidersFile)),
 		AllowedRemotes:    splitList(getenv(EnvAllowedRemotes)),
+		AllowedHosts:      allowedHosts,
+		TailscaleUsers:    splitList(strings.ToLower(getenv(EnvTailscaleUsers))),
 		HeldEngines:       held,
 	}, nil
 }
@@ -208,6 +228,69 @@ func parseDisable(value string) ([]models.Capability, error) {
 		}
 	}
 	return disabled, nil
+}
+
+// ValidateRemoteConfig checks what remote access needs. Only a server nobody signs in to, bound to loopback, takes it:
+// a server with sign-in has its own way in, and a server on another address is already reachable without Tailscale.
+// A server with no login in the list has no remote access, and nothing here applies to it.
+func ValidateRemoteConfig(config RuntimeConfig) error {
+	if !config.RemoteAccess() {
+		return nil
+	}
+	if config.SignIn() {
+		return fmt.Errorf("remote access through Tailscale (%s) runs only on a server nobody signs in to: unset it, or set %s=%s", EnvTailscaleUsers, EnvAuthMode, AuthModeNone)
+	}
+	if !loopbackBind(config.BindAddress) {
+		return fmt.Errorf("remote access through Tailscale (%s) needs a loopback %s, and it is %q: unset it or set 127.0.0.1", EnvTailscaleUsers, EnvBindAddress, config.BindAddress)
+	}
+	for _, login := range config.TailscaleUsers {
+		if strings.ContainsAny(login, " \t*") || !strings.Contains(login, "@") {
+			return fmt.Errorf("%s names %q, which is not a Tailscale login: give whole logins such as name@example.com", EnvTailscaleUsers, login)
+		}
+	}
+	return nil
+}
+
+func loopbackBind(address string) bool {
+	host := strings.Trim(strings.TrimSpace(address), "[]")
+	if host == "localhost" {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.IsLoopback()
+}
+
+// parseAllowedHosts reads KS_ALLOWED_HOSTS. Each entry is one host name or one IP address: no scheme, port, path or
+// wildcard, because the Host check compares whole names.
+func parseAllowedHosts(value string) ([]string, error) {
+	hosts := []string{}
+	for _, entry := range splitList(strings.ToLower(value)) {
+		name := strings.TrimSuffix(strings.TrimPrefix(entry, "["), "]")
+		if _, err := netip.ParseAddr(name); err != nil && !validHostName(name) {
+			return nil, fmt.Errorf("%s names %q, which is not a host name or an IP address: give names such as kode-stream.test, by comma, with no scheme, port or wildcard", EnvAllowedHosts, entry)
+		}
+		if !slices.Contains(hosts, name) {
+			hosts = append(hosts, name)
+		}
+	}
+	return hosts, nil
+}
+
+func validHostName(name string) bool {
+	if name == "" || len(name) > 253 {
+		return false
+	}
+	for _, label := range strings.Split(name, ".") {
+		if label == "" || len(label) > 63 || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+			return false
+		}
+		for _, char := range label {
+			if !(char >= 'a' && char <= 'z') && !(char >= '0' && char <= '9') && char != '-' {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ValidateSignInConfig checks the settings a server with sign-in needs. A server nobody signs in to needs none of them.

@@ -20,6 +20,7 @@ import (
 	itemindex "kode-stream/internal/item/index"
 	"kode-stream/internal/knowledge"
 	"kode-stream/internal/navigation"
+	"kode-stream/internal/remote"
 	"kode-stream/internal/system"
 	"kode-stream/internal/workspace/registry"
 )
@@ -45,6 +46,7 @@ type AppOwnedState struct {
 	StatusService  *StorageStatusService
 	Harness        harnessdomain.Repository
 	Chats          chat.Repository
+	RemoteSessions remote.Store
 }
 
 type SQLStore struct {
@@ -93,6 +95,7 @@ func OpenAppOwnedState(paths system.Paths, git *appgit.GitAdapter, getenv func(s
 		SQLStore:       sqlStore,
 		Harness:        newSQLHarnessRepository(sqlStore),
 		Chats:          &SQLiteChatRepository{db: sqlStore.db},
+		RemoteSessions: &SQLiteRemoteSessionRepository{db: sqlStore.db},
 	}
 	state.StatusService = NewStorageStatusService(config, sqlStore)
 	return state, nil
