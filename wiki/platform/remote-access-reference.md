@@ -5,13 +5,13 @@ pageType: REFERENCE
 topics: remote access, tailscale, pairing, session, security, capabilities
 summary: Reference for remote access through Tailscale serve, its five gates, pairing, remote sessions, local-only routes and the list of unknown devices.
 sourceRef: |
-  KS-013 | Remote access is a second listener
-  KS-013 | Five gates on the remote listener
-  KS-013 | Tailscale is checked before and while it serves
-  KS-013 | A browser pairs once
-  KS-013 | A paired browser is the owner
-  KS-013 | The machine shows unknown devices
-  KS-013 | Remote access is visible
+  KS-013 (plan retired) | Remote access is a second listener
+  KS-013 (plan retired) | Five gates on the remote listener
+  KS-013 (plan retired) | Tailscale is checked before and while it serves
+  KS-013 (plan retired) | A browser pairs once
+  KS-013 (plan retired) | A paired browser is the owner
+  KS-013 (plan retired) | The machine shows unknown devices
+  KS-013 (plan retired) | Remote access is visible
 lastVerified: 2026-12-25
 ---
 

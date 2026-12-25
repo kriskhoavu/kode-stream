@@ -12,7 +12,7 @@ sourceRef: |
   PM-031 (plan retired) | Gin-only transport
   PM-031 (plan retired) | Final route inventory
   PM-031 (plan retired) | Final measurements
-  KS-013 | Every request is checked for its origin
+  KS-013 (plan retired) | Every request is checked for its origin
 lastVerified: 2026-12-24
 ---
 
