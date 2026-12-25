@@ -358,7 +358,7 @@
 	flex: 1 1 auto;
 }
 
-/* A card says what it is twice: a type line under the title, and a stripe on its left edge, solid for a plan, hatched for a task. */
+/* A card says what it is twice: a type line above the title, and a stripe on its left edge, in the accent for a plan and in the working colour for a task. */
 .plan-card.plan-kind-card,
 .plan-card.ticket-card {
 	position: relative;
@@ -380,7 +380,7 @@
 }
 
 .plan-card.ticket-card::before {
-	background: repeating-linear-gradient(45deg, var(--hx-running) 0 3px, color-mix(in srgb, var(--hx-running) 18%, var(--surface)) 3px 6px);
+	background: var(--hx-running);
 }
 
 .plan-card.ticket-card {
