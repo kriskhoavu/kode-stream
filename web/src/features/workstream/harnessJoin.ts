@@ -1,4 +1,4 @@
-import type { HarnessApproval, HarnessRun, HarnessSourceKind, HarnessStageKind, HarnessTask, ItemStatus, ItemSummary } from '../../lib/types';
+import type { HarnessApproval, HarnessRun, HarnessRunDetail, HarnessSourceKind, HarnessStageKind, HarnessTask, ItemStatus, ItemSummary } from '../../lib/types';
 import type { HarnessState } from '../harness/harnessState';
 import { compareTasks, queueTasks, waitsFor } from '../harness/harnessState';
 import type { HxStatus } from '../harness/vocabulary';
@@ -11,6 +11,8 @@ export const workedByLabels: Record<WorkedBy, string> = { harness: 'Headless', h
 export interface CardWork {
 	task: HarnessTask;
 	run?: HarnessRun;
+	/** The run's stages and agent runs, when the page has loaded them. */
+	detail?: HarnessRunDetail;
 	waiting: HarnessApproval[];
 	status: HxStatus;
 	waitsFor: string[];
@@ -47,7 +49,7 @@ export function cardWork(task: HarnessTask, state: HarnessState, synthetic: bool
 		.sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt));
 	const waits = waitsFor(task, state.tasks);
 	const status = taskStatus(task, waits);
-	return { task, run, waiting, status, waitsFor: waits, progress: runProgress(run), stageLabel: stageLabel(status, run), synthetic };
+	return { task, run, detail: run ? state.details[run.id] : undefined, waiting, status, waitsFor: waits, progress: runProgress(run), stageLabel: stageLabel(status, run), synthetic };
 }
 
 export function runProgress(run?: HarnessRun): number | undefined {

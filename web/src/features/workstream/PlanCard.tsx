@@ -10,6 +10,8 @@ import { AgentCluster, type AgentFocus } from './AgentsPanel';
 import { type ItemAgents } from './useItemSessions';
 import { isSyntheticItem, taskCardLabels, ticketLabels, type CardWork } from './harnessJoin';
 import { HarnessCardChips } from './HarnessCardChips';
+import { HarnessCardRail } from './HarnessCardRail';
+import { showsRail } from './cardRail';
 
 export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending, active, created, agents, work, harnessOn = false, movable = true, startable = false, onRunWithHarness, onOpenTask, onDragStart, onDragEnd, onPreview, onOpen, onMove, onOpenAgent, chatTitle, onOpenChat }: {
   item: ItemSummary;
@@ -110,7 +112,7 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
       {offCheckout && <span className="plan-card-branch" title={`Read only: this plan is on ${plan.branch}`}><GitBranch size={12} aria-hidden="true" />{plan.branch}</span>}
       {plan.unknownStatus && <span className="plan-card-warning" role="note"><TriangleAlert size={12} aria-hidden="true" />Unknown status “{plan.unknownStatus}”</span>}
       {tags.length > 0 && <div className="tags">{tags.slice(0, 3).map((tag: string) => <span key={tag}>{tag}</span>)}</div>}
-      {work && <HarnessCardChips work={work} />}
+      {work && (showsRail(work) ? <HarnessCardRail work={work} /> : <HarnessCardChips work={work} />)}
       {docs ? <footer className="docs-card-footer">
         <span className="docs-card-folder" title={plan.itemPath}><Folder size={12} aria-hidden="true" />{(plan.itemPath || source) + '/'}</span>
         <time>{plan.updatedAt ? new Date(plan.updatedAt).toLocaleDateString() : 'No date'}</time>

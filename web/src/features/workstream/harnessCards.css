@@ -1,4 +1,4 @@
-/* The harness on the Workstream board: card chips, the amber ring and the Needs you strip. Tokens come from harness.css. */
+/* The harness on the Workstream board: card chips, the rail, the amber ring and the Needs you strip. Tokens come from harness.css. */
 
 .plan-card.needs-you-card {
 	border-color: color-mix(in srgb, var(--hx-waiting) 55%, var(--line));
@@ -9,36 +9,12 @@
 	border-style: dashed;
 }
 
-/* A card an agent works on now looks like the working step of its run's pipeline:
- * a solid border in the working colour and a ring around it that breathes. The
- * step's ring scales, which on a tall card would swing far; this one grows by the
- * same few pixels the step's does. */
+/* A card an agent works on stands still: a border and a soft ring in the working colour. What moves is inside it,
+ * on the rail. */
 .plan-card.harness-card.working-card {
-	position: relative;
-	border-color: var(--hx-running);
+	border-color: color-mix(in srgb, var(--hx-running) 70%, var(--line));
 	border-style: solid;
-}
-
-.plan-card.harness-card.working-card::after {
-	content: "";
-	position: absolute;
-	inset: -4px;
-	border: 2px solid var(--hx-running);
-	border-radius: calc(12px * var(--radius-scale));
-	pointer-events: none;
-	animation: hx-card-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes hx-card-pulse {
-	0%, 100% { opacity: .9; inset: -4px; border-radius: calc(12px * var(--radius-scale)); }
-	50% { opacity: .25; inset: -7px; border-radius: 15px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.plan-card.harness-card.working-card::after {
-		animation: none;
-		opacity: .9;
-	}
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--hx-running) 14%, transparent), 0 10px 24px color-mix(in srgb, var(--shadow-ink) 10%, transparent);
 }
 
 .plan-card-harness {
@@ -91,6 +67,290 @@
 	border-radius: inherit;
 	background: var(--hx-running);
 	transition: width .4s var(--hx-ease);
+}
+
+/* The rail: a card's run as a line of steps, on a panel of its own. The step in work says what the agent does
+ * now. A step that was sent back forks the line. */
+.card-rail {
+	--rail-tone: var(--hx-running);
+	--rail-ground: color-mix(in srgb, var(--rail-tone) 6%, var(--surface));
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 7px;
+	padding: 8px;
+	border: 1px solid color-mix(in srgb, var(--rail-tone) 20%, var(--line));
+	border-radius: calc(6px * var(--radius-scale));
+	background: var(--rail-ground);
+}
+
+.card-rail.waiting {
+	--rail-tone: var(--hx-waiting);
+}
+
+/* A task's ground is tinted already, so its panel is plain surface and still reads as a panel. */
+.plan-card.ticket-card .card-rail {
+	--rail-ground: var(--surface);
+}
+
+.card-rail-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 16px;
+}
+
+.card-rail-head .plan-card-progress {
+	flex: 1;
+}
+
+.card-rail-clock,
+.card-rail-cost {
+	flex: none;
+	color: var(--muted);
+	font-family: var(--font-label);
+	font-size: 10.5px;
+	font-weight: 600;
+}
+
+.card-rail-clock {
+	min-width: 26px;
+	text-align: right;
+}
+
+.card-rail-toggle {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	margin: -1px -2px -1px 0;
+	padding: 0;
+	border: 0;
+	border-radius: calc(6px * var(--radius-scale));
+	background: transparent;
+	color: var(--muted);
+}
+
+.card-rail-toggle:hover {
+	background: color-mix(in srgb, var(--rail-tone) 14%, transparent);
+	color: var(--text);
+}
+
+.card-rail-toggle svg {
+	transition: transform .2s var(--hx-ease);
+}
+
+.card-rail-toggle[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+
+.card-rail-steps {
+	position: relative;
+}
+
+.card-rail-steps ol {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.card-rail-line {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 44px;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.card-rail-line path {
+	fill: none;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.card-rail-line .on { stroke: var(--hx-running); }
+.card-rail-line .off { stroke: var(--line-strong); }
+.card-rail-line .stub { stroke: var(--hx-running); opacity: .3; }
+.card-rail-line .more { stroke-dasharray: 1.5 3; }
+
+/* The row heights are railRowHeight and railLiveRowHeight in cardRail.ts, which draws the line between the dots. */
+.card-rail-row {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--rail-gutter) minmax(0, 1fr) auto;
+	align-content: start;
+	height: 20px;
+	font-size: 12px;
+	line-height: 20px;
+}
+
+.card-rail-row.now,
+.card-rail-row.wait {
+	height: 38px;
+}
+
+.card-rail-dot {
+	position: absolute;
+	top: 4px;
+	left: calc(var(--rail-lane) * 7px);
+	display: grid;
+	place-items: center;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--rail-ground);
+}
+
+.card-rail-dot > i {
+	display: block;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--hx-running);
+}
+
+.card-rail-row.next .card-rail-dot > i {
+	border: 1.5px solid var(--line-strong);
+	background: var(--rail-ground);
+}
+
+.card-rail-row.wait .card-rail-dot {
+	color: var(--hx-waiting);
+}
+
+.card-rail-label {
+	grid-column: 2;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.card-rail-row.now .card-rail-label,
+.card-rail-row.wait .card-rail-label {
+	color: var(--text);
+	font-weight: 700;
+}
+
+.card-rail-row.wait .card-rail-label {
+	color: var(--hx-waiting);
+}
+
+.card-rail-row.next .card-rail-label {
+	opacity: .7;
+}
+
+.card-rail-retry {
+	grid-column: 3;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding-left: 6px;
+	color: var(--muted);
+	font-family: var(--font-label);
+	font-size: 10.5px;
+	font-weight: 600;
+}
+
+/* What the agent does now: one line. A light passes over it, and the next line blurs in. */
+.card-rail-act {
+	grid-column: 2 / -1;
+	display: block;
+	min-width: 0;
+	height: 16px;
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 11.5px;
+	line-height: 16px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	animation: card-rail-act-in .34s var(--hx-ease) both;
+}
+
+.card-rail-act > span {
+	background: linear-gradient(90deg, var(--muted) 0 38%, var(--text) 50%, var(--muted) 62% 100%);
+	background-size: 260% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	animation: card-rail-shimmer 2.4s linear infinite;
+}
+
+.card-rail-act.waiting {
+	color: var(--hx-waiting);
+	font-weight: 600;
+	animation: none;
+}
+
+@keyframes card-rail-act-in {
+	from { opacity: 0; filter: blur(3px); transform: translateY(3px); }
+	to { opacity: 1; filter: none; transform: none; }
+}
+
+@keyframes card-rail-shimmer {
+	from { background-position: 130% 0; }
+	to { background-position: -130% 0; }
+}
+
+.card-rail-spin {
+	display: block;
+	width: 12px;
+	height: 12px;
+}
+
+.card-rail-spin circle {
+	fill: none;
+	stroke-width: 1.8;
+}
+
+.card-rail-spin .track {
+	stroke: color-mix(in srgb, var(--hx-running) 25%, transparent);
+}
+
+.card-rail-spin .arc {
+	stroke: var(--hx-running);
+	stroke-linecap: round;
+	stroke-dasharray: 9 20;
+	transform-origin: 6px 6px;
+	animation: hx-spin 1s linear infinite;
+}
+
+.card-rail-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	min-width: 0;
+}
+
+.card-rail-meta .hx-chip {
+	height: 20px;
+	padding: 0 6px;
+	background: var(--surface);
+	font-size: 11px;
+}
+
+.card-rail-meta .hx-chip > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.card-rail-act,
+	.card-rail-act > span,
+	.card-rail-spin .arc,
+	.card-rail-toggle svg {
+		animation: none;
+		transition: none;
+	}
+
+	.card-rail-act > span {
+		background: none;
+		color: inherit;
+	}
 }
 
 .plan-card-by-hand {
@@ -489,8 +749,8 @@ button.card-kind-key:focus-visible {
 	font-weight: 600;
 }
 
-/* A narrow card keeps the author and who works, drops the date, and shows who
- * works as its icon. */
+/* A narrow card keeps the author and who works, drops the date, shows who
+ * works as its icon, and names the agent's model without its engine. */
 .plan-card:not(.skeleton) {
 	container-type: inline-size;
 }
@@ -500,6 +760,14 @@ button.card-kind-key:focus-visible {
 	.plan-card-byline > span[aria-hidden="true"],
 	.plan-card-mode-label {
 		display: none;
+	}
+
+	.card-rail-engine {
+		display: none;
+	}
+
+	.card-rail {
+		padding: 7px 6px;
 	}
 }
 

@@ -77,8 +77,10 @@ describe('WorkstreamPage with Headless', () => {
 		stubBoard();
 		renderBoard();
 		const card = await screen.findByRole('group', { name: 'Headless: Working, Build · round 2 of 3' });
-		expect(within(card).getByText('Claude · Opus 5.5')).toBeInTheDocument();
-		expect(within(card).getByText('Build · round 2 of 3')).toBeInTheDocument();
+		expect(within(card).getByTitle('Builder · claudecode · claude-opus-5-5')).toHaveTextContent('Claude · Opus 5.5');
+		// The rail names the step in work and marks the round that sent it back.
+		expect(within(card).getByText('Build').closest('.card-rail-row')).toHaveClass('now');
+		expect(within(card).getByTitle('Round 2. Sent back 1 time.')).toBeInTheDocument();
 		expect(within(card).getByRole('progressbar', { name: 'Run progress' })).toHaveAttribute('aria-valuenow', '42');
 		expect(card.closest('.plan-card')).toHaveClass('working-card');
 		expect(screen.getByText('Found by the Finder').closest('.plan-card')).not.toHaveClass('working-card');
@@ -168,7 +170,7 @@ describe('WorkstreamPage with Headless', () => {
 	it('offers the Worked by facet and narrows the board with it', async () => {
 		stubBoard();
 		renderBoard();
-		await screen.findByText('Claude · Opus 5.5');
+		await screen.findByTitle('Builder · claudecode · claude-opus-5-5');
 		fireEvent.click(screen.getByRole('button', { name: /Worked by/ }));
 		fireEvent.click(screen.getByRole('checkbox', { name: 'By hand' }));
 		await waitFor(() => expect(screen.queryByText('Built by Headless')).not.toBeInTheDocument());
@@ -224,7 +226,7 @@ describe('WorkstreamPage board views', () => {
 	it('shows the cards as a Board or a List', async () => {
 		stubBoard();
 		renderBoard();
-		await screen.findByText('Claude · Opus 5.5');
+		await screen.findByTitle('Builder · claudecode · claude-opus-5-5');
 		const layouts = screen.getByRole('group', { name: 'Board view' });
 		expect(within(layouts).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Board', 'List']);
 		expect(within(layouts).getByRole('button', { name: 'List' })).toHaveTextContent('');
@@ -236,7 +238,7 @@ describe('WorkstreamPage board views', () => {
 		vi.stubGlobal('ResizeObserver', FakeResizeObserver);
 		const fetchMock = stubBoard();
 		renderBoard();
-		await screen.findByText('Claude · Opus 5.5');
+		await screen.findByTitle('Builder · claudecode · claude-opus-5-5');
 		fireEvent.click(within(screen.getByRole('group', { name: 'Board view' })).getByRole('button', { name: 'List' }));
 		const group = await screen.findByRole('list', { name: 'In Progress' });
 		expect(within(group).getAllByRole('listitem').map((row) => row.getAttribute('data-item-id')).filter(Boolean)).toEqual(['p2']);
@@ -252,7 +254,7 @@ describe('WorkstreamPage board views', () => {
 		vi.stubGlobal('ResizeObserver', FakeResizeObserver);
 		const fetchMock = stubBoard();
 		renderBoard();
-		await screen.findByText('Claude · Opus 5.5');
+		await screen.findByTitle('Builder · claudecode · claude-opus-5-5');
 		fireEvent.click(within(screen.getByRole('group', { name: 'Board view' })).getByRole('button', { name: 'List' }));
 		const queue = await screen.findByRole('list', { name: 'Task Queue in order' });
 		expect(within(queue).getAllByRole('listitem')).toHaveLength(3);

@@ -9,10 +9,8 @@ export function HarnessCardChips({ work }: { work: CardWork }) {
 	const agent = run?.activeAgentRun;
 	const working = status === 'working';
 	const note = work.synthetic ? planNote(work) : '';
-	const said = working ? [`Headless: ${hxStatuses[status].label}`, work.stageLabel] : [`Headless: ${badgeLabel(work) ?? hxStatuses[status].label}`];
-	const label = [...said, note].filter(Boolean).join(', ');
 	return (
-		<div className="plan-card-harness" role="group" aria-label={label}>
+		<div className="plan-card-harness" role="group" aria-label={cardLabel(work)}>
 			<span className="plan-card-harness-chips">
 				<HxStatusBadge status={status} size="sm" label={badgeLabel(work)} />
 				{agent
@@ -27,6 +25,13 @@ export function HarnessCardChips({ work }: { work: CardWork }) {
 			)}
 		</div>
 	);
+}
+
+// What a card says about its run to a screen reader, whichever way the card draws it.
+export function cardLabel(work: CardWork): string {
+	const { status } = work;
+	const said = status === 'working' ? [`Headless: ${hxStatuses[status].label}`, work.stageLabel] : [`Headless: ${badgeLabel(work) ?? hxStatuses[status].label}`];
+	return [...said, work.synthetic ? planNote(work) : ''].filter(Boolean).join(', ');
 }
 
 export function ByHandChip() {

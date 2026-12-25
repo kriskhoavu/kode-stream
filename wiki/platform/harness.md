@@ -122,13 +122,14 @@ A gate can be decided on the Workstream board, in the chat that created the task
 <!-- chunkId: platform-harness-where-it-shows -->
 <!-- keywords: workstream board, needs you, task queue, run page -->
 
-[live] The harness has no page of its own. The Workstream board shows one card per key. The key joins three layers without case: the ticket from the harness's task source, the plan in `plans/<scope>/<KEY>/` on one branch, and the run. Evidence: `web/src/features/workstream/harnessJoin.ts:149`, `web/src/pages/WorkstreamPage.tsx:82`.
+[live] The harness has no page of its own. The Workstream board shows one card per key. The key joins three layers without case: the ticket from the harness's task source, the plan in `plans/<scope>/<KEY>/` on one branch, and the run. Evidence: `web/src/features/workstream/harnessJoin.ts:151`, `web/src/pages/WorkstreamPage.tsx:82`.
 
 - A card opens with its kind and key: "Plan · key", "Task · key" for a ticket from a tracker, "Local task · key" for one from the workspace's task folder, or "Request · key" for a request. The tooltip and the item page name the tracker. A plan off the checkout names its branch on the card.
-- A card with a run shows who works on it, its stage and progress. It rings amber when it waits on a person, and pulses while an agent works.
+- A card with a run shows who works on it, its stage and progress. It rings amber when it waits on a person. A plan's stripe is in the accent colour and a task's in the working colour.
+- While an agent works, and while the run waits at a person's approval or review, the card shows the run as a rail: a line of the pipeline's steps, with the run's clock and cost. The step in work says what the agent does now. A Plan or Build that a checker sent back forks the line and shows its round. The rail shows three steps, and its arrow shows all eight. The card itself stands still. A step behind the current stage shows its round only once the run's drawer has loaded the run. Evidence: `web/src/features/workstream/cardRail.ts:45`, `web/src/features/workstream/HarnessCardRail.tsx:21`.
 - **Needs you**, above the board, lists what waits on a person. "Worked by" is a facet.
 
-The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/features/workstream/harnessJoin.ts:127`, `web/src/shared/api/statusLabels.ts:3`.
+The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/features/workstream/harnessJoin.ts:129`, `web/src/shared/api/statusLabels.ts:3`.
 
 | The key has                | Column                                                     |
 |----------------------------|------------------------------------------------------------|

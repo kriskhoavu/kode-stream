@@ -125,7 +125,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:32`.
 
-[live] The board marks a card whose request came from a chat, and an item's Agents tab names the chat that created it. Both open the chat. Evidence: `web/src/features/workstream/PlanCard.tsx:100`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.
+[live] The board marks a card whose request came from a chat, and an item's Agents tab names the chat that created it. Both open the chat. Evidence: `web/src/features/workstream/PlanCard.tsx:102`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.
 
 ## Claude Sessions
 <!-- chunkId: workspace-chat-claude-sessions -->

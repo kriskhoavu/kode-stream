@@ -19,9 +19,9 @@ lastVerified: 2026-12-23
 
 [live] A card shows one green robot chip per live session launched from it, at most three, then `+N`. Each chip's tooltip names the provider. A Claude Code conversation from the user's own terminal, active in the last ten minutes, gets a dashed terminal chip. A card with neither offers a launcher on hover or focus. Evidence: `web/src/features/workstream/AgentsPanel.tsx:44`, `web/src/features/workstream/useItemSessions.ts:8`.
 
-Each chip is its own button. Clicking it opens that agent and never previews or drags the card. Documentation cards have no chips. Evidence: `web/src/features/workstream/PlanCard.tsx:99`.
+Each chip is its own button. Clicking it opens that agent and never previews or drags the card. Documentation cards have no chips. Evidence: `web/src/features/workstream/PlanCard.tsx:101`.
 
-[live] A card whose request came from one of the person's chats has a chat mark. It opens that chat. A chat is no agent of the card, so it has no chip. Evidence: `web/src/features/workstream/PlanCard.tsx:100`, `web/src/pages/WorkstreamPage.tsx:87`. See [[workspace-chat]].
+[live] A card whose request came from one of the person's chats has a chat mark. It opens that chat. A chat is no agent of the card, so it has no chip. Evidence: `web/src/features/workstream/PlanCard.tsx:102`, `web/src/pages/WorkstreamPage.tsx:87`. See [[workspace-chat]].
 
 ## Agents Tab And Agent Pane
 <!-- chunkId: workspace-card-agent-sessions-drawer -->
