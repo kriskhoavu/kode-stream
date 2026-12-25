@@ -16,6 +16,9 @@ export interface CardWork {
 	waiting: HarnessApproval[];
 	status: HxStatus;
 	waitsFor: string[];
+	/** The keys of the runs a started task waits behind, oldest first, and how many runs its workspace holds. */
+	queuedBehind?: string[];
+	runLimit?: number;
 	progress?: number;
 	stageLabel: string;
 	synthetic: boolean;
@@ -48,8 +51,23 @@ export function cardWork(task: HarnessTask, state: HarnessState, synthetic: bool
 		.filter((approval) => approval.taskId === task.id && approval.state === 'requested')
 		.sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt));
 	const waits = waitsFor(task, state.tasks);
-	const status = taskStatus(task, waits);
-	return { task, run, detail: run ? state.details[run.id] : undefined, waiting, status, waitsFor: waits, progress: runProgress(run), stageLabel: stageLabel(status, run), synthetic };
+	const ahead = queuedBehind(task, state);
+	const status = ahead.length ? 'queued' : taskStatus(task, waits);
+	return { task, run, detail: run ? state.details[run.id] : undefined, waiting, status, waitsFor: waits, queuedBehind: ahead.length ? ahead : undefined, runLimit: ahead.length ? runLimit(task.workspaceId, state) : undefined, progress: runProgress(run), stageLabel: stageLabel(status, run), synthetic };
+}
+
+function runLimit(workspaceId: string, state: HarnessState): number {
+	return Math.max(1, state.status?.runLimits?.[workspaceId] ?? 1);
+}
+
+// A workspace holds a set number of runs at once, and a run holds its place until it passes, fails or stops, also
+// while it waits on a person. queuedBehind names the runs a started task waits behind, or nothing when it has a place.
+export function queuedBehind(task: HarnessTask, state: HarnessState): string[] {
+	if (task.state !== 'ranked' || !task.startRequested) return [];
+	const ahead = Object.values(state.runs)
+		.filter((run) => run.state === 'running' && run.workspaceId === task.workspaceId && run.taskId !== task.id)
+		.sort((a, b) => Date.parse(a.startedAt ?? '') - Date.parse(b.startedAt ?? ''));
+	return ahead.length >= runLimit(task.workspaceId, state) ? ahead.map((run) => run.sourceKey || state.tasks[run.taskId]?.source.key || run.id) : [];
 }
 
 export function runProgress(run?: HarnessRun): number | undefined {
@@ -146,8 +164,21 @@ export function hasActiveRun(task: HarnessTask, run?: HarnessRun): boolean {
 	return run?.state === 'running' || run?.state === 'blocked';
 }
 
+// A card keeps one identity for as long as a task holds its key: before the task has a plan, once it has one, and
+// when the plan moves from the run's branch to the checkout. A card without a task is its plan.
+export function cardKey(card: BoardCard): string {
+	return card.work ? `task:${card.work.task.id}` : card.item.id;
+}
+
+// Headless places a card while a run is active. It also keeps a finished task's card in Done while the plan is on
+// another branch: nobody can move that card by hand, and the plan there still holds the status its planner wrote.
+// A plan on the checkout is the person's to move, so its own status places it.
+function headlessPlaces(task: HarnessTask, run: HarnessRun | undefined, plan: ItemSummary): boolean {
+	return hasActiveRun(task, run) || (plan.sourceMode === 'snapshot' && taskColumn(task, run) === 'done');
+}
+
 // boardCards gives each key one card: the plan, the ticket and the run that share it. The column is the run's stage
-// while a run is active, else the plan's status, else the ticket's place in the queue.
+// while Headless places the card, else the plan's status, else the ticket's place in the queue.
 export function boardCards(items: ItemSummary[], state: HarnessState, workspaceId?: string): BoardCard[] {
 	const itemsByKey = new Map<string, ItemSummary>();
 	for (const item of items) {
@@ -165,7 +196,7 @@ export function boardCards(items: ItemSummary[], state: HarnessState, workspaceI
 			if (plan) taken.add(plan.id);
 			const work = cardWork(task, state, !plan);
 			if (plan) {
-				cards.push({ item: hasActiveRun(task, work.run) ? { ...plan, status: taskColumn(task, work.run) } : plan, work });
+				cards.push({ item: headlessPlaces(task, work.run, plan) ? { ...plan, status: taskColumn(task, work.run) } : plan, work });
 				continue;
 			}
 			cards.push({ item: { ...syntheticItem(task), status: taskColumn(task, work.run) }, work });

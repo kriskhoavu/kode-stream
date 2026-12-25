@@ -3,7 +3,7 @@ import type { ItemSummary } from '../../lib/types';
 import { initialHarnessState } from '../harness/harnessState';
 import type { HarnessState } from '../harness/harnessState';
 import { approval, run, stage, status, task } from '../harness/testData';
-import { boardCards, isFinishedTask, movableByHand, runProgress, taskCardLabels, taskColumn, tasksForWorkspace, ticketLabels, workedBy } from './harnessJoin';
+import { boardCards, cardKey, isFinishedTask, queuedBehind, movableByHand, runProgress, taskCardLabels, taskColumn, tasksForWorkspace, ticketLabels, workedBy } from './harnessJoin';
 import type { BoardCard } from './harnessJoin';
 
 const byId = (cards: BoardCard[]) => new Map(cards.map((card) => [card.item.id, card]));
@@ -13,6 +13,40 @@ const item = (id: string, identifier: string): ItemSummary => ({ id, workspaceId
 function loaded(patch: Partial<HarnessState>): HarnessState {
 	return { ...initialHarnessState, loaded: true, status: status(), ...patch };
 }
+
+describe('cardKey', () => {
+	it('keeps one key for a task before and after its key has a plan, and names a plan without a task by its id', () => {
+		const state = loaded({ tasks: { 'task-PM-1': task('PM-1', { state: 'running' }) } });
+		const alone = boardCards([], state, 'ws')[0];
+		const joined = boardCards([item('p1', 'PM-1'), item('p2', 'PM-2')], state, 'ws');
+		expect(alone.item.id).not.toBe(joined[0].item.id);
+		expect(cardKey(alone)).toBe(cardKey(joined[0]));
+		expect(cardKey(joined[1])).toBe('p2');
+	});
+});
+
+describe('queuedBehind', () => {
+	const started = task('PM-2', { startRequested: true });
+	const held = run('run-1', 'task-PM-1', { currentStage: stage('run-1', 'review', { state: 'awaiting_approval' }) });
+	const busy = (patch: Partial<HarnessState> = {}) => loaded({ tasks: { 'task-PM-1': task('PM-1', { state: 'running', runId: 'run-1' }), [started.id]: started }, runs: { 'run-1': held }, ...patch });
+
+	it('names the run that holds the workspace, also while that run waits on a person', () => {
+		expect(queuedBehind(started, busy())).toEqual(['PM-1']);
+		const card = boardCards([], busy(), 'ws').find((item) => item.work?.task.id === started.id);
+		expect(card?.work).toMatchObject({ status: 'queued', queuedBehind: ['PM-1'], runLimit: 1 });
+		// The card is in Draft, where a started task goes, and does not look like work in progress.
+		expect(card?.item.status).toBe('draft');
+	});
+
+	it('is empty when the workspace has a free place, the run ended, or nobody started the task', () => {
+		expect(queuedBehind(started, busy({ status: { ...status(), runLimits: { ws: 2 } } }))).toEqual([]);
+		expect(queuedBehind(started, busy({ runs: { 'run-1': { ...held, state: 'passed' } } }))).toEqual([]);
+		expect(queuedBehind(started, busy({ runs: { 'run-1': { ...held, workspaceId: 'other' } } }))).toEqual([]);
+		expect(queuedBehind(task('PM-2'), busy())).toEqual([]);
+		const free = boardCards([], loaded({ tasks: { [started.id]: started } }), 'ws')[0];
+		expect(free.work?.status).toBe('starting');
+	});
+});
 
 describe('boardCards', () => {
 	it('joins a task to the plan of its key, whatever the case, and keeps the rest by hand', () => {
@@ -28,6 +62,18 @@ describe('boardCards', () => {
 		expect(workedBy(work)).toBe('harness');
 		expect(workedBy(cards.get('p2')?.work)).toBe('hand');
 		expect(cards.size).toBe(2);
+	});
+
+	it('keeps a finished task in Done while its plan is on another branch, and lets a plan on the checkout place itself', () => {
+		const state = loaded({
+			tasks: { 'task-PM-1': task('PM-1', { state: 'done', runId: 'run-1' }), 'task-PM-2': task('PM-2', { state: 'done', runId: 'run-2' }), 'task-PM-3': task('PM-3', { state: 'cancelled', runId: 'run-3' }) },
+			runs: { 'run-1': run('run-1', 'task-PM-1', { state: 'passed' }), 'run-2': run('run-2', 'task-PM-2', { state: 'passed' }), 'run-3': run('run-3', 'task-PM-3', { state: 'cancelled' }) }
+		});
+		const onBranch = (id: string, key: string): ItemSummary => ({ ...item(id, key), status: 'draft', branch: `origin/feature/${key}`, sourceMode: 'snapshot', editable: false });
+		const cards = byId(boardCards([onBranch('p1', 'PM-1'), { ...item('p2', 'PM-2'), status: 'review' }, onBranch('p3', 'PM-3')], state, 'ws'));
+		expect(cards.get('p1')?.item.status).toBe('done');
+		expect(cards.get('p2')?.item.status).toBe('review');
+		expect(cards.get('p3')?.item.status).toBe('draft');
 	});
 
 	it('makes a ticket card for a task no plan holds, in To do', () => {

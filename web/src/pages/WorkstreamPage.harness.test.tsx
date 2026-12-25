@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkstreamPage, sourceCheckSummary } from './WorkstreamPage';
 import type { ItemSummary, WorkstreamBranchLoadResult } from '../lib/types';
@@ -190,6 +190,62 @@ describe('WorkstreamPage with Headless', () => {
 });
 
 describe('WorkstreamPage plans off the checkout', () => {
+	it('reads the plans again when a run changes its stage, so a task with a new plan turns into its plan', async () => {
+		const runPlan: ItemSummary = { ...item, id: 'p9', branch: 'harness/PM-1-abc123', sourceMode: 'snapshot', editable: false };
+		let approved = false;
+		const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+			const url = String(input);
+			// The run commits the plan when the person approves it.
+			if (url === '/api/workspaces/ws/workstream/checkout') return Promise.resolve(response(branchResult(approved ? [runPlan, quiet] : [quiet])));
+			if (url === '/api/harness/status') return Promise.resolve(response(status({ enabled: true })));
+			if (url === '/api/harness/tasks') return Promise.resolve(response({ tasks: [{ ...working, needsYou: !approved }] }));
+			if (url === '/api/harness/runs') return Promise.resolve(response({ runs: [run('run-1', working.id, { currentStage: approved ? stage('run-1', 'implement', { state: 'running' }) : stage('run-1', 'plan_approval', { state: 'awaiting_approval' }) })] }));
+			if (url === '/api/harness/approvals') return Promise.resolve(response({ approvals: approved ? [] : [approval('a-1', working.id, { runId: 'run-1', gate: 'plan', summary: 'One step.' })] }));
+			if (url === '/api/harness/approvals/a-1/decide' && init?.method === 'POST') { approved = true; return Promise.resolve(response({ ...approval('a-1', working.id, { runId: 'run-1', gate: 'plan' }), state: 'approved', decidedAt: '2026-11-04T10:00:00.000Z', channel: 'dashboard', revision: 2 })); }
+			if (url === '/api/workspaces/ws/git/branches') return Promise.resolve(response({ workspaceId: 'ws', current: 'main', branches: ['main'] }));
+			return Promise.resolve(response([]));
+		});
+		vi.stubGlobal('fetch', fetchMock);
+		const feed: { reset?: () => void } = {};
+		vi.stubGlobal('EventSource', class {
+			onopen: (() => void) | null = null;
+			addEventListener(name: string, listener: () => void) { if (name === 'reset') feed.reset = listener; }
+			close() { feed.reset = undefined; }
+		});
+		renderBoard();
+		const task = (await within(column('draft')).findByText(working.title)).closest('.plan-card') as HTMLElement;
+		expect(task).toHaveAttribute('data-card-kind', 'task');
+		fireEvent.click(within(await screen.findByRole('region', { name: /Needs you/ })).getByRole('button', { name: 'Approve' }));
+		await waitFor(() => expect(approved).toBe(true));
+		// The feed tells the board to read the harness again, as it does after any change.
+		act(() => feed.reset?.());
+		const plan = (await within(column('in_progress')).findByText('Built by Headless')).closest('.plan-card') as HTMLElement;
+		expect(plan).toHaveAttribute('data-card-kind', 'plan');
+		expect(plan).toHaveAttribute('data-card-key', task.getAttribute('data-card-key'));
+	});
+
+	it('keeps the card of a task whose plan is on its run’s branch, and names the branch', async () => {
+		const runPlan: ItemSummary = { ...item, id: 'p9', branch: 'harness/PM-1-abc123', sourceMode: 'snapshot', editable: false };
+		vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+			const url = String(input);
+			if (url === '/api/workspaces/ws/workstream/checkout') return Promise.resolve(response(branchResult([runPlan, quiet])));
+			if (url === '/api/harness/status') return Promise.resolve(response(status({ enabled: true })));
+			if (url === '/api/harness/tasks') return Promise.resolve(response({ tasks: [working] }));
+			if (url === '/api/harness/runs') return Promise.resolve(response({ runs: [run('run-1', working.id, { currentStage: stage('run-1', 'review', { state: 'awaiting_approval' }) })] }));
+			if (url === '/api/harness/approvals') return Promise.resolve(response({ approvals: [] }));
+			if (url === '/api/workspaces/ws/git/branches') return Promise.resolve(response({ workspaceId: 'ws', current: 'main', branches: ['main'] }));
+			return Promise.resolve(response([]));
+		}));
+		renderBoard();
+		const card = (await within(column('review')).findByText('Built by Headless')).closest('.plan-card') as HTMLElement;
+		expect(within(card).getByText('harness/PM-1-abc123')).toBeInTheDocument();
+		// The card is the task's, so it is the same card as before the run wrote the plan.
+		expect(card).toHaveAttribute('data-card-key', `task:${working.id}`);
+		expect(card).toHaveAttribute('data-card-kind', 'plan');
+		expect(card).not.toHaveClass('draggable');
+		expect(screen.getByLabelText('Plans shown: this checkout, 2')).toBeInTheDocument();
+	});
+
 	it('shows plans on other branches only when asked, names their branch and never moves them, and warns on a status it does not know', async () => {
 		const branchPlan: ItemSummary = { ...quiet, id: 'p7', identifier: 'PM-7', title: 'On a feature branch', status: 'draft', branch: 'origin/feature/PM-7', sourceMode: 'snapshot', editable: false };
 		const oddPlan: ItemSummary = { ...quiet, id: 'p8', identifier: 'PM-8', title: 'Odd status', status: 'draft', unknownStatus: 'blocked' };

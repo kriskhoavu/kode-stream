@@ -71,7 +71,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-appearance-accessibility -->
 <!-- keywords: reduced motion, focus ring, keyboard -->
 
-[live] Reduced motion stops every band. It also stops the hover lift of a plan card, a save button, an AI launch option, the minimized terminal and a run stage. The agent chip on a card still lifts by one pixel. On a card's rail it stops the spinner, the light on the agent's line and that line's entrance. Evidence: `web/src/styles/app.css`, `web/src/features/workstream/agents.css`, `web/src/features/workstream/harnessCards.css:341`.
+[live] Reduced motion stops every band. It also stops the hover lift of a plan card, a save button, an AI launch option, the minimized terminal and a run stage. The agent chip on a card still lifts by one pixel. On a card's rail it stops the spinner, the light on the progress bar, the light on the agent's line and that line's entrance. On the board it stops a card's flight to another column, the slide of the cards around it: the card is at once in its new place. Evidence: `web/src/styles/app.css`, `web/src/features/workstream/agents.css`, `web/src/features/workstream/harnessCards.css:360`, `web/src/features/workstream/cardMotion.ts:82`.
 
 [live] A control without its own focus ring takes the theme's `--focus` outline and `--focus-glow`. An element that only script focuses (`tabindex="-1"`) takes none. The ring was checked by keyboard on the nav, a card and a dialog in `plain` dark and `neon` light. Reduced motion was checked in the styles: the browser pane used could not emulate the media feature. Evidence: `web/src/styles/app.css`, `web/src/styles/focusRing.test.ts`.
 

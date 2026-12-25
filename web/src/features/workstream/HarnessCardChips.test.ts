@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeLabel, planNote } from './HarnessCardChips';
+import { badgeLabel, cardLabel, planNote, queueNote } from './HarnessCardChips';
 import { run, task } from '../harness/testData';
 import type { CardWork } from './harnessJoin';
 import type { HarnessRun, HarnessStageKind } from '../../lib/types';
@@ -18,6 +18,17 @@ describe('badgeLabel', () => {
 		expect(badgeLabel(work({ status: 'stopped', stageLabel: 'Plan', run: atStage('plan') }))).toBe('Stopped while planning');
 		expect(badgeLabel(work({ status: 'waiting', stageLabel: 'Your approval', run: atStage('plan_approval') }))).toBe('Waiting on you · Your approval');
 		expect(badgeLabel(work({ status: 'done', stageLabel: '' }))).toBeUndefined();
+	});
+
+	it('names the run a started task waits behind, and says why in full', () => {
+		const one = work({ status: 'queued', stageLabel: '', queuedBehind: ['PM-7'], runLimit: 1 });
+		expect(badgeLabel(one)).toBe('After PM-7');
+		expect(queueNote(one)).toBe('Starts when PM-7 ends. This workspace runs one task at a time.');
+		expect(cardLabel(one)).toBe('Headless: Queued, Starts when PM-7 ends. This workspace runs one task at a time.');
+		const two = work({ status: 'queued', stageLabel: '', queuedBehind: ['PM-7', 'PM-8'], runLimit: 2 });
+		expect(badgeLabel(two)).toBe('After PM-7 +1');
+		expect(queueNote(two)).toBe('Starts when PM-7 or PM-8 ends. This workspace runs 2 tasks at a time.');
+		expect(queueNote(work({ status: 'starting' }))).toBeUndefined();
 	});
 
 	it('says a ticket has no plan until a run has written one', () => {

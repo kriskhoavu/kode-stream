@@ -103,6 +103,25 @@
 	flex: 1;
 }
 
+/* While an agent works, a light crosses the part of the bar that is done. A run that waits on a person is still. */
+.card-rail:not(.waiting) .plan-card-progress > span {
+	position: relative;
+	overflow: hidden;
+}
+
+.card-rail:not(.waiting) .plan-card-progress > span::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 75%, transparent), transparent);
+	transform: translateX(-100%);
+	animation: card-rail-sheen 1.9s ease-in-out infinite;
+}
+
+@keyframes card-rail-sheen {
+	to { transform: translateX(100%); }
+}
+
 .card-rail-clock,
 .card-rail-cost {
 	flex: none;
@@ -339,6 +358,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.card-rail:not(.waiting) .plan-card-progress > span::after {
+		display: none;
+	}
+
 	.card-rail-act,
 	.card-rail-act > span,
 	.card-rail-spin .arc,
@@ -635,6 +658,17 @@
 	pointer-events: none;
 }
 
+/* A task that gains its plan keeps its card: the stripe and the ground change colour in place. */
+.plan-card.plan-kind-card::before,
+.plan-card.ticket-card::before {
+	transition: background-color 560ms var(--hx-ease);
+}
+
+.plan-card.plan-kind-card,
+.plan-card.ticket-card {
+	transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background-color 560ms var(--hx-ease);
+}
+
 .plan-card.plan-kind-card::before {
 	background: var(--accent);
 }
@@ -645,6 +679,21 @@
 
 .plan-card.ticket-card {
 	background: color-mix(in srgb, var(--hx-running) 4%, var(--surface));
+}
+
+/* A card that changes its column crosses the board as a copy above the columns, which clip what leaves them. */
+.plan-card.card-flight {
+	box-shadow: 0 18px 36px color-mix(in srgb, var(--shadow-ink) 20%, transparent);
+	cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.plan-card.plan-kind-card,
+	.plan-card.ticket-card,
+	.plan-card.plan-kind-card::before,
+	.plan-card.ticket-card::before {
+		transition: none;
+	}
 }
 
 .card-kind-row {

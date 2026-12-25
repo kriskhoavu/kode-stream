@@ -97,14 +97,14 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 
 [live] QA runs the verification and the runtime smoke check twice. Both must pass, with at most two tester rounds. The draft PR stage pushes `harness/<key>-<run>` as `feature/<key>-<run>`, which matches hooks such as `feature/[A-Z0-9]+-\d+-.+`, and opens a draft pull request on GitHub or Bitbucket, retrying a minute apart. Evidence: `internal/harness/stages.go:73`, `internal/harness/adapters/worktree/gitworktree/gitworktree.go:21`.
 
-[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:295`, `internal/harness/pipeline.go:261`, `internal/harness/approvals.go:49`.
+[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:301`, `internal/harness/pipeline.go:261`, `internal/harness/approvals.go:49`.
 
 - Every decision first commits uncommitted worktree changes as `Apply the review of …`.
 - A hand-off goes straight to the draft PR when the commit is the one QA last verified (`lastGate.head`). Otherwise a QA stage marked `reviewed` runs first.
 - Back to Build or Plan starts that stage with the reason as a blocking finding.
 - `POST /api/harness/runs/{id}/review-session` starts the person's embedded session in the worktree, on the run's branch, with intent `harness_review`. Only a run at Review accepts it.
 
-[live] A request sent back at Review or plan approval reaches the next producer as a blocking finding, and every later checker as a request on top of the issue. Evidence: `internal/harness/approvals.go:323`.
+[live] A request sent back at Review or plan approval reaches the next producer as a blocking finding, and every later checker as a request on top of the issue. Evidence: `internal/harness/approvals.go:329`.
 
 [live] A run's worktree lives under `<data dir>/harness/worktrees/`, outside every workspace. `KS_HARNESS_WORKTREE_ROOT` moves it. Evidence: `internal/harness/harness.go:49`.
 

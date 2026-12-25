@@ -80,6 +80,10 @@ func TestDashboardViewsCarryWhatTheScreensRead(t *testing.T) {
 	if err != nil || status.WaitingCount != 1 || roles["qa"].Engine != "claudecode" || roles["reviewer"].Model != "opus" || len(status.Engines) != 1 || status.Engines[0].Limits == nil {
 		t.Fatalf("status = %#v err=%v", status, err)
 	}
+	// The board names the run a started task waits behind, so it needs each workspace's limit.
+	if limit := status.RunLimits[runs[0].WorkspaceID]; limit != 1 {
+		t.Fatalf("run limits = %#v", status.RunLimits)
+	}
 }
 
 func TestDashboardSettingsRoundTripKeepsWhatTheScreenDoesNotShow(t *testing.T) {

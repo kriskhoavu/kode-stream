@@ -40,10 +40,12 @@ type DashboardStatus struct {
 	Engines      []DashboardEngine `json:"engines"`
 	Sources      []SourceHealth    `json:"sources"`
 	Workspaces   []WorkspaceHealth `json:"workspaces,omitempty"`
-	Counts       StatusCounts      `json:"counts"`
-	CostTodayUSD float64           `json:"costTodayUsd"`
-	Budget       *BudgetStatus     `json:"budget,omitempty"`
-	Hint         string            `json:"hint,omitempty"`
+	// RunLimits is how many runs each workspace holds at once. A started task waits while its workspace is full.
+	RunLimits    map[string]int `json:"runLimits,omitempty"`
+	Counts       StatusCounts   `json:"counts"`
+	CostTodayUSD float64        `json:"costTodayUsd"`
+	Budget       *BudgetStatus  `json:"budget,omitempty"`
+	Hint         string         `json:"hint,omitempty"`
 }
 
 var rolePolicyOf = map[domain.RoleKey]domain.Role{
@@ -63,6 +65,12 @@ func (s *Service) DashboardStatus(ctx context.Context) (DashboardStatus, error) 
 		view.Engines = append(view.Engines, DashboardEngine{ID: engine.ID, Available: engine.Available, Version: engine.Version, Path: engine.Path, Limits: engine.Unsupported, Problem: engine.Problem})
 	}
 	settings := s.settingsNow(ctx)
+	if len(settings.Workspaces) > 0 {
+		view.RunLimits = map[string]int{}
+		for _, workspace := range settings.Workspaces {
+			view.RunLimits[workspace.WorkspaceID] = workspace.MaxConcurrentRuns
+		}
+	}
 	queued := map[domain.RoleKey]int{}
 	if waiting, err := s.repository.ListAgentRuns(ctx, domain.AgentRunFilter{States: []domain.AgentRunState{domain.AgentQueued}, Limit: 1000}); err == nil {
 		for _, agentRun := range waiting {

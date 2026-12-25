@@ -181,15 +181,16 @@ export function useSlidingMarker<T extends HTMLElement = HTMLDivElement>(remembe
 		place();
 	});
 
-	// When the group changes size (a font loads, a panel narrows) the drop jumps to its option, and
-	// when a label changes (a count grows) its copy follows.
+	// When the group changes size (a font loads, a panel narrows) a drop at rest jumps to its option,
+	// and one on its way keeps flowing there: choosing an option may itself resize the group. When a
+	// label changes (a count grows) its copy follows.
 	useEffect(() => {
 		const group = ref.current;
 		if (!group) return;
 		// The observer reports once on its own when it starts; only later reports are real resizes.
 		let started = false;
 		const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
-			if (started) placer.current(true);
+			if (started) placer.current(!drop.current?.frame);
 			started = true;
 		});
 		resize?.observe(group);

@@ -13,8 +13,10 @@ import { HarnessCardChips } from './HarnessCardChips';
 import { HarnessCardRail } from './HarnessCardRail';
 import { showsRail } from './cardRail';
 
-export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending, active, created, agents, work, harnessOn = false, movable = true, startable = false, onRunWithHarness, onOpenTask, onDragStart, onDragEnd, onPreview, onOpen, onMove, onOpenAgent, chatTitle, onOpenChat }: {
+export const PlanCard = memo(function PlanCard({ item: plan, cardKey, workspace, pending, active, created, agents, work, harnessOn = false, movable = true, startable = false, onRunWithHarness, onOpenTask, onDragStart, onDragEnd, onPreview, onOpen, onMove, onOpenAgent, chatTitle, onOpenChat }: {
   item: ItemSummary;
+  /** The card's identity on the board, which outlives the item's id when a task gains its plan. */
+  cardKey?: string;
   workspace?: WorkspaceConfig;
   pending: boolean;
   active: boolean;
@@ -71,6 +73,8 @@ export const PlanCard = memo(function PlanCard({ item: plan, workspace, pending,
   return (
     <article
       data-item-id={plan.id}
+      data-card-key={cardKey ?? plan.id}
+      data-card-kind={docs ? 'docs' : synthetic ? 'task' : 'plan'}
       className={classes.join(' ')}
       draggable={draggable}
       aria-busy={pending}

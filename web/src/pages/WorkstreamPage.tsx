@@ -14,7 +14,7 @@ import { type AgentFocus } from '../features/workstream/AgentsPanel';
 import { plainError } from '../features/harness/useHarness';
 import { useItemSessions } from '../features/workstream/useItemSessions';
 import { useBoardHarness } from '../features/workstream/useBoardHarness';
-import { boardCards, isSyntheticItem, movableByHand, queueOrder, tasksForWorkspace, workedBy, workedByLabels } from '../features/workstream/harnessJoin';
+import { boardCards, cardKey, isSyntheticItem, movableByHand, queueOrder, tasksForWorkspace, workedBy, workedByLabels } from '../features/workstream/harnessJoin';
 import { PlanListView } from '../features/workstream/PlanListView';
 import { ViewSwitcher } from '../components/ViewSwitcher';
 import { NeedsYouStrip } from '../features/workstream/NeedsYouStrip';
@@ -38,6 +38,7 @@ import { useWorkstreamCheckout } from '../features/workstream/useWorkstreamCheck
 import { useWorkspaceGitInfo } from '../features/workstream/useWorkspaceGitInfo';
 import { boardLayouts, columnLabels, taskStartColumn } from '../features/workstream/boardPreferences';
 import { unique } from '../features/workstream/workstreamUtils';
+import { BoardMotion } from '../features/workstream/BoardMotion';
 import { WorkstreamColumn } from '../features/workstream/WorkstreamColumn';
 import { PlanCard } from '../features/workstream/PlanCard';
 import { chatTitle } from '../features/chat/chatDisplay';
@@ -82,8 +83,24 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   // With Headless off, the board holds plans only.
   const cards = useMemo(() => boardCards(items, harnessOn ? harness.state : { ...harness.state, loaded: false }, workspace?.id), [items, harnessOn, harness.state, workspace?.id]);
   const cardById = useMemo(() => new Map(cards.map((card) => [card.item.id, card])), [cards]);
+  // A run commits its plan on its own branch when a person approves it, and pushes the branch when it hands off. The
+  // board reads the plans again when a run of this workspace changes its stage, so its card turns into a plan at once.
+  const runTide = useMemo(() => harnessOn && workspace ? Object.values(harness.state.runs)
+    .filter((run) => run.workspaceId === workspace.id)
+    .map((run) => `${run.id}:${run.state}:${run.currentStage?.kind ?? ''}`)
+    .sort().join('|') : '', [harnessOn, harness.state.runs, workspace]);
+  const seenTide = useRef({ workspaceId: workspace?.id, tide: runTide });
+  useEffect(() => {
+    const seen = seenTide.current;
+    seenTide.current = { workspaceId: workspace?.id, tide: runTide };
+    // The first tide of a workspace comes with its first read of the plans.
+    if (seen.workspaceId !== workspace?.id || !seen.tide || seen.tide === runTide) return;
+    void checkout.loadCheckout(false, { silent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runTide, workspace?.id]);
   const boardItems = useMemo(() => cards.map((card) => card.item), [cards]);
   const workOf = useCallback((id: string) => cardById.get(id)?.work, [cardById]);
+  const keyOf = useCallback((id: string) => { const card = cardById.get(id); return card ? cardKey(card) : id; }, [cardById]);
   const chatMark = (taskId?: string) => {
     const chat = taskId ? chatOfTask.get(taskId) : undefined;
     return chat && onOpenChat ? { chatTitle: chatTitle(chat), onOpenChat: () => onOpenChat(chat.id) } : undefined;
@@ -145,8 +162,9 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   }, [createdItemId]);
 
   const sourceOptions = useMemo(() => sourceFacetOptions(items, workspace), [items, workspace]);
-  // Plans on other branches show only when the board is set to all branches.
-  const checkoutItems = useMemo(() => boardItems.filter((item) => item.sourceMode !== 'snapshot'), [boardItems]);
+  // Plans on other branches show only when the board is set to all branches. A task is on no branch, so the card of
+  // a key with a task always shows, and a run that wrote the key's plan on its own branch keeps its card.
+  const checkoutItems = useMemo(() => boardItems.filter((item) => item.sourceMode !== 'snapshot' || Boolean(workOf(item.id))), [boardItems, workOf]);
   const scopedItems = planScope === 'all' ? boardItems : checkoutItems;
   const filteredPlans = useMemo(() => filterPlans(scopedItems, filters, text, workspace, workedByOf), [scopedItems, filters, text, workspace, workedByOf]);
   const shownTaskIds = useMemo(() => new Set(filteredPlans.map((item) => workOf(item.id)?.task.id).filter(Boolean)), [filteredPlans, workOf]);
@@ -190,6 +208,11 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
     filteredPlans.forEach((plan) => map.get(plan.status)?.push(plan));
     return map;
   }, [displayedStatuses, filteredPlans]);
+  // Which card is where and in which state: the board moves its cards only when this changes.
+  const boardSignature = useMemo(() => filteredPlans.map((plan) => {
+    const work = workOf(plan.id);
+    return [keyOf(plan.id), plan.status, isSyntheticItem(plan) ? 'task' : 'plan', work?.status ?? '', work?.run?.currentStage?.kind ?? ''].join(':');
+  }).join('|'), [filteredPlans, keyOf, workOf]);
   const preferredSourceForConfiguration = useMemo(() => {
     if (!workspace) return '';
     const unsortedSources = new Set(
@@ -399,7 +422,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
       {taskDrawer && (
         <RunDrawer state={harness.state} client={harness.client} taskId={taskDrawer.taskId} tab={taskDrawer.tab} queue={queueOrder(harness.state, workspace?.id)} onTabChange={(tab) => setTaskDrawer({ ...taskDrawer, tab })} onClose={() => setTaskDrawer(undefined)} onOpenDetails={onOpenHarnessRun} onCancel={harness.cancelRun} loadRun={harness.loadRun} onApprove={harness.approve} onReject={harness.reject} onPin={taskActions.pin} onMove={taskActions.move} onStart={taskActions.start} onReset={harness.resetTask} onRemove={(task) => harness.removeTask(task).then(() => setTaskDrawer(undefined))} onSetQuestions={harness.setQuestions} askDefault={harness.state.status?.askQuestions ?? true} />
       )}
-      {shownLayout === 'board' && <div className="workstream-board" style={boardStyle} aria-busy={loading}>
+      {shownLayout === 'board' && <BoardMotion className="workstream-board" style={boardStyle} busy={loading} signature={boardSignature} still={activeItemId ? keyOf(activeItemId) : undefined}>
         {displayedStatuses.map((column) => (
           <Fragment key={column}>
             <WorkstreamColumn
@@ -418,8 +441,9 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
             >
               {!loading && grouped.get(column)?.map((plan) => (
                 <PlanCard
-                  key={plan.id}
+                  key={keyOf(plan.id)}
                   item={plan}
+                  cardKey={keyOf(plan.id)}
                   workspace={workspace}
                   pending={pendingItemIds.has(plan.id)}
                   active={activeItemId === plan.id}
@@ -458,7 +482,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
             )}
           </Fragment>
         ))}
-      </div>}
+      </BoardMotion>}
       {drawerPlanId && (
         <PlanPreviewDrawer
           itemId={drawerPlanId}

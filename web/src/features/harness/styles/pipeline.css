@@ -272,10 +272,11 @@
 	overflow: visible;
 }
 
+/* A connector joins two groups at their middle. */
 .hx-stepper.vertical .hx-conn {
 	width: 2px;
 	height: 14px;
-	margin-left: 22px;
+	align-self: center;
 }
 
 .hx-stepper.vertical .hx-stage {

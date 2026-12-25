@@ -231,6 +231,8 @@ export interface HarnessBudget {
 }
 
 export interface HarnessStatus {
+  /** How many runs each workspace holds at once, by workspace id. */
+  runLimits?: Record<string, number>;
   autoStart?: boolean;
   askQuestions?: boolean;
   enabled: boolean;

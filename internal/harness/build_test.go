@@ -107,6 +107,20 @@ func TestImplementStageRevertsOutOfScopeChangesGatesReviewsAndCommits(t *testing
 		t.Fatal("the planner's out-of-scope file was kept")
 	}
 	approvePlan(t, fixture)
+	// The board reads the plan from the run's branch when the decision reaches it, so the commit comes first.
+	var committed, decided int64
+	events, _ := fixture.repository.EventsAfter(ctx, 0, 1000)
+	for _, event := range events {
+		switch {
+		case event.Kind == domain.EventStageRound && strings.Contains(string(event.Payload), `"commit"`) && committed == 0:
+			committed = event.Seq
+		case event.Kind == domain.EventApprovalDecided:
+			decided = event.Seq
+		}
+	}
+	if committed == 0 || committed > decided {
+		t.Fatalf("plan commit event %d, decision event %d", committed, decided)
+	}
 	fixture.settle(t)
 
 	view = fixture.run(t)

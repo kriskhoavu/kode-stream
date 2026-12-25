@@ -62,6 +62,9 @@ func (s *Service) Decide(ctx context.Context, approvalID string, input DecideInp
 	}
 	settings := s.settingsNow(ctx)
 	input.reviewedHead = s.commitReview(ctx, approvalID)
+	if input.Decision == DecisionApprove {
+		s.commitApprovedPlan(ctx, approvalID)
+	}
 	var decided domain.Approval
 	err := s.atomic(ctx, func(tx domain.Repository, record func(domain.Event) error) error {
 		approval, err := tx.GetApproval(ctx, approvalID)
@@ -101,21 +104,24 @@ func (s *Service) Decide(ctx context.Context, approvalID string, input DecideInp
 		}
 		return domain.Approval{}, err
 	}
-	if decided.Gate == domain.GatePlan && decided.State == domain.ApprovalApproved {
-		s.commitApprovedPlan(ctx, decided.RunID)
-	}
 	s.wakeWork()
 	return decided, nil
 }
 
-// The plan is committed so that each builder's changes are measured against it.
-func (s *Service) commitApprovedPlan(ctx context.Context, runID string) {
-	run, err := s.repository.GetRun(ctx, runID)
+// The plan is committed so that each builder's changes are measured against it. The commit comes before the
+// decision is recorded: the decision moves the run to Build and tells the board, which then reads the plan from the
+// run's branch, and it queues the builder, which must not start in a tree that a commit is still taking.
+func (s *Service) commitApprovedPlan(ctx context.Context, approvalID string) {
+	approval, err := s.repository.GetApproval(ctx, approvalID)
+	if err != nil || approval.Gate != domain.GatePlan || approval.State != domain.ApprovalRequested {
+		return
+	}
+	run, err := s.repository.GetRun(ctx, approval.RunID)
 	if err != nil {
 		return
 	}
 	if commit, err := s.commitRun(ctx, run, "Plan "); err != nil {
-		log.Printf("harness: commit the plan of run %s: %v", runID, err)
+		log.Printf("harness: commit the plan of run %s: %v", run.ID, err)
 	} else if commit != "" {
 		s.emit(ctx, domain.Event{Kind: domain.EventStageRound, TaskID: run.TaskID, RunID: run.ID, Payload: payload(map[string]any{"kind": domain.StagePlan, "commit": commit})})
 	}

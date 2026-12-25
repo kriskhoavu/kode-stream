@@ -1,4 +1,4 @@
-import { Check, CircleDashed, CircleDot, CirclePause, CircleStop, CircleX, Hand, LoaderCircle, MessageCircleQuestion, SkipForward, UserCheck, Wrench } from 'lucide-react';
+import { Check, CircleDashed, CircleDot, CirclePause, CircleStop, CircleX, Hand, Hourglass, LoaderCircle, MessageCircleQuestion, SkipForward, UserCheck, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type {
 	HarnessAgentRole,
@@ -15,13 +15,15 @@ import type {
 
 // Every word Headless shows comes from this module. Raw ids appear only in tooltips.
 
-export type HxStatus = 'not_started' | 'up_next' | 'starting' | 'working' | 'waiting' | 'reporter' | 'done' | 'needs_fix' | 'failed' | 'stopped' | 'idle' | 'skipped' | 'manual';
+export type HxStatus = 'not_started' | 'up_next' | 'queued' | 'starting' | 'working' | 'waiting' | 'reporter' | 'done' | 'needs_fix' | 'failed' | 'stopped' | 'idle' | 'skipped' | 'manual';
 
 export type HxTone = 'idle' | 'running' | 'waiting' | 'done' | 'stopped' | 'manual';
 
 export const hxStatuses: Record<HxStatus, { label: string; tone: HxTone; icon: LucideIcon }> = {
 	not_started: { label: 'Not started', tone: 'idle', icon: CircleDashed },
 	up_next: { label: 'Up next', tone: 'done', icon: CircleDot },
+	// A person started the task, and its workspace is full: it starts when a run ahead of it ends.
+	queued: { label: 'Queued', tone: 'idle', icon: Hourglass },
 	starting: { label: 'Starting', tone: 'running', icon: LoaderCircle },
 	working: { label: 'Working', tone: 'running', icon: LoaderCircle },
 	waiting: { label: 'Waiting on you', tone: 'waiting', icon: Hand },

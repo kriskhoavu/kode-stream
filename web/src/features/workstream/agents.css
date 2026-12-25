@@ -77,17 +77,26 @@
 	.agent-cluster-launcher { opacity: 1; }
 }
 
-/* Drawer: a wider Work Item column for four side tabs, wider again while
- * the Agents tab lists sessions beside a terminal. */
+/* Drawer: a wider Work Item column for four side tabs, wider again while the Agents tab lists sessions beside a
+ * terminal. The column eases to its new width. The drawer keeps room for its scrollbar, so a tab with more to show
+ * never pushes the panel aside. */
 .plan-drawer-body {
-	grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+	grid-template-columns: minmax(0, 1fr) 340px;
+	scrollbar-gutter: stable;
+	transition: grid-template-columns .28s cubic-bezier(.2, .8, .2, 1);
 }
 
 .plan-drawer-body.agents-open {
-	grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+	grid-template-columns: minmax(0, 1fr) 400px;
 	/* One row as tall as the drawer, so the agent pane fills it and its
 	 * terminal, file list and diff scroll inside rather than the drawer. */
 	grid-template-rows: minmax(0, 1fr);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.plan-drawer-body {
+		transition: none;
+	}
 }
 
 /* Too narrow for two columns: the Work Item panel goes under the document,
@@ -430,9 +439,12 @@
 	min-height: 0;
 }
 
-/* The Agents tab's two modes once the harness works on the card. */
+/* The Agents tab's two modes once the harness works on the card: two options, each half of the switch, in the
+ * middle of the tab. */
 .agents-mode {
-	margin-bottom: 10px;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 0 auto 10px;
 }
 
 .harness-run-tab {
