@@ -23,7 +23,9 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:4317'
+      // The server takes a request only from its own origin: Origin must name the request's Host. The proxy keeps the
+      // browser's Host, so a request from this dev server passes that check.
+      '/api': { target: 'http://127.0.0.1:4317', changeOrigin: false }
     }
   }
 });

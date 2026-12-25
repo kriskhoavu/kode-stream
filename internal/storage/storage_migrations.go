@@ -266,6 +266,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 21,
 		Name:    "remote_sessions",
 		SQL:     remoteSessionsSQL,
+	}, {
+		Version: 22,
+		Name:    "chat_notes",
+		SQL:     chatNotesSQL,
 	}}
 }
 
@@ -274,6 +278,10 @@ const chatsSQL = `CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, owner_i
 CREATE INDEX IF NOT EXISTS chats_owner ON chats (owner_id, updated_at);
 CREATE TABLE IF NOT EXISTS chat_events (seq INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT NOT NULL DEFAULT '', workspace_id TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_events_chat ON chat_events (chat_id, seq);`
+
+// A chat's notes are a person's own text, kept beside the chat. A note's position is its place in the order of the
+// board, the lowest first.
+const chatNotesSQL = `CREATE TABLE IF NOT EXISTS chat_notes (chat_id TEXT NOT NULL, id TEXT NOT NULL, position INTEGER NOT NULL, x REAL NOT NULL, y REAL NOT NULL, width REAL NOT NULL, height REAL NOT NULL, color TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', PRIMARY KEY (chat_id, id));`
 
 // The Claude session that a chat continues: its id and where it ran. Both are empty for a chat that started as a chat.
 const chatOriginSQL = `ALTER TABLE chats ADD COLUMN origin_conversation TEXT NOT NULL DEFAULT '';

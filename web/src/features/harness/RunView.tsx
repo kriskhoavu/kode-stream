@@ -8,7 +8,7 @@ import type { HarnessRunTab } from '../../app/router';
 import type { HarnessState } from './harnessState';
 import { GateCard } from './GateCard';
 import { HxStatusBadge } from './HxStatusBadge';
-import { PipelineStepper } from './PipelineStepper';
+import { AgentStream } from './AgentStream';
 import { RunLedger } from './RunLedger';
 import { RunPicker } from './RunPicker';
 import { FindingsPanel } from './FindingsPanel';
@@ -67,7 +67,7 @@ export function RunView({ state, runId, onSelectRun, onRefresh, loadRun, onAppro
 	return (
 		<div className="hx-run">
 			<div className="hx-run-head">
-				<span className="hx-eyebrow">Pipeline</span>
+				<span className="hx-eyebrow">Agent Stream</span>
 				{!workbench && <RunPicker runs={runs.length ? runs : [run]} tasks={state.tasks} value={run.id} onChange={onSelectRun} />}
 				<HxStatusBadge status={status} label={where && (status === 'working' || status === 'waiting') ? `${hxStatuses[status].label} · ${where}` : undefined} />
 				{working && <WorkerChip engine={working.engine} model={working.model} role={agentRoleLabels[working.role]} />}
@@ -89,7 +89,7 @@ export function RunView({ state, runId, onSelectRun, onRefresh, loadRun, onAppro
 			))}
 
 			<section className="hx-card hx-stepper-card">
-				<PipelineStepper model={model} label={`Progress for ${task.source.key}`} onSelect={workbench ? (card) => setRequest((current) => ({ card, n: (current?.n ?? 0) + 1 })) : undefined} />
+				<AgentStream model={model} label={`Progress for ${task.source.key}`} onSelect={workbench ? (card) => setRequest((current) => ({ card, n: (current?.n ?? 0) + 1 })) : undefined} />
 			</section>
 
 			{workbench ? workbench(detail, request) : <div className="hx-run-split">

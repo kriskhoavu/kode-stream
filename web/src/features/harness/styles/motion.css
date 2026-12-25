@@ -1,15 +1,45 @@
 /* ── Motion ─────────────────────────────────────────────────────────────── */
 /* At most two things move on a screen; tables, findings, counts and words never do. */
 
-.hx-stage-working::after {
+/* A step at work moves two things: the pip of its round, and the line that brought the work. */
+.hx-pips i.now::after,
+.hx-stream-rail i.now::after {
 	content: "";
 	position: absolute;
-	inset: -4px;
-	border: 2px solid var(--hx-running);
-	border-radius: 13px;
-	pointer-events: none;
-	animation: hx-pulse 1.8s ease-in-out infinite;
+	inset: 0;
+	background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 80%, transparent), transparent);
+	transform: translateX(-100%);
+	animation: hx-sheen 1.9s ease-in-out infinite;
 }
+
+/* The light is a background that runs along the line, so the line clips nothing. */
+.hx-conn.flow::after,
+.hx-stepper.vertical .hx-spine.in.flow::after {
+	content: "";
+	position: absolute;
+	inset: -1px 0;
+	background: linear-gradient(90deg, transparent, var(--hx-running), transparent) no-repeat;
+	background-size: 60% 100%;
+	animation: hx-run 2.2s ease-in-out infinite;
+}
+
+/* Top to bottom the light runs down the spine into the node, and the short line between two groups stays still. */
+.hx-stepper.vertical .hx-conn.flow::after {
+	content: none;
+}
+
+.hx-stepper.vertical .hx-spine.in.flow::after {
+	inset: 0 -1px;
+	background-image: linear-gradient(180deg, transparent, var(--hx-running), transparent);
+	background-size: 100% 60%;
+	animation-name: hx-run-down;
+}
+
+.hx-stage-working .hx-stage-status svg,
+.hx-stage-starting .hx-stage-status svg { animation: hx-spin 1.2s linear infinite; }
+
+.hx-stage.lit::before { animation: hx-lit 1.2s var(--hx-ease) forwards; }
+.hx-stepper.vertical .hx-stage.lit::before { animation-name: hx-lit-down; }
 
 .hx-stage.just-done {
 	animation: hx-glow .4s ease-out;
@@ -24,11 +54,6 @@
 
 .hx-gate-attention {
 	animation: hx-gate-in .22s var(--hx-ease) both, hx-gate-ring 1.2s .3s ease-out both;
-}
-
-.hx-conn.flow {
-	background-size: 32px 2px;
-	animation: hx-flow 1.4s linear infinite;
 }
 
 .hx-stage {
@@ -54,9 +79,30 @@
 	to { transform: rotate(360deg); }
 }
 
-@keyframes hx-pulse {
-	0%, 100% { opacity: .9; transform: scale(1); }
-	50% { opacity: .25; transform: scale(1.04); }
+@keyframes hx-sheen {
+	to { transform: translateX(100%); }
+}
+
+@keyframes hx-run {
+	from { background-position: -150% 0; }
+	to { background-position: 250% 0; }
+}
+
+@keyframes hx-run-down {
+	from { background-position: 0 -150%; }
+	to { background-position: 0 250%; }
+}
+
+@keyframes hx-lit {
+	from { opacity: 1; transform: scaleX(.15); }
+	55% { opacity: .9; transform: none; }
+	to { opacity: 0; transform: none; }
+}
+
+@keyframes hx-lit-down {
+	from { opacity: 1; transform: scaleY(.15); }
+	55% { opacity: .9; transform: none; }
+	to { opacity: 0; transform: none; }
 }
 
 @keyframes hx-glow {
@@ -78,10 +124,6 @@
 	to { box-shadow: 0 0 0 3px transparent, var(--shadow-soft); }
 }
 
-@keyframes hx-flow {
-	to { background-position: 32px 0; }
-}
-
 @keyframes hx-rise {
 	from { opacity: 1; transform: translateY(0); }
 	to { opacity: 0; transform: translateY(-14px); }
@@ -93,12 +135,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	/* The working ring stays, still. */
 	.hx-badge.hx-status-starting svg,
-	.hx-badge.hx-status-working svg { animation: none; }
-	.hx-stage-working::after {
-		animation: none;
-		opacity: .9;
+	.hx-badge.hx-status-working svg,
+	.hx-stage-working .hx-stage-status svg,
+	.hx-stage-starting .hx-stage-status svg { animation: none; }
+	.hx-pips i.now::after,
+	.hx-stream-rail i.now::after,
+	.hx-conn.flow::after,
+	.hx-stepper.vertical .hx-spine.in.flow::after,
+	.hx-stage.lit::before {
+		display: none;
 	}
 	.hx-stage.just-done,
 	.hx-cost-ghost {
@@ -115,10 +161,6 @@
 	/* A new approval only fades in; no slide and no ring. */
 	.hx-gate-attention {
 		animation: hx-fade-in .22s linear both;
-	}
-	.hx-conn.flow {
-		animation: none;
-		background: var(--hx-running);
 	}
 	.hx-stage {
 		transition: none;

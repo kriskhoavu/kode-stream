@@ -51,7 +51,6 @@ export function App() {
     navigate,
     replace,
     selectWorkspace: selectWorkspaceState,
-    activateWorkspace,
     refreshAppData,
     refreshAppStateOnly
   } = useAppState();
@@ -280,7 +279,7 @@ export function App() {
         {route.name === 'settings' && <Suspense fallback={<section className="empty-state">Loading settings...</section>}><SettingsPage settings={appSettings} onChange={setAppSettings} /></Suspense>}
         {route.name === 'knowledge' && <Suspense fallback={<section className="empty-state">Loading Knowledge...</section>}><KnowledgePage workspaces={workspaces} activeWorkspace={activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'knowledge', location })} /></Suspense>}
 		{route.name === 'canvas' && <Suspense fallback={<section className="empty-state">Loading Agent Space...</section>}><CanvasPage workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'canvas', location })} onOpenItem={(itemId) => navigate({ name: 'item', itemId })} onOpenOnCard={(itemId, sessionId) => navigate({ name: 'workstream', focusedItemId: itemId, focusedSessionId: sessionId })} onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })} onOpenWorkspaces={() => navigate({ name: 'workspaces' })} /></Suspense>}
-        {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage key={route.chatId ?? ''} chatId={route.chatId} chats={chats} workspaces={workspaces} focusComposer={!narrow || (route.chatId !== undefined && route.chatId === continuedChat)} onCreated={(chatId) => replace({ name: 'chat', chatId })} onNew={() => navigate({ name: 'chat' })} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} onOpenBoard={(workspaceId, itemId) => { activateWorkspace(workspaceId); navigate({ name: 'workstream', focusedItemId: itemId }); }} /></Suspense>}
+        {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage key={route.chatId ?? ''} chatId={route.chatId} chats={chats} workspaces={workspaces} focusComposer={!narrow || (route.chatId !== undefined && route.chatId === continuedChat)} onCreated={(chatId) => replace({ name: 'chat', chatId })} onNew={() => navigate({ name: 'chat' })} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} /></Suspense>}
         {onClaudeSession && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ClaudeSessionPage key={route.sessionId} sessionId={route.sessionId} session={claudeSession} chats={chats} onContinued={(chatId) => { setContinuedChat(chatId); navigate({ name: 'chat', chatId }); }} onNew={() => navigate({ name: 'chat' })} /></Suspense>}
         {(route.name === 'chat' || route.name === 'claude-session') && !chatOn && (dataStatus === 'loading'
           ? <section className="empty-state">Loading Chat...</section>

@@ -1,15 +1,15 @@
 import type { ItemStatus, VerificationJob } from '../../lib/types';
 import type { HxStatus } from '../harness/vocabulary';
 import { plural } from '../harness/vocabulary';
-import type { PipelineModel, StepCard, StepGroup } from '../harness/pipeline';
-import type { PhasesState } from './PlanFlow';
+import type { PipelineModel, StepCard, StepGroup, StepKind } from '../harness/pipeline';
+import type { PhasesState } from './usePhases';
 
 const statusWords: Record<ItemStatus, string> = { unsorted: 'unsorted', draft: 'a draft', in_progress: 'in progress', review: 'in review', done: 'done' };
 const verifyStatus: Record<VerificationJob['status'], HxStatus> = { queued: 'starting', running: 'working', passed: 'done', failed: 'failed' };
 const active: HxStatus[] = ['starting', 'working', 'waiting'];
 
 // itemPipeline turns what the board knows about a plan into the headless steps' shape, so an interactive agent's plan
-// shows as a pipeline too: Plan from the implementation plan, Build from its ticks and a live agent, Check from the
+// shows as an Agent Stream too: Plan from the implementation plan, Build from its ticks and a live agent, Check from the
 // page's latest verify, and Done from plan.yaml.
 export function itemPipeline({ phases, agent, verification, status }: {
 	phases: PhasesState;
@@ -39,11 +39,11 @@ export function itemPipeline({ phases, agent, verification, status }: {
 	const check = card('check', 'code_check', 'Check', "The workspace's verify runs from Quality on this page.",
 		verification ? verifyStatus[verification.status] : 'not_started',
 		verification ? [`${verification.profile} verify`] : ['not run on this page'],
-		verification?.status === 'running' ? verification.startedAt : undefined);
+		verification?.status === 'running' ? verification.startedAt : undefined, 'tests');
 
 	const finish = card('done', 'draft_pr', 'Done', 'A person marks the plan done in plan.yaml once its work is merged.',
 		status === 'done' ? 'done' : status === 'review' ? 'waiting' : 'not_started',
-		[`plan is ${statusWords[status]}`]);
+		[`plan is ${statusWords[status]}`], undefined, 'person');
 
 	const groups: StepGroup[] = [
 		{ id: 'plan', label: 'Write the plan', cards: [plan] },
@@ -58,6 +58,6 @@ export function itemPipeline({ phases, agent, verification, status }: {
 	return { groups, current, activeGroup: current && (current.status === 'working' || current.status === 'starting') ? groups.findIndex((group) => group.cards.includes(current)) : -1 };
 }
 
-function card(id: string, step: StepCard['step'], label: string, hint: string, status: HxStatus, meta: string[], since?: string): StepCard {
-	return { id, step, label, hint, status, meta, since, current: false };
+function card(id: string, step: StepCard['step'], label: string, hint: string, status: HxStatus, meta: string[], since?: string, kind?: StepKind): StepCard {
+	return { id, step, label, hint, status, meta, since, kind, current: false };
 }

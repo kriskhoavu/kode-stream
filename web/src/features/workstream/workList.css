@@ -1,0 +1,158 @@
+/* The List layout. A task row and a plan row have the same six cells in the same columns:
+   lead, key, main, meta, state, actions. A cell starts where the cell above it starts. */
+.queue-view,
+.plan-list {
+	--work-columns: 36px 150px minmax(0, 1fr) 180px 170px 250px;
+}
+
+.queue-view + .plan-list {
+	margin-top: 18px;
+}
+
+.queue-view .hx-queue-list,
+.plan-list .hx-queue-list {
+	max-width: none;
+}
+
+.queue-view .hx-queue-row,
+.plan-list .plan-list-row {
+	grid-template-columns: var(--work-columns);
+	align-items: center;
+	gap: 14px;
+	padding: 12px 14px;
+}
+
+.work-lead {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+}
+
+.work-key,
+.work-main {
+	min-width: 0;
+}
+
+.work-key .hx-key-button {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.work-meta {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+}
+
+.work-state {
+	display: flex;
+	justify-content: flex-start;
+	min-width: 0;
+}
+
+.work-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* The Sorter's score, in the cell where a plan names its owner. */
+.hx-queue-score {
+	align-items: baseline;
+	gap: 6px;
+	font-size: 12.5px;
+}
+
+.hx-queue-score b {
+	color: var(--text);
+	font-size: 14px;
+	font-weight: 700;
+}
+
+/* A narrower window keeps the columns, and the meta cell keeps its figure alone. */
+@media (max-width: 1280px) {
+	.queue-view,
+	.plan-list {
+		--work-columns: 32px 130px minmax(0, 1fr) 44px 160px 232px;
+	}
+
+	.work-meta .plan-list-person-text,
+	.hx-queue-score > .hx-muted {
+		display: none;
+	}
+}
+
+/* A phone has no room for columns. A row is three lines: key and state, the title, then meta and actions. */
+@media (max-width: 900px) {
+	.queue-view .hx-queue-row,
+	.plan-list .plan-list-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 10px;
+		padding: 12px;
+	}
+
+	.work-lead {
+		order: 1;
+		flex: none;
+	}
+
+	.work-key {
+		order: 2;
+		flex: 1 1 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 8px;
+	}
+
+	.work-state {
+		order: 3;
+		flex: none;
+	}
+
+	.work-main {
+		order: 4;
+		flex: 1 0 100%;
+	}
+
+	.work-meta {
+		order: 5;
+		flex: 1 1 0;
+	}
+
+	.work-actions {
+		order: 6;
+		flex: 0 1 auto;
+	}
+
+	.work-lead:empty,
+	.work-meta:empty {
+		display: none;
+	}
+
+	.work-meta .plan-list-person-text {
+		display: grid;
+	}
+
+	.hx-queue-score > .hx-muted {
+		display: inline;
+	}
+
+	.work-meta time {
+		white-space: nowrap;
+	}
+
+	/* A row without an agent's chip is by hand, so the chip gives its room to the owner. */
+	.work-actions .plan-card-by-hand {
+		display: none;
+	}
+}

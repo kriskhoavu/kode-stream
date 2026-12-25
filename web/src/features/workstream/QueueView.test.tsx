@@ -30,33 +30,29 @@ const state: HarnessState = {
 };
 
 describe('QueueView', () => {
-	it('stops a row whose run is under way, after a confirmation, without selecting the row', async () => {
+	it('stops a row whose run is under way, after a confirmation', async () => {
 		const harness = controller(state);
 		const cancelRun = vi.fn().mockResolvedValue(undefined);
 		harness.cancelRun = cancelRun;
 		render(<QueueView tasks={Object.values(state.tasks)} harness={harness} onOpenTask={vi.fn()} />);
 		const rows = within(screen.getByRole('list', { name: 'Task Queue in order' })).getAllByRole('listitem');
 		expect(within(rows[1]).queryByRole('button', { name: 'Stop PM-1' })).not.toBeInTheDocument();
-		fireEvent.click(rows[1]);
 		fireEvent.click(within(rows[0]).getByRole('button', { name: 'Stop PM-2' }));
 		const dialog = screen.getByRole('dialog', { name: 'Stop PM-2?' });
 		expect(dialog).toHaveTextContent('PM-2 stays in the Task Queue as Stopped');
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Stop this task' }));
 		await waitFor(() => expect(cancelRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'run-2' })));
-		expect(rows[1]).toHaveClass('selected');
 	});
 
-	it('removes a task whose run is under way from its row, after the warning, without selecting the row', async () => {
+	it('removes a task whose run is under way from its row, after the warning', async () => {
 		const harness = controller(state);
 		render(<QueueView tasks={Object.values(state.tasks)} harness={harness} onOpenTask={vi.fn()} />);
 		const rows = within(screen.getByRole('list', { name: 'Task Queue in order' })).getAllByRole('listitem');
-		fireEvent.click(rows[1]);
 		fireEvent.click(within(rows[0]).getByRole('button', { name: 'Remove PM-2' }));
 		const dialog = screen.getByRole('dialog', { name: 'Remove PM-2?' });
 		expect(dialog).toHaveTextContent('A run in progress stops.');
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
 		await waitFor(() => expect(harness.removeTask).toHaveBeenCalledWith(expect.objectContaining({ id: stuck.id })));
-		expect(rows[1]).toHaveClass('selected');
 	});
 
 	it('opens a task from its key, not its title', () => {
@@ -68,19 +64,16 @@ describe('QueueView', () => {
 		expect(onOpenTask).toHaveBeenCalledWith(expect.objectContaining({ id: ready.id }));
 	});
 
-	it('ranks the rows with their scores, explains the chosen one and says what starts next', () => {
+	it('ranks the rows with their scores and the first reason of each, and puts nothing beside the list', () => {
 		render(<QueueView tasks={Object.values(state.tasks)} harness={controller(state)} onOpenTask={vi.fn()} />);
 		const rows = within(screen.getByRole('list', { name: 'Task Queue in order' })).getAllByRole('listitem');
 		expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining('PM-2'), expect.stringContaining('PM-1'), expect.stringContaining('PM-3')]);
 		expect(within(rows[1]).getByText('42')).toBeInTheDocument();
-		fireEvent.click(rows[1]);
-		const side = screen.getByRole('complementary', { name: 'About the Task Queue' });
-		expect(within(side).getByText('Blocks two other tasks')).toBeInTheDocument();
-		expect(within(side).getByText('Starts when you press Start.')).toBeInTheDocument();
-		expect(within(side).getByText(/Last looked 5 min ago · 2 new tasks/)).toBeInTheDocument();
+		expect(within(rows[1]).getByText(/Blocks two other tasks/)).toBeInTheDocument();
+		expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
 	});
 
-	it('starts a ready task, retries a stuck one through its gate, and asks the Finder to look now', async () => {
+	it('starts a ready task and retries a stuck one through its gate', async () => {
 		const pollScouts = vi.fn().mockResolvedValue({ started: true });
 		const harness = controller(state, pollScouts);
 		render(<QueueView tasks={Object.values(state.tasks)} harness={harness} onOpenTask={vi.fn()} />);
@@ -90,10 +83,6 @@ describe('QueueView', () => {
 		fireEvent.click(within(rows[1]).getByRole('button', { name: 'Start' }));
 		expect(harness.start).toHaveBeenCalledWith(expect.objectContaining({ id: ready.id }));
 		expect(within(rows[2]).queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
-		fireEvent.click(screen.getByRole('button', { name: 'Look now' }));
-		expect(pollScouts).toHaveBeenCalled();
-		expect(await screen.findByText('The Finder is looking now. New tasks appear here as it finds them.')).toBeInTheDocument();
-		expect(harness.refresh).toHaveBeenCalled();
 	});
 });
 

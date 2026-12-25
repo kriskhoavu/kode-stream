@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { pathForRoute } from '../../app/router';
 import type { Chat, WorkspaceConfig } from '../../lib/types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -47,16 +47,18 @@ export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenS
 		<div className="chat-head">
 			<ChatWorkspaceChip workspace={chatId ? chat?.workspace : workspaces.find((workspace) => workspace.id === chats.picked)} workspaces={workspaces} disabled={busy || Boolean(chatId && !chat)} onChange={link} />
 			<div className="chat-head-text">
-				<h1 title={title}>{title}</h1>
+				{/* The title of a chat is the button of its actions: one thing to read and to press. */}
+				{chat
+					? <div className="chat-menu-wrapper" ref={menuRef}>
+						<h1 className="has-menu"><button type="button" className="chat-title" title={`${title}: rename or delete`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((open) => !open)}><span>{title}</span><ChevronDown size={15} aria-hidden="true" /></button></h1>
+						{menu && <div className="profile-menu chat-menu" role="menu" aria-label="Chat actions">
+							<button type="button" role="menuitem" className="profile-menu-item" onClick={() => ask('rename')}><Pencil size={15} /><span>Rename</span></button>
+							<button type="button" role="menuitem" className="profile-menu-item is-danger" onClick={() => ask('delete')}><Trash2 size={15} /><span>Delete</span></button>
+						</div>}
+					</div>
+					: <h1 title={title}>{title}</h1>}
 				{chat?.origin && <OriginLine origin={chat.origin} onOpen={onOpenSession} />}
 			</div>
-			{chat && <div className="chat-menu-wrapper" ref={menuRef}>
-				<button type="button" className="icon-button topbar-icon" aria-label="Chat actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((open) => !open)}><MoreHorizontal size={17} /></button>
-				{menu && <div className="profile-menu chat-menu" role="menu" aria-label="Chat actions">
-					<button type="button" role="menuitem" className="profile-menu-item" onClick={() => ask('rename')}><Pencil size={15} /><span>Rename</span></button>
-					<button type="button" role="menuitem" className="profile-menu-item is-danger" onClick={() => ask('delete')}><Trash2 size={15} /><span>Delete</span></button>
-				</div>}
-			</div>}
 			{chat && dialog === 'rename' && <RenameDialog title={chat.title} busy={busy} onCancel={() => setDialog(undefined)} onRename={(title) => void run(() => chats.rename(chat.id, title), 'The chat was not renamed')} />}
 			{chat && dialog === 'delete' && <ConfirmDialog danger title="Delete this chat?" message={`“${title}” and its text are removed. This cannot be undone.${chat.tasks?.length ? ' The requests it created stay on the board.' : ''}`} confirmLabel={busy ? 'Deleting…' : 'Delete'} busy={busy} onCancel={() => setDialog(undefined)} onConfirm={() => void run(async () => { await chats.remove(chat.id); onDeleted(); }, 'The chat was not deleted')} />}
 		</div>

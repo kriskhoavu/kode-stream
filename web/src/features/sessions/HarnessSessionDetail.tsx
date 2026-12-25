@@ -6,7 +6,7 @@ import { AgentFace, roleTone } from '../../components/AgentFace';
 import { GateCard } from '../harness/GateCard';
 import type { HarnessClient } from '../harness/harnessClient';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
-import { PipelineStepper } from '../harness/PipelineStepper';
+import { AgentStream } from '../harness/AgentStream';
 import { pipelineModel } from '../harness/pipeline';
 import { useAgentTranscript } from '../harness/runAgents';
 import { RunWorkbench } from '../harness/RunWorkbench';
@@ -15,9 +15,6 @@ import { StopRunButton, canStopRun } from '../harness/StopRunButton';
 import { agentRoleLabels, formatCost, formatMinutes, hxStatuses, hxSteps, plural } from '../harness/vocabulary';
 import type { HxStep } from '../harness/vocabulary';
 import '../harness/harness.css';
-import { FlowModeSwitch, PlanFlow, useFlowMode, usePhases } from '../plan-flow/PlanFlow';
-import type { FlowWorking } from '../plan-flow/PlanFlow';
-import { implementationPlanFile } from '../plan-flow/planPhases';
 import { readableTurns } from './agentSessions';
 import { HarnessReviewPanel } from './HarnessReviewPanel';
 import type { ReviewDecide } from './HarnessReviewPanel';
@@ -36,14 +33,6 @@ type StepTab = 'output' | 'conversation';
 
 // What a step made: the plan for the plan steps, the findings for a check, the run's changes for Build and Fix.
 type StepOutput = 'plan' | 'findings' | 'changes';
-// The flow's box and arrow for each agent at work. The plan check belongs to the planner's box, which owns the plan.
-const roleWork: Record<HarnessAgentRole, FlowWorking> = {
-	planner: { box: 'planner', step: 'write' },
-	plan_reviewer: { box: 'planner', step: 'write' },
-	coder: { box: 'implementer', step: 'read' },
-	code_reviewer: { box: 'checker', step: 'verify' },
-	qa_fixer: { box: 'implementer', step: 'report' }
-};
 const stepOutputs: Partial<Record<HxStep, StepOutput>> = { plan: 'plan', approval: 'plan', plan_check: 'findings', code_check: 'findings', build: 'changes', fix: 'changes' };
 const outputLabels: Record<StepOutput, string> = { plan: 'Plan', findings: 'Findings', changes: 'Changes' };
 
@@ -76,18 +65,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	useEffect(() => { onRunShown?.(run.id); }, [onRunShown, run.id]);
 	const agents = useMemo(() => startedAgents(detail), [detail]);
 	const model = useMemo(() => pipelineModel(detail), [detail]);
-	const [flowMode, setFlowMode] = useFlowMode();
-	// The run's plan is on its own branch, so Flow reads it from the run, again when the run moves.
-	const phases = usePhases(flowMode === 'flow' && client.runPlan ? `${run.id}:${run.revision}` : undefined, async (signal) => {
-		const plan = await client.runPlan!(run.id, signal);
-		const file = plan.files.find((candidate) => candidate.path.endsWith(implementationPlanFile));
-		if (file) return file.content;
-		if (plan.files.length > 0) return undefined;
-		return { missing: plan.from === '' ? 'This run\'s copy and branch are gone. Once merged, the plan is on the board.' : 'The Planner has not written a plan yet.' };
-	});
-	// The running agent moves its box; tests run with no agent, in the checker's box.
 	const running = agents.find((agentRun) => agentRun.state === 'running');
-	const working: FlowWorking | undefined = run.state !== 'running' ? undefined : running ? roleWork[running.role] : run.currentStage?.kind === 'qa' && run.currentStage.state === 'running' ? { box: 'checker', step: 'verify' } : undefined;
 	const picked = pick?.agentRunId ? agents.find((agentRun) => agentRun.id === pick.agentRunId) : undefined;
 	const atReview = run.state === 'running' && run.currentStage?.kind === 'review';
 	const agent: HarnessAgentRun | undefined = pick ? picked : atReview ? undefined : focusAgent(detail);
@@ -126,8 +104,6 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		const own = agents.find((agentRun) => agentRun.id === agentRunId);
 		if (own) { setPick({ step: roleSteps[own.role], agentRunId }); setTab('conversation'); }
 	};
-	// Opens a step's latest round from the flow, the way clicking the step in the pipeline does.
-	const openStep = (target: HxStep) => choose({ step: target, agentRunId: agents.filter((agentRun) => roleSteps[agentRun.role] === target).at(-1)?.id });
 	const gateCard = (approval: HarnessApproval) => decide && <GateCard
 		key={approval.id}
 		approval={approval}
@@ -158,10 +134,8 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 			</div>
 		</header>
 		{gates.length > 0 && <div className="session-harness-gates">{gates.map(gateCard)}</div>}
-		<section className="session-harness-steps" ref={steps} aria-label="Steps">
-			<div className="session-harness-steps-bar"><FlowModeSwitch mode={flowMode} onChange={setFlowMode} /></div>
-			{flowMode === 'flow' ? <PlanFlow planKey={task?.source.key ?? 'Plan'} subtitle={task?.title ?? 'Headless run'} phases={phases} agents={[]} builds="Build and fix" checks="Code check and test" working={working} onOpenBuilds={() => openStep('build')} onOpenPlan={() => openStep('plan')} onOpenChecks={() => openStep('code_check')} /> : <>
-			<PipelineStepper
+		<section className="session-harness-steps" ref={steps} aria-label="Agent Stream">
+			<AgentStream
 				model={model}
 				label={`Steps of ${task?.source.key ?? 'this run'}`}
 				selectedId={step ?? ''}
@@ -173,7 +147,6 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 				}}
 			/>
 			<p className="session-harness-hint">Click a step to see what it made and its agent&apos;s conversation, and click it again to close it. Your review is where you try the change yourself.</p>
-			</>}
 		</section>
 		{step === 'review' && <HarnessReviewPanel detail={detail} task={task} changes={changes} decide={decide} />}
 		{(step ? step !== 'review' : !pick) && <div className="session-harness-agent-bar">

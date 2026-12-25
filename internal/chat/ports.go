@@ -29,8 +29,12 @@ type Repository interface {
 	TaskIDs(ctx context.Context, owner string) (map[string][]string, error)
 	// TaskChat returns the id of the owner's chat that created a task.
 	TaskChat(ctx context.Context, owner, taskID string) (string, error)
-	// Delete removes the chat and its events.
+	// Delete removes the chat, its events and its notes.
 	Delete(ctx context.Context, owner, id string) error
+	// Notes lists a chat's notes in the order they were set.
+	Notes(ctx context.Context, id string) ([]Note, error)
+	// SetNotes replaces a chat's notes.
+	SetNotes(ctx context.Context, id string, notes []Note) error
 	// Interrupt moves every answering chat to interrupted and returns how many it moved.
 	Interrupt(ctx context.Context) (int, error)
 	// TranscriptPaths lists the transcript of every chat.

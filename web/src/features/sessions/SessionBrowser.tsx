@@ -237,7 +237,8 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 			{!selected && <p className="session-browser-detail-empty">{mixed ? 'Select a session to see its terminal or its conversation.' : 'Select a session to see its terminal.'}</p>}
 		</div>;
 	const dialog = removeTarget && <SessionConfirmDialog title="Remove session?" message={`Remove ${sessionTitle(removeTarget)} from session history? This removes its saved terminal metadata; workspace files and Git changes are untouched.`} confirmLabel="Remove session" busyLabel="Removing…" busy={removing} error={removeError} onCancel={() => { setRemoveTarget(undefined); setRemoveError(''); }} onConfirm={() => void remove()} />;
-	if (layout) return <>{layout({ list: <div className="session-browser session-browser-part">{list}</div>, detail: <div className="session-browser session-browser-part">{detail}</div>, selected })}{dialog}</>;
+	// Each part carries the agents' type scale itself, so the panels around it keep theirs.
+	if (layout) return <>{layout({ list: <div className="session-browser session-browser-part hx">{list}</div>, detail: <div className="session-browser session-browser-part hx">{detail}</div>, selected })}{dialog}</>;
 	return <div className="session-browser">{list}{detail}{dialog}</div>;
 }
 

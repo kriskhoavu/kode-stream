@@ -1,6 +1,6 @@
 import type { HarnessAgentRole, HarnessAgentRun, HarnessApproval, HarnessRun, HarnessRunDetail, HarnessStage, HarnessStageKind } from '../../lib/types';
 import type { HxStatus, HxStep } from './vocabulary';
-import { agentRunStatus, channelLabels, formatCost, formatMinutes, hxSteps, plural, stageStatus } from './vocabulary';
+import { agentRoleLabels, agentRunStatus, channelLabels, engineLabel, formatCost, formatMinutes, hxSteps, modelLabel, plural, stageStatus } from './vocabulary';
 
 export interface StepCard {
 	id: string;
@@ -13,6 +13,22 @@ export interface StepCard {
 	agentRun?: HarnessAgentRun;
 	/** What the step does, when it is not a headless step's own explanation. */
 	hint?: string;
+	/** What does the step, when it is no agent: a person, the project's tests, or the hand-off. */
+	kind?: StepKind;
+	/** Who does the step, under its name. */
+	who?: string;
+	/** The line of work: what the agent does now, or what it made. */
+	does?: string;
+	/** The round in play out of the limit, for a step that may run again. */
+	rounds?: StepRounds;
+}
+
+export type StepKind = 'person' | 'tests' | 'handoff';
+
+export interface StepRounds {
+	now: number;
+	of: number;
+	unit: 'round' | 'run';
 }
 
 export interface StepGroup {
@@ -45,6 +61,11 @@ function fallback(stage: HarnessStage | undefined, producer: boolean): HxStatus 
 	return stageStatus(stage.state);
 }
 
+// The round of a stage that has begun and may run again.
+function roundsOf(stage: HarnessStage | undefined, unit: StepRounds['unit']): StepRounds | undefined {
+	return stage && stage.maxRounds > 1 && stage.round > 0 && stage.state !== 'pending' ? { now: stage.round, of: stage.maxRounds, unit } : undefined;
+}
+
 function agentCard(id: string, step: HxStep, stage: HarnessStage | undefined, agentRuns: HarnessAgentRun[], roles: HarnessAgentRole[], producer: boolean, idleNote: string): StepCard {
 	const mine = agentRuns.filter((agentRun) => agentRun.stageId === stage?.id && roles.includes(agentRun.role));
 	const last = latest(agentRuns, stage?.id, roles);
@@ -59,7 +80,13 @@ function agentCard(id: string, step: HxStep, stage: HarnessStage | undefined, ag
 	} else if (status === 'not_started') {
 		meta.push(idleNote);
 	}
-	return { id, step, label: hxSteps[step].label, status, meta, since: last?.state === 'running' ? last.startedAt : undefined, current: false, agentRun: last };
+	const role = agentRoleLabels[last?.role ?? roles[0]];
+	return {
+		id, step, label: hxSteps[step].label, status, meta, since: last?.state === 'running' ? last.startedAt : undefined, current: false, agentRun: last,
+		who: last ? `${role} · ${modelLabel(last.model) || engineLabel(last.engine)}` : role,
+		does: last?.state === 'running' ? last.progress : last?.summary,
+		rounds: producer ? roundsOf(stage, 'round') : undefined
+	};
 }
 
 function approvalCard(id: string, step: HxStep, stage: HarnessStage | undefined, approval: HarnessApproval | undefined, idleNote: string, now: number): StepCard {
@@ -76,7 +103,7 @@ function approvalCard(id: string, step: HxStep, stage: HarnessStage | undefined,
 	} else if (status === 'not_started') {
 		meta.push(idleNote);
 	}
-	return { id, step, label: hxSteps[step].label, status, meta, since: status === 'waiting' ? stage?.startedAt : undefined, current: false };
+	return { id, step, label: hxSteps[step].label, status, meta, since: status === 'waiting' ? stage?.startedAt : undefined, current: false, kind: 'person', who: 'A person decides' };
 }
 
 function ago(at: string, now: number): string {
@@ -102,13 +129,14 @@ export function pipelineModel(detail: HarnessRunDetail, now = Date.now()): Pipel
 
 	const startCard: StepCard = start
 		? approvalCard('start', 'start', undefined, start, 'you start it', now)
-		: { id: 'start', step: 'start', label: hxSteps.start.label, status: 'done', meta: ['started on its own'], current: false };
+		: { id: 'start', step: 'start', label: hxSteps.start.label, status: 'done', meta: ['started on its own'], current: false, kind: 'person' };
 
 	const testStatus: HxStatus = qa ? (qa.state === 'awaiting_approval' ? 'waiting' : stageStatus(qa.state)) : 'not_started';
 	const testCard: StepCard = {
 		id: 'test', step: 'test', label: hxSteps.test.label, status: testStatus,
 		meta: testStatus === 'not_started' ? ['runs twice'] : qa?.state === 'running' ? [`run ${qa.round} of ${qa.maxRounds}`] : qa ? [formatMinutes(qa.durationMs)] : [],
-		since: qa?.state === 'running' ? qa.startedAt : undefined, current: false
+		since: qa?.state === 'running' ? qa.startedAt : undefined, current: false,
+		kind: 'tests', who: "The project's tests", rounds: roundsOf(qa, 'run')
 	};
 	const fixCard = agentCard('fix', 'fix', qa, detail.agentRuns, ['qa_fixer'], true, 'only if a test fails');
 	if (qa && qa.state === 'passed' && !fixCard.agentRun) {
@@ -132,7 +160,7 @@ export function pipelineModel(detail: HarnessRunDetail, now = Date.now()): Pipel
 	const draftCard: StepCard = {
 		id: 'draft_pr', step: 'draft_pr', label: hxSteps.draft_pr.label, status: draftStatus,
 		meta: detail.run.prUrl ? [prLabel(detail.run.prUrl)] : draftStatus === 'done' ? ['pushed, no pull request'] : draftStatus === 'not_started' ? [review || !draft ? 'after your review' : 'after the tests'] : [],
-		current: false
+		current: false, kind: 'handoff', who: 'Hand-off'
 	};
 
 	const groups: StepGroup[] = [

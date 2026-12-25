@@ -5,7 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { FindingsPanel } from '../harness/FindingsPanel';
 import { GateCard, gateWords } from '../harness/GateCard';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
-import { PipelineStepper } from '../harness/PipelineStepper';
+import { AgentStream } from '../harness/AgentStream';
 import { RunLedger } from '../harness/RunLedger';
 import { WorkerChip } from '../harness/WorkerChip';
 import { pipelineModel, runStatus } from '../harness/pipeline';
@@ -101,7 +101,7 @@ export function HarnessRunTab({ work, harness, onOpenConversation, onOpenPlan, o
 
 			{detail ? (
 				<>
-					<div className="hx-card hx-stepper-card"><PipelineStepper model={pipelineModel(detail, now)} label={`Progress for ${work.task.source.key}`} orientation="vertical" /></div>
+					<div className="hx-card hx-stepper-card"><AgentStream model={pipelineModel(detail, now)} label={`Progress for ${work.task.source.key}`} orientation="vertical" /></div>
 					<FindingsPanel agentRuns={detail.agentRuns} />
 					<RunLedger detail={detail} onOpenAgentRun={onOpenConversation} />
 				</>

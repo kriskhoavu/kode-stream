@@ -12,6 +12,13 @@
 	background: color-mix(in srgb, var(--agent-face-tone) 20%, var(--surface));
 }
 
+/* The smallest face keeps thinner strokes, so its eyes and mouth stay apart. */
+.agent-face-xs { --f: .45; border-width: 1px; }
+.agent-face-xs[data-mood='happy'] .agent-face-eye,
+.agent-face-xs[data-mood='happy'] .agent-face-mouth,
+.agent-face-xs[data-mood='troubled'] .agent-face-mouth { border-width: 1.5px; }
+/* It has no room for the sleeping mark either. */
+.agent-face-xs .agent-face-z { display: none; }
 .agent-face-sm { --f: .62; }
 .agent-face-md { --f: .8; }
 .agent-face-lg { --f: 1.1; }

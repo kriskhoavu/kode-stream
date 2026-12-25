@@ -1,24 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useSlidingMarker } from '../../components/SlidingMarker';
-import type { ItemView } from '../../app/router';
 import type { HarnessRun } from '../../lib/types';
 import { prLabel } from '../harness/pipeline';
 import './keyPage.css';
-
-export type KeyTab = ItemView;
-
-// The item page's two tabs: the plan (the task, on a key without one), and every agent that works on it.
-export function KeyTabs({ value, agents, planLabel = 'Plan', onChange }: { value: KeyTab; agents?: number; /** Task on a key that has no plan, where the tab shows the ticket. */ planLabel?: string; onChange: (tab: KeyTab) => void }) {
-	const { group, marker } = useSlidingMarker('item-page-tabs');
-	return (
-		<div {...group} className="segmented-control segmented-control-compact key-tabs has-sliding-marker" role="tablist" aria-label="Item page">
-			{marker}
-			<button type="button" role="tab" className={value === 'plan' ? 'active' : ''} aria-selected={value === 'plan'} onClick={() => onChange('plan')}>{planLabel}</button>
-			<button type="button" role="tab" className={value === 'agents' ? 'active' : ''} aria-selected={value === 'agents'} onClick={() => onChange('agents')}>Agents{agents ? <span className="key-tab-count" aria-label={`${agents} running`}>{agents}</span> : null}</button>
-		</div>
-	);
-}
 
 // KeyPath is the header's location line on every item screen: the checkout branch picker, then the pull request, and the plan's branch when it is not the checkout.
 export function KeyPath({ branch, planBranch, run }: { branch: ReactNode; planBranch?: string; run?: HarnessRun }) {
@@ -32,7 +16,7 @@ export function KeyPath({ branch, planBranch, run }: { branch: ReactNode; planBr
 }
 
 // KeyHeader is the header of the item page's screens that have no header of their own.
-export function KeyHeader({ title, path, tabs, actions, onBack }: { title: string; path: ReactNode; tabs?: ReactNode; actions?: ReactNode; onBack: () => void }) {
+export function KeyHeader({ title, path, actions, onBack }: { title: string; path: ReactNode; actions?: ReactNode; onBack: () => void }) {
 	return (
 		<header className="workspace-header key-header">
 			<div className="workspace-header-main">
@@ -42,7 +26,7 @@ export function KeyHeader({ title, path, tabs, actions, onBack }: { title: strin
 				<h1>{title}</h1>
 				{path}
 			</div>
-			<div className="workspace-header-actions">{tabs}{actions}</div>
+			<div className="workspace-header-actions">{actions}</div>
 		</header>
 	);
 }

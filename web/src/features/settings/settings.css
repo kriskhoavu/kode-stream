@@ -55,9 +55,6 @@
 
 .settings-area { display: grid; gap: 20px; min-width: 0; }
 
-/* Appearance: its two short sections side by side once there is room. */
-.settings-area-appearance { grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); align-items: start; }
-
 /* The harness's defaults: its switches and its role pauses side by side, Save below both. */
 .settings-area-harness .hx.harness-settings-section { display: contents; }
 .settings-area-harness .hx-settings {
@@ -82,9 +79,10 @@
 
 .settings-section header p { max-width: 68ch; }
 
-/* Short lists of choices: side by side, each a small card. */
+/* Short lists of choices: side by side, each a small card. The cards share the row's whole width, and a
+   narrower row holds fewer of them. */
 .settings-toggle-list.settings-toggle-grid {
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 8px;
   padding: 14px 20px 18px;
 }
@@ -103,13 +101,17 @@
   background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 }
 
-/* A theme: a strip of its canvas, nav, surface and accent above its name. */
-.settings-theme-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-.settings-theme-grid .settings-theme-option { flex-wrap: wrap; row-gap: 10px; }
+/* A theme: a strip of its canvas, nav, surface and accent above its name, with its radio beside the name. */
+.settings-toggle-list.settings-theme-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.settings-theme-grid .settings-theme-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 12px;
+}
 .settings-toggle-row .settings-theme-preview {
   display: flex;
   gap: 0;
-  flex: 1 0 100%;
+  grid-column: 1 / -1;
   height: 28px;
   overflow: hidden;
   border: 1px solid var(--line);

@@ -37,7 +37,7 @@ export function providerTone(provider: string): string {
 	return provider.toLowerCase().includes('codex') ? 'var(--success)' : 'var(--accent-2)';
 }
 
-export function AgentFace({ status, tone, size = 'md', label }: { status: HxStatus; tone: string; size?: 'sm' | 'md' | 'lg'; /** Read aloud in place of the face. Without one the face is decoration. */ label?: string }) {
+export function AgentFace({ status, tone, size = 'md', label }: { status: HxStatus; tone: string; size?: 'xs' | 'sm' | 'md' | 'lg'; /** Read aloud in place of the face. Without one the face is decoration. */ label?: string }) {
 	const mood = faceMood(status);
 	return <span className={`agent-face agent-face-${size}`} data-mood={mood} style={{ '--agent-face-tone': tone } as React.CSSProperties} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
 		<i className="agent-face-eye left" />

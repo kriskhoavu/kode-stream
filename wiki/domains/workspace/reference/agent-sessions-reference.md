@@ -52,19 +52,19 @@ A terminal card is a Claude Code conversation in the person's own terminal. It r
 <!-- chunkId: workspace-agent-sessions-reference-detail -->
 <!-- keywords: terminal tab, conversation tab, changes source, run page -->
 
-[live] Interactive and harness sessions share the Changes panel. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:114`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
+[live] Interactive and harness sessions share the Changes panel. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:70`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
 
 |            | Interactive                                                                    | Harness                                                                                                         |
 |------------|--------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| Navigation | None                                                                           | Gates waiting for a person, the run stepper, round chips, a run picker after a Reset                            |
+| Navigation | None                                                                           | Gates waiting for a person, the Agent Stream, round chips, a run picker after a Reset                           |
 | First tab  | **Terminal**: the live embedded terminal                                       | What the step made, or **Conversation** (`GET /api/harness/agent-runs/{id}/transcript?limit=50`) while it works |
 | Changes    | `GET /api/sessions/{id}/changes` and `/diff?path=`: the checkout since launch  | `GET /api/harness/runs/{id}/changes` and `/diff?path=`: the run's worktree, then its branch                     |
 | Actions    | **Open on board**, **Open on card**, **Stop** (`DELETE /api/ai/sessions/{id}`) | **Open run page** (`/harness/runs/{id}`), **Stop** while the run works                                          |
 | Header     | Plan, branch, launch commit, started, duration                                 | Ticket, run, branch, started, rounds, time, cost, then the chosen agent's role, round, state, engine, model     |
 
-A step's first tab is what it made: **Plan** for Plan and Your approval (`GET /api/harness/runs/{id}/plan`), **Findings** for a check, **Changes** for Build and Fix. A step without an output shows its agent's conversation only. A second click on the chosen step closes it. A gate other than the review gate waits above the steps, and the plan gate's **See the plan** opens Your approval. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:57`, `web/src/features/sessions/HarnessSessionDetail.tsx:124`.
+A step's first tab is what it made: **Plan** for Plan and Your approval (`GET /api/harness/runs/{id}/plan`), **Findings** for a check, **Changes** for Build and Fix. A step without an output shows its agent's conversation only. A second click on the chosen step closes it. A gate other than the review gate waits above the steps, and the plan gate's **See the plan** opens Your approval. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:46`, `web/src/features/sessions/HarnessSessionDetail.tsx:102`.
 
-The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:92`.
+The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:70`.
 
 - Planner belongs to Plan, plan Checker to Plan check, Builder to Build, code Checker to Code check, fixer to Fix.
 - A step without an agent (Start, plan approval, Test, hand-off) points to the run page.

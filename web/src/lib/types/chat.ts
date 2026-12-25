@@ -12,6 +12,10 @@ export interface ChatTimelineEvent { id: number; kind: 'linked' | 'unlinked' | '
 export interface ChatTask { id: string; /** Unset while the task has no run that is open. */ key?: string; /** The gate that waits on the person. */ gate?: HarnessApprovalGate; stage?: HarnessStageKind; working?: boolean; }
 /** One conversation a person drives. It has no title before its first message. */
 export interface Chat { id: string; title: string; engine: string; state: ChatState; failure?: ChatFailure; /** Unset for a chat in No Workspace. */ workspace?: ChatWorkspace; /** The Claude session that it continues. Its text stands for the chat's own until the chat has a turn. */ origin?: { session: string; source: ClaudeSession['source'] }; /** The tasks it created, oldest first. */ tasks?: ChatTask[]; turns: number; usage: ChatUsage; /** The CLI removed the text. A new message starts a new conversation. */ transcriptMissing: boolean; createdAt: string; updatedAt: string; }
+export const chatNoteColors = ['yellow', 'blue', 'green', 'pink'] as const;
+export type ChatNoteColor = typeof chatNoteColors[number];
+/** Text that a person keeps beside a chat. Its place and size are in the board's own units. The chat's agent never reads it. */
+export interface ChatNote { id: string; x: number; y: number; width: number; height: number; color: ChatNoteColor; text: string; }
 /** Entries of a chat's transcript in order. `before` is the cursor of the older ones, 0 when none is older. The running turn is left out. */
 export interface ChatPage { turns: ClaudeTurn[]; before: number; }
 /** The first event of every connection is `chat`. */

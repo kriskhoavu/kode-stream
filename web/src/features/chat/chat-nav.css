@@ -364,6 +364,32 @@
 }
 
 .chat-head-text { min-width: 0; }
+
+/* The title of a chat opens its actions. It reads as the title, and shows its edge under the pointer and while open. */
+.chat-head h1.has-menu { overflow: visible; background: none; box-shadow: none; }
+.chat-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 100%;
+	min-width: 0;
+	min-height: 32px;
+	padding: 0 8px;
+	border: 1px solid transparent;
+	border-radius: calc(8px * var(--radius-scale));
+	background: color-mix(in srgb, var(--canvas) 86%, transparent);
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.chat-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-title > svg { flex: none; color: var(--muted); }
+.chat-title:hover,
+.chat-title[aria-expanded="true"] { border-color: var(--line-strong); background: var(--surface); }
+.chat-title:hover > svg,
+.chat-title[aria-expanded="true"] > svg { color: var(--text); }
+.chat-title[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .chat-origin { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 17px; }
 
 .chat-origin a {
@@ -425,7 +451,8 @@
 	font-size: 12px;
 }
 
-.chat-menu-wrapper { position: relative; flex: none; margin-left: -6px; }
+/* The button's text stands where a plain title does, so its box starts to the left of it. */
+.chat-menu-wrapper { position: relative; width: fit-content; max-width: calc(100% + 9px); min-width: 0; margin-left: -9px; }
 .chat-menu-wrapper .chat-menu { right: auto; left: 0; min-width: 150px; gap: 2px; }
 .chat-menu .profile-menu-item { justify-content: flex-start; font-size: 14px; font-weight: 600; }
 .chat-menu .profile-menu-item.is-danger { color: var(--danger); }
@@ -490,7 +517,7 @@
 	.chat-head .chat-workspace-mode { display: inline-flex; padding-left: 6px; }
 	.chat-workspace-wrapper .workspace-menu { left: -44px; }
 	.chat-head .workspace-title.chat-workspace svg { width: 13px; height: 13px; }
-	.chat-menu-wrapper { grid-area: 1 / 3 / span 3; margin: 0; }
-	.chat-menu-wrapper .chat-menu { right: 0; left: auto; }
+	.chat-menu-wrapper { grid-area: 1 / 1 / auto / span 3; max-width: calc(100% + 7px); margin-left: -7px; }
+	.chat-title { min-height: 26px; padding: 0 6px; }
 	.chat-rename input { font-size: 16px; }
 }

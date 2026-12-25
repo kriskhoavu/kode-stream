@@ -15,6 +15,7 @@ import { ByHandChip, HarnessCardChips } from './HarnessCardChips';
 import type { CardWork } from './harnessJoin';
 import type { ItemAgents } from './useItemSessions';
 import './planList.css';
+import './workList.css';
 
 export function PlanListView({ items, workspace, loading, pendingIds, workOf, agentsOf, harnessOn = false, isMovable, onPreview, onOpen, onMove, onOpenAgent, onRunWithHarness }: {
 	items: ItemSummary[];
@@ -54,43 +55,41 @@ export function PlanListView({ items, workspace, loading, pendingIds, workOf, ag
 							const runnable = onRunWithHarness && !work && item.status !== 'unsorted';
 							return (
 								<li key={item.id} data-item-id={item.id} className={`hx-row hx-queue-row plan-list-row plan-status-${item.status}`} aria-busy={pendingIds.has(item.id) || undefined} onClick={() => onPreview(item)}>
-									<span className="plan-list-icon" aria-hidden="true"><FileText size={15} /></span>
-									<span className="plan-list-id-cell">
+									<span className="plan-list-icon work-lead" aria-hidden="true"><FileText size={15} /></span>
+									<span className="plan-list-id-cell work-key">
 										{showKey && <button type="button" className="hx-key-button" title={`Open ${item.identifier}`} onClick={open}>{item.identifier}</button>}
 										<span className="plan-list-chips">
 											{item.scope && <span className="plan-list-chip">{item.scope}</span>}
 											{source && <span className="plan-list-chip quiet">{source}</span>}
 										</span>
 									</span>
-									<span className="plan-list-main">
+									<span className="plan-list-main work-main">
 										{showKey
 											? <span className="hx-row-name">{item.title}</span>
 											: <button type="button" className="hx-title-button" onClick={open}>{item.title}</button>}
 										{item.description && <span className="plan-list-description">{item.description}</span>}
 										{tags.length > 0 && <span className="plan-list-tags">{tags.map((tag) => <span key={tag}>#{tag}</span>)}</span>}
 									</span>
-									<span className="plan-list-person">
+									<span className="plan-list-person work-meta">
 										<span className="avatar" aria-hidden="true">{(person || '?').slice(0, 1).toUpperCase()}</span>
 										<span className="plan-list-person-text">
 											<span className={person ? undefined : 'unknown'}>{person || 'No owner'}</span>
 											{item.updatedAt && <time dateTime={item.updatedAt} title={new Date(item.updatedAt).toLocaleString()}>Updated {formatAgo(item.updatedAt, now)}</time>}
 										</span>
 									</span>
-									<span className="plan-list-agents" onClick={(event) => event.stopPropagation()}>
-										{onOpenAgent && <AgentCluster agents={agentsOf?.(item.id)} title={item.title} onOpen={(focus) => onOpenAgent(item, focus)} />}
+									<span className="plan-list-status work-state" onClick={(event) => event.stopPropagation()}>
+										{movable
+											? <StatusMenu value={item.status} onChange={(status) => onMove(item, status)} ariaLabel={`Move ${item.title}`} toned />
+											: <span className={`status-pill plan-status-${item.status}`}><span className="plan-status-dot" aria-hidden="true" />{statusLabels[item.status]}</span>}
 									</span>
-									<span className="plan-list-harness" onClick={(event) => event.stopPropagation()}>
+									<span className="plan-list-actions work-actions" onClick={(event) => event.stopPropagation()}>
+										{onOpenAgent && <AgentCluster agents={agentsOf?.(item.id)} title={item.title} onOpen={(focus) => onOpenAgent(item, focus)} />}
 										{work
 											? <HarnessCardChips work={work} />
 											: harnessOn && <>
 												<ByHandChip />
 												{runnable && <button type="button" className="secondary hx-small-button" title="Run headless" onClick={() => onRunWithHarness?.(item)}><Play size={12} aria-hidden="true" />Run</button>}
 											</>}
-									</span>
-									<span className="plan-list-status" onClick={(event) => event.stopPropagation()}>
-										{movable
-											? <StatusMenu value={item.status} onChange={(status) => onMove(item, status)} ariaLabel={`Move ${item.title}`} toned />
-											: <span className={`status-pill plan-status-${item.status}`}><span className="plan-status-dot" aria-hidden="true" />{statusLabels[item.status]}</span>}
 									</span>
 								</li>
 							);

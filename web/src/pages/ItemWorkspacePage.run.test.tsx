@@ -4,7 +4,7 @@ import { ItemWorkspacePage } from './ItemWorkspacePage';
 import { run, stage, status, task } from '../features/harness/testData';
 
 vi.mock('./WorkstreamExplorer', () => ({
-	WorkstreamExplorer: ({ embeddedHeaderContent, agentArea, rightPanel }: { embeddedHeaderContent?: React.ReactNode; agentArea?: { content?: React.ReactNode }; rightPanel?: { content?: React.ReactNode } }) => <div data-testid="embedded-explorer">{embeddedHeaderContent}{agentArea?.content}{rightPanel?.content}</div>
+	WorkstreamExplorer: ({ embeddedHeaderContent, agentArea, rightPanel, source, sourceNotice }: { embeddedHeaderContent?: React.ReactNode; agentArea?: { content?: React.ReactNode }; rightPanel?: { content?: React.ReactNode }; source?: { key: string }; sourceNotice?: React.ReactNode }) => <div data-testid="embedded-explorer" data-source={source?.key ?? ''}>{embeddedHeaderContent}{sourceNotice}{agentArea?.content}{rightPanel?.content}</div>
 }));
 
 const workspaces = [{ id: 'ws-1', name: 'Workspace', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '2026-07-10T00:00:00Z' }];
@@ -43,17 +43,21 @@ function response(payload: unknown) {
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-const pageTabs = () => within(screen.getByRole('tablist', { name: 'Item page' }));
-const pageTab = (name: string | RegExp) => pageTabs().getByRole('tab', { name });
+const sideTabs = () => within(screen.getByRole('tablist', { name: 'Item side panel' }));
+const sideTab = (name: string | RegExp) => sideTabs().getByRole('button', { name });
+const sideTabNames = () => sideTabs().getAllByRole('button').map((tab) => tab.textContent?.trim().replace(/\s*\d+$/, ''));
 
 describe('ItemWorkspacePage tabs', () => {
-	it('opens a key whose run works on its Agents tab, in the plan page panels, the run in the middle and the agent list beside it', async () => {
+	it('opens a key whose run works on the Work Item panel\'s Agents tab, the run in the middle and the agent list in the panel', async () => {
 		stub();
 		const onViewChange = vi.fn();
 		const onBack = vi.fn();
 		render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={onBack} onViewChange={onViewChange} />);
 		expect(await screen.findByRole('region', { name: 'Drag cards, agents' })).toBeInTheDocument();
-		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
+		expect(sideTabNames()).toEqual(['Info', 'Jira', 'Quality', 'Agents']);
+		expect(sideTab(/^Agents/)).toHaveClass('active');
+		expect(sideTab(/^Agents/)).toHaveAccessibleName('Agents 1 working');
+		expect(screen.queryByRole('tablist', { name: 'Item page' })).not.toBeInTheDocument();
 		expect(await screen.findByRole('button', { name: /headless run/ })).toBeInTheDocument();
 		expect(await screen.findByRole('list', { name: 'Steps of PM-012' })).toBeInTheDocument();
 		expect(screen.queryByRole('tab', { name: 'Workbench' })).not.toBeInTheDocument();
@@ -61,27 +65,40 @@ describe('ItemWorkspacePage tabs', () => {
 		expect(screen.getByTestId('embedded-explorer')).toBeInTheDocument();
 		expect(within(screen.getByRole('tablist', { name: 'Item detail view mode' })).getAllByRole('button').map((button) => button.textContent)).toEqual(['Plan', 'Explorer', 'Git']);
 		expect(screen.queryByRole('tablist', { name: 'Task panel' })).not.toBeInTheDocument();
-		fireEvent.click(pageTab('Plan'));
+		fireEvent.click(sideTab('Info'));
 		expect(onViewChange).toHaveBeenCalledWith('plan');
 		fireEvent.click(screen.getByRole('button', { name: 'Back to the board' }));
 		expect(onBack).toHaveBeenCalled();
 	});
 
-	it('keeps agents out of the Plan tab\'s Work Item panel', async () => {
+	it('draws no agent until Agents is chosen, then keeps it while another tab is open', async () => {
 		stub();
-		render(<ItemWorkspacePage itemId="item-1" view="plan" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
-		const panel = await screen.findByTestId('embedded-explorer');
-		expect(within(panel).getByRole('button', { name: /Info/ })).toBeInTheDocument();
-		expect(within(panel).queryByRole('button', { name: /Agents/ })).not.toBeInTheDocument();
+		const props = { itemId: 'item-1', refreshKey: 0, workspaces, onBack: vi.fn(), onViewChange: vi.fn() };
+		const { rerender } = render(<ItemWorkspacePage {...props} view="plan" />);
+		await screen.findByTestId('embedded-explorer');
+		expect(sideTab('Info')).toHaveClass('active');
+		expect(sideTab(/^Agents/)).not.toHaveClass('active');
+		expect(screen.queryByRole('group', { name: 'New agent' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('list', { name: 'Steps of PM-012' })).not.toBeInTheDocument();
+		const explorer = screen.getByTestId('embedded-explorer');
+		rerender(<ItemWorkspacePage {...props} view="agents" />);
+		expect(await screen.findByRole('list', { name: 'Steps of PM-012' })).toBeInTheDocument();
+		expect(screen.getByRole('group', { name: 'New agent' })).toBeInTheDocument();
+		rerender(<ItemWorkspacePage {...props} view="plan" />);
+		expect(sideTab('Info')).toHaveClass('active');
+		expect(screen.queryByRole('group', { name: 'New agent' })).not.toBeInTheDocument();
+		// The panels are the same ones, and the agent stays drawn behind the file.
+		expect(screen.getByTestId('embedded-explorer')).toBe(explorer);
+		expect(screen.getByRole('list', { name: 'Steps of PM-012' })).toBeInTheDocument();
 	});
 
-	it('opens a plan with no run on its Plan tab, and its Agents tab hands the plan to Headless', async () => {
+	it('opens a plan with no run on Info, and its Agents tab hands the plan to Headless', async () => {
 		stub({ tasks: [], runs: [] });
 		const onViewChange = vi.fn();
 		const { rerender } = render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		expect(await screen.findByTestId('embedded-explorer')).toBeInTheDocument();
-		await waitFor(() => expect(pageTab('Plan')).toHaveAttribute('aria-selected', 'true'));
-		fireEvent.click(pageTab(/^Agents/));
+		await waitFor(() => expect(sideTab('Info')).toHaveClass('active'));
+		fireEvent.click(sideTab(/^Agents/));
 		expect(onViewChange).toHaveBeenCalledWith('agents');
 		rerender(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		expect(await screen.findByText('No agent has worked on this yet. Start one with New agent.')).toBeInTheDocument();
@@ -108,29 +125,53 @@ describe('ItemWorkspacePage tabs', () => {
 	it('reads a plan on another person\'s branch, read only, and starts no agent on it', async () => {
 		stub({ tasks: [], runs: [], item: { ...planItem, branch: 'origin/feature/PM-012', sourceMode: 'snapshot', editable: false, commit: 'abc123' } });
 		const { rerender } = render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
-		expect(await screen.findByRole('region', { name: 'PM-012, plan read only' })).toBeInTheDocument();
+		// The plan page's own panels read the plan's folder at its commit, and stay on Plan.
+		expect(await screen.findByText('origin/feature/PM-012 · read only')).toBeInTheDocument();
 		expect(screen.getByText('Plan on origin/feature/PM-012')).toBeInTheDocument();
-		expect(await screen.findByText('Read only · origin/feature/PM-012')).toBeInTheDocument();
+		expect(screen.getByTestId('embedded-explorer')).toHaveAttribute('data-source', 'snapshot:item-1:abc123');
+		const modes = within(screen.getByRole('tablist', { name: 'Item detail view mode' }));
+		expect(modes.getByRole('button', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+		expect(modes.getByRole('button', { name: 'Explorer' })).toBeDisabled();
+		expect(modes.getByRole('button', { name: 'Git' })).toBeDisabled();
+		expect(sideTabNames()).toEqual(['Info', 'Agents']);
 		const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([url]) => String(url));
-		expect(calls).toContain('/api/items/item-1/files?expectedCommit=abc123');
+		expect(calls).not.toContain('/api/items/item-1/files');
 		expect(calls).not.toContain('/api/items/item-1/diff');
 		rerender(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={vi.fn()} />);
 		expect(await screen.findByRole('button', { name: 'Headless' })).toBeDisabled();
 		expect(screen.getByText('This plan is on another branch. Switch the checkout to it to start an agent.')).toBeInTheDocument();
 	});
 
-	it('opens a ticket with a run and no plan on its Agents tab, and its Task tab has the plan page panels with the ticket', async () => {
+	it('keeps the tabs over the agent list on a page without the plan panels', async () => {
+		stub({ tasks: [], runs: [] });
+		const onViewChange = vi.fn();
+		const elsewhere = [{ ...workspaces[0], id: 'ws-2' }];
+		const { rerender } = render(<ItemWorkspacePage itemId="item-1" refreshKey={0} workspaces={elsewhere} onBack={vi.fn()} onViewChange={onViewChange} />);
+		await waitFor(() => expect(sideTab('Info')).toHaveClass('active'));
+		expect(screen.queryByTestId('embedded-explorer')).not.toBeInTheDocument();
+		fireEvent.click(sideTab(/^Agents/));
+		expect(onViewChange).toHaveBeenLastCalledWith('agents');
+		rerender(<ItemWorkspacePage itemId="item-1" view="agents" refreshKey={0} workspaces={elsewhere} onBack={vi.fn()} onViewChange={onViewChange} />);
+		expect(await screen.findByRole('group', { name: 'New agent' })).toBeInTheDocument();
+		expect(sideTab(/^Agents/)).toHaveClass('active');
+		fireEvent.click(sideTab('Quality'));
+		expect(onViewChange).toHaveBeenLastCalledWith('plan');
+	});
+
+	it('opens a ticket with a run and no plan on its Agents tab, and its other tabs have the plan page panels with the ticket', async () => {
 		stub();
 		const onViewChange = vi.fn();
 		const { rerender } = render(<ItemWorkspacePage itemId={`harness:${working.id}`} refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		expect(await screen.findByRole('region', { name: /, agents$/ })).toBeInTheDocument();
-		expect(pageTab(/^Agents/)).toHaveAttribute('aria-selected', 'true');
+		expect(sideTab(/^Agents/)).toHaveClass('active');
 		expect(screen.getByRole('button', { name: 'Interactive' })).toBeDisabled();
 		rerender(<ItemWorkspacePage itemId={`harness:${working.id}`} view="plan" refreshKey={0} workspaces={workspaces} onBack={vi.fn()} onViewChange={onViewChange} />);
 		const modes = await screen.findByRole('tablist', { name: 'Item detail view mode' });
 		expect(within(modes).getAllByRole('button').map((button) => button.textContent)).toEqual(['Plan', 'Explorer', 'Git']);
-		const side = screen.getByRole('tablist', { name: 'Item side panel' });
-		expect(within(side).getAllByRole('button').map((tab) => tab.textContent?.trim())).toEqual(['Info', 'Jira', 'Quality']);
-		expect(pageTab('Task')).toHaveAttribute('aria-selected', 'true');
+		expect(sideTabNames()).toEqual(['Info', 'Jira', 'Quality', 'Agents']);
+		expect(sideTab('Jira')).toHaveClass('active');
+		expect(screen.getByRole('region', { name: 'PM-012, task' })).toBeInTheDocument();
+		fireEvent.click(sideTab(/^Agents/));
+		expect(onViewChange).toHaveBeenCalledWith('agents');
 	});
 });

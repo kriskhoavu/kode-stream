@@ -551,6 +551,11 @@ func TestAPersonReachesOnlyTheirOwnChats(t *testing.T) {
 		"turns":  func() error { _, err := f.service.Turns(ctx, "someone", id, 0, 0); return err },
 		"stream": func() error { _, err := f.service.Stream(ctx, "someone", id, ""); return err },
 		"delete": func() error { return f.service.Delete(ctx, "someone", id) },
+		"notes":  func() error { _, err := f.service.Notes(ctx, "someone", id); return err },
+		"set notes": func() error {
+			_, err := f.service.SetNotes(ctx, "someone", id, []chat.Note{{ID: "n", Width: 200, Height: 120, Color: "yellow", Text: "Mine"}})
+			return err
+		},
 	}
 	for name, call := range calls {
 		if err := call(); !errors.Is(err, chat.ErrNotFound) {

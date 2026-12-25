@@ -1,7 +1,8 @@
-/* The item page's tabs and the screens without a header of their own. */
-/* One column per tab: Plan alone, or Plan and Run. The compact control's three fixed columns would leave a gap. */
-.segmented-control-compact.key-tabs { margin-right: 8px; width: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84px, auto); }
-.snapshot-plan { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); margin: 0 24px 24px; }
+/* The item page's screens without a header of their own, and its Work Item panel's Agents tab. */
+.snapshot-plan { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
+.snapshot-plan.has-side { grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(220px, 300px); }
+.snapshot-plan-side { border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale)); background: var(--surface); }
+@media (max-width: 900px) { .snapshot-plan.has-side { grid-template-columns: minmax(0, 1fr); } }
 
 /* The item page's Agents tab: Agent Space's session browser, kept to one plan or task. */
 .item-agents-page { display: flex; flex-direction: column; min-height: 0; }
@@ -9,7 +10,14 @@
 .item-agents-new { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .item-agents-new-label { font-size: 12px; font-weight: 600; color: var(--muted); }
 .item-agents-new-note { margin: 0; font-size: 12px; color: var(--muted); }
-.key-tabs .key-tab-count { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 11px; background: color-mix(in srgb, currentColor 16%, transparent); }
+/* How many agents work now, on the Agents tab and on its icon while the panel is folded. */
+.side-panel-tabs .work-item-tab-count { flex: none; padding: 0 6px; border-radius: 999px; font-size: 11px; line-height: 16px; background: color-mix(in srgb, currentColor 16%, transparent); }
+/* Two by two in a narrow panel, a tab keeps its whole label beside the panel's scrollbar. */
+@container work-item (max-width: 290px) { .metadata-panel .side-panel-tabs > button { gap: 4px; padding: 0 4px; } }
+.work-item-rail { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.work-item-rail .icon-button { position: relative; width: 30px; height: 30px; }
+.work-item-rail .icon-button.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.work-item-rail-count { position: absolute; top: -4px; right: -4px; min-width: 15px; padding: 0 4px; border-radius: 999px; font-size: 10px; line-height: 15px; text-align: center; color: var(--success); background: color-mix(in srgb, var(--success) 18%, var(--surface)); }
 .item-agents-page > .session-browser { margin-top: 12px; }
 .plan-workspace { display: contents; }
 

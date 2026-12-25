@@ -84,6 +84,15 @@ func TestAChatWorksOverTheAPI(t *testing.T) {
 	}
 	id := "/" + call(http.MethodPost, "", "", http.StatusCreated)["id"].(string)
 	other := "/" + call(http.MethodPost, "", "", http.StatusCreated)["id"].(string)
+	if saved := call(http.MethodPut, other+"/notes", `{"notes":[{"id":"n1","x":12,"y":8,"width":200,"height":120,"color":"green","text":"Ask about the cart."}]}`, http.StatusOK); len(saved["notes"].([]any)) != 1 {
+		t.Fatalf("saved = %v", saved)
+	}
+	if read := call(http.MethodGet, other+"/notes", "", http.StatusOK)["notes"].([]any); len(read) != 1 || read[0].(map[string]any)["color"] != "green" || read[0].(map[string]any)["text"] != "Ask about the cart." {
+		t.Fatalf("notes = %v", read)
+	}
+	if refused := call(http.MethodPut, other+"/notes", `{"notes":[{"id":"n1","width":200,"height":120,"color":"red"}]}`, http.StatusBadRequest); refused["code"] != "invalid_request" {
+		t.Fatalf("refused = %v", refused)
+	}
 	if fork := call(http.MethodPost, "", `{"fromClaudeSession":"s1"}`, http.StatusCreated); fork["title"] != "Cart work" || fork["origin"].(map[string]any)["session"] != "s1" || fork["origin"].(map[string]any)["source"] != "cli" {
 		t.Fatalf("fork = %v", fork)
 	}
@@ -215,7 +224,7 @@ func TestNoChatRouteAnswersWithoutTheCapability(t *testing.T) {
 			}
 		}
 	}
-	if routes != 14 {
-		t.Fatalf("%d chat routes, want 14", routes)
+	if routes != 16 {
+		t.Fatalf("%d chat routes, want 16", routes)
 	}
 }

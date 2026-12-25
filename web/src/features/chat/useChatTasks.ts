@@ -41,15 +41,26 @@ export function useChatTasks(events: ChatTimelineEvent[]): ChatTasksView {
 		return () => controller.abort();
 	}, [unread]);
 
-	// The harness lists the gates that wait. A decided gate stays in the conversation, and the detail of its run holds it.
-	const asked = useRef(new Set<string>());
-	const runs = Object.values(state.runs).filter((run) => ids.includes(run.taskId) && !state.details[run.id]).map((run) => run.id).sort().join(' ');
+	// The detail of a run holds its steps and its gates: a decided gate stays in the conversation. It is read again each
+	// time the run moves, here and nowhere else, so a card and the panel beside it never read it twice.
+	const versionsRead = useRef(new Map<string, string>());
+	const wanted = new Map<string, string>();
+	for (const run of Object.values(state.runs)) if (ids.includes(run.taskId)) wanted.set(run.id, `${run.revision}:${run.state}:${run.currentStageId}:${run.totals.costUsd}`);
+	for (const id of ids) {
+		const held = read[id];
+		const runId = (state.tasks[id] ?? (held === 'removed' ? undefined : held))?.runId;
+		if (runId && !wanted.has(runId)) wanted.set(runId, '');
+	}
+	const versions = [...wanted].map(([id, version]) => `${id} ${version}`).sort().join('|');
 	useEffect(() => {
-		for (const id of runs.split(' ')) if (id && !asked.current.has(id)) {
-			asked.current.add(id);
+		if (!state.loaded) return;
+		for (const entry of versions.split('|')) {
+			const [id, version = ''] = entry.split(' ');
+			if (!id || versionsRead.current.get(id) === version) continue;
+			versionsRead.current.set(id, version);
 			void loadRun(id);
 		}
-	}, [loadRun, runs]);
+	}, [loadRun, state.loaded, versions]);
 
 	// A reset takes the task's runs and gates away, and no event names each of them.
 	const resets = ids.map((id) => state.tasks[id]?.resetAt ?? '').join(' ');

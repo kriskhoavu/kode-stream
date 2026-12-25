@@ -1,0 +1,544 @@
+/* ── Agent Stream ───────────────────────────────────────────────────────── */
+/* One run as the agents that do it. A group's first step is a card on the line, and the steps that serve it hang
+ * under it. A card keeps one size, so a new line of work moves nothing. */
+
+.hx-stepper-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.hx-stepper {
+	display: flex;
+	align-items: flex-start;
+	/* Centred while it fits, scrolling sideways once it does not. */
+	width: fit-content;
+	max-width: 100%;
+	margin: 0 auto;
+	padding: 6px 4px 10px;
+	list-style: none;
+	overflow-x: auto;
+}
+
+.hx-step-group {
+	position: relative;
+	flex: none;
+	width: 222px;
+	min-width: 0;
+}
+
+/* A person's step and the hand-off have less to say than an agent's. */
+.hx-step-person { width: 166px; }
+.hx-step-handoff { width: 198px; }
+
+.hx-stage-slot {
+	position: relative;
+}
+
+.hx-stage {
+	/* The colour of the agent that does the step. A step without an agent takes its status colour. */
+	--hx-role: var(--hx-tone);
+	position: relative;
+	overflow: hidden;
+	width: 100%;
+	display: grid;
+	gap: 6px;
+	padding: 10px 11px;
+	border: 1px solid var(--line);
+	border-radius: calc(10px * var(--radius-scale));
+	background: var(--surface);
+	color: var(--text);
+	text-align: left;
+	font: inherit;
+}
+
+.hx-stage:focus-visible {
+	outline: 2px solid var(--accent-text);
+	outline-offset: 2px;
+}
+
+.hx-stage-full {
+	height: 96px;
+	grid-template-rows: auto 18px auto;
+	align-content: space-between;
+}
+
+.hx-stage-compact {
+	height: 50px;
+	align-content: center;
+	padding: 7px 9px;
+}
+
+.hx-stage-head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.hx-stage-title {
+	display: grid;
+	min-width: 0;
+	line-height: 1.2;
+}
+
+.hx-stage-name,
+.hx-stage-who,
+.hx-stage-does {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.hx-stage-name {
+	font-size: 13.5px;
+	font-weight: 700;
+}
+
+.hx-stage-compact .hx-stage-name {
+	font-size: 12.5px;
+}
+
+.hx-stage-who {
+	color: var(--muted);
+	font-size: 11.5px;
+}
+
+.hx-stage-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border-radius: calc(8px * var(--radius-scale));
+	background: color-mix(in srgb, var(--hx-tone) var(--hx-mix), var(--surface));
+	color: var(--hx-tone);
+	font-size: 11.5px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.hx-stage-status.bare {
+	padding: 3px;
+}
+
+.hx-stage-status svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* The line of work: what the agent does now, or what the step made. */
+.hx-stage-does {
+	min-width: 0;
+	color: var(--muted);
+	font-size: 12px;
+	line-height: 18px;
+}
+
+.hx-stage-does.live {
+	color: var(--text);
+	font-family: var(--font-label);
+	font-size: 11.5px;
+}
+
+.hx-stage-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-width: 0;
+	min-height: 18px;
+}
+
+.hx-stage-meta {
+	display: flex;
+	gap: 0 8px;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 11.5px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.hx-stage-full .hx-stage-foot > .hx-stage-meta {
+	margin-left: auto;
+}
+
+.hx-stage-person .hx-stage-foot > .hx-stage-meta,
+.hx-stage-handoff .hx-stage-foot > .hx-stage-meta {
+	margin-left: 0;
+}
+
+/* What does a step that no agent does: a person, the project's tests, the hand-off. */
+.hx-stage-mark {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 25px;
+	height: 25px;
+	border: 1.5px solid color-mix(in srgb, var(--hx-tone) 45%, transparent);
+	border-radius: calc(10px * var(--radius-scale));
+	background: color-mix(in srgb, var(--hx-tone) 12%, var(--surface));
+	color: var(--hx-tone);
+}
+
+.hx-stage-mark.person {
+	border-radius: 50%;
+}
+
+.hx-stage-mark svg {
+	width: 14px;
+	height: 14px;
+}
+
+.hx-stage-compact .hx-stage-mark {
+	width: 18px;
+	height: 18px;
+}
+
+.hx-stage-compact .hx-stage-mark svg {
+	width: 11px;
+	height: 11px;
+}
+
+/* The round in play out of the limit, one pip for each. */
+.hx-pips {
+	flex: none;
+	display: inline-flex;
+	gap: 3px;
+}
+
+.hx-pips i {
+	width: 14px;
+	height: 4px;
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--muted) 22%, transparent);
+}
+
+.hx-pips i.on {
+	background: var(--hx-role);
+}
+
+.hx-pips i.now {
+	position: relative;
+	overflow: hidden;
+	background: color-mix(in srgb, var(--hx-role) 55%, var(--line));
+}
+
+.hx-stage-working,
+.hx-stage-starting {
+	border-color: color-mix(in srgb, var(--hx-running) 70%, var(--line));
+	box-shadow: 0 10px 24px color-mix(in srgb, var(--hx-running) 16%, transparent);
+}
+
+.hx-stage-waiting {
+	border-color: var(--hx-waiting);
+	background: color-mix(in srgb, var(--hx-waiting) 7%, var(--surface));
+	box-shadow: var(--hx-ring);
+}
+
+.hx-stage-needs_fix {
+	border-color: color-mix(in srgb, var(--hx-waiting) 60%, var(--line));
+}
+
+.hx-stage-failed {
+	border-color: var(--hx-stopped);
+}
+
+.hx-stage-not_started,
+.hx-stage-up_next,
+.hx-stage-skipped,
+.hx-stage-idle {
+	border-style: dashed;
+	border-color: var(--line-strong);
+	background: transparent;
+}
+
+.hx-stage-not_started .hx-stage-name,
+.hx-stage-skipped .hx-stage-name {
+	color: var(--muted);
+	font-weight: 600;
+}
+
+.hx-stage-skipped {
+	opacity: .7;
+}
+
+.hx-stage-manual {
+	border-style: dashed;
+	border-color: var(--hx-manual);
+}
+
+/* The line from one group to the next. Its colour says how far the work came: done, in play, waiting on a person, or
+ * not reached yet. */
+.hx-conn,
+.hx-spine,
+.hx-sub {
+	--hx-link: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+
+:is(.hx-conn, .hx-spine, .hx-sub).done { --hx-link: color-mix(in srgb, var(--hx-done) 80%, var(--line)); }
+:is(.hx-conn, .hx-spine, .hx-sub).flow { --hx-link: color-mix(in srgb, var(--hx-running) 85%, var(--line)); }
+:is(.hx-conn, .hx-spine).wait,
+.hx-sub.back { --hx-link: color-mix(in srgb, var(--hx-waiting) 85%, var(--line)); }
+
+.hx-conn {
+	position: relative;
+	flex: none;
+	width: 34px;
+	height: 2px;
+	/* The middle of a card on the line. */
+	margin-top: 47px;
+	border-radius: 1px;
+	background: var(--hx-link);
+}
+
+.hx-conn.idle {
+	background: repeating-linear-gradient(90deg, var(--hx-link) 0 4px, transparent 4px 8px);
+}
+
+/* Sideways, the line ends in an arrow at the step it leads to. */
+.hx-conn::before {
+	content: "";
+	position: absolute;
+	right: 0;
+	top: 50%;
+	width: 7px;
+	height: 7px;
+	border: solid var(--hx-link);
+	border-width: 2px 2px 0 0;
+	transform: translateY(-50%) rotate(45deg);
+}
+
+/* The node and the spine show only top to bottom. */
+.hx-node,
+.hx-spine {
+	display: none;
+}
+
+/* A step that serves the one above it hangs under it, on a branch from a ring on that card's edge. */
+.hx-sub {
+	position: relative;
+	margin: 12px 0 0 26px;
+}
+
+.hx-sub::before {
+	content: "";
+	position: absolute;
+	left: -14px;
+	top: -12px;
+	width: 14px;
+	height: 37px;
+	border: solid var(--hx-link);
+	border-width: 0 0 2px 2px;
+	border-bottom-left-radius: 8px;
+}
+
+.hx-sub::after {
+	content: "";
+	position: absolute;
+	left: -18px;
+	top: -17px;
+	width: 10px;
+	height: 10px;
+	box-sizing: border-box;
+	border: 2px solid var(--hx-link);
+	border-radius: 50%;
+	background: var(--surface);
+}
+
+.hx-sub.idle::before {
+	border-style: dashed;
+}
+
+/* A step that just got the work lights once, from the edge the work came in by. */
+.hx-stage.lit::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(90deg, color-mix(in srgb, var(--hx-role) 34%, transparent), transparent 75%);
+	transform-origin: left;
+}
+
+/* Start, laid out sideways, is a small circle in its status colour. Its name and status are in its label. */
+.hx-step-start {
+	flex: none;
+	display: flex;
+	align-items: center;
+	height: 96px;
+}
+
+.hx-stepper .hx-stage.hx-stage-dot {
+	width: 18px;
+	height: 18px;
+	min-height: 0;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 2px solid var(--hx-tone);
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--hx-tone) 12%, var(--surface));
+	box-shadow: none;
+	color: var(--hx-tone);
+}
+
+.hx-stepper .hx-stage.hx-stage-dot:not(.hx-stage-not_started) {
+	background: color-mix(in srgb, var(--hx-tone) 55%, var(--surface));
+}
+
+.hx-stepper .hx-stage.hx-stage-dot.hx-stage-not_started {
+	border-style: dashed;
+	background: var(--surface);
+}
+
+.hx-stepper .hx-stage.hx-stage-dot.hx-stage-waiting {
+	box-shadow: var(--hx-ring);
+}
+
+.hx-step-start + .hx-conn {
+	width: 18px;
+}
+
+/* Top to bottom, in a drawer or a side panel: the groups stand on a spine at the left. Each group has a node on it, and
+ * a step that serves the group branches from the spine. */
+.hx-stepper.vertical {
+	--hx-spine-x: 9px;
+	--hx-gutter: 30px;
+	flex-direction: column;
+	align-items: stretch;
+	width: 100%;
+	margin: 0;
+	padding: 0 0 0 var(--hx-gutter);
+	overflow: visible;
+}
+
+.hx-stepper.vertical .hx-step-group {
+	/* The middle of the group's first card, where its node stands. */
+	--hx-node-y: 48px;
+	width: auto;
+}
+
+.hx-stepper.vertical .hx-step-short {
+	--hx-node-y: 25px;
+}
+
+.hx-stepper.vertical .hx-conn {
+	width: 2px;
+	height: 16px;
+	margin: 0 0 0 calc(var(--hx-spine-x) - var(--hx-gutter) - 1px);
+	border-radius: 0;
+}
+
+.hx-stepper.vertical .hx-conn::before {
+	content: none;
+}
+
+.hx-stepper.vertical .hx-spine {
+	display: block;
+	position: absolute;
+	left: calc(var(--hx-spine-x) - var(--hx-gutter) - 1px);
+	width: 2px;
+	background: var(--hx-link);
+}
+
+.hx-stepper.vertical .hx-spine.in {
+	top: 0;
+	height: var(--hx-node-y);
+}
+
+.hx-stepper.vertical .hx-spine.out {
+	top: var(--hx-node-y);
+	bottom: 0;
+}
+
+.hx-stepper.vertical :is(.hx-conn, .hx-spine).idle {
+	background: repeating-linear-gradient(0deg, var(--hx-link) 0 4px, transparent 4px 8px);
+}
+
+/* The node says the group's state at a glance: filled once the work reached it, hollow before. */
+.hx-stepper.vertical .hx-node {
+	display: block;
+	position: absolute;
+	z-index: 1;
+	left: calc(var(--hx-spine-x) - var(--hx-gutter) - 8px);
+	top: calc(var(--hx-node-y) - 8px);
+	width: 16px;
+	height: 16px;
+	box-sizing: border-box;
+	border: 2px solid var(--hx-tone);
+	border-radius: 50%;
+	background: var(--hx-tone);
+	/* A ring in the page's colour parts the node from the line. */
+	box-shadow: 0 0 0 3px var(--surface);
+}
+
+/* The short line from the node to its card. */
+.hx-stepper.vertical .hx-node::after {
+	content: "";
+	position: absolute;
+	left: calc(100% + 2px);
+	top: 50%;
+	width: calc(var(--hx-gutter) - var(--hx-spine-x) - 10px);
+	height: 2px;
+	margin-top: -1px;
+	background: var(--hx-tone);
+}
+
+.hx-stepper.vertical :is(.hx-node-not_started, .hx-node-up_next, .hx-node-skipped, .hx-node-idle) {
+	border-color: color-mix(in srgb, var(--muted) 60%, transparent);
+	background: var(--surface);
+}
+
+.hx-stepper.vertical :is(.hx-node-not_started, .hx-node-up_next, .hx-node-skipped, .hx-node-idle)::after {
+	background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+.hx-stepper.vertical :is(.hx-node-working, .hx-node-starting, .hx-node-waiting) {
+	box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px color-mix(in srgb, var(--hx-tone) 30%, transparent);
+}
+
+/* A step that serves the group branches from the spine, level with its own middle. */
+.hx-stepper.vertical .hx-sub {
+	margin: 10px 0 0 20px;
+}
+
+.hx-stepper.vertical .hx-sub::before {
+	left: calc(var(--hx-spine-x) - var(--hx-gutter) - 21px);
+	top: 0;
+	width: calc(var(--hx-gutter) - var(--hx-spine-x) + 21px);
+	height: 26px;
+	border-width: 0 0 2px 2px;
+	border-bottom-left-radius: 12px;
+}
+
+.hx-stepper.vertical .hx-sub::after {
+	content: none;
+}
+
+.hx-stepper.vertical .hx-stage.lit::before {
+	background: linear-gradient(180deg, color-mix(in srgb, var(--hx-role) 34%, transparent), transparent 75%);
+	transform-origin: top;
+}
+
+/* A run in one line, where the whole stream has no room. */
+.hx-stream-rail {
+	display: flex;
+	gap: 3px;
+}
+
+.hx-stream-rail i {
+	position: relative;
+	overflow: hidden;
+	flex: 1;
+	height: 5px;
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--muted) 22%, transparent);
+}
+
+.hx-stream-rail i.done { background: color-mix(in srgb, var(--hx-done) 70%, var(--surface)); }
+.hx-stream-rail i.begun { background: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
+.hx-stream-rail i.now { background: color-mix(in srgb, var(--hx-running) 70%, var(--surface)); }
+.hx-stream-rail i.wait { background: var(--hx-waiting); }
+.hx-stream-rail i.failed { background: var(--hx-stopped); }

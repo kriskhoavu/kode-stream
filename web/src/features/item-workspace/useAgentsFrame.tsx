@@ -21,7 +21,9 @@ export function useAgentsFrame(client: HarnessClient) {
 		side: list,
 		sideTitle: <><Bot size={16} aria-hidden="true" /> Agents</>,
 		onExplorerNavigate: () => setAgentShown(false),
+		onShowAgent: () => setAgentShown(true),
 		run: selected?.kind === 'harness' ? runSource(selected.harness) : undefined
 	});
-	return { frameOf, showAgent: () => setAgentShown(true), onRunShown: setShownRunId };
+	const showAgent = useCallback(() => setAgentShown(true), []);
+	return { frameOf, showAgent, onRunShown: setShownRunId };
 }

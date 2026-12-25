@@ -5,7 +5,7 @@ import type { Chat, ChatTimelineEvent, ClaudeTurn, HarnessApproval, WorkspaceCon
 import { api } from '../../shared/api';
 import { GateCard } from '../harness/GateCard';
 import type { Conversation } from './conversation';
-import { TaskCard, type TaskPlaces } from './TaskCard';
+import { TaskCard, type TaskPlaces, type TaskStream } from './TaskCard';
 import type { ChatTasksView } from './useChatTasks';
 
 /** What happened to a chat between its messages. It is read again each time the chat's link changes or it creates a task. */
@@ -29,6 +29,13 @@ function eventPosition({ turns = [], live = [], older }: Pick<Conversation, 'tur
 	// Before the first message the header says it already. Before the first turn that is read, a line would stand wrong.
 	if (later === 0 || all.length === 0) return undefined;
 	return (later < 0 ? all.length : later) - older;
+}
+
+/** The position after the answer that an event happened in: the next message of the person, or the end. */
+function answerEnd({ turns = [], live = [], older }: Pick<Conversation, 'turns' | 'live' | 'older'>, from: number): number {
+	const all: ClaudeTurn[] = [...turns, ...live];
+	const next = all.findIndex((turn, index) => index >= from + older && turn.role === 'user');
+	return (next < 0 ? all.length : next) - older;
 }
 
 /** An insert that knows when it happened, so what stands at one position keeps its order. */
@@ -58,22 +65,24 @@ export function linkLines(events: ChatTimelineEvent[], conversation: Conversatio
 	});
 }
 
-/** The cards of the chat's tasks, each where the agent created it, and their gates, each where the run came to wait. */
-export function taskCards(events: ChatTimelineEvent[], conversation: Conversation, { harness, tasks }: ChatTasksView, workspaces: WorkspaceConfig[], places: TaskPlaces): TimedInsert[] {
+/** The cards of the chat's tasks, each under the answer that created it, and their gates, each where the run came to wait. */
+export function taskCards(events: ChatTimelineEvent[], conversation: Conversation, { harness, tasks }: ChatTasksView, workspaces: WorkspaceConfig[], places: TaskPlaces, stream?: TaskStream): TimedInsert[] {
 	const { state, approve, reject } = harness;
 	const end = (conversation.turns?.length ?? 0) + (conversation.live?.length ?? 0) - conversation.older;
 	const gates = Object.values({ ...Object.fromEntries(Object.values(state.details).flatMap((detail) => detail.approvals.map((approval) => [approval.id, approval]))), ...state.approvals });
 	return tasks.flatMap((created): TimedInsert[] => {
 		const event = events.find((candidate) => candidate.taskId === created.id);
-		const at = event && eventPosition(conversation, event.at);
+		// The card stands under the whole answer, so the agent's words about the request come first.
+		const during = event && eventPosition(conversation, event.at);
+		const at = during === undefined ? undefined : answerEnd(conversation, during);
 		const { task } = created;
-		const card = event && at !== undefined ? [{ id: `event-${event.id}`, at, time: Date.parse(event.at), node: <li className="chat-card"><TaskCard key={task?.resetAt} created={created} harness={harness} workspaceName={workspaces.find((workspace) => workspace.id === task?.workspaceId)?.name} places={places} /></li> }] : [];
+		const card = event && at !== undefined ? [{ id: `event-${event.id}`, at, time: Date.parse(event.at), node: <li className="chat-card"><TaskCard key={task?.resetAt} created={created} harness={harness} workspaceName={workspaces.find((workspace) => workspace.id === task?.workspaceId)?.name} places={places} stream={stream} /></li> }] : [];
 		if (!task) return card;
 		return [...card, ...gates.filter((approval) => approval.taskId === task.id && isShown(approval, task.resetAt)).flatMap((approval): TimedInsert[] => {
 			const position = eventPosition(conversation, approval.requestedAt);
 			// A gate that waits shows also when the page does not hold the turns it stands between.
 			if (position === undefined && approval.state !== 'requested') return [];
-			return [{ id: `gate-${approval.id}`, at: position ?? end, time: Date.parse(approval.requestedAt), node: <li className="chat-card hx">
+			return [{ id: `gate-${approval.id}`, at: Math.max(position ?? end, at ?? 0), time: Date.parse(approval.requestedAt), node: <li className="chat-card hx">
 				<GateCard inline approval={approval} task={task} sent={state.decisions[approval.id]} openLabel={approval.gate === 'review' ? 'See the change' : 'See the plan'} onOpen={() => places.open(task, 'agents')} onApprove={(reason) => void approve(approval, reason)} onReject={(reason, decision) => void reject(approval, reason, decision)} />
 			</li> }];
 		})];

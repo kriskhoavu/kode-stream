@@ -9,6 +9,8 @@ export type OpenWorkspaceFileTab = { workspaceId: string; path: string; name: st
 export type ExplorerRightPanelProps = {
   title?: ReactNode;
   content: ReactNode;
+  /** Shown under the header while the panel is folded. */
+  collapsedContent?: ReactNode;
   collapsed?: boolean;
   onToggle?: () => void;
   className?: string;

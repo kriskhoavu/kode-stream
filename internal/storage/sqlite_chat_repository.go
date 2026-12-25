@@ -221,6 +221,44 @@ func (r *SQLiteChatRepository) Delete(ctx context.Context, owner, id string) err
 	if _, err := tx.ExecContext(ctx, `DELETE FROM chat_events WHERE chat_id = ?`, id); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM chat_notes WHERE chat_id = ?`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *SQLiteChatRepository) Notes(ctx context.Context, id string) ([]chat.Note, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id, x, y, width, height, color, text FROM chat_notes WHERE chat_id = ? ORDER BY position`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var notes []chat.Note
+	for rows.Next() {
+		var note chat.Note
+		if err := rows.Scan(&note.ID, &note.X, &note.Y, &note.Width, &note.Height, &note.Color, &note.Text); err != nil {
+			return nil, err
+		}
+		notes = append(notes, note)
+	}
+	return notes, rows.Err()
+}
+
+func (r *SQLiteChatRepository) SetNotes(ctx context.Context, id string, notes []chat.Note) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM chat_notes WHERE chat_id = ?`, id); err != nil {
+		return err
+	}
+	for position, note := range notes {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO chat_notes (chat_id, id, position, x, y, width, height, color, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, note.ID, position, note.X, note.Y, note.Width, note.Height, note.Color, note.Text); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
 }
 

@@ -26,9 +26,10 @@ import { JiraItemPanel } from '../features/jira/JiraItemPanel';
 import { useBoardHarness } from '../features/workstream/useBoardHarness';
 import { hasActiveRun, syntheticItemPrefix, workForItem } from '../features/workstream/harnessJoin';
 import { ItemAgentsView, headlessStart, startableTask } from '../features/item-workspace/ItemAgentsView';
-import { KeyHeader, KeyPath, KeyTabs } from '../features/item-workspace/KeyTabs';
+import { KeyHeader, KeyPath } from '../features/item-workspace/KeyHeader';
+import { snapshotExplorerSource } from '../features/item-workspace/snapshotExplorerSource';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';
-import { GitRefreshButton, ItemFacts, PlanWorkspace, WorkItemContent } from '../features/item-workspace/PlanWorkspace';
+import { GitRefreshButton, ItemFacts, PlanWorkspace, WorkItemContent, WorkItemRail } from '../features/item-workspace/PlanWorkspace';
 import type { AgentsFrame } from '../features/item-workspace/PlanWorkspace';
 import { TicketKeyView } from '../features/item-workspace/TicketKeyView';
 import { RunWithHarnessDialog } from '../features/workstream/RunWithHarnessDialog';
@@ -65,6 +66,8 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
   // A plan on another branch is read from its commit and never written.
   const offCheckout = plan?.sourceMode === 'snapshot';
   const canWrite = canWriteHere && !offCheckout;
+  // A plan on another branch is read from its commit: the plan page's panels show its folder, and nothing writes.
+  const planSource = useMemo(() => (offCheckout && plan ? { source: snapshotExplorerSource(plan), branch: plan.branch } : undefined), [offCheckout, plan?.id, plan?.commit, plan?.itemPath, plan?.branch]);
   const [runDialogOpen, setRunDialogOpen] = useState(false);
   const [files, setFiles] = useState<FileNode[]>([]);
   const [metadataDraft, setMetadataDraft] = useState<ItemMetadataUpdateInput>({});
@@ -511,6 +514,7 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
     <ItemGitPanel git={git} className="git-panel git-side-panel" activityOpenPreference="item.details.gitActivityOpen" branchPlaceholder="New Branch" onOpenPath={openGitChangePath} unavailable={{ className: 'metadata-callout git-side-panel', hint: 'Refresh the workspace or scan the source to load Git information.' }} />
   );
 
+  const planFacts = <ItemFacts workspaceName={plan?.workspaceName} scope={plan?.scope} identifier={plan?.identifier} branch={plan?.branch} status={plan?.status} metadata={metadataSourceLabel(plan?.metadataSource)} author={plan?.author || plan?.owner || 'Unknown'} files={plan?.counts.files ?? files.length} />;
   const planInfo = (
         <>
           {isDocumentationMetadataSource(plan?.metadataSource) && (
@@ -519,7 +523,7 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
               <span>This item is a documentation folder. It is browsable even though it does not use a structured source item layout.</span>
             </div>
           )}
-          <ItemFacts workspaceName={plan?.workspaceName} scope={plan?.scope} identifier={plan?.identifier} branch={plan?.branch} status={plan?.status} metadata={metadataSourceLabel(plan?.metadataSource)} author={plan?.author || plan?.owner || 'Unknown'} files={plan?.counts.files ?? files.length} />
+          {planFacts}
           <ItemMetadataEditor plan={plan} draft={metadataDraft} onChange={setMetadataDraft} dirty={dirtyMetadata} saving={savingMetadata} onSave={saveMetadata} formClassName="metadata-form" />
           {visibleWarnings.length ? (
             <div className="plan-warnings">
@@ -547,10 +551,16 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
     return <section className="empty-state"><button className="ghost" onClick={goBack}><ArrowLeft size={16} /> Back</button>{error ? <p className="error">{error}</p> : <p>Loading item...</p>}</section>;
   }
 
-  // The Agents tab lists every agent of this plan. Without a choice the page opens it while Headless works.
+  // The Work Item panel's Agents tab lists every agent of this plan. Without a choice the page opens it while Headless works.
   const pageTab: ItemView = view ?? (work?.run && (hasActiveRun(work.task, work.run) || work.waiting.length > 0) ? 'agents' : 'plan');
   const liveAgents = (agents?.live.length ?? 0) + (work?.run && hasActiveRun(work.task, work.run) ? 1 : 0);
-  const keyTabs = <KeyTabs value={pageTab} agents={liveAgents} onChange={(next) => onViewChange?.(next)} />;
+  const workItemTab: RightPanelTab = pageTab === 'agents' ? 'agents' : rightPanelTab;
+  // Agents is a view of the page, so its address opens it. The other tabs belong to the plan view.
+  const chooseWorkItemTab = (next: RightPanelTab) => {
+    if (next === 'agents') return onViewChange?.('agents');
+    setRightPanelTab(next);
+    if (pageTab === 'agents') onViewChange?.('plan');
+  };
   const checkoutBranch = currentCheckoutBranch || workspaceConfig?.baselineBranch;
   const branchPicker = workspaceConfig
     ? <><span className="sr-only">Checkout: {checkoutBranch}</span><BranchCheckoutPicker workspaceId={workspaceConfig.id} currentCheckoutBranch={checkoutBranch ?? ''} branches={checkoutBranches.states[workspaceConfig.id]?.branches ?? []} gitStatus={gitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await onContentChanged?.(); }} /></>
@@ -558,7 +568,7 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
   const keyPath = <KeyPath branch={branchPicker} planBranch={offCheckout ? plan.branch : undefined} run={work?.run} />;
   const runDialog = runDialogOpen && <RunWithHarnessDialog item={plan} task={startableTask(work)} workspace={workspaceConfig ?? undefined} harness={harness} onClose={() => setRunDialogOpen(false)} onStarted={() => { setRunDialogOpen(false); void harness.refresh(); }} />;
 
-  // The plan page's panels, shared by the Plan tab and the Agents tab, which keeps the explorer and puts its agents in them.
+  // The plan page's panels. The Agents tab keeps the explorer and puts its agents in them.
   const planWorkspace = (workspace: WorkspaceConfig, agents?: AgentsFrame) => (
     <PlanWorkspace
           workspace={workspace}
@@ -568,12 +578,14 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
           onModeChange={(mode) => (mode === 'plan' ? openPlanView : mode === 'git' ? openGitView : openWorkspaceView)()}
           treeRootPath={itemRootPath}
           gitPanel={gitPanel}
-          workItemTab={rightPanelTab}
-          onWorkItemTabChange={setRightPanelTab}
-          info={planInfo}
-          ticket={<JiraItemPanel itemId={itemId} />}
-          quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />}
-          footer={planFooter}
+          workItemTab={workItemTab}
+          onWorkItemTabChange={chooseWorkItemTab}
+          agentsTab={{ live: liveAgents }}
+          info={offCheckout ? planFacts : planInfo}
+          ticket={offCheckout ? undefined : <JiraItemPanel itemId={itemId} />}
+          quality={offCheckout ? undefined : <ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />}
+          footer={offCheckout ? undefined : planFooter}
+          planSource={planSource}
           collapsed={rightCollapsed}
           onToggleCollapsed={() => setRightCollapsed((value) => !value)}
           agents={agents}
@@ -581,13 +593,49 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
   );
   const gitRefresh = <GitRefreshButton dirty={gitStatus?.dirty} disabled={git.statusLoading} onRefresh={() => void refreshGitDetails()} />;
 
-  if (pageTab === 'agents') {
+  const dialogs = <>
+      {createPathKind && <CreateItemPathDialog kind={createPathKind} parent={selectedDirectoryPath} onCancel={() => setCreatePathKind(null)} onCreate={createPath} />}
+      {renameOpen && selectedTreeNode && <RenameItemPathDialog node={selectedTreeNode} onCancel={() => setRenameOpen(false)} onRename={renamePath} />}
+      {revertDialogOpen && file && (
+        <ConfirmDialog
+          title="Revert file"
+          message={dirtyFile ? `Discard unsaved editor changes and revert ${file.path} to HEAD?` : `Revert ${file.path} to HEAD?`}
+          confirmLabel={revertingFile ? 'Reverting...' : 'Revert File'}
+          busy={revertingFile}
+          danger
+          onCancel={() => setRevertDialogOpen(false)}
+          onConfirm={revertFile}
+        />
+      )}
+      {pendingConfirm && (
+        <ConfirmDialog
+          title={pendingConfirm.title}
+          message={pendingConfirm.message}
+          confirmLabel={pendingConfirm.confirmLabel}
+          danger={pendingConfirm.danger}
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={pendingConfirm.onConfirm}
+        />
+      )}
+  </>;
+  // A plan on another branch is read from its commit: it has Info and Agents, and nothing that writes.
+  const snapshotSide = (
+    <aside className="metadata-panel side-panel snapshot-plan-side" aria-label="Work Item">
+      <div className="panel-header"><h2><Info size={16} /> Work Item</h2></div>
+      <WorkItemContent tab="info" onTabChange={chooseWorkItemTab} info={planFacts} agents={{ live: liveAgents, content: null }} />
+    </aside>
+  );
+
+  // The plan page's panels hold the agents too, so they stay while the Work Item panel changes tab. A page with no
+  // panels shows the agents on a screen of their own.
+  if (pageTab === 'agents' || workspaceConfig) {
     return <>
       <ItemAgentsView
         title={plan.title}
         path={keyPath}
-        tabs={keyTabs}
         actions={gitRefresh}
+        shown={pageTab === 'agents'}
+        above={<WorkItemContent tab="agents" onTabChange={chooseWorkItemTab} info={null} ticket={null} quality={null} agents={{ live: liveAgents, content: null }} />}
         frame={workspaceConfig ? (agents) => planWorkspace(workspaceConfig, agents) : undefined}
         itemId={itemId}
         workspaceId={plan.workspaceId}
@@ -608,23 +656,21 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
         onBack={goBack}
       />
       {runDialog}
+      {dialogs}
     </>;
   }
   if (offCheckout) {
     return (
       <section className="workspace-page hx" aria-label={`${plan.identifier}, plan read only`}>
-        <KeyHeader title={plan.title} path={keyPath} tabs={keyTabs} onBack={goBack} />
-        <SnapshotPlanView plan={plan} />
+        <KeyHeader title={plan.title} path={keyPath} onBack={goBack} />
+        <SnapshotPlanView plan={plan} side={snapshotSide} />
       </section>
     );
   }
 
   return (
     <section className="workspace-page">
-      <KeyHeader title={plan.title} path={keyPath} tabs={keyTabs} onBack={goBack} actions={gitRefresh} />
-      {workspaceConfig ? (
-        planWorkspace(workspaceConfig)
-      ) : (
+      <KeyHeader title={plan.title} path={keyPath} onBack={goBack} actions={gitRefresh} />
       <div className="workspace-grid" style={gridStyle} ref={workspaceGridRef}>
         <aside className={leftCollapsed ? 'file-tree side-panel collapsed' : 'file-tree side-panel'}>
           <div className="panel-header">
@@ -706,36 +752,14 @@ function PlanItemPage({ itemId, view, onViewChange, onOpenChat, refreshKey, work
               {rightCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
             </button>
           </div>
-          {!rightCollapsed && <WorkItemContent tab={rightPanelTab} onTabChange={setRightPanelTab} info={planInfo} ticket={<JiraItemPanel itemId={itemId} />} quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />} footer={planFooter} />}
+          {rightCollapsed && <WorkItemRail tab={rightPanelTab} agents={liveAgents} onChoose={(next) => { chooseWorkItemTab(next); setRightCollapsed(false); }} />}
+          {!rightCollapsed && <WorkItemContent tab={rightPanelTab} onTabChange={chooseWorkItemTab} agents={{ live: liveAgents, content: null }} info={planInfo} ticket={<JiraItemPanel itemId={itemId} />} quality={<ItemQualityPanel quality={quality} plan={plan} workspaceConfig={workspaceConfig} />} footer={planFooter} />}
           <button className="panel-resize-handle panel-resize-handle-right" type="button" aria-label="Resize item info panel" onPointerDown={(event) => startResize('right', event)}>
             <GripVertical size={16} />
           </button>
         </aside>
       </div>
-      )}
-      {createPathKind && <CreateItemPathDialog kind={createPathKind} parent={selectedDirectoryPath} onCancel={() => setCreatePathKind(null)} onCreate={createPath} />}
-      {renameOpen && selectedTreeNode && <RenameItemPathDialog node={selectedTreeNode} onCancel={() => setRenameOpen(false)} onRename={renamePath} />}
-      {revertDialogOpen && file && (
-        <ConfirmDialog
-          title="Revert file"
-          message={dirtyFile ? `Discard unsaved editor changes and revert ${file.path} to HEAD?` : `Revert ${file.path} to HEAD?`}
-          confirmLabel={revertingFile ? 'Reverting...' : 'Revert File'}
-          busy={revertingFile}
-          danger
-          onCancel={() => setRevertDialogOpen(false)}
-          onConfirm={revertFile}
-        />
-      )}
-      {pendingConfirm && (
-        <ConfirmDialog
-          title={pendingConfirm.title}
-          message={pendingConfirm.message}
-          confirmLabel={pendingConfirm.confirmLabel}
-          danger={pendingConfirm.danger}
-          onCancel={() => setPendingConfirm(null)}
-          onConfirm={pendingConfirm.onConfirm}
-        />
-      )}
+      {dialogs}
     </section>
   );
 }

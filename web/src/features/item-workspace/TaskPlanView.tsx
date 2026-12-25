@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { GitChange, HarnessRun, HarnessRunPlan, HarnessTask, ItemDetail, ItemStatus, WorkspaceConfig } from '../../lib/types';
+import type { ItemView } from '../../app/router';
 import type { ExplorerLocation } from '../workstream-explorer/types';
 import type { HarnessClient } from '../harness/harnessClient';
 import { commonFolder } from '../harness/RunPlanPanel';
@@ -47,9 +48,10 @@ function taskItem(task: HarnessTask, workspace: WorkspaceConfig, branch: string,
 	return { id: `${syntheticItemPrefix}${task.id}`, workspaceId: workspace.id, workspaceName: workspace.name, branch, scope: '', identifier: task.source.key, title: task.title, status: statusByState[task.state] ?? 'draft', tags: [], metadataSource: '', itemPath: folder, documents: [], metadata: {}, counts: { files: 0 } };
 }
 
-// TaskPlanView is the Plan tab of a key that has a ticket and no plan on the checkout: the plan page with an empty
-// plan folder. Its Plan view is rooted where the run wrote the plan, or where the plan will go.
-export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, gitProblem, agents }: { task: HarnessTask; runPlan: RunPlan; fixture: boolean; workspace: WorkspaceConfig; branch: string; git: ItemGit; gitProblem?: string; agents?: AgentsFrame }) {
+// TaskPlanView is the panels of a key that has a ticket and no plan on the checkout: the plan page with an empty
+// plan folder. Its Plan view is rooted where the run wrote the plan, or where the plan will go. `view` says whether
+// the Work Item panel shows the agents.
+export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, gitProblem, agents, view, onViewChange, liveAgents = 0 }: { task: HarnessTask; runPlan: RunPlan; fixture: boolean; workspace: WorkspaceConfig; branch: string; git: ItemGit; gitProblem?: string; agents?: AgentsFrame; view: ItemView; onViewChange: (view: ItemView) => void; liveAgents?: number }) {
 	const folder = useMemo(() => commonFolder((runPlan.plan?.files ?? []).map((file) => file.path)).replace(/\/$/, '') || `plans/${task.source.key}`, [runPlan.plan, task.source.key]);
 	const item = useMemo(() => taskItem(task, workspace, branch, folder), [task, workspace, branch, folder]);
 	const workspaces = useMemo(() => [workspace], [workspace]);
@@ -73,13 +75,18 @@ export function TaskPlanView({ task, runPlan, fixture, workspace, branch, git, g
 			onModeChange={changeMode}
 			treeRootPath={folder}
 			gitPanel={<ItemGitPanel git={git} className="git-panel git-side-panel" activityOpenPreference="item.details.gitActivityOpen" branchPlaceholder="New Branch" onOpenPath={openChange} unavailable={{ className: 'metadata-callout git-side-panel', hint: 'Refresh the workspace or scan the source to load Git information.' }} />}
-			workItemTab={workItemTab}
-			onWorkItemTabChange={setWorkItemTab}
+			workItemTab={view === 'agents' ? 'agents' : workItemTab}
+			onWorkItemTabChange={(next) => {
+				if (next === 'agents') return onViewChange('agents');
+				setWorkItemTab(next);
+				if (view === 'agents') onViewChange('plan');
+			}}
+			agentsTab={{ live: liveAgents }}
 			ticketLabel={task.source.kind === 'jira' ? 'Jira' : sourceLabels[task.source.kind]}
 			info={<>
 				<div className="metadata-callout">
 					<strong>No plan yet</strong>
-					<span>{runPlan.plan?.files.length ? `Headless wrote the plan on its own branch, in ${folder}. It shows here once merged, and the Agents tab shows it now.` : 'Headless writes the plan when its run starts. The Plan view shows it once it is on the checkout.'}</span>
+					<span>{runPlan.plan?.files.length ? `Headless wrote the plan on its own branch, in ${folder}. It shows here once merged, and Agents shows it now.` : 'Headless writes the plan when its run starts. The Plan view shows it once it is on the checkout.'}</span>
 				</div>
 				<ItemFacts workspaceName={workspace.name} identifier={task.source.key} branch={branch} status={item.status} metadata="No plan yet" author={task.source.assignee || 'Unknown'} files={0} />
 			</>}

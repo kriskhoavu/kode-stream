@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { FileText } from 'lucide-react';
 import { ContentViewer } from '../content-viewer/ContentViewer';
 import { api } from '../../shared/api';
 import type { FileContent, FileNode, ItemDetail } from '../../lib/types';
 
-// The Plan tab of a plan on another branch: its files read at the scanned commit, never written.
-export function SnapshotPlanView({ plan }: { plan: ItemDetail }) {
+// The page of a plan on another branch: its files read at the scanned commit, never written. `side` is its Work Item
+// panel.
+export function SnapshotPlanView({ plan, side }: { plan: ItemDetail; side?: ReactNode }) {
 	const [files, setFiles] = useState<FileNode[]>([]);
 	const [file, setFile] = useState<FileContent | null>(null);
 	const [error, setError] = useState('');
@@ -45,7 +47,7 @@ export function SnapshotPlanView({ plan }: { plan: ItemDetail }) {
 	}, [plan.id, commit]);
 
 	return (
-		<div className="branch-review-grid snapshot-plan" aria-label={`Plan on ${plan.branch}, read only`}>
+		<div className={side ? 'branch-review-grid snapshot-plan has-side' : 'branch-review-grid snapshot-plan'} aria-label={`Plan on ${plan.branch}, read only`}>
 			<aside className="branch-review-files" aria-label="Plan files">
 				<h2>Files</h2>
 				{flattenFiles(files).map((node) => <button key={node.id} type="button" className={file?.id === node.id ? 'active' : ''} onClick={() => void open(node)}><FileText size={14} /> {node.path}</button>)}
@@ -56,6 +58,7 @@ export function SnapshotPlanView({ plan }: { plan: ItemDetail }) {
 				{loading && <div className="drawer-empty" role="status">Loading file…</div>}
 				{!loading && file && <><div className="branch-review-file-heading"><strong>{file.path}</strong><span>Read only · {plan.branch}</span></div><ContentViewer file={file} content={file.content} /></>}
 			</main>
+			{side}
 		</div>
 	);
 }

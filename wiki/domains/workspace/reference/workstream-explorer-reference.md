@@ -22,7 +22,7 @@ lastVerified: 2026-12-15
 <!-- chunkId: workspace-workstream-explorer-reference-surfaces -->
 <!-- keywords: route, item workspace, embedded component -->
 
-[live] The router exposes Workstream and Item Workspace. `WorkstreamExplorer` is a component inside Item Workspace, not a route. Evidence: `web/src/app/router.ts:9`, `web/src/features/item-workspace/PlanWorkspace.tsx:83`.
+[live] The router exposes Workstream and Item Workspace. `WorkstreamExplorer` is a component inside Item Workspace, not a route. Evidence: `web/src/app/router.ts:9`, `web/src/features/item-workspace/PlanWorkspace.tsx:97`.
 
 | Concern                                                  | Owning surface               |
 |----------------------------------------------------------|------------------------------|

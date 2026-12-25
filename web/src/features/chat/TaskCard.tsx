@@ -1,42 +1,46 @@
-import { useEffect, useState, type MouseEvent } from 'react';
-import { FolderGit2, KanbanSquare, Play, Ticket } from 'lucide-react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { FolderGit2, KanbanSquare, PanelRight, Play, Ticket } from 'lucide-react';
 import { AgentFace, roleTone } from '../../components/AgentFace';
 import type { HarnessApproval, HarnessRun, HarnessRunDetail, HarnessTask } from '../../lib/types';
 import { isPlainClick } from '../ai-session/keyLinks';
+import { copyCodeBlock, renderMarkdown } from '../content-viewer/renderers/MarkdownPreview';
 import { gateAsk } from '../harness/GateCard';
 import { canStartTask, startPending } from '../harness/harnessState';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
-import { PipelineStepper } from '../harness/PipelineStepper';
+import { StreamRail } from '../harness/AgentStream';
 import { pipelineModel, prLabel } from '../harness/pipeline';
 import { StopRunButton, canStopRun } from '../harness/StopRunButton';
 import type { HarnessController } from '../harness/useHarness';
 import { useNow } from '../harness/useNow';
 import { agentRoleLabels, formatAgo, formatCost, plural, stageKindLabels, taskStatus } from '../harness/vocabulary';
 import { WorkerChip } from '../harness/WorkerChip';
-import { isFinishedTask, taskCardLabels } from '../workstream/harnessJoin';
+import { isFinishedTask, queuedBehind, taskCardLabels } from '../workstream/harnessJoin';
 import type { CreatedTask } from './useChatTasks';
 
 export interface TaskPlaces {
 	/** The address of a task's item page. */
 	href: (task: HarnessTask) => string;
+	/** Opens a task's item page. */
 	open: (task: HarnessTask, view?: 'agents') => void;
-	openBoard: (task: HarnessTask) => void;
+}
+
+/** The Agent Stream panel, as a card sees it. */
+export interface TaskStream {
+	/** The request whose run the panel shows now. Unset while the panel is closed. */
+	shownId?: string;
+	/** Opens the panel on a request, or closes it when it shows that request. */
+	toggle: (taskId: string) => void;
 }
 
 /** A request that the agent created. The person starts it here, and then the card follows its run. */
-export function TaskCard({ created, harness, workspaceName, places }: { created: CreatedTask; harness: HarnessController; /** Unset for a workspace that is no longer here. */ workspaceName?: string; places: TaskPlaces }) {
+export function TaskCard({ created, harness, workspaceName, places, stream }: { created: CreatedTask; harness: HarnessController; /** Unset for a workspace that is no longer here. */ workspaceName?: string; places: TaskPlaces; stream?: TaskStream }) {
 	const { task, text, removed } = created;
-	const { state, loadRun } = harness;
+	const { state } = harness;
 	const [asked, setAsked] = useState(false);
 	const now = useNow(30_000);
 	const run = task?.runId ? state.runs[task.runId] : undefined;
 	const detail = task?.runId ? state.details[task.runId] : undefined;
-	const version = run ? `${run.revision}:${run.state}:${run.currentStageId}:${run.totals.costUsd}` : '';
-	const runId = task?.runId;
 	const loaded = state.loaded;
-	useEffect(() => {
-		if (runId && loaded) void loadRun(runId);
-	}, [loadRun, loaded, runId, version]);
 
 	if (!task) return <article className="hx hx-card chat-task is-gone" aria-label="Request">
 		<p className="hx-muted" role="status">{removed ? 'This request was removed from the task queue, with its runs.' : 'Reading the request…'}</p>
@@ -48,6 +52,9 @@ export function TaskCard({ created, harness, workspaceName, places }: { created:
 	const stopped = fresh && task.state === 'cancelled';
 	const gone = task.state === 'dismissed' || task.state === 'stale';
 	const off = loaded && !state.status?.enabled;
+	// A started request waits while the workspace's runs hold every place.
+	const ahead = queuedBehind(task, state);
+	const limit = Math.max(1, state.status?.runLimits?.[task.workspaceId] ?? 1);
 	const start = async () => {
 		setAsked(true);
 		await harness.start(task);
@@ -62,19 +69,22 @@ export function TaskCard({ created, harness, workspaceName, places }: { created:
 			<header>
 				<span className="chat-task-kind"><Ticket size={13} aria-hidden="true" />{kind}<span aria-hidden="true">·</span><a className="chat-task-key" href={places.href(task)} title={`Open ${key}`} onClick={openPage}>{key}</a></span>
 				{workspaceName && <span className="chat-task-workspace" title={workspaceName}><FolderGit2 size={13} aria-hidden="true" /><span>{workspaceName}</span></span>}
-				<HxStatusBadge size="sm" status={fresh && !stopped ? 'not_started' : taskStatus(task)} />
+				<button type="button" className="hx-link chat-task-board" onClick={() => places.open(task)}><KanbanSquare size={14} aria-hidden="true" />Open in Workstream</button>
+				{ahead.length
+					? <HxStatusBadge size="sm" status="queued" label={`After ${ahead[0]}${ahead.length > 1 ? ` +${ahead.length - 1}` : ''}`} />
+					: <HxStatusBadge size="sm" status={fresh && !stopped ? 'not_started' : taskStatus(task)} />}
 			</header>
 			<h3>{task.title}</h3>
-			<div className="chat-task-facts">
-				{text && <details key={fresh ? 'fresh' : 'begun'} open={fresh && !stopped}><summary>What the request says</summary><p>{text}</p></details>}
-				<button type="button" className="hx-link chat-task-board" onClick={() => places.openBoard(task)}><KanbanSquare size={14} aria-hidden="true" />Open in Workstream</button>
-			</div>
-			{task.runId && !stopped && (detail
-				? <PipelineStepper model={pipelineModel(detail, now)} label={`Progress for ${key}`} legend={false} />
-				: <p className="hx-muted" aria-busy="true">Loading progress for this run…</p>)}
+			{text && <details key={fresh ? 'fresh' : 'begun'} className="chat-task-says" open={fresh && !stopped}><summary>What the request says</summary><RequestText text={text} /></details>}
+			{task.runId && !stopped && <div className="chat-task-stream">
+				{detail ? <StreamRail model={pipelineModel(detail, now)} /> : <p className="hx-muted" aria-busy="true">Loading progress for this run…</p>}
+				{stream && <button type="button" className="secondary hx-small-button" aria-pressed={stream.shownId === task.id} onClick={() => stream.toggle(task.id)}><PanelRight size={14} aria-hidden="true" />Agent Stream</button>}
+			</div>}
 			{run && <RunLine task={task} run={run} detail={detail} waiting={Object.values(state.approvals).find((approval) => approval.taskId === task.id && approval.state === 'requested')} onCancel={(running) => { setAsked(true); return harness.cancelRun(running); }} />}
 			{gone && <p className="hx-muted">This request is no longer in the task queue.</p>}
-			{startPending(task) && !task.runId && <p className="hx-muted" role="status">The run is starting.</p>}
+			{startPending(task) && !task.runId && <p className="hx-muted" role="status">{ahead.length
+				? `Starts when ${ahead.join(' or ')} ends. This workspace runs ${limit === 1 ? 'one task' : `${limit} tasks`} at a time.`
+				: 'The run is starting.'}</p>}
 			{fresh && <footer>
 				<p>{off
 					? 'Headless is off, so no request can start. Turn it on in Settings, Headless.'
@@ -86,6 +96,19 @@ export function TaskCard({ created, harness, workspaceName, places }: { created:
 			{asked && state.error && <p className="hx-field-error" role="alert">{state.error}</p>}
 		</article>
 	);
+}
+
+// What the request says, as Markdown. It shows as plain text until the Markdown is ready, so nothing flashes.
+function RequestText({ text }: { text: string }) {
+	const [html, setHtml] = useState<{ source: string; value: string }>();
+	useEffect(() => {
+		let current = true;
+		void renderMarkdown(text).then((value) => { if (current) setHtml({ source: text, value }); }).catch(() => undefined);
+		return () => { current = false; };
+	}, [text]);
+	const inner = useMemo(() => ({ __html: html?.value ?? '' }), [html]);
+	if (!html || html.source !== text) return <p className="chat-task-text">{text}</p>;
+	return <div className="chat-task-text content-viewer-markdown" onClick={copyCodeBlock} dangerouslySetInnerHTML={inner} />;
 }
 
 // Who works on the run now, or how it ended.

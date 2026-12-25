@@ -9,13 +9,103 @@
 
 .chat-page {
 	--chat-gutter: max(24px, calc((100% - 860px) / 2));
+	/* The board holds a run's steps and the notes beside them. It takes the width a person dragged it to, or its usual
+	   width, and never the room that the conversation needs. */
+	--chat-stream-usual: clamp(400px, 42vw, 580px);
+	--chat-stream-width: max(360px, min(var(--chat-stream-asked, var(--chat-stream-usual)), calc(100vw - var(--left-nav-width, 272px) - 380px)));
+	position: relative;
 	height: calc(100dvh - 68px);
 	box-sizing: border-box;
 	padding-top: var(--chat-band);
 	min-width: 0;
+	display: grid;
+	/* The second column is the Agent Stream panel. It has no width until the panel opens. */
+	grid-template-columns: minmax(0, 1fr) 0px;
+	grid-template-rows: minmax(0, 1fr);
+	transition: grid-template-columns .28s cubic-bezier(.2, .8, .2, 1);
+}
+.chat-page.has-stream { grid-template-columns: minmax(0, 1fr) var(--chat-stream-width); }
+
+.chat-main {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
 }
+
+/* The way to the Agent Stream panel while it is closed. It stands in the band over the conversation, at the right edge,
+ * so it covers no message. */
+.chat-stream-bar { position: absolute; top: 10px; right: 22px; z-index: 2; }
+.app-shell.header-band .chat-stream-bar { top: calc((var(--chat-band) + 32px) / -2); }
+.chat-stream-bar button { box-shadow: var(--shadow-soft); }
+.chat-task-stream button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--info) 45%, var(--line)); background: var(--surface-2); }
+
+/* The run of one request, beside the conversation. */
+.chat-stream {
+	position: relative;
+	box-sizing: border-box;
+	width: var(--chat-stream-width);
+	min-height: 0;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	border-top: 1px solid var(--line-strong);
+	border-left: 1px solid var(--line);
+	background: var(--surface);
+	animation: chat-stream-in .28s cubic-bezier(.2, .8, .2, 1) both;
+}
+.chat-stream > header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line); }
+.chat-stream-head { display: flex; align-items: center; gap: 10px; }
+.chat-stream-head h2 { margin: 0; font-size: 14px; }
+.chat-stream-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.chat-stream-notes[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent-text); }
+.chat-stream-count { min-width: 16px; padding: 0 5px; border-radius: 999px; background: color-mix(in srgb, currentColor 16%, transparent); font-size: 11px; text-align: center; }
+.chat-stream-task { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 12.5px; }
+.chat-stream-task > .chat-task-kind { flex: none; white-space: nowrap; }
+.chat-stream-task > span:last-child { min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.chat-stream select { min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale)); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; }
+.chat-stream-body { min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.chat-stream > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12.5px; }
+/* The board is a dotted sheet. The run's steps stand at a fixed place on it, and the notes go anywhere. */
+.chat-board { position: relative; box-sizing: border-box; min-width: max(100%, var(--board-w, 0px)); min-height: max(100%, var(--board-h, 0px)); background-image: radial-gradient(color-mix(in srgb, var(--muted) 30%, transparent) 1px, transparent 1.2px); background-size: 18px 18px; background-position: 9px 9px; }
+.chat-board-stream { box-sizing: border-box; width: 322px; padding: 14px; }
+.chat-board-empty { max-width: 36ch; margin: 0; padding: 18px; font-size: 13px; }
+.chat-stream-saved { font-size: 12px; }
+
+/* A note is paper of one of four tones. Its bar moves it, its corner resizes it. */
+.chat-note { --note-tone: var(--warning); position: absolute; display: grid; grid-template-rows: 24px minmax(0, 1fr); border: 1px solid color-mix(in srgb, var(--note-tone) 34%, var(--line)); border-radius: calc(4px * var(--radius-scale)) calc(4px * var(--radius-scale)) calc(4px * var(--radius-scale)) calc(12px * var(--radius-scale)); background: color-mix(in srgb, var(--note-tone) 13%, var(--surface)); box-shadow: var(--shadow-soft); }
+.chat-note.is-blue, .chat-note-swatch.is-blue { --note-tone: var(--info); }
+.chat-note.is-green, .chat-note-swatch.is-green { --note-tone: var(--success); }
+.chat-note.is-pink, .chat-note-swatch.is-pink { --note-tone: var(--danger); }
+.chat-note-swatch.is-yellow { --note-tone: var(--warning); }
+.chat-note:focus-within, .chat-note.is-held { border-color: color-mix(in srgb, var(--note-tone) 62%, var(--line)); }
+.chat-note.is-held { z-index: 1; }
+.chat-note-bar { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: 4px; border-bottom: 1px solid color-mix(in srgb, var(--note-tone) 22%, transparent); background: color-mix(in srgb, var(--note-tone) 9%, transparent); color: color-mix(in srgb, var(--note-tone) 70%, var(--muted)); }
+.chat-note-grip { flex: 1; align-self: stretch; display: flex; align-items: center; min-width: 20px; padding: 0 0 0 8px; border: 0; background: none; color: inherit; cursor: grab; touch-action: none; }
+.chat-note.is-held .chat-note-grip { cursor: grabbing; }
+.chat-note-grip span { flex: 1; height: 6px; background-image: radial-gradient(currentColor 1px, transparent 1.3px); background-size: 6px 3px; opacity: .7; }
+.chat-note-colors { display: flex; gap: 4px; }
+.chat-note-swatch { width: 12px; height: 12px; padding: 0; border: 1px solid color-mix(in srgb, var(--note-tone) 60%, var(--line)); border-radius: 50%; background: color-mix(in srgb, var(--note-tone) 40%, var(--surface)); }
+.chat-note-swatch[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px color-mix(in srgb, var(--note-tone) 80%, var(--text)); }
+.chat-note-delete { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: calc(4px * var(--radius-scale)); background: transparent; color: inherit; }
+.chat-note-delete:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+/* A note at rest shows its text alone. Its colors and its delete button show when the pointer or the keyboard is on it. */
+.chat-note-colors, .chat-note-delete { opacity: 0; }
+.chat-note:hover :is(.chat-note-colors, .chat-note-delete), .chat-note:focus-within :is(.chat-note-colors, .chat-note-delete) { opacity: 1; }
+@media (hover: none) { .chat-note-colors, .chat-note-delete { opacity: 1; } }
+/* The note's own frame shows the focus, so the text box draws no ring inside it. */
+.chat-note textarea { display: block; box-sizing: border-box; width: 100%; height: 100%; padding: 8px 10px 12px; border: 0; outline: 0; box-shadow: none; resize: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; line-height: 1.45; }
+.chat-note textarea::placeholder { color: color-mix(in srgb, var(--note-tone) 45%, var(--muted)); }
+.chat-note-size { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; }
+.chat-note-size::before { content: ''; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-right: 2px solid color-mix(in srgb, var(--note-tone) 60%, var(--muted)); border-bottom: 2px solid color-mix(in srgb, var(--note-tone) 60%, var(--muted)); }
+/* The handle on the board's left edge. It shows under the pointer, with the focus, and during a drag. */
+.chat-stream-resize-handle { top: 0; bottom: 0; border-radius: 0; opacity: 0; }
+.chat-stream-resize-handle:hover { opacity: 1; }
+/* A drag sets the width at once, so the page does not ease toward it, and a board that the drag opens does not slide in. */
+body.is-resizing-panel .chat-page { transition: none; }
+body.is-resizing-panel .chat-stream { animation: none; }
+
+@keyframes chat-stream-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
 .chat-page .agent-transcript.chat-transcript {
 	grid-template-columns: minmax(0, 1fr);
@@ -106,7 +196,7 @@
 .chat-task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; }
 .chat-task > * { margin: 0; }
 .chat-task header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; font-size: 12.5px; }
-.chat-task header > .hx-badge { margin-left: auto; }
+.chat-task header > .chat-task-board { margin-left: auto; font-size: 12.5px; }
 .chat-task h3 { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
 .chat-task-kind { display: inline-flex; align-items: center; gap: 5px; color: var(--hx-running); font-weight: 600; }
 .chat-task-key { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; text-decoration: none; }
@@ -114,12 +204,19 @@
 .chat-task-key:focus-visible { color: var(--accent-text); text-decoration: underline; }
 .chat-task-workspace { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--muted); }
 .chat-task-workspace > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-task-facts { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px; }
-.chat-task-facts details { flex: 1 1 280px; min-width: 0; }
-.chat-task-facts summary { padding: 6px 0; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
-.chat-task-facts details p { max-height: 260px; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-task-says summary { padding: 2px 0; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.chat-task-says[open] summary { padding-bottom: 8px; }
+/* The request's own words, set apart from what the card says about its run. */
+.chat-task-text { max-height: 280px; margin: 0; padding: 12px 14px; overflow: auto; border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale)); background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+p.chat-task-text { white-space: pre-wrap; }
+.chat-task-text.content-viewer-markdown { font-size: 13.5px; }
+.chat-task-text.content-viewer-markdown > :first-child { margin-top: 0; }
+.chat-task-text.content-viewer-markdown > :last-child { margin-bottom: 0; }
+.chat-task-text.content-viewer-markdown :is(h1, h2, h3, h4) { margin: 14px 0 6px; font-size: 14px; line-height: 1.35; }
 .chat-task-board { display: inline-flex; align-items: center; gap: 6px; }
-.chat-task .hx-stepper { margin: 0; }
+.chat-task-stream { display: flex; align-items: center; gap: 12px; }
+.chat-task-stream > .hx-stream-rail,
+.chat-task-stream > p { flex: 1; min-width: 0; margin: 0; }
 
 .chat-task footer,
 .chat-task-live { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -232,6 +329,8 @@
 	padding: 11px 14px 4px;
 	border: 0;
 	outline: 0;
+	/* The composer's own frame shows the focus, so the text box draws no ring inside it. */
+	box-shadow: none;
 	resize: none;
 	background: transparent;
 	color: var(--text);
@@ -278,8 +377,6 @@
 	.chat-card { margin-left: 0; }
 	.chat-card .hx-gate { padding: 14px; }
 	.chat-card button { min-height: 42px; }
-	.chat-card .hx-stage { min-height: 88px; }
-	.chat-card .hx-stepper .hx-stage.hx-stage-dot { min-height: 0; }
 	.chat-task footer .primary { flex: 1 1 100%; }
 	.chat-link-line { justify-content: center; }
 	.chat-link-line::before,
@@ -295,4 +392,17 @@
 	.chat-composer textarea { font-size: 16px; }
 	.chat-composer-facts > :first-child { display: none; }
 	.primary.chat-send { width: 40px; height: 40px; }
+}
+
+/* On a narrow window the Agent Stream panel covers the conversation. */
+@media (max-width: 900px) {
+	.chat-page.has-stream { grid-template-columns: minmax(0, 1fr) 0px; }
+	.chat-stream { position: absolute; inset: var(--chat-band) 0 0 0; z-index: 3; width: auto; border-left: 0; }
+	.chat-stream-resize-handle { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chat-page { transition: none; }
+	.chat-stream { animation: none; }
+	.chat-stream-body { scroll-behavior: auto; }
 }

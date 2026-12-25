@@ -12,7 +12,7 @@ import type { HarnessState } from './harnessState';
 import { canStartTask, startPending, waitsFor } from './harnessState';
 import { GateCard } from './GateCard';
 import { HxStatusBadge } from './HxStatusBadge';
-import { PipelineStepper } from './PipelineStepper';
+import { AgentStream } from './AgentStream';
 import { SourceBadge } from './SourceBadge';
 import { RunPlanPanel } from './RunPlanPanel';
 import { pipelineModel, prLabel, runStatus } from './pipeline';
@@ -169,7 +169,7 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 					<section className="hx-tab-panel" role="tabpanel" id={`hx-panel-${tab}`} aria-labelledby={`hx-tab-${tab}`}>
 						{tab === 'ticket' && <TicketTab task={task} fixture={Boolean(client.fixture)} />}
 						{tab === 'plan' && (run ? <RunPlanPanel client={client} run={run} /> : <NoRun run={false} />)}
-						{tab === 'stages' && (detail ? <PipelineStepper model={pipelineModel(detail, now)} label={`Progress for ${task.source.key}`} orientation="vertical" /> : <NoRun run={Boolean(runId)} />)}
+						{tab === 'stages' && (detail ? <AgentStream model={pipelineModel(detail, now)} label={`Progress for ${task.source.key}`} orientation="vertical" /> : <NoRun run={Boolean(runId)} />)}
 						{tab === 'findings' && (detail ? <FindingsByRound agentRuns={detail.agentRuns} /> : <NoRun run={Boolean(runId)} />)}
 						{tab === 'changes' && (runId ? <ChangesTab client={client} runId={runId} agentRun={latestAgentRun(detail?.agentRuns)} /> : <NoRun run={false} />)}
 						{tab === 'live' && (runId ? <LiveTab client={client} focus={agentRunId} stages={detail?.stages ?? []} agentRuns={detail?.agentRuns ?? (run?.activeAgentRun ? [run.activeAgentRun] : [])} onReload={() => loadRun(runId)} /> : <NoRun run={false} />)}

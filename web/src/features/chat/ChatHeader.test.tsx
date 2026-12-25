@@ -41,6 +41,28 @@ describe('the origin in the header of a chat', () => {
 	});
 });
 
+describe('the title in the header of a chat', () => {
+	it('is the button of the chat\'s actions, and renames the chat', async () => {
+		const chats = header(chat('a', { title: 'Hello' }), { rename: vi.fn().mockResolvedValue(undefined) });
+		const title = within(screen.getByRole('heading', { name: 'Hello' })).getByRole('button', { name: 'Hello' });
+		expect(title).toHaveAttribute('aria-expanded', 'false');
+		fireEvent.click(title);
+		expect(title).toHaveAttribute('aria-expanded', 'true');
+		const menu = within(screen.getByRole('menu', { name: 'Chat actions' }));
+		expect(menu.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+		fireEvent.click(menu.getByRole('menuitem', { name: 'Rename' }));
+		expect(screen.queryByRole('menu', { name: 'Chat actions' })).not.toBeInTheDocument();
+		fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: 'Cart checkout' } });
+		await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Rename' })); });
+		expect(chats.rename).toHaveBeenCalledWith('a', 'Cart checkout');
+	});
+
+	it('is plain text for a chat that the server does not know yet', () => {
+		header();
+		expect(within(screen.getByRole('heading')).queryByRole('button')).not.toBeInTheDocument();
+	});
+});
+
 describe('the workspace in the header of a chat', () => {
 	it('links a chat, and shows each workspace with its facts', async () => {
 		const chats = header(chat('a'));

@@ -42,20 +42,17 @@
 	gap: 8px;
 }
 
+/* The dot's ring stays inside the list's left edge. */
+.plan-list-group > .queue-section-title .plan-status-dot {
+	margin-left: 3px;
+}
+
 .plan-list-group > .queue-section-title .hx-num {
 	font-weight: 600;
 }
 
-.plan-list .hx-queue-list {
-	max-width: none;
-}
-
 .plan-list .plan-list-row {
 	position: relative;
-	grid-template-columns: 22px 170px minmax(0, 1fr) 190px 70px 200px 150px;
-	align-items: center;
-	gap: 16px;
-	padding: 12px 14px 12px 16px;
 	cursor: pointer;
 	overflow: visible;
 	transition: border-color 150ms ease, transform 150ms ease;
@@ -79,8 +76,6 @@
 }
 
 .plan-list-icon {
-	display: inline-flex;
-	justify-content: center;
 	color: var(--plan-status);
 }
 
@@ -145,13 +140,6 @@
 	font-weight: 600;
 }
 
-.plan-list-person {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	min-width: 0;
-}
-
 .plan-list-person .avatar {
 	flex: none;
 }
@@ -173,24 +161,6 @@
 .plan-list-person-text time {
 	color: var(--muted);
 	font-size: 11.5px;
-}
-
-.plan-list-agents {
-	display: flex;
-	justify-content: center;
-}
-
-.plan-list-harness {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px;
-	min-width: 0;
-}
-
-.plan-list-status {
-	display: flex;
-	justify-content: flex-end;
 }
 
 /* The status as a pill in its colour, on a row and in its menu. */
@@ -245,30 +215,6 @@
 	background: color-mix(in srgb, var(--plan-status) 12%, var(--surface));
 	font-size: 12px;
 	font-weight: 650;
-}
-
-@media (max-width: 1280px) {
-	.plan-list .plan-list-row {
-		grid-template-columns: 22px 150px minmax(0, 1fr) 170px 60px 150px;
-	}
-
-	.plan-list-person {
-		display: none;
-	}
-}
-
-@media (max-width: 900px) {
-	.plan-list .plan-list-row {
-		grid-template-columns: 1fr;
-	}
-
-	.plan-list-person {
-		display: flex;
-	}
-
-	.plan-list-status {
-		justify-content: flex-start;
-	}
 }
 
 /* As on a card, the agent launcher shows while the row is hovered or focused. */

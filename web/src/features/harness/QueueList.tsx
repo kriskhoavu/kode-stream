@@ -9,7 +9,7 @@ import { SourceBadge } from './SourceBadge';
 import { taskStatus } from './vocabulary';
 import { canStartTask, startPending, waitsFor } from './harnessState';
 
-export function QueueList({ tasks, allTasks, runs, onPin, onOpen, onSelect, selectedId, showScore = false, onStart, onRetry, canRetry, onMove, onStop, onRemove, pendingIds }: {
+export function QueueList({ tasks, allTasks, runs, onPin, onOpen, showScore = false, onStart, onRetry, canRetry, onMove, onStop, onRemove, pendingIds }: {
 	tasks: HarnessTask[];
 	allTasks: Record<string, HarnessTask>;
 	runs?: Record<string, HarnessRun>;
@@ -17,8 +17,6 @@ export function QueueList({ tasks, allTasks, runs, onPin, onOpen, onSelect, sele
 	onRemove?: (task: HarnessTask) => Promise<void>;
 	onPin: (task: HarnessTask, pinned: boolean) => void;
 	onOpen: (task: HarnessTask) => void;
-	onSelect?: (task: HarnessTask) => void;
-	selectedId?: string;
 	showScore?: boolean;
 	onStart?: (task: HarnessTask) => void;
 	onRetry?: (task: HarnessTask) => void;
@@ -47,37 +45,34 @@ export function QueueList({ tasks, allTasks, runs, onPin, onOpen, onSelect, sele
 				const waiting = waitsFor(task, allTasks);
 				const status = taskStatus(task, waiting);
 				const pending = pendingIds?.has(task.id) ?? false;
-				const selected = selectedId === task.id;
 				const startable = onStart && canStartTask(task);
 				const starting = startPending(task);
 				const retryable = onRetry && canRetry?.(task);
 				const run = task.runId ? runs?.[task.runId] : undefined;
-				const classes = ['hx-row', 'hx-queue-row', selected ? 'selected' : '', onMove ? 'draggable' : '', dragId === task.id ? 'dragging' : '', pending ? 'move-pending' : ''].filter(Boolean).join(' ');
+				const classes = ['hx-row', 'hx-queue-row', onMove ? 'draggable' : '', dragId === task.id ? 'dragging' : '', pending ? 'move-pending' : ''].filter(Boolean).join(' ');
 				return (
 					<li
 						key={task.id}
 						className={classes}
 						data-task-id={task.id}
-						aria-current={selected ? 'true' : undefined}
 						aria-busy={pending || undefined}
 						draggable={Boolean(onMove) && !pending}
 						onDragStart={(event) => dragStart(event, task)}
 						onDragEnd={() => setDragId(undefined)}
 						onDragOver={(event) => { if (dragId && onMove) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
 						onDrop={(event) => { event.stopPropagation(); drop(event, task); }}
-						onClick={onSelect ? () => onSelect(task) : undefined}
 					>
-						<span className="hx-queue-rank hx-num" aria-label={`Position ${index + 1}`}>{onMove && <GripVertical size={13} aria-hidden="true" className="hx-queue-grip" />}{index + 1}</span>
-						<span className="hx-row-key"><button type="button" className="hx-key-button" title={`Open ${task.source.key}`} onClick={(event) => { event.stopPropagation(); onOpen(task); }}>{task.source.key}</button><SourceBadge kind={task.source.kind} url={task.source.url} /></span>
-						<span className="hx-row-title">
+						<span className="hx-queue-rank hx-num work-lead" aria-label={`Position ${index + 1}`}>{onMove && <GripVertical size={13} aria-hidden="true" className="hx-queue-grip" />}{index + 1}</span>
+						<span className="hx-row-key work-key"><button type="button" className="hx-key-button" title={`Open ${task.source.key}`} onClick={(event) => { event.stopPropagation(); onOpen(task); }}>{task.source.key}</button><SourceBadge kind={task.source.kind} url={task.source.url} /></span>
+						<span className="hx-row-title work-main">
 							<span className="hx-row-name">{task.title}</span>
 							<small className="hx-muted" title={task.scoreReasons.join(' · ') || undefined}>
 								{waiting.length ? `Waits for ${waiting.join(', ')}` : task.scoreReasons[0] ?? ''}
 							</small>
 						</span>
-						{showScore && <span className="hx-queue-score hx-num" title="The Sorter's score: higher goes first">{Math.round(task.score)}</span>}
-						<HxStatusBadge status={status} />
-						<span className="hx-queue-actions">
+						<span className="hx-queue-score work-meta" title={showScore ? "The Sorter's score: higher goes first" : undefined}>{showScore && <><span className="hx-muted">Score</span><b className="hx-num">{Math.round(task.score)}</b></>}</span>
+						<span className="work-state"><HxStatusBadge status={status} /></span>
+						<span className="hx-queue-actions work-actions">
 							{startable && <button type="button" className="primary hx-small-button" disabled={pending || starting} onClick={(event) => { event.stopPropagation(); onStart(task); }}><Play size={13} aria-hidden="true" />{starting ? 'Starting…' : task.state === 'cancelled' ? 'Start again' : 'Start'}</button>}
 							{onStop && canStopRun(run) && <StopRunButton task={task} run={run} onCancel={onStop} compact />}
 							{retryable && <button type="button" className="secondary hx-small-button" disabled={pending} onClick={(event) => { event.stopPropagation(); onRetry(task); }}><RotateCcw size={13} aria-hidden="true" />Retry</button>}

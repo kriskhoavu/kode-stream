@@ -143,38 +143,25 @@
 /* ── Harness detail: the run's steps, compact ──────────────────────────── */
 
 .session-harness-steps { padding: 16px 20px 14px; border-bottom: 1px solid var(--line); }
-.session-harness-steps-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .session-plan-flow { flex: none; border-bottom: 1px solid var(--line); }
 .session-plan-flow > summary { padding: 10px 20px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .session-plan-flow[open] > summary { padding-bottom: 0; }
-/* An interactive plan's pipeline or flow, under the same switch as a headless run's. */
+/* An interactive plan's own steps, drawn as a headless run's are. */
 .session-plan-progress { padding: 6px 20px 0; }
-.session-plan-progress > .session-harness-steps-bar { margin-bottom: 0; }
 .session-harness-steps.session-plan-pipeline { padding: 10px 0 16px; border-bottom: 0; }
-/* Four steps fit the middle panel beside the file tree. */
-.session-harness-steps.session-plan-pipeline .hx-step-group { min-width: 104px; }
-.session-harness-steps.session-plan-pipeline .hx-conn { width: 14px; }
 .session-harness-steps .hx-stepper-wrap { gap: 0; }
 
-/* Groups share the width and one height; a group's cards sit at its middle, the connectors at theirs. */
-.session-harness-steps .hx-stepper { align-items: stretch; width: 100%; max-width: 100%; margin: 0; padding: 0 0 2px; }
-.session-harness-steps .hx-step-group { flex: 1 1 0; justify-content: center; min-width: 124px; gap: 8px; padding: 30px 10px 10px; border-radius: calc(10px * var(--radius-scale)); }
-.session-harness-steps .hx-step-group-label { top: 10px; left: 11px; right: 8px; overflow: hidden; font-size: 10px; letter-spacing: .01em; text-overflow: ellipsis; }
-.session-harness-steps .hx-conn { align-self: center; width: 18px; }
+/* The steps share the pane's width: each grows a little where there is room and narrows a little where there is not. */
+.session-harness-steps .hx-stepper { width: 100%; margin: 0; padding: 4px 4px 6px; justify-content: safe center; }
+.session-harness-steps .hx-step-group { flex: 1 1 222px; width: auto; min-width: 176px; max-width: 280px; }
+.session-harness-steps .hx-step-person { flex: none; width: 166px; min-width: 0; }
+.session-harness-steps .hx-step-handoff { flex: none; width: 198px; min-width: 0; }
+.session-harness-steps .hx-conn { flex: 1 0 22px; max-width: 34px; }
+.session-harness-steps .hx-step-start + .hx-conn { flex: none; }
 
-/* The run page's step colours as they are; only the size is compact here. */
-.session-harness-steps .hx-stage { width: 100%; min-height: 0; gap: 3px; padding: 9px 10px 10px; border-radius: calc(8px * var(--radius-scale)); box-shadow: none; }
 /* The chosen step reads at a glance, in the tab-selection colour, whatever its state's border colour is. */
 .session-harness-steps .hx-stage.selected { outline: 2px solid var(--accent-text); outline-offset: 2px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .session-harness-steps .hx-stage:not(.static):hover { transform: none; }
-
-.session-harness-steps .hx-stage-status { gap: 4px; font-size: 10.5px; font-weight: 700; }
-.session-harness-steps .hx-stage-status svg { width: 11px; height: 11px; }
-/* A name too long for a narrow step wraps rather than losing its end. */
-.session-harness-steps .hx-stage-name { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
-.session-harness-steps .hx-stage-not_started .hx-stage-name,
-.session-harness-steps .hx-stage-skipped .hx-stage-name { color: var(--muted); }
-.session-harness-steps .hx-stage-meta { gap: 2px 8px; font-size: 11.5px; line-height: 1.35; }
 
 .session-harness-hint { margin: 12px 0 0; color: var(--muted); font-size: 11.5px; }
 
@@ -191,11 +178,12 @@
 	border-bottom: 1px solid var(--line);
 }
 
-.session-harness-agent { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; color: var(--muted); font-size: 12.5px; }
-.session-harness-agent strong { margin-right: 10px; color: var(--text); font-size: 13px; }
-.session-harness-agent > span + span::before { content: '·'; margin: 0 7px; color: color-mix(in srgb, var(--muted) 60%, transparent); }
-.session-harness-agent .hx-badge { align-self: center; margin-right: 2px; }
-.session-harness-agent > span.hx-badge + span:not(.hx-badge)::before { content: none; }
+/* The face, the agent's name, its state and its totals stand on one centre line, with one gap between them. */
+.session-harness-agent { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.session-harness-agent strong { color: var(--text); font-size: 13px; }
+/* The totals follow the engine as one run of text: the dot between them has the room of the dots inside them. */
+.session-harness-agent > span:not(.hx-badge) + span { margin-left: -6px; }
+.session-harness-agent > span:not(.hx-badge) + span::before { content: '·'; margin-right: 4px; color: color-mix(in srgb, var(--muted) 60%, transparent); }
 
 .session-harness-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .session-harness-rounds-label { margin-right: 2px; color: var(--muted); font-size: 12px; }

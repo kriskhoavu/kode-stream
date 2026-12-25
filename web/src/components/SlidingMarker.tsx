@@ -201,7 +201,11 @@ export function useSlidingMarker<T extends HTMLElement = HTMLDivElement>(remembe
 		return () => {
 			resize?.disconnect();
 			changes.disconnect();
-			if (drop.current) cancelAnimationFrame(drop.current.frame);
+			// A stopped drop holds no frame, so a group that React mounts twice in development flows again.
+			if (drop.current) {
+				cancelAnimationFrame(drop.current.frame);
+				drop.current.frame = 0;
+			}
 		};
 	}, []);
 

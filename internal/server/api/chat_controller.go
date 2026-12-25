@@ -23,6 +23,8 @@ const (
 	maxChatBodyBytes int64 = 2 * chat.MaxMessageBytes
 	// The text of a request is the largest argument, and JSON may write one byte of it as six.
 	maxToolBodyBytes int64 = 8 * domain.MaxTaskBodyBytes
+	// Every note of a full board, as JSON text.
+	maxNotesBodyBytes int64 = 2 * chat.MaxNotes * (chat.MaxNoteBytes + 256)
 )
 
 type chatController struct{ chats *chat.Service }
@@ -139,6 +141,23 @@ func (a *chatController) change(w http.ResponseWriter, r *http.Request) {
 func (a *chatController) timeline(w http.ResponseWriter, r *http.Request) {
 	events, err := a.chats.Timeline(r.Context(), chatOwner(r), r.PathValue("id"))
 	respondChat(w, http.StatusOK, map[string]any{"events": events}, err)
+}
+
+func (a *chatController) notes(w http.ResponseWriter, r *http.Request) {
+	notes, err := a.chats.Notes(r.Context(), chatOwner(r), r.PathValue("id"))
+	respondChat(w, http.StatusOK, map[string]any{"notes": notes}, err)
+}
+
+// setNotes replaces the chat's notes with the board that the browser holds.
+func (a *chatController) setNotes(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Notes []chat.Note `json:"notes"`
+	}
+	if !decodeLimitedJSON(w, r, &input, maxNotesBodyBytes, true) {
+		return
+	}
+	notes, err := a.chats.SetNotes(r.Context(), chatOwner(r), r.PathValue("id"), input.Notes)
+	respondChat(w, http.StatusOK, map[string]any{"notes": notes}, err)
 }
 
 // taskChat finds the chat that created a task.

@@ -55,19 +55,19 @@ An embedded Claude session is named after its conversation, so Kode Stream's own
 
 [live] A session from a card is an ordinary embedded session with a plan reference. The Sessions list shows it while live and after. The Canvas draws it beside its plan only while live, unless it is pinned, moved or resized. Evidence: `internal/canvas/projection_nodes.go:52`.
 
-Agent Space opens an interactive session on its card with **Open on card**. Once the harness works on a card, its Agents tab also shows the run, and a harness agent opens there as its conversation. See [[workspace-agent-sessions]]. Evidence: `web/src/features/sessions/SessionBrowser.tsx:316`, `web/src/features/workstream/AgentsPanel.tsx:24`.
+Agent Space opens an interactive session on its card with **Open on card**. Once the harness works on a card, its Agents tab also shows the run, and a harness agent opens there as its conversation. See [[workspace-agent-sessions]]. Evidence: `web/src/features/sessions/SessionBrowser.tsx:318`, `web/src/features/workstream/AgentsPanel.tsx:24`.
 
-## Plan Flow
-<!-- chunkId: workspace-card-agent-sessions-plan-flow -->
-<!-- keywords: planner box, phase checkboxes, implementer, checker, polling -->
+## Plan Progress
+<!-- chunkId: workspace-card-agent-sessions-plan-progress -->
+<!-- keywords: plan progress, agent stream, phase checkboxes, polling -->
 
-[live] The Flow draws the Agent Planner that wrote a plan, its phases, the Agent Implementer that works through them and the Agent Checker, in the order the work moves. A phase opens to its checkboxes. An agent's name opens that agent. The phases sit under the planner, and the implementer and checker stand beside the phases. On a headless run each box opens its step: the planner the plan, the implementer the build, the checker the code check. When the run's copy is gone, the phases say so. The working agent's box pulses and its arrow's dashes run, and the box it leaves glows once. While an agent builds or checks, the first open phase breathes and fills a line by its checkboxes. A phase that closes draws its check, slides into the done group and runs step 6. Motion stops when the system asks for reduced motion. On an interactive or terminal plan the Flow reads the checkout's implementation-plan.md again every 4 seconds while an agent is live and every 15 seconds otherwise, so ticks show before a commit. Evidence: `web/src/features/plan-flow/PlanFlow.tsx:62`, `web/src/features/item-workspace/ItemAgentsView.tsx:171`.
+[live] An interactive session or a terminal conversation shows the plan's **Progress** above its detail, as an Agent Stream of four steps taken from what the board knows. Plan is done once `implementation-plan.md` has phases. Build counts the ticked checkboxes, works while an agent is live, and is done when every phase is ticked. Check shows the latest verify started on the plan page. Done follows `plan.yaml`, and waits on the person while the plan is in review. Build opens the agent, and Check opens Quality. The person can fold Progress away, and the fold holds. Evidence: `web/src/features/plan-flow/itemPipeline.ts:14`, `web/src/features/item-workspace/ItemAgentsView.tsx:188`.
 
-[live] The phases come from `implementation-plan.md`: each `### Phase <ID>: <title>` heading, its checkboxes up to the next heading of the same or a higher level, and its wave from the Delegation table. A phase is done when every checkbox is ticked. A phase with no checkboxes shows **no checklist**. Open phases are outlined in the accent colour. Evidence: `web/src/features/plan-flow/planPhases.ts:2`.
+[live] The phases come from `implementation-plan.md`: each `### Phase <ID>: <title>` heading, its checkboxes up to the next heading of the same or a higher level, and its wave from the Delegation table. A phase is done when every checkbox is ticked. Evidence: `web/src/features/plan-flow/planPhases.ts:2`.
 
-[live] A headless run in a plan's Agents tab has a **Pipeline | Flow** switch where its steps are. Flow reads the plan from the run's own branch. The choice holds for every run, and Pipeline comes first. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:162`.
+[live] Progress reads the checkout's `implementation-plan.md` again every 4 seconds while an agent is live and every 15 seconds otherwise, so ticks show before a commit. Evidence: `web/src/features/plan-flow/usePhases.ts:46`, `web/src/features/item-workspace/ItemAgentsView.tsx:183`.
 
-[live] An interactive session or a terminal conversation shows the plan's Progress above its detail, with the same **Pipeline | Flow** switch, and the choice is shared with headless runs. The person can fold it away, and the fold holds. Its pipeline has four steps taken from what the board knows: Plan is done once `implementation-plan.md` has phases. Build counts the ticked checkboxes, works while an agent is live, and is done when every phase is ticked. Check shows the latest verify started on the plan page. Done follows `plan.yaml`, and waits on the person while the plan is in review. Plan opens the Flow, Build opens the agent, and Check opens Quality. Evidence: `web/src/features/plan-flow/itemPipeline.ts:14`, `web/src/features/item-workspace/ItemAgentsView.tsx:174`.
+[live] A headless run in a plan's Agents tab shows its own Agent Stream, as [[platform-harness]] describes. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:138`.
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-not-supported -->

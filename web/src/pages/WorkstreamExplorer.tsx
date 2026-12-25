@@ -176,6 +176,8 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
     editor.open(null);
     setDiff('');
     setError('');
+    // The root's file opens again from what is read now.
+    openedRootRef.current = '';
   }, [sourceKey]);
 
   useEffect(() => {
@@ -432,6 +434,7 @@ export function WorkstreamExplorer({ workspaces, location, onLocationChange, emb
         <aside className={rightPanelOpen ? `explorer-inspector${rightPanel?.className ? ` ${rightPanel.className}` : ''}` : `explorer-inspector collapsed${rightPanel?.className ? ` ${rightPanel.className}` : ''}`}>
           <div className="panel-header"><h2>{rightPanelTitle}</h2><button className="icon-button" type="button" aria-label={rightPanelOpen ? rightPanelExpandedLabel : rightPanelCollapsedLabel} onClick={toggleRightPanel}>{rightPanelOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}</button></div>
           {rightPanelOpen && (rightPanel ? rightPanel.content : <ExplorerInspector workspace={workspace} row={selectedRow} file={editor.file} />)}
+          {!rightPanelOpen && rightPanel?.collapsedContent}
           <button className="explorer-resize-handle right" aria-label="Resize inspector" onPointerDown={(event) => startResize('right', event, !rightPanelOpen, toggleRightPanel)} />
         </aside>
       </div>

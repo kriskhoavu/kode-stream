@@ -15,7 +15,7 @@ const onCreated = vi.fn();
 const onNew = vi.fn();
 
 function open(chatId?: string) {
-	return render(<ChatPage key={chatId ?? ''} chatId={chatId} chats={chats} workspaces={workspaces} focusComposer={false} onCreated={onCreated} onNew={onNew} onOpenItem={vi.fn()} onOpenBoard={vi.fn()} />);
+	return render(<ChatPage key={chatId ?? ''} chatId={chatId} chats={chats} workspaces={workspaces} focusComposer={false} onCreated={onCreated} onNew={onNew} onOpenItem={vi.fn()} />);
 }
 const stream = async (...events: Parameters<FakeEventSource['send']>) => act(async () => FakeEventSource.latest().send(...events));
 const write = (text: string) => fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: text } });
@@ -24,6 +24,7 @@ beforeEach(() => {
 	FakeEventSource.instances = [];
 	vi.stubGlobal('EventSource', FakeEventSource);
 	chats = { list: [], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), drafts: new Map() };
+	vi.spyOn(api, 'chatNotes').mockResolvedValue([]);
 	vi.spyOn(api, 'chatTimeline').mockResolvedValue([]);
 	onCreated.mockReset();
 	onNew.mockReset();

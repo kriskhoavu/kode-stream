@@ -20,14 +20,13 @@ const planGate = approval('g1', 't3', { runId: 'r1', requestedAt: '2026-01-01T10
 
 let held: { tasks: HarnessTask[]; runs: HarnessRun[]; approvals: HarnessApproval[] };
 const onOpenItem = vi.fn();
-const onOpenBoard = vi.fn();
 
 const feed = (part: string) => FakeEventSource.instances.filter((source) => source.url.includes(part) && source.readyState !== FakeEventSource.CLOSED).at(-1);
 const harnessEvent = (event: HarnessEvent) => act(async () => { feed('/api/harness/events')?.onmessage?.({ data: JSON.stringify(event) }); });
 
 async function open() {
 	const chats = { list: [linked], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), drafts: new Map() } as unknown as Chats;
-	render(<ChatPage chatId="a" chats={chats} workspaces={workspaces} focusComposer={false} onCreated={vi.fn()} onNew={vi.fn()} onOpenItem={onOpenItem} onOpenBoard={onOpenBoard} />);
+	render(<ChatPage chatId="a" chats={chats} workspaces={workspaces} focusComposer={false} onCreated={vi.fn()} onNew={vi.fn()} onOpenItem={onOpenItem} />);
 	await act(async () => feed('/api/chat/')?.send({ type: 'chat', chat: linked }));
 	return screen.findByRole('article', { name: /^Request/ });
 }
@@ -37,6 +36,7 @@ beforeEach(() => {
 	vi.stubGlobal('EventSource', FakeEventSource);
 	held = { tasks: [request], runs: [], approvals: [] };
 	vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns, before: 0 });
+	vi.spyOn(api, 'chatNotes').mockResolvedValue([]);
 	vi.spyOn(api, 'chatTimeline').mockResolvedValue([created]);
 	vi.spyOn(api, 'harnessStatus').mockResolvedValue(status());
 	vi.spyOn(api, 'harnessTasks').mockImplementation(async () => held.tasks);
@@ -48,7 +48,6 @@ beforeEach(() => {
 	vi.spyOn(api, 'items').mockResolvedValue([{ id: 'plan-9', identifier: 'PM-9' } as ItemSummary]);
 	vi.spyOn(api, 'loadWorkstreamCheckout').mockRejectedValue(new Error('none'));
 	onOpenItem.mockReset();
-	onOpenBoard.mockReset();
 });
 
 afterEach(() => {
@@ -60,7 +59,7 @@ afterEach(() => {
 const run1 = (kind: 'plan' | 'plan_approval', state: 'running' | 'awaiting_approval') => run('r1', 't3', { currentStage: stage('r1', kind, { state }), currentStageId: `r1-${kind}` });
 
 describe('a request in the conversation', () => {
-	it('stands where the agent created it, says what it says, and starts by the board route', async () => {
+	it('stands under the answer that created it, says what it says, and starts by the board route', async () => {
 		const start = vi.spyOn(api, 'startHarnessTask').mockResolvedValue({ ...request, startRequested: true, revision: 2 });
 		const card = await open();
 		await waitFor(() => expect(within(card).getByRole('button', { name: 'Start' })).toBeEnabled());
@@ -69,12 +68,27 @@ describe('a request in the conversation', () => {
 		expect(within(card).getByText('One row for each invoice.')).toBeVisible();
 		expect(within(card).getByText('Not started')).toBeInTheDocument();
 		const order = [...screen.getByRole('list', { name: 'Conversation' }).children];
-		expect(order.indexOf(card.closest('li')!)).toBe(1);
+		expect(order.indexOf(card.closest('li')!)).toBe(2);
 		expect(start).not.toHaveBeenCalled();
 		await act(async () => { fireEvent.click(within(card).getByRole('button', { name: 'Start' })); });
 		expect(start).toHaveBeenCalledWith(expect.objectContaining({ id: 't3' }), expect.any(String));
 		expect(within(card).queryByRole('button', { name: 'Start' })).not.toBeInTheDocument();
 		expect(within(card).getByText('The run is starting.')).toBeInTheDocument();
+	});
+
+	it('shows what the request says as Markdown', async () => {
+		vi.spyOn(api, 'harnessTask').mockImplementation(async () => ({ ...request, body: '## Done when\n\n- `go test ./...` passes' }));
+		const card = await open();
+		expect(await within(card).findByRole('heading', { name: 'Done when' })).toBeInTheDocument();
+		expect(within(card).getByRole('listitem')).toHaveTextContent('go test ./... passes');
+	});
+
+	it('names the run a started request waits behind', async () => {
+		held = { tasks: [{ ...request, startRequested: true, revision: 2 }, task('PM-1', { id: 't1', state: 'running', runId: 'r0' })], runs: [run('r0', 't1', { sourceKey: 'PM-1' })], approvals: [] };
+		const card = await open();
+		expect(await within(card).findByText('After PM-1')).toBeInTheDocument();
+		expect(within(card).getByRole('status')).toHaveTextContent('Starts when PM-1 ends. This workspace runs one task at a time.');
+		expect(within(card).queryByText('The run is starting.')).not.toBeInTheDocument();
 	});
 
 	it('says why it did not start', async () => {
@@ -85,11 +99,13 @@ describe('a request in the conversation', () => {
 		expect(within(card).getByRole('alert')).toHaveTextContent('Headless is off for this workspace.');
 	});
 
-	it('follows its run by the harness events, with the steps, the working agent and Stop', async () => {
+	it('follows its run by the harness events, with the working agent and Stop, and every step in the Agent Stream panel', async () => {
 		held = { tasks: [working], runs: [run1('plan', 'running')], approvals: [] };
 		const cancel = vi.spyOn(api, 'cancelHarnessRun').mockResolvedValue(run('r1', 't3', { state: 'cancelled' }));
 		const card = await open();
-		expect(await within(card).findByRole('list', { name: 'Progress for REQ-3' })).toBeInTheDocument();
+		const panel = await screen.findByRole('complementary', { name: 'Agent Stream' });
+		expect(await within(panel).findByRole('list', { name: 'Progress for REQ-3' })).toBeInTheDocument();
+		expect(within(card).queryByRole('list', { name: 'Progress for REQ-3' })).not.toBeInTheDocument();
 		await harnessEvent({ type: 'agent.started', seq: 5, at: '', agentRun: { id: 'ar', runId: 'r1', stageId: 'r1-plan', role: 'planner', round: 1, engine: 'claudecode', model: 'opus', state: 'running', turns: 2, durationMs: 1, costUsd: 0.1, blocking: 0, advisory: 0, progress: 'Read · invoices.go' } } as unknown as HarnessEvent);
 		expect(within(card).getByText('Planner')).toBeInTheDocument();
 		expect(within(card).getByText('Read · invoices.go')).toBeInTheDocument();
@@ -100,6 +116,18 @@ describe('a request in the conversation', () => {
 		await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Stop this task' })); });
 		expect(cancel).toHaveBeenCalledWith('r1', 1, undefined);
 		expect(await within(card).findByRole('button', { name: 'Start again' })).toBeInTheDocument();
+	});
+
+	it('closes the Agent Stream panel, and opens it again from the card', async () => {
+		held = { tasks: [working], runs: [run1('plan', 'running')], approvals: [] };
+		const card = await open();
+		const panel = await screen.findByRole('complementary', { name: 'Agent Stream' });
+		expect(within(card).getByRole('button', { name: 'Agent Stream' })).toHaveAttribute('aria-pressed', 'true');
+		fireEvent.click(within(panel).getByRole('button', { name: 'Close the Agent Stream' }));
+		expect(screen.queryByRole('complementary', { name: 'Agent Stream' })).not.toBeInTheDocument();
+		expect(within(card).getByRole('button', { name: 'Agent Stream' })).toHaveAttribute('aria-pressed', 'false');
+		fireEvent.click(within(card).getByRole('button', { name: 'Agent Stream' }));
+		expect(screen.getByRole('complementary', { name: 'Agent Stream' })).toBeInTheDocument();
 	});
 
 	it('says when the run changed before it was stopped, and keeps Stop', async () => {
@@ -161,12 +189,13 @@ describe('a request in the conversation', () => {
 		expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument();
 	});
 
-	it('opens the item page of a key, and the board on the card', async () => {
+	it('opens the item page from a key and from Open in Workstream', async () => {
 		const card = await open();
 		await act(async () => { fireEvent.click(await within(card).findByRole('link', { name: 'REQ-3' })); });
 		expect(onOpenItem).toHaveBeenLastCalledWith('harness:t3', undefined);
+		onOpenItem.mockClear();
 		await act(async () => { fireEvent.click(within(card).getByRole('button', { name: 'Open in Workstream' })); });
-		expect(onOpenBoard).toHaveBeenCalledWith('ws', 'harness:t3');
+		expect(onOpenItem).toHaveBeenLastCalledWith('harness:t3', undefined);
 		fireEvent.click(await screen.findByRole('link', { name: 'PM-9' }));
 		expect(onOpenItem).toHaveBeenLastCalledWith('plan-9');
 	});

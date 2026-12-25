@@ -1,4 +1,4 @@
-import type { Chat, ChatPage, ChatTimelineEvent, ClaudeSession } from '../../lib/types';
+import type { Chat, ChatNote, ChatPage, ChatTimelineEvent, ClaudeSession } from '../../lib/types';
 import { request } from './http';
 
 const sessions = '/api/chat/sessions';
@@ -25,6 +25,10 @@ export const chatApi = {
   chatTimeline: async (id: string, signal?: AbortSignal): Promise<ChatTimelineEvent[]> => (await request<{ events?: ChatTimelineEvent[] }>(`${session(id)}/timeline`, { signal }, false)).events ?? [],
   /** The person's chat that created a task. Refused with 404 when no chat of theirs did. */
   taskChat: (taskId: string, signal?: AbortSignal) => request<Chat>(`/api/chat/tasks/${encodeURIComponent(taskId)}`, { signal }, false),
+  /** The chat's notes, the lowest on the board first. */
+  chatNotes: async (id: string, signal?: AbortSignal): Promise<ChatNote[]> => (await request<{ notes?: ChatNote[] }>(`${session(id)}/notes`, { signal }, false)).notes ?? [],
+  /** Replaces the chat's notes with this board. */
+  saveChatNotes: async (id: string, notes: ChatNote[]): Promise<ChatNote[]> => (await request<{ notes?: ChatNote[] }>(`${session(id)}/notes`, { method: 'PUT', body: JSON.stringify({ notes }) }, false)).notes ?? [],
   deleteChat: (id: string) => request<void>(session(id), { method: 'DELETE' }, false),
   /** Refused with 409 `turn_running` while the chat answers, and `turn_limit` while too many chats do. */
   sendChatMessage: (id: string, text: string) => request<Chat>(`${session(id)}/messages`, { method: 'POST', body: JSON.stringify({ text }) }, false),
