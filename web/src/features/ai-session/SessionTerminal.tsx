@@ -4,11 +4,11 @@ import { api } from '../../shared/api';
 import type { EmbeddedAISessionResult, EmbeddedAISessionState, SafeSessionRecord } from '../../lib/types';
 import { EmbeddedTerminal } from './EmbeddedTerminal';
 import { SessionLifecycle } from './SessionLifecycle';
-import { keepSessionInWindow, notifyEmbeddedSessionEnded } from './terminalSessions';
+import { keepSessionInWindow, notifyEmbeddedSessionEnded, showInNode } from './terminalSessions';
 
 // A canvas node and a headless run hold this terminal: a session a person starts from a card is in the window instead.
 // The canvas needs the `nodrag nopan nowheel` classes and the pointer guards.
-export function SessionTerminal({ record, visible, keepAlive = false, onClose = () => {}, onReload, classPrefix = 'canvas-session-terminal', ariaLabel }: { record: SafeSessionRecord; visible: boolean; /** The window takes a session that still runs when this terminal leaves the page. */ keepAlive?: boolean; onClose?: () => void; onReload: () => Promise<unknown> | void; classPrefix?: string; ariaLabel?: string }) {
+export function SessionTerminal({ record, visible, keepAlive = false, onClose = () => {}, onReload, classPrefix = 'canvas-session-terminal', ariaLabel }: { record: SafeSessionRecord; visible: boolean; /** This terminal is a Canvas node's: the window lets the session go while the node shows it, and takes one that still runs when the node leaves the page. */ keepAlive?: boolean; onClose?: () => void; onReload: () => Promise<unknown> | void; classPrefix?: string; ariaLabel?: string }) {
 	const [result, setResult] = useState<EmbeddedAISessionResult>();
 	const [attaching, setAttaching] = useState(false);
 	const [error, setError] = useState('');
@@ -26,6 +26,10 @@ export function SessionTerminal({ record, visible, keepAlive = false, onClose = 
 
 	// Kode Stream cancels a process shortly after its last viewer leaves, and this terminal may be the only one.
 	const attached = result && record.live && (result.session.state === 'starting' || result.session.state === 'running');
+	// The window goes on as the viewer until this terminal is connected. This cleanup comes before the one that hands the
+	// session back, because the window takes no session that a node shows.
+	const shows = keepAlive && visible && Boolean(attached);
+	useEffect(() => (shows ? showInNode(record.id) : undefined), [record.id, shows]);
 	const kept = useRef<SafeSessionRecord>(undefined);
 	kept.current = keepAlive && attached ? record : undefined;
 	useEffect(() => () => { if (kept.current) keepSessionInWindow(kept.current); }, []);

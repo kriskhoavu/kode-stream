@@ -52,10 +52,10 @@ Closing a normal embedded window cancels its process unless the owning surface k
 | `maximized`  | Over the whole viewport                                                                |
 | `minimized`  | As a corner chip, with every terminal connected. It restores to the last expanded mode |
 
-- The browser stores the mode, place, size and docked width in `localStorage`, under `kodeStream.sessionWindow.shape`. The window keeps them inside the viewport when it loads and when the viewport changes. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:34`, `web/src/features/ai-session/terminalSessions.ts:213`.
+- The browser stores the mode, place, size and docked width in `localStorage`, under `kodeStream.sessionWindow.shape`. The window keeps them inside the viewport when it loads and when the viewport changes. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:34`, `web/src/features/ai-session/terminalSessions.ts:226`.
 - A docked window leaves 484 px for the card's drawer. A viewport too narrow for both draws the window maximized. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:21`, `web/src/features/ai-session/sessionWindowShape.ts:68`.
-- The card's drawer and the drawer of a task without a plan read the docked window's width and take their right edge from it. Evidence: `web/src/features/ai-session/terminalSessions.ts:248`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`, `web/src/features/harness/RunDrawer.tsx:65`.
-- A browser tab keeps the records of the live sessions its window holds in `sessionStorage`, under `kodeStream.sessionWindow.sessions`. A reload connects each with a fresh grant and drops one that has ended. The ids of the chats that the window holds stand there too. Evidence: `web/src/features/ai-session/terminalSessions.ts:221`.
+- The card's drawer and the drawer of a task without a plan read the docked window's width and take their right edge from it. Evidence: `web/src/features/ai-session/terminalSessions.ts:262`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`, `web/src/features/harness/RunDrawer.tsx:65`.
+- A browser tab keeps the records of the live sessions its window holds in `sessionStorage`, under `kodeStream.sessionWindow.sessions`. A reload connects each with a fresh grant and drops one that has ended. The ids of the chats that the window holds stand there too. Evidence: `web/src/features/ai-session/terminalSessions.ts:234`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-launch-reference-not-supported -->

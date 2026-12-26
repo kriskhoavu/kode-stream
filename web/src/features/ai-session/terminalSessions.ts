@@ -29,6 +29,8 @@ interface SessionWindowState {
 	chats: string[];
 	/** The chat that the Chat page shows. The page is its window, so the window leaves it out. */
 	pageChat?: string;
+	/** The terminals that a Canvas node shows, by their record's id. The node is their one place, so the window holds none of them. */
+	inNodes: string[];
 	/** The tab in front, by its session record's id. */
 	activeId: string;
 	/** Counts the times a session was shown, while the window still has to pulse for the last one. */
@@ -38,7 +40,7 @@ interface SessionWindowState {
 
 // The one list of the sessions the window holds. Kode Stream cancels an embedded process shortly after its last viewer
 // leaves, and the window is that viewer on every page. A chat needs no viewer: the window only shows it.
-let state: SessionWindowState = { sessions: [], chats: [], activeId: '', pulse: 0, shape: readShape() };
+let state: SessionWindowState = { sessions: [], chats: [], inNodes: [], activeId: '', pulse: 0, shape: readShape() };
 let shown = 0;
 const listeners = new Set<() => void>();
 
@@ -113,6 +115,7 @@ export function closeWindowChat(chatId: string) {
 
 function hold(session: WindowSession, pulse: boolean) {
 	const id = session.record.id;
+	if (state.inNodes.includes(id)) return;
 	if (!heldSession(id)) update({ sessions: [...state.sessions, session] });
 	bringForward(id, pulse);
 }
@@ -130,7 +133,17 @@ export function showSessionWindow(record: SafeSessionRecord) {
 	if (chatId !== undefined) { showChatWindow(chatId); return; }
 	const held = heldSession(record.id);
 	hold({ record }, true);
-	if (!held || held.error) void connectSession(record.id);
+	if (heldSession(record.id) && (!held || held.error)) void connectSession(record.id);
+}
+
+/** Says that a Canvas node shows a terminal, so the window lets its tab go. The process goes on: the node is its viewer. Returns how the node stops showing it. */
+export function showInNode(id: string): () => void {
+	update({ inNodes: [...state.inNodes, id], sessions: state.sessions.filter(({ record }) => record.id !== id) });
+	saveHeld();
+	return () => {
+		const at = state.inNodes.indexOf(id);
+		update({ inNodes: state.inNodes.filter((_, index) => index !== at) });
+	};
 }
 
 /** Takes over a live session whose own view leaves the page. A session the window holds stays as it is. */
@@ -220,7 +233,7 @@ export function fitSessionWindow() {
  */
 export function restoreSessionWindow() {
 	const saved = readPreference(heldKey, parseHeld, { records: [], chats: [], activeId: '' }, tabStorage());
-	const restored = saved.records.filter((record) => !heldSession(record.id));
+	const restored = saved.records.filter((record) => !heldSession(record.id) && !state.inNodes.includes(record.id));
 	const sessions = [...state.sessions, ...restored.map((record) => ({ record }))];
 	const chats = [...new Set([...state.chats, ...saved.chats])];
 	update({ shape: readShape(), sessions, chats, activeId: state.activeId || saved.activeId });
@@ -234,11 +247,12 @@ export function restoreSessionWindow() {
 }
 
 /** Where a session's window is, for the row that points to it. */
-export type SessionPlace = 'window' | 'docked' | 'minimized' | 'none';
-export const sessionPlaces: Record<SessionPlace, string> = { window: 'In its window', docked: 'Docked on the right', minimized: 'Minimized', none: 'No window open' };
+export type SessionPlace = 'window' | 'docked' | 'minimized' | 'node' | 'none';
+export const sessionPlaces: Record<SessionPlace, string> = { window: 'In its window', docked: 'Docked on the right', minimized: 'Minimized', node: 'In its Canvas node', none: 'No window open' };
 
 export function useSessionPlace(id: string): { place: SessionPlace; activity?: string } {
 	const held = useSessionWindow();
+	if (held.inNodes.includes(id)) return { place: 'node' };
 	if (!shownTabs(held).includes(id)) return { place: 'none' };
 	const mode = drawnMode(held.shape);
 	return { place: mode === 'minimized' ? 'minimized' : mode === 'side_panel' ? 'docked' : 'window', activity: heldSession(id)?.activity };

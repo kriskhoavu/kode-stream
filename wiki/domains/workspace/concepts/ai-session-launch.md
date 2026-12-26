@@ -47,15 +47,15 @@ Settings, under **AI tools**, offers the available profiles of each provider's e
 <!-- chunkId: workspace-ai-session-launch-layout -->
 <!-- keywords: session window, floating, docked, maximize, minimize, changes tab, one terminal -->
 
-[live] One window draws the embedded sessions and the chats, on every page, with a tab for each open one. A session or a chat started from a card or a plan opens there, and so does a conversation resumed from a card, a session list or a chat. Evidence: `web/src/features/ai-session/SessionWindow.tsx:37`, `web/src/features/ai-session/terminalSessions.ts:144`.
+[live] One window draws the embedded sessions and the chats, on every page, with a tab for each open one. A session or a chat started from a card or a plan opens there, and so does a conversation resumed from a card, a session list or a chat. Evidence: `web/src/features/ai-session/SessionWindow.tsx:37`, `web/src/features/ai-session/terminalSessions.ts:157`.
 
 [live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. The drawer of a card, and of a task without a plan, stands beside the docked window. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`.
 
-[live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:16`, `web/src/features/ai-session/terminalSessions.ts:128`, `web/src/features/ai-session/sessionWindow.css`.
+[live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:16`, `web/src/features/ai-session/terminalSessions.ts:131`, `web/src/features/ai-session/sessionWindow.css`.
 
 [live] The window shows a session's **Terminal** or its **Changes**, which are what changed on the checkout since the session launched. The terminal stays connected under Changes. A chat has neither view: its tab is its conversation, and **Open as the Chat page** takes the place of maximize. See [[workspace-chat]]. Evidence: `web/src/features/ai-session/SessionWindow.tsx:119`.
 
-[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. A Canvas node that leaves the page gives its running session to the window. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`, `web/src/features/ai-session/terminalSessions.ts:137`.
+[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. A terminal is drawn in one place. While a Canvas node shows a terminal, the window lets that session's tab go, and the process goes on. A collapsed node shows none, so the window can hold its session. A Canvas node that leaves the page gives its running session to the window. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`, `web/src/features/ai-session/terminalSessions.ts:140`, `web/src/features/ai-session/terminalSessions.ts:150`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-session-launch-not-supported -->
@@ -67,7 +67,7 @@ Settings, under **AI tools**, offers the available profiles of each provider's e
 <!-- chunkId: workspace-ai-session-launch-known-conflicts -->
 <!-- keywords: session window, canvas node, harness review -->
 
-- "The session window is the only place that draws a terminal." A Canvas node and a session in a harness run's worktree draw their own.
+- "The session window is the only place that draws a terminal." A Canvas node and a session in a harness run's worktree draw their own. The window holds no session that a Canvas node shows.
 
 ## Related pages
 

@@ -6,7 +6,7 @@ import type { CanvasNode, CanvasProjection, EmbeddedAISessionResult } from '../.
 import { CanvasBoard } from './CanvasBoard';
 import { SessionTerminal } from '../ai-session/SessionTerminal';
 import { SessionWindow } from '../ai-session/SessionWindow';
-import { closeWindowSession } from '../ai-session/terminalSessions';
+import { closeWindowSession, showSessionWindow, useSessionPlace } from '../ai-session/terminalSessions';
 
 const fitView = vi.fn();
 const setViewport = vi.fn();
@@ -408,6 +408,34 @@ describe('CanvasBoard sessions and the window', () => {
 		board.unmount();
 		expect(await screen.findByRole('region', { name: 'Session window' })).toContainElement(await screen.findByTestId('canvas-terminal-session-1'));
 		expect(api.embeddedAISessionGrant).toHaveBeenCalledTimes(2);
+	});
+
+	it('draws a session in one place: the window lets it go when its node shows it, and takes it back after', async () => {
+		serve();
+		const record = baseProjection().nodes[2].session!.record;
+		const Place = () => <output data-testid="place">{useSessionPlace('session-1').place}</output>;
+		render(<><SessionWindow workspaces={[]} /><Place /></>);
+		await act(async () => showSessionWindow(record));
+		expect(screen.getByRole('region', { name: 'Session window' })).toContainElement(screen.getByTestId('canvas-terminal-session-1'));
+		// A collapsed node shows no terminal.
+		const board = renderBoard(baseProjection());
+		expect(screen.getByRole('region', { name: 'Session window' })).toBeInTheDocument();
+		board.unmount();
+
+		const shown = renderBoard(expanded());
+		await waitFor(() => expect(screen.queryByRole('region', { name: 'Session window' })).not.toBeInTheDocument());
+		expect(screen.getAllByTestId('canvas-terminal-session-1')).toHaveLength(1);
+		expect(shown.container).toContainElement(screen.getByTestId('canvas-terminal-session-1'));
+		expect(screen.getByTestId('place')).toHaveTextContent('node');
+		expect(api.cancelEmbeddedAISession).not.toHaveBeenCalled();
+		// Another place that points to the session does not draw it a second time.
+		await act(async () => showSessionWindow(record));
+		expect(screen.queryByRole('region', { name: 'Session window' })).not.toBeInTheDocument();
+
+		shown.unmount();
+		expect(await screen.findByRole('region', { name: 'Session window' })).toContainElement(await screen.findByTestId('canvas-terminal-session-1'));
+		expect(screen.getAllByTestId('canvas-terminal-session-1')).toHaveLength(1);
+		expect(api.cancelEmbeddedAISession).not.toHaveBeenCalled();
 	});
 
 	it('gives the window neither a session it never connected nor one that ended', async () => {

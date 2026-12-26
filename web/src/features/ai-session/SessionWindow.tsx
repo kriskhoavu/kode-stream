@@ -31,9 +31,9 @@ export interface WindowChats {
 	onOpenItem: (itemId: string, view?: ItemView) => void;
 }
 
-// SessionWindow is the one place a session is drawn live: a terminal and what it changed, or a chat. Only the Chat page
-// is a second place for a chat, and the window leaves out the one it shows. Every other place shows a SessionRow, which
-// points here. It is mounted once, beside the pages, so it stays while a person moves between them.
+// SessionWindow draws a session live: a terminal and what it changed, or a chat. It leaves out the chat that the Chat
+// page shows and the terminal that a Canvas node shows, so each is in one place. Every other place shows a SessionRow,
+// which points here. It is mounted once, beside the pages, so it stays while a person moves between them.
 export function SessionWindow({ workspaces, chat }: { workspaces: WorkspaceConfig[]; /** Unset on a server without chats. */ chat?: WindowChats }) {
 	const held = useSessionWindow();
 	const { sessions, chats, pageChat, pulse, shape } = held;
