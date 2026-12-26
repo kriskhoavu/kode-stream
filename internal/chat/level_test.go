@@ -197,6 +197,52 @@ func TestARaisedChatForksOnceIntoTheCheckout(t *testing.T) {
 	}
 }
 
+func TestAStoppedMoveKeepsOneTranscript(t *testing.T) {
+	f := newFixture(t)
+	id := f.create()
+	f.link(id, "docs")
+	f.turnOf(id)
+	f.level(id, chat.LevelAsk)
+	f.engine.hold = make(chan struct{})
+	stream := f.open(id, "")
+	f.send(id, "Now change it")
+	f.until(stream, chat.EventText)
+	stopped, err := f.service.Stop(context.Background(), owner, id)
+	if err != nil || stopped.State != chat.StateIdle {
+		t.Fatalf("stopped = %+v, err = %v", stopped, err)
+	}
+	if left := f.transcripts(id); len(left) != 0 {
+		t.Fatalf("the earlier transcript stays: %v", left)
+	}
+	if page, err := f.service.Turns(context.Background(), owner, id, 0, 0); err != nil || len(page.Turns) != 3 || page.Turns[2].Text != "Now change it" {
+		t.Fatalf("page = %+v, err = %v", page, err)
+	}
+	moved := f.last()
+	close(f.engine.hold)
+	if later := f.turnOf(id); !later.Resume || later.Conversation != moved.Conversation {
+		t.Fatalf("later = %+v", later)
+	}
+}
+
+func TestAStoppedMoveWithoutItsHistoryKeepsTheEarlierText(t *testing.T) {
+	f := newFixture(t)
+	id := f.create()
+	f.link(id, "docs")
+	f.turnOf(id)
+	kept := f.transcripts(id)
+	f.level(id, chat.LevelAsk)
+	f.engine.hold, f.engine.noHistory = make(chan struct{}), true
+	stream := f.open(id, "")
+	f.send(id, "Now change it")
+	f.until(stream, chat.EventText)
+	if _, err := f.service.Stop(context.Background(), owner, id); err != nil {
+		t.Fatal(err)
+	}
+	if left := f.transcripts(id); len(kept) != 1 || len(left) != 1 {
+		t.Fatalf("the only copy of the earlier turns went: %v, then %v", kept, left)
+	}
+}
+
 func TestARefusedMoveKeepsTheConversationAndIsTriedAgain(t *testing.T) {
 	f := newFixture(t)
 	id := f.create()

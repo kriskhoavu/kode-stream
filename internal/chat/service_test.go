@@ -38,6 +38,8 @@ type fakeEngine struct {
 	answers []chat.Answer
 	// originCost is what the Claude session of a fork cost.
 	originCost float64
+	// noHistory starts a fork without the history of its conversation.
+	noHistory bool
 
 	mu    sync.Mutex
 	calls []chat.Invocation
@@ -73,10 +75,15 @@ func (e *fakeEngine) Turn(ctx context.Context, invocation chat.Invocation, emit 
 	if e.cost == nil {
 		e.cost = map[string]float64{}
 	}
-	if invocation.ForkOf != "" {
+	if invocation.ForkOf != "" && !e.noHistory {
 		// The CLI writes the history of a fork before it asks the model.
-		write("user", "Question to the session")
-		write("assistant", "Answer of the session")
+		if earlier, _ := filepath.Glob(filepath.Join(e.transcripts.root, "*", invocation.ForkOf+".jsonl")); len(earlier) == 1 {
+			history, _ := os.ReadFile(earlier[0])
+			_ = errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), os.WriteFile(path, history, 0o600))
+		} else {
+			write("user", "Question to the session")
+			write("assistant", "Answer of the session")
+		}
 		e.cost[invocation.Conversation] = e.originCost
 	}
 	e.mu.Unlock()

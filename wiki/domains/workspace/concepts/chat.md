@@ -70,7 +70,7 @@ A chat is one of the three kinds of session that [[workspace-agent-sessions]] na
 | It works for 30 minutes         | The turn ran past its time limit                                             |
 | Claude Code fails or breaks off | The turn failed, with Claude Code's own words while the page is open         |
 
-Evidence: `internal/chat/turn.go:303`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:138`.
+Evidence: `internal/chat/turn.go:314`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:138`.
 
 [live] The time that a turn waits for the person is no part of the 30 minutes. Evidence: `internal/chat/question.go:193`, `internal/chat/question.go:244`.
 
@@ -193,7 +193,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] A chat that was always **Read only** works in its own directory, `<data dir>/chats/<chat id>`, linked or not. Claude Code files a conversation under the directory it ran in, so the conversation survives a link, a move and an unlink. Evidence: `internal/server/chat.go:96`, `internal/chat/turn.go:190`.
 
-[live] A turn above **Read only** works in the checkout, by its real path. Claude Code then loads the checkout's own `CLAUDE.md` and project settings, as in a terminal. A chat that starts at such a level starts there. A chat that is raised later forks its conversation into the checkout once, with its history. The earlier transcript goes when that turn finishes. Evidence: `internal/chat/level.go:142`, `internal/chat/turn.go:129`, `internal/chat/turn.go:280`.
+[live] A turn above **Read only** works in the checkout, by its real path. Claude Code then loads the checkout's own `CLAUDE.md` and project settings, as in a terminal. A chat that starts at such a level starts there. A chat that is raised later forks its conversation into the checkout once, with its history. The earlier transcript goes when that turn ends, also when the person stops it. It stays when the fork does not hold its last entry. Evidence: `internal/chat/level.go:142`, `internal/chat/turn.go:129`, `internal/chat/turn.go:280`.
 
 [live] The conversation stays in the checkout when the person sets the level back to **Read only**. It forks back into the chat's own directory when the workspace goes. Evidence: `internal/chat/level.go:150`, `internal/chat/turn.go:129`.
 

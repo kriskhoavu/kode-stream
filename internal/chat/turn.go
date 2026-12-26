@@ -275,7 +275,7 @@ func (s *Service) finish(chat Chat, invocation Invocation, turn *liveTurn, resul
 		if err := s.moveBack(ctx, turn, end.At); err != nil {
 			log.Printf("chat %s: going back to the earlier conversation: %v", chat.ID, err)
 		}
-	} else if before != nil && result.Finished {
+	} else if before != nil && (result.Finished || s.holdsEarlier(chat.TranscriptPath, *before, turn)) {
 		// The fork holds the earlier turns, so the chat keeps one copy of its text.
 		turn.readHistory(chat.TranscriptPath)
 		if err := removeTranscript(*before); err != nil {
@@ -290,6 +290,17 @@ func (s *Service) finish(chat Chat, invocation Invocation, turn *liveTurn, resul
 		s.keepRecord(saved)
 	}
 	s.release(chat.ID, turn, last)
+}
+
+// holdsEarlier says whether a fork that was cut has the entries of the conversation it was forked from, up to the last.
+func (s *Service) holdsEarlier(path string, before Chat, turn *liveTurn) bool {
+	earlier, _, _ := turn.earlierEntries()
+	from, err := s.transcripts.Page(before.TranscriptPath, earlier, 1)
+	if err != nil || len(from.Turns) != 1 {
+		return false
+	}
+	fork, err := s.transcripts.Page(path, earlier, 1)
+	return err == nil && fork.Total >= earlier && len(fork.Turns) == 1 && fork.Turns[0].Role == from.Turns[0].Role && fork.Turns[0].Text == from.Turns[0].Text
 }
 
 func answered(result Result) bool { return result.Finished && !result.Failed }
