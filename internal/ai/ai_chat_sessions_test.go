@@ -145,7 +145,7 @@ func TestAChatStartsWithTheTextOfATerminal(t *testing.T) {
 	}
 	for mode, want := range map[string]string{"card_context": "The card is at " + item.ItemPath + ". Then: Check the plan", "workspace_only": "Check the plan"} {
 		got, err := service.CardPrompt(item.ID, EmbeddedInput{Provider: "test-ai", ContextMode: mode, PromptDraft: "Check the plan", ExpectedBranch: "main"})
-		if err != nil || got.Prompt != want || got.ItemKey != item.Identifier || got.WorkspaceID != workspace.ID {
+		if err != nil || got.Prompt != want || got.ItemKey != item.Identifier || got.WorkspaceID != workspace.ID || got.Title != item.Identifier+" · "+item.Title {
 			t.Errorf("%s: %#v, err = %v, want %q", mode, got, err, want)
 		}
 	}

@@ -9198,6 +9198,10 @@ body.is-resizing-panel {
   line-height: 1.5;
 }
 
+.session-browser-terminal-lifecycle button {
+  justify-self: start;
+}
+
 .session-browser-terminal-error {
   display: flex;
   align-items: center;

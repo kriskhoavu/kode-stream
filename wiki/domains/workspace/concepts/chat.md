@@ -38,7 +38,7 @@ lastVerified: 2026-12-26
 
 [live] A chat has a **level**, which says what it may do. A chat without a workspace reads: it has no shell and no file write. A new chat on a workspace asks before each edit, unless the person picks another level. Above `read`, its agent works on the checkout. A chat that reads or plans changes a workspace only through a **request**, which a person starts. No level gives the agent a web tool or a terminal, but a command that the person allowed can use the network. Evidence: `internal/chat/level.go:17`, `internal/chat/adapters/claudecode/claudecode.go:34`, `internal/chat/tasks.go:31`.
 
-[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A person can rename the chat: the title in the top bar is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:57`, `web/src/features/chat/useChatView.ts:97`, `internal/chat/chat.go:118`, `internal/storage/sqlite_chat_repository.go:82`.
+[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A chat that starts on a card is named by the card instead, with its key and title. A person can rename the chat: the title in the top bar is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:57`, `web/src/features/chat/useChatView.ts:97`, `internal/chat/chat.go:118`, `internal/storage/sqlite_chat_repository.go:82`.
 
 A chat is one of the three kinds of session that [[workspace-agent-sessions]] names.
 
@@ -117,7 +117,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-card -->
 <!-- keywords: card, new session, session record, needs you, answered -->
 
-[live] **New session** on a card or a plan starts a chat with Claude Code. The chat has the card's workspace and key and the level **Ask before edits**. Its first message is the card's context, in the words that a terminal gets as its prompt. The chat opens in the session window. When the server refuses the message, no chat stays. Evidence: `web/src/features/chat/chatSessions.ts:34`, `web/src/features/chat/chatSessions.ts:23`, `web/src/features/ai-session/AISessionLaunchControl.tsx:30`.
+[live] **New session** on a card or a plan starts a chat with Claude Code. The chat has the card's workspace and key and the level **Ask before edits**. Its first message is the card's context, in the words that a terminal gets as its prompt. The chat opens in the session window. When the server refuses the message, no chat stays. Evidence: `web/src/features/chat/chatSessions.ts:38`, `web/src/features/chat/chatSessions.ts:26`, `web/src/features/ai-session/AISessionLaunchControl.tsx:30`.
 
 [live] A chat on a card is in the lists of sessions: on the card, in the Agents tab, and in Agent Space's Sessions and Crew. Its row says **Needs you** with what it asks for, and a click shows the chat's window, also between its turns. Evidence: `internal/chat/sessions.go:43`, `web/src/features/chat/chatSessions.ts:17`, `web/src/features/ai-session/terminalSessions.ts:131`. See [[workspace-card-agent-sessions]].
 
@@ -234,7 +234,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 - A **hand** marks a chat that asks, with a line such as "Asks to edit plan.md". It also marks a chat whose task waits on the person, with a line such as "REQ-3 waits for your approval". Evidence: `web/src/features/chat/chatDisplay.ts:53`.
 - A **running dot** marks a chat whose turn or whose task's run works. The hand wins over the dot. Evidence: `web/src/features/chat/chatDisplay.ts:31`, `web/src/features/chat/ChatHistory.tsx:91`.
-- The **waiting count** counts the chats that wait on the person, not the questions or the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:46`, `web/src/App.tsx:147`, `internal/server/chat_tasks.go:68`.
+- The **waiting count** counts the chats that wait on the person, not the questions or the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:46`, `web/src/App.tsx:151`, `internal/server/chat_tasks.go:68`.
 
 [live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:32`.
 
@@ -307,7 +307,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-off -->
 <!-- keywords: capability, ks_disable, sign-in, harness off -->
 
-[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:284`.
+[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:288`.
 
 [live] With `KS_DISABLE=ai`, every chat reads and none has another level. Evidence: `internal/server/server.go:169`, `internal/chat/level.go:133`.
 

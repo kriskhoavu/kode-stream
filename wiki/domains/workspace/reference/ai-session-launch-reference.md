@@ -19,7 +19,7 @@ lastVerified: 2026-12-26
 
 [live] The service accepts a preset, a `promptDraft` or the older `customPrompt`, and rejects an ambiguous mix. An edited draft can keep its preset identity. Evidence: `internal/ai/ai_launch_service.go:198`.
 
-[live] `POST /api/items/{id}/ai-sessions/prompt` takes the input of an embedded launch and starts nothing. It answers `workspaceId`, `itemKey` and `prompt`: what a chat on the card starts with. `prompt` is the text among the arguments that a terminal of the same input gets. The route needs the capability `ai`, and it refuses what the launch refuses. Evidence: `internal/server/api/gin_routes.go:357`, `internal/ai/ai_chat_sessions.go:179`, `internal/ai/ai_chat_sessions.go:210`.
+[live] `POST /api/items/{id}/ai-sessions/prompt` takes the input of an embedded launch and starts nothing. It answers `workspaceId`, `itemKey`, `title` and `prompt`: what a chat on the card starts with. `title` is the card's key and title, and the page names the chat with it before the first message. `prompt` is the text among the arguments that a terminal of the same input gets. The route needs the capability `ai`, and it refuses what the launch refuses. Evidence: `internal/server/api/gin_routes.go:357`, `internal/ai/ai_chat_sessions.go:181`, `internal/ai/ai_chat_sessions.go:209`, `internal/ai/ai_chat_sessions.go:214`, `web/src/features/chat/chatSessions.ts:29`.
 
 Selected skills and agents are normalized against provider discovery. Discovery reads the provider's capability roots in the workspace and app configuration. It never treats arbitrary files as tools.
 
@@ -54,7 +54,7 @@ Closing a normal embedded window cancels its process unless the owning surface k
 
 - The browser stores the mode, place, size and docked width in `localStorage`, under `kodeStream.sessionWindow.shape`. The window keeps them inside the viewport when it loads and when the viewport changes. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:34`, `web/src/features/ai-session/terminalSessions.ts:226`.
 - A docked window leaves 484 px for the card's drawer. A viewport too narrow for both draws the window maximized. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:21`, `web/src/features/ai-session/sessionWindowShape.ts:68`.
-- The card's drawer and the drawer of a task without a plan read the docked window's width and take their right edge from it. Evidence: `web/src/features/ai-session/terminalSessions.ts:262`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`, `web/src/features/harness/RunDrawer.tsx:65`.
+- The app's shell reads the docked window's width and leaves it as padding on the right, so the header and the page stand beside the window. A page wider than what is left scrolls sideways. The card's drawer and the drawer of a task without a plan take their right edge from the same width. Evidence: `web/src/App.tsx:137`, `web/src/features/ai-session/terminalSessions.ts:262`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`, `web/src/features/harness/RunDrawer.tsx:65`.
 - A browser tab keeps the records of the live sessions its window holds in `sessionStorage`, under `kodeStream.sessionWindow.sessions`. A reload connects each with a fresh grant and drops one that has ended. The ids of the chats that the window holds stand there too. Evidence: `web/src/features/ai-session/terminalSessions.ts:234`.
 
 ## Not supported

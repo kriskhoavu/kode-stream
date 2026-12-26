@@ -171,7 +171,9 @@ func (s *Service) OpenChatTerminal(chat ChatTerminal) (string, error) {
 type CardPrompt struct {
 	WorkspaceID string `json:"workspaceId"`
 	ItemKey     string `json:"itemKey"`
-	Prompt      string `json:"prompt"`
+	// Title names the chat by its card. Without it the chat would be named by the first line of the prompt.
+	Title  string `json:"title"`
+	Prompt string `json:"prompt"`
 }
 
 // CardPrompt returns the text that a terminal of the same input would get as its prompt. It refuses what a terminal
@@ -203,7 +205,9 @@ func (s *Service) CardPrompt(itemID string, input EmbeddedInput) (CardPrompt, er
 	if err != nil {
 		return CardPrompt{}, err
 	}
-	return CardPrompt{WorkspaceID: workspace.ID, ItemKey: itemKey(item.ItemSummary), Prompt: promptText(mode, provider.Args, embeddedValues(workspace, item, mode, prompt))}, nil
+	key := itemKey(item.ItemSummary)
+	title := strings.TrimSpace(key + " · " + strings.TrimSpace(item.Title))
+	return CardPrompt{WorkspaceID: workspace.ID, ItemKey: key, Title: strings.TrimSuffix(title, " ·"), Prompt: promptText(mode, provider.Args, embeddedValues(workspace, item, mode, prompt))}, nil
 }
 
 // promptText is the text among the arguments that a session starts with. The other arguments are the CLI's options.

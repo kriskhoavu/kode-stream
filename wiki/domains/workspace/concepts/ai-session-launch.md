@@ -33,7 +33,7 @@ Kode Stream checks each capability against the provider's catalog. The prompt ca
 
 An external launch hands the process to the terminal adapter. An embedded launch keeps terminal I/O in Kode Stream and records safe metadata for Canvas and the Sessions view.
 
-[live] A launch on a card or a plan also offers **Chat** for Claude Code. It starts no terminal: the server composes the prompt, and a chat takes it as its first message. A chat needs a message, so a launch without the card's context needs text in the prompt. The browser remembers **Chat** as it remembers a terminal. Another provider takes the embedded terminal. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:55`, `web/src/features/ai-session/AISessionLaunchDialog.tsx:59`, `web/src/features/chat/chatSessions.ts:34`, `web/src/features/ai-session/AISessionLaunchControl.tsx:38`. See [[workspace-chat]].
+[live] A launch on a card or a plan also offers **Chat** for Claude Code. It starts no terminal: the server composes the prompt, and a chat takes it as its first message. A chat needs a message, so a launch without the card's context needs text in the prompt. The browser remembers **Chat** as it remembers a terminal. Another provider takes the embedded terminal. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:55`, `web/src/features/ai-session/AISessionLaunchDialog.tsx:59`, `web/src/features/chat/chatSessions.ts:38`, `web/src/features/ai-session/AISessionLaunchControl.tsx:38`. See [[workspace-chat]].
 
 ## Run A Tool On A Provider Profile
 <!-- chunkId: workspace-ai-session-launch-profile -->
@@ -49,7 +49,7 @@ Settings, under **AI tools**, offers the available profiles of each provider's e
 
 [live] One window draws the embedded sessions and the chats, on every page, with a tab for each open one. A session or a chat started from a card or a plan opens there, and so does a conversation resumed from a card, a session list or a chat. Evidence: `web/src/features/ai-session/SessionWindow.tsx:37`, `web/src/features/ai-session/terminalSessions.ts:157`.
 
-[live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. The drawer of a card, and of a task without a plan, stands beside the docked window. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`.
+[live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. The page, the drawer of a card and the drawer of a task without a plan stand beside the docked window, so the window covers none of them. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`, `web/src/App.tsx:137`.
 
 [live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:16`, `web/src/features/ai-session/terminalSessions.ts:131`, `web/src/features/ai-session/sessionWindow.css`.
 

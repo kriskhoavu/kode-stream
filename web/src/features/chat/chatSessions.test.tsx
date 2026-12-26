@@ -114,12 +114,14 @@ describe('a chat of a card in the lists of sessions', () => {
 
 describe('starting a chat on a card', () => {
 	const input = { provider: 'claude', contextMode: 'card_context' as const, promptDraft: 'Check the plan' };
-	beforeEach(() => { vi.spyOn(api, 'cardPrompt').mockResolvedValue({ workspaceId: 'w1', itemKey: 'KS-1', prompt: 'The card is at plans/KS-1. Check the plan' }); });
+	beforeEach(() => { vi.spyOn(api, 'cardPrompt').mockResolvedValue({ workspaceId: 'w1', itemKey: 'KS-1', title: 'KS-1 · Greet', prompt: 'The card is at plans/KS-1. Check the plan' }); });
 
 	it("asks before edits and sends the terminal's prompt as the first message", async () => {
 		const create = vi.spyOn(api, 'createChat').mockResolvedValue(cardChat({ state: 'idle', turns: 0 }));
 		const send = vi.spyOn(api, 'sendChatMessage').mockResolvedValue(cardChat());
+		const rename = vi.spyOn(api, 'renameChat').mockResolvedValue(cardChat({ state: 'idle', turns: 0 }));
 		await expect(startCardChat('p1', input)).resolves.toEqual(cardChat());
+		expect(rename).toHaveBeenCalledWith('a', 'KS-1 · Greet');
 		expect(api.cardPrompt).toHaveBeenCalledWith('p1', input);
 		expect(create).toHaveBeenCalledWith({ workspaceId: 'w1', itemKey: 'KS-1', level: 'ask' });
 		expect(send).toHaveBeenCalledWith('a', 'The card is at plans/KS-1. Check the plan');
@@ -127,6 +129,7 @@ describe('starting a chat on a card', () => {
 
 	it('leaves no chat behind when the message is refused', async () => {
 		vi.spyOn(api, 'createChat').mockResolvedValue(cardChat({ state: 'idle', turns: 0 }));
+		vi.spyOn(api, 'renameChat').mockResolvedValue(cardChat({ state: 'idle', turns: 0 }));
 		vi.spyOn(api, 'sendChatMessage').mockRejectedValue(new ApiError('Too many chats answer'));
 		const remove = vi.spyOn(api, 'deleteChat').mockResolvedValue(undefined);
 		await expect(startCardChat('p1', input)).rejects.toThrow('Too many chats answer');

@@ -119,7 +119,7 @@ export interface EmbeddedAISessionResult {
 }
 
 /** What a chat on a card starts with. The prompt is the text that a terminal of the same input gets. */
-export interface CardPrompt { workspaceId: string; itemKey: string; prompt: string; }
+export interface CardPrompt { workspaceId: string; itemKey: string; /** The card's name for its chat. */ title?: string; prompt: string; }
 
 export interface EmbeddedAISessionLaunchInput extends Pick<AISessionLaunchInput, 'provider' | 'contextMode' | 'presetId' | 'promptDraft' | 'customPrompt' | 'selectedSkills' | 'selectedAgents'> {
 	contextPath?: string;

@@ -8,7 +8,7 @@ export function SessionLifecycle({ record, classPrefix }: { record: SafeSessionR
 	if (chatIdOf(record) !== undefined) return <div className={`${classPrefix}-lifecycle`}>
 		<strong>{chatEnds[record.state] ?? 'The chat waits for your next message'}</strong>
 		<span>Branch {record.requestedBranch}</span>
-		<button type="button" onClick={() => showSessionWindow(record)}>Show the chat</button>
+		<button type="button" className="secondary" onClick={() => showSessionWindow(record)}>Show the chat</button>
 	</div>;
 	return <div className={`${classPrefix}-lifecycle`}>
 		<strong>Terminal session {record.state}</strong>

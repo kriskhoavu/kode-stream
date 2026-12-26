@@ -324,6 +324,10 @@
 	margin: 0;
 }
 
+.agent-pane-terminal-lifecycle button {
+	justify-self: start;
+}
+
 .agent-pane-placeholder {
 	display: grid;
 	justify-items: center;

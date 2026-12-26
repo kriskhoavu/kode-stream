@@ -15,6 +15,7 @@ import { useQuickSwitcher } from './features/search/hooks';
 import { useAppSettings } from './features/settings/appSettings';
 import { applyTheme, bandOf } from './app/theme';
 import { SessionWindow } from './features/ai-session/SessionWindow';
+import { useDockedWindowWidth } from './features/ai-session/terminalSessions';
 import { ChatsContext } from './features/chat/chatSessions';
 import { readStringPreference, writePreference } from './shared/preferences/store';
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
@@ -102,6 +103,7 @@ export function App() {
   };
   const toggleLeftNav = () => collapseLeftNav(!leftNavCollapsed);
   const leftNav = useLeftNavWidth(leftNavCollapsed, collapseLeftNav);
+  const dockedWidth = useDockedWindowWidth();
 
   // On a narrow window the left nav is a drawer. It closes with every move to another page, Back included.
   const drawer = narrow && drawerOpen;
@@ -131,13 +133,15 @@ export function App() {
   const band = bandClasses(route.name === 'claude-session' ? 'chat' : route.name, bandOf(appSettings.theme));
   // The drawer of a narrow window has its own width.
   const navResizable = !narrow;
+  // The page stands beside a docked window, so the window covers none of it.
+  const shellStyle = { ...(navResizable ? leftNav.style : undefined), ...(dockedWidth > 0 && { paddingRight: dockedWidth }) };
   const shellClasses = ['app-shell', leftNavCollapsed && !narrow ? 'left-nav-collapsed' : '', drawer ? 'drawer-open' : '', band, appSettings.agentFaces ? '' : 'plain-agent-status'].filter(Boolean).join(' ');
 
   return (
     <RuntimeContextProvider value={runtimeContext}>
     <ChatsContext.Provider value={chats.list}>
     <ToastProvider>
-    <div className={shellClasses} ref={leftNav.shellRef} style={navResizable ? leftNav.style : undefined}>
+    <div className={shellClasses} ref={leftNav.shellRef} style={shellStyle}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
       <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} claudeSessions={claudeSessions} />
       {navResizable && <button className="panel-resize-handle left-nav-resize-handle" type="button" aria-label="Resize the navigation" title="Drag to resize. Double-click for the usual width." onPointerDown={leftNav.startResize} onDoubleClick={leftNav.reset}><GripVertical size={16} /></button>}

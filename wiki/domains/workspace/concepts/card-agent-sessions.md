@@ -40,7 +40,7 @@ Each chip is its own button, and never previews or drags the card. A live sessio
 <!-- chunkId: workspace-card-agent-sessions-chat -->
 <!-- keywords: new session, chat, first message, ask before edits, needs you -->
 
-[live] **New session** offers **Chat** for Claude Code and a terminal for every provider, in the card's drawer and on the item page. A chat starts at **Ask before edits**, takes the card's context as its first message, and opens in the session window. That message is the text a terminal of the same choice gets as its prompt. A server without the capability `chat` offers no chat. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:55`, `web/src/features/chat/chatSessions.ts:34`, `internal/ai/ai_chat_sessions.go:179`, `web/src/features/ai-session/AISessionLaunchControl.tsx:76`.
+[live] **New session** offers **Chat** for Claude Code and a terminal for every provider, in the card's drawer and on the item page. A chat starts at **Ask before edits**, takes the card's context as its first message, and opens in the session window. That message is the text a terminal of the same choice gets as its prompt. A server without the capability `chat` offers no chat. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:55`, `web/src/features/chat/chatSessions.ts:38`, `internal/ai/ai_chat_sessions.go:181`, `web/src/features/ai-session/AISessionLaunchControl.tsx:76`.
 
 [live] The chat's session record ties it to the card. The chat leaves the card when a person deletes it or gives it another workspace. On a branch without the card's plan, the record names no plan, and the chat does not show on a card. Evidence: `internal/chat/sessions.go:52`, `internal/ai/ai_chat_sessions.go:91`. See [[workspace-chat]].
 
@@ -48,7 +48,7 @@ Each chip is its own button, and never previews or drags the card. A live sessio
 <!-- chunkId: workspace-card-agent-sessions-keep-alive -->
 <!-- keywords: session window, last viewer, fresh grant, reload, reconnect -->
 
-[live] Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. The session window is that viewer. It stays on every page, so closing the drawer, opening another card or leaving the page stops nothing. A Canvas node draws its own terminal and is its viewer, and the window lets that session go once the node's terminal is connected. When the node leaves the page, the window takes over its session, so leaving the Canvas stops nothing. After a reload, the window reconnects the live sessions its browser tab held, each with a fresh grant. Evidence: `internal/ai/ai_terminal_repository.go:99`, `web/src/App.tsx:291`, `web/src/features/ai-session/terminalSessions.ts:234`, `web/src/features/ai-session/SessionTerminal.tsx:32`, `web/src/features/ai-session/SessionTerminal.tsx:35`.
+[live] Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. The session window is that viewer. It stays on every page, so closing the drawer, opening another card or leaving the page stops nothing. A Canvas node draws its own terminal and is its viewer, and the window lets that session go once the node's terminal is connected. When the node leaves the page, the window takes over its session, so leaving the Canvas stops nothing. After a reload, the window reconnects the live sessions its browser tab held, each with a fresh grant. Evidence: `internal/ai/ai_terminal_repository.go:99`, `web/src/App.tsx:295`, `web/src/features/ai-session/terminalSessions.ts:234`, `web/src/features/ai-session/SessionTerminal.tsx:32`, `web/src/features/ai-session/SessionTerminal.tsx:35`.
 
 [live] Closing a session's terminal in the window stops its process, after a confirmation. A closed or cancelled session leaves the card at once. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:116`, `web/src/features/workstream/useItemSessions.ts:56`.
 
@@ -94,7 +94,7 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 <!-- chunkId: workspace-card-agent-sessions-known-conflicts -->
 <!-- keywords: session window, drawer close, process cancel, interactive resume -->
 
-- "Closing the drawer stops the agent." It does not. The terminal is in the session window, which stays. Evidence: `web/src/App.tsx:291`.
+- "Closing the drawer stops the agent." It does not. The terminal is in the session window, which stays. Evidence: `web/src/App.tsx:295`.
 - "**Continue here** forks the conversation, as **Continue in Kode Stream** does." It does not. It is a person's own interactive terminal, so the conversation goes on in place. The process gets `--resume` without `--fork-session`. Evidence: `internal/ai/ai_embedded_service.go:198`.
 
 ## Related pages

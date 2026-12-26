@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { closeWindowChat, setWindowMode, showChatWindow } from './features/ai-session/terminalSessions';
 import { chat, claudeSession, FakeEventSource } from './features/chat/testData';
 import { api } from './shared/api';
 import type { WorkspaceConfig } from './lib/types';
@@ -81,6 +82,28 @@ describe('App workspace routing', () => {
     expect(await screen.findByTestId('canvas-page')).toHaveTextContent('Sessions for Workspace A');
     expect(screen.queryByRole('button', { name: 'Sessions' })).not.toBeInTheDocument();
   });
+});
+
+describe('App beside a docked window', () => {
+	it('leaves the docked window its width, and takes the width back when the window floats', async () => {
+		const width = window.innerWidth;
+		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+		vi.spyOn(api, 'state').mockResolvedValue({} as never);
+		vi.spyOn(api, 'workspaces').mockResolvedValue([workspace('workspace-a', 'Workspace A')]);
+		window.history.replaceState(null, '', '/canvas?workspaceId=workspace-a');
+		const { container } = render(<App />);
+		await screen.findByTestId('canvas-page');
+		const shell = container.querySelector<HTMLElement>('.app-shell')!;
+		expect(shell.style.paddingRight).toBe('');
+
+		act(() => { showChatWindow('a'); setWindowMode('side_panel'); });
+		await waitFor(() => expect(shell.style.paddingRight).toMatch(/^\d+px$/));
+		act(() => setWindowMode('floating'));
+		await waitFor(() => expect(shell.style.paddingRight).toBe(''));
+
+		act(() => closeWindowChat('a'));
+		Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+	});
 });
 
 describe('App on a narrow window', () => {

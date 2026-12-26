@@ -19,10 +19,14 @@ export function chatNeed(chat?: Pick<Chat, 'state' | 'question'>): string | unde
 	return chat.question ? questionNeed(chat.question) : 'answer its question';
 }
 
-/** Creates a chat with its first message. A chat without a message has nothing to show, so a refused message takes it away. */
-export async function startChat(options: Parameters<typeof api.createChat>[0], text: string): Promise<Chat> {
+/**
+ * Creates a chat with its first message. A chat without a message has nothing to show, so a refused message takes it
+ * away. A chat with a title keeps it, else the first message names the chat.
+ */
+export async function startChat(options: Parameters<typeof api.createChat>[0], text: string, title?: string): Promise<Chat> {
 	const created = await api.createChat(options);
 	try {
+		if (title) await api.renameChat(created.id, title);
 		return await api.sendChatMessage(created.id, text);
 	} catch (error) {
 		await api.deleteChat(created.id).catch(() => undefined);
@@ -32,6 +36,6 @@ export async function startChat(options: Parameters<typeof api.createChat>[0], t
 
 /** Starts a chat on a card. Its first message is the text that a terminal of the same input gets as its prompt. */
 export async function startCardChat(itemId: string, input: EmbeddedAISessionLaunchInput): Promise<Chat> {
-	const { workspaceId, itemKey, prompt } = await api.cardPrompt(itemId, input);
-	return startChat({ workspaceId, itemKey, level: 'ask' }, prompt);
+	const { workspaceId, itemKey, title, prompt } = await api.cardPrompt(itemId, input);
+	return startChat({ workspaceId, itemKey, level: 'ask' }, prompt, title);
 }
