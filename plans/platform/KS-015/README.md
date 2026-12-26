@@ -118,7 +118,7 @@ A **pane** is one conversation on the Chat page: a chat with its composer, a Cla
 - **New chat** opens a new chat in the pane in focus, and beside it with `⌘` or `Ctrl`. A page holds one new chat.
 - A pane's header has a close button when the page has more than one pane. To close a pane stops nothing.
 
-The **focus** is the pane that the person last clicked or typed in. Every header has the accent line. With more than
+The **focus** is the pane that the person last clicked or typed in. Every header has the same line on top. With more than
 one pane, a header starts with the number of its pane, filled for the pane in focus and hollow for the others, and a
 row of the nav shows the number of the pane that holds its conversation.
 
