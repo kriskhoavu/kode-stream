@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ItemWorkspacePage } from './ItemWorkspacePage';
-import { run, stage, status, task } from '../features/harness/testData';
+import { modelPolicy, run, stage, status, task } from '../features/harness/testData';
 
 vi.mock('./WorkstreamExplorer', () => ({
 	WorkstreamExplorer: ({ embeddedHeaderContent, agentArea, rightPanel, source, sourceNotice }: { embeddedHeaderContent?: React.ReactNode; agentArea?: { content?: React.ReactNode }; rightPanel?: { content?: React.ReactNode }; source?: { key: string }; sourceNotice?: React.ReactNode }) => <div data-testid="embedded-explorer" data-source={source?.key ?? ''}>{embeddedHeaderContent}{sourceNotice}{agentArea?.content}{rightPanel?.content}</div>
@@ -29,7 +29,7 @@ function stub({ tasks = [working], runs = [theRun], enabled = true, item = planI
 		if (url === '/api/harness/status') return Promise.resolve(response(status({ enabled })));
 		if (url === '/api/harness/tasks') return Promise.resolve(response({ tasks }));
 		if (url === '/api/harness/runs') return Promise.resolve(response({ runs }));
-		if (url === '/api/harness/settings') return Promise.resolve(response({ revision: 1, enabled: true, autoStart: true, requireReview: true, askQuestions: true, slots: {}, paused: {}, sources: [], modelPolicy: {} }));
+		if (url === '/api/harness/settings') return Promise.resolve(response({ revision: 1, enabled: true, autoStart: true, requireReview: true, askQuestions: true, slots: {}, paused: {}, sources: [], modelPolicy }));
 		if (url === '/api/harness/approvals') return Promise.resolve(response({ approvals: [] }));
 		if (url === '/api/harness/runs/run-1') return Promise.resolve(response({ run: theRun, task: working, stages: [building], agentRuns: [], approvals: [] }));
 		if (url.startsWith('/api/ai/session-records')) return Promise.resolve(response([]));

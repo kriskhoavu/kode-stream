@@ -1,4 +1,4 @@
-import type { HarnessApproval, HarnessRun, HarnessStage, HarnessStatus, HarnessTask } from '../../lib/types';
+import type { HarnessApproval, HarnessRun, HarnessSettings, HarnessStage, HarnessStatus, HarnessTask } from '../../lib/types';
 
 export function task(key: string, patch: Partial<HarnessTask> = {}): HarnessTask {
 	return {
@@ -22,3 +22,12 @@ export function approval(id: string, taskId: string, patch: Partial<HarnessAppro
 export function status(patch: Partial<HarnessStatus> = {}): HarnessStatus {
 	return { enabled: true, running: true, waitingCount: 0, lastEventSeq: 0, roles: [], engines: [], ...patch };
 }
+
+/** The server sends a policy for every role. */
+export const modelPolicy: HarnessSettings['modelPolicy'] = {
+	planner: { engine: 'claudecode', model: 'opus', maxTurns: 60 },
+	plan_reviewer: { engine: 'claudecode', model: 'opus', maxTurns: 25 },
+	coder: { engine: 'claudecode', model: 'sonnet', maxTurns: 120 },
+	code_reviewer: { engine: 'claudecode', model: 'opus', maxTurns: 40 },
+	qa_fixer: { engine: 'claudecode', model: 'sonnet', maxTurns: 60 }
+};

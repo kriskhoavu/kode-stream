@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkstreamPage, sourceCheckSummary } from './WorkstreamPage';
 import type { ItemSummary, WorkstreamBranchLoadResult } from '../lib/types';
 import { chat } from '../features/chat/testData';
-import { approval, run, stage, status, task } from '../features/harness/testData';
+import { approval, modelPolicy, run, stage, status, task } from '../features/harness/testData';
 
 const workspace = { id: 'ws', name: 'Sample', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '2026-10-01T00:00:00Z' };
 const item: ItemSummary = { id: 'p1', workspaceId: 'ws', workspaceName: 'Sample', branch: 'main', scope: 'platform', identifier: 'PM-1', title: 'Built by Headless', status: 'in_progress', tags: [], metadataSource: 'plan.yaml', itemPath: 'plans/platform/PM-1' };
@@ -36,7 +36,7 @@ function stubBoard(options: { enabled?: boolean } = {}) {
 		if (url === '/api/harness/tasks' && init?.method === 'POST') return Promise.resolve(response(task('PM-2', { workspaceId: 'ws', startRequested: true }), true, 201));
 		if (url === `/api/harness/tasks/${found.id}/start` && init?.method === 'POST') return Promise.resolve(response({ ...found, startRequested: true, revision: 2 }));
 		if (url === '/api/harness/scout/poll' && init?.method === 'POST') return Promise.resolve(response({ started: true, sources: [{ workspaceId: 'ws', kind: 'jira', found: 4, added: 1 }] }));
-		if (url === '/api/harness/settings') return Promise.resolve(response({ revision: 1, enabled: true, autoStart: true, requireReview: true, askQuestions: true, slots: {}, paused: {}, sources: [], modelPolicy: {} }));
+		if (url === '/api/harness/settings') return Promise.resolve(response({ revision: 1, enabled: true, autoStart: true, requireReview: true, askQuestions: true, slots: {}, paused: {}, sources: [], modelPolicy }));
 		if (url === '/api/harness/approvals/a-3/decide' && init?.method === 'POST') return Promise.resolve(response({ ...approval('a-3', stuck.id, { runId: 'run-3', gate: 'plan' }), state: 'approved', decidedAt: '2026-11-04T10:00:00.000Z', channel: 'dashboard', revision: 2 }));
 		if (url.startsWith('/api/ai/session-records')) return Promise.resolve(response([]));
 		if (url.startsWith('/api/workspaces/ws/claude-transcripts')) return Promise.resolve(response([]));

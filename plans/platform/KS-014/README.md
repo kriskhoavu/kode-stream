@@ -149,7 +149,7 @@ A live interactive session, chat or terminal, is drawn in one place: the **windo
 
 - The chat's agent may write a request, as today. It never starts one (`internal/harness/work.go:108`).
 - **Run headless** is on the card's Agents tab and in a chat that holds a card's key. It opens the dialog both
-  places use today (`web/src/features/workstream/RunWithHarnessDialog.tsx:53`). It is off while a turn runs.
+  places use today (`web/src/features/workstream/RunWithHarnessDialog.tsx:54`). It is off while a turn runs.
 - A run that the person starts from a chat is written to the chat's timeline as a created task, so the Agent Stream
   beside the chat finds it the way it finds a request's run (`web/src/features/chat/useChatTasks.ts:26`).
 

@@ -103,6 +103,14 @@ describe('RunWithHarnessDialog', () => {
 		expect(await shows({ item }, { askQuestions: false, workspaces: [workspace('ws', null), workspace('other', true)] })).toBe(false);
 	});
 
+	it('names the models that the workspace set for its own roles', async () => {
+		const harness = controller();
+		vi.mocked(harness.client.settings).mockResolvedValue({ ...settings, workspaceModels: true, workspaces: [{ workspaceId: 'ws', verificationCommands: [], scope: [], models: { coder: { engine: 'claudecode', model: 'claude-sonnet-5-5' } }, procedure: {} }] });
+		render(<RunWithHarnessDialog item={item} harness={harness} onClose={vi.fn()} onStarted={vi.fn()} />);
+		expect(await screen.findByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Writes the codeBuilder · Claude · Sonnet 5.5')).toBeInTheDocument();
+		expect(screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Writes the planPlanner · Claude · Opus 5.5')).toBeInTheDocument();
+	});
+
 	it('says how the run ends by the workspace’s own review setting, then by the one for every task', async () => {
 		const workspace = (workspaceId: string, requireReview?: boolean | null) => ({ workspaceId, requireReview, verificationCommands: [], scope: [], models: {}, procedure: {} });
 		const ends = async (props: { item: ItemSummary } | { task: HarnessTask }, patch: Partial<HarnessSettings>) => {

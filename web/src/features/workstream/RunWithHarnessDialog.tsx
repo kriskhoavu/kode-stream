@@ -4,6 +4,7 @@ import { useModalDialog } from '../../components/overlay';
 import type { HarnessController } from '../harness/useHarness';
 import { plainError } from '../harness/useHarness';
 import { agentRoleLabels, workerLabel } from '../harness/vocabulary';
+import { effectiveRoleModel, ownSettings } from '../harness/settingsDraft';
 import { workspaceSetting } from '../harness/workspaceSetting';
 import { ModalLayer } from '../../components/ModalLayer';
 import { useCapability } from '../../app/runtimeCapabilities';
@@ -115,13 +116,13 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 									if (step.role === 'planner' && adopts) {
 										return <li key={index} className="rwh-step rwh-step-skipped"><span className="rwh-dot" aria-hidden="true" /><span className="rwh-step-text"><strong>{step.does}</strong><small>Skipped · the plan is ready</small></span></li>;
 									}
-									const policy = settings?.modelPolicy[step.role];
+									const policy = settings && effectiveRoleModel(settings, ownSettings(settings, workspaceId), step.role);
 									return (
 										<li key={index} className="rwh-step">
 											<span className="rwh-dot" aria-hidden="true" />
 											<span className="rwh-step-text">
 												<strong>{step.does}</strong>
-												<small><span className="rwh-role">{agentRoleLabels[step.role]}</span>{settings ? <> · {workerLabel(policy?.engine, policy?.model)}{step.role === 'coder' && policy?.hardModel ? <>, {workerLabel(policy.engine, policy.hardModel)} when the plan is hard</> : null}</> : ' · Loading…'}</small>
+												<small><span className="rwh-role">{agentRoleLabels[step.role]}</span>{settings ? <> · {workerLabel(policy?.engine, policy?.model)}{step.role === 'coder' && policy?.highDifficultyModel ? <>, {workerLabel(policy.engine, policy.highDifficultyModel)} when the plan is hard</> : null}</> : ' · Loading…'}</small>
 											</span>
 										</li>
 									);
@@ -173,7 +174,7 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 					</div>
 					{error && <p className="hx-field-error" role="alert">{error}</p>}
 					<footer className="rwh-footer">
-						<small className="hx-muted">Models and approvals are set for every task in Settings, Headless.</small>
+						<small className="hx-muted">Models and approvals come from Settings, Headless.</small>
 						<span className="rwh-actions">
 							<button className="ghost" type="button" onClick={onClose}>Cancel</button>
 							<button className="primary" type="submit" disabled={busy || !key || planBlocks}><Bot size={15} aria-hidden="true" /> {busy ? (queued ? 'Starting…' : 'Handing over…') : queued || startNow ? 'Run headless' : 'Add to the Task Queue'}</button>

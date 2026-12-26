@@ -207,7 +207,7 @@ Changes, diff and plan read the worktree while it exists, else the `harness/*` b
 
 Evidence: `internal/server/api/harness_controller.go:36`.
 
-[live] Both routes also take an optional `askQuestions`, the task's own choice for Questions. A start saves the choice and the start in one transaction. A call without it leaves the task's choice as it is. Until the person touches the dialog's **Questions**, it shows what the server will use: the task's own choice, then the workspace's, then the one for every task. Evidence: `internal/harness/queue.go:250`, `internal/harness/queue.go:513`, `internal/harness/domain/settings.go:317`, `web/src/features/workstream/RunWithHarnessDialog.tsx:69`.
+[live] Both routes also take an optional `askQuestions`, the task's own choice for Questions. A start saves the choice and the start in one transaction. A call without it leaves the task's choice as it is. Until the person touches the dialog's **Questions**, it shows what the server will use: the task's own choice, then the workspace's, then the one for every task. Evidence: `internal/harness/queue.go:250`, `internal/harness/queue.go:513`, `internal/harness/domain/settings.go:317`, `web/src/features/workstream/RunWithHarnessDialog.tsx:70`.
 
 ## Not supported
 <!-- chunkId: platform-harness-reference-not-supported -->
