@@ -84,7 +84,7 @@ The answer carries the task without its text. Its key is `REQ-<n>`, the workspac
 
 [live] Each post carries `X-Harness-Event-Id`, `X-Harness-Attempt` and `X-Harness-Signature: sha256=<HMAC of the body>`. A failure retries after 5 seconds, doubling up to 10 minutes. After five attempts the harness records `notification.failed`. The bot deduplicates on the event ID. Evidence: `internal/harness/adapters/notifier/webhook/webhook.go:28`, `internal/harness/application/notify/outbox.go:12`, `internal/harness/notify.go:44`.
 
-[live] With `KS_HARNESS_DASHBOARD_URL` set, each post's `links.dashboard` points at the run's page, or at the board when the event names no run. Evidence: `internal/harness/notify.go:87`.
+[live] With `KS_HARNESS_DASHBOARD_URL` set, each post's `links.dashboard` is the run's link, which opens the card's page on the Agents tab, or the board when the event names no run. Evidence: `internal/harness/notify.go:87`.
 
 [live] Only a server with sign-in sends `engine.unavailable`. It names the engine and the provider profile whose credential was refused, and the fields the providers file gives it, never a value. Its reason asks for new values in the providers file and a restart. Evidence: `internal/harness/credentials.go:159`.
 

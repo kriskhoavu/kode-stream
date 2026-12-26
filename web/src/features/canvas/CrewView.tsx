@@ -151,7 +151,7 @@ function RunCard({ row, gates, costUsd, decisions, onApprove, onReject, onOpen, 
 		{gates.length === 0 && glyph.status === 'working' && <p className="crew-card-doing" data-live="true">{agent?.progress || `${model.current?.label ?? 'Working'} · ${plural(agent?.turns ?? 0, 'turn')}`}</p>}
 		{gates.length === 0 && glyph.status !== 'working' && <p className="crew-card-doing">{[run.prUrl ? 'Draft PR opened' : glyph.label, plural(startedAgents(detail).length, 'round'), formatMinutes(totalMs)].join(' · ')}</p>}
 		<div className="crew-card-foot">
-			{onOpenRun && <button type="button" className="ghost" onClick={() => onOpenRun(run.id)}>Run page</button>}
+			{onOpenRun && <button type="button" className="ghost" onClick={() => onOpenRun(run.id)}>Open on card</button>}
 			<button type="button" className="ghost" onClick={() => onOpen(id)}>Open<ArrowUpRight aria-hidden="true" size={13} /></button>
 		</div>
 	</article>;

@@ -81,7 +81,7 @@ export function App() {
   const personLabel = person?.name || person?.email || person?.id || '';
   const accessLabel = dataStatus === 'unavailable' ? 'Runtime unavailable' : person ? runtimeContext.role ?? 'viewer' : '';
 
-  // A run's link opens its key's item page on the Run tab.
+  // A run's link opens its key's item page on the Agents tab.
   const runLinkId = route.name === 'harness-run' ? route.runId : '';
   useEffect(() => {
     if (!runLinkId) return;

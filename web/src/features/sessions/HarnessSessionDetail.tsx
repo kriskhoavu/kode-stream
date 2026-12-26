@@ -129,7 +129,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 				</dl>
 			</div>
 			<div className="session-browser-detail-actions">
-				{onOpenRun && <button type="button" className="secondary" onClick={() => onOpenRun(run.id)}>Open run page</button>}
+				{onOpenRun && <button type="button" className="secondary" onClick={() => onOpenRun(run.id)}>Open on card</button>}
 				{onStopRun && task && canStopRun(run) && <StopRunButton task={task} run={run} onCancel={onStopRun} />}
 			</div>
 		</header>
@@ -158,7 +158,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 					<span>{harnessAgentLabel(agent)}</span>
 					<span>{[plural(agent.turns, 'turn'), formatMinutes(agent.durationMs), formatCost(agent.costUsd)].join(' · ')}</span>
 				</p>
-				: !output && <p className="session-harness-agent muted">{step ? `${hxSteps[step].label} has no agent conversation in this run. Its record is on the run page.` : 'No agent has started in this run yet.'}</p>}
+				: !output && <p className="session-harness-agent muted">{step ? `${hxSteps[step].label} has no agent conversation in this run. Its record is on the card, under Agents.` : 'No agent has started in this run yet.'}</p>}
 			{rounds.length > 1 && <div className="session-harness-rounds" role="group" aria-label={`Rounds of ${step ? hxSteps[step].label : 'this step'}`}>
 				<span className="session-harness-rounds-label">Rounds</span>
 				{rounds.map((agentRun, index) => {
@@ -175,7 +175,7 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 			<button type="button" role="tab" className={tab === 'conversation' ? 'on' : ''} aria-selected={tab === 'conversation'} onClick={() => setTab('conversation')}>Conversation</button>
 		</div>}
 		{step !== 'review' && output && tab === 'output' && <div className="session-harness-output">
-			{output === 'plan' && <RunWorkbench client={client} detail={detail} readerOnly />}
+			{output === 'plan' && <RunWorkbench client={client} detail={detail} />}
 			{output === 'findings' && <CheckerList agentRuns={agent ? [agent] : rounds} onOpenRun={openAgent} />}
 			{output === 'changes' && <SessionChangesPanel source={changes} />}
 		</div>}

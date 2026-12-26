@@ -51,17 +51,17 @@ A terminal card is a Claude Code conversation in the person's own terminal. It r
 
 ## Detail
 <!-- chunkId: workspace-agent-sessions-reference-detail -->
-<!-- keywords: session row, conversation tab, changes source, run page -->
+<!-- keywords: session row, conversation tab, changes source, run link -->
 
 [live] Interactive and harness sessions share the Changes panel. A harness session shows it in its detail, and an interactive session in a tab of the session window. Evidence: `web/src/features/ai-session/SessionWindow.tsx:120`, `web/src/features/sessions/HarnessSessionDetail.tsx:180`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
 
-|            | Interactive                                                                                                                    | Harness                                                                                                         |
-|------------|--------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| Navigation | None                                                                                                                           | Gates waiting for a person, the Agent Stream, round chips, a run picker after a Reset                           |
-| First tab  | None. A live session has the row that shows its window, an ended one its state                                                 | What the step made, or **Conversation** (`GET /api/harness/agent-runs/{id}/transcript?limit=50`) while it works |
-| Changes    | `GET /api/sessions/{id}/changes` and `/diff?path=`: the checkout since launch                                                  | `GET /api/harness/runs/{id}/changes` and `/diff?path=`: the run's worktree, then its branch                     |
-| Actions    | **Open on board**, **Open on card**, **Stop** (`DELETE /api/ai/sessions/{id}`, for a chat `POST /api/chat/sessions/{id}/stop`) | **Open run page** (`/harness/runs/{id}`), **Stop** while the run works                                          |
-| Header     | Plan, branch, launch commit, started, duration                                                                                 | Ticket, run, branch, started, rounds, time, cost, then the chosen agent's role, round, state, engine, model     |
+|            | Interactive                                                                                                                    | Harness                                                                                                              |
+|------------|--------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| Navigation | None                                                                                                                           | Gates waiting for a person, the Agent Stream, round chips, a run picker after a Reset                                |
+| First tab  | None. A live session has the row that shows its window, an ended one its state                                                 | What the step made, or **Conversation** (`GET /api/harness/agent-runs/{id}/transcript?limit=50`) while it works      |
+| Changes    | `GET /api/sessions/{id}/changes` and `/diff?path=`: the checkout since launch                                                  | `GET /api/harness/runs/{id}/changes` and `/diff?path=`: the run's worktree, then its branch                          |
+| Actions    | **Open on board**, **Open on card**, **Stop** (`DELETE /api/ai/sessions/{id}`, for a chat `POST /api/chat/sessions/{id}/stop`) | **Open on card** (`/harness/runs/{id}`, which opens the card's page on the Agents tab), **Stop** while the run works |
+| Header     | Plan, branch, launch commit, started, duration                                                                                 | Ticket, run, branch, started, rounds, time, cost, then the chosen agent's role, round, state, engine, model          |
 
 Evidence: `web/src/features/ai-session/stopSession.ts:6`, `web/src/features/sessions/SessionBrowser.tsx:301`.
 
@@ -70,7 +70,7 @@ A step's first tab is what it made: **Plan** for Plan and Your approval (`GET /a
 The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:70`.
 
 - Planner belongs to Plan, plan Checker to Plan check, Builder to Build, code Checker to Code check, fixer to Fix.
-- A step without an agent (Start, plan approval, Test, hand-off) points to the run page.
+- A step without an agent (Start, plan approval, Test, hand-off) points to the card's Agents tab.
 - **Your review** shows the Review decision (Hand off, Back to Build, Back to Plan) and the person's own session in the run's worktree. That session runs on the run's branch, so the interactive list does not hold it.
 - The conversation folds the harness's brief to one line. A tool call names a worktree file from the worktree root (`./plans/…`).
 
@@ -78,7 +78,7 @@ The harness detail opens on the working agent, else the last to start, or on **Y
 <!-- chunkId: workspace-agent-sessions-reference-not-supported -->
 <!-- keywords: older runs, per-agent diff, harness on canvas, live count -->
 
-[live] Runs beyond the 12 newest are not listed. Their agents stay on each run's page. A harness card's Changes are its run's, because the harness keeps one worktree per run. The live count and the Canvas hold terminals only, no chat. The session records hold a chat only when it has a card. [[workspace-chat-reference]] has the chat's routes. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:34`, `web/src/pages/CanvasPage.tsx:160`, `internal/canvas/service.go:445`.
+[live] Runs beyond the 12 newest are not listed. Their agents stay on each run's card, under Agents. A harness card's Changes are its run's, because the harness keeps one worktree per run. The live count and the Canvas hold terminals only, no chat. The session records hold a chat only when it has a card. [[workspace-chat-reference]] has the chat's routes. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:34`, `web/src/pages/CanvasPage.tsx:160`, `internal/canvas/service.go:445`.
 
 ## Known conflicts
 <!-- chunkId: workspace-agent-sessions-reference-known-conflicts -->
