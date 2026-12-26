@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
 import { Bot, ChevronRight, Plus, X } from 'lucide-react';
 import { ApiError, api } from '../../shared/api';
-import { newIdempotencyKey } from '../../shared/api/idempotency';
 import type { ClaudeTranscript, ClaudeTurn, EmbeddedAISessionResult, HarnessRun, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
 import type { HarnessClient } from '../harness/harnessClient';
 import { LiveTab } from '../harness/LiveTab';
@@ -14,6 +13,7 @@ import { SessionLifecycle } from '../ai-session/SessionLifecycle';
 import { SessionRow } from '../ai-session/SessionRow';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
 import { chatIdOf, openEmbeddedSession, showSessionWindow } from '../ai-session/terminalSessions';
+import { useResume } from '../ai-session/useResume';
 import { chatTitle } from '../chat/chatDisplay';
 import { chatNeed, useChatOf } from '../chat/chatSessions';
 import { sessionGlyph } from '../sessions/SessionCard';
@@ -138,24 +138,6 @@ export function AgentPane({ focus, itemId, workspaceId, agents, loaded = false, 
 		</section>;
 		default: return null;
 	}
-}
-
-/** Continues a Claude conversation of the card in a new session. */
-function useResume(itemId: string, onResumed: (result: EmbeddedAISessionResult) => void) {
-	const [error, setError] = useState('');
-	const [resuming, setResuming] = useState(false);
-	const resume = async (provider: string, conversation: string) => {
-		setResuming(true);
-		setError('');
-		try {
-			onResumed(await api.startEmbeddedAISession(itemId, { provider, contextMode: 'card_context', resumeClaudeSessionId: conversation, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 }));
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : 'The conversation could not be resumed.');
-		} finally {
-			setResuming(false);
-		}
-	};
-	return { resume, resuming, error };
 }
 
 function EndedSessionPane({ record, missing, itemId, close, onBack, onResumed }: { record?: SafeSessionRecord; /** Without a record: this card has no such session. */ missing: boolean; itemId: string; close: React.ReactNode; onBack: () => void; onResumed: (result: EmbeddedAISessionResult) => void }) {

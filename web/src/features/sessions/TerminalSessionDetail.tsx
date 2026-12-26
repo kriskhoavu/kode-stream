@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
-import { newIdempotencyKey } from '../../shared/api/idempotency';
 import type { ClaudeTurn, EmbeddedAISessionResult } from '../../lib/types';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
+import { useResume } from '../ai-session/useResume';
 import { AgentFace, providerTone } from '../../components/AgentFace';
 import { transcriptActive } from '../workstream/useItemSessions';
 import type { TerminalSessionRow } from './agentSessions';
@@ -18,7 +18,7 @@ export function TerminalSessionDetail({ row, brief = false, onResumed }: { row: 
 	const { transcript, workspaceId, itemId } = row;
 	const [turns, setTurns] = useState<ClaudeTurn[]>();
 	const [error, setError] = useState('');
-	const [resuming, setResuming] = useState(false);
+	const { resume, resuming, error: refused } = useResume(itemId, onResumed);
 	useEffect(() => {
 		const controller = new AbortController();
 		setTurns(undefined);
@@ -29,19 +29,6 @@ export function TerminalSessionDetail({ row, brief = false, onResumed }: { row: 
 		return () => controller.abort();
 	}, [workspaceId, transcript.sessionId, transcript.lastActiveAt]);
 	const mayBeOpen = Date.now() - Date.parse(transcript.lastActiveAt) <= MAY_BE_OPEN_MS;
-	const resume = async () => {
-		if (!itemId) return;
-		setResuming(true);
-		setError('');
-		try {
-			const result = await api.startEmbeddedAISession(itemId, { provider: 'claude', contextMode: 'card_context', resumeClaudeSessionId: transcript.sessionId, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 });
-			onResumed?.(result);
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : 'The conversation could not be resumed.');
-		} finally {
-			setResuming(false);
-		}
-	};
 	return <div className="session-browser-detail-content">
 		<header className="session-browser-detail-header">
 			<div className="session-browser-detail-heading">
@@ -54,12 +41,12 @@ export function TerminalSessionDetail({ row, brief = false, onResumed }: { row: 
 			</div>
 			<div className="session-browser-detail-actions">
 				{itemId && onResumed
-					? <button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>
+					? <button type="button" className="primary" disabled={resuming} onClick={() => void resume('claude', transcript.sessionId)}>{resuming ? 'Resuming…' : 'Continue here'}</button>
 					: <span className="session-terminal-hint">Continue it in your terminal.</span>}
 			</div>
 		</header>
 		{mayBeOpen && itemId && onResumed && <p className="session-terminal-warning" role="note">This conversation goes on in place, so if it is still open in your terminal, close it there first, or one of the two can lose a turn.</p>}
-		{error && <p className="error" role="alert">{error}</p>}
+		{(refused || error) && <p className="error" role="alert">{refused || error}</p>}
 		<TranscriptTurns className="session-transcript" turns={turns} label="Latest turns" placeholder={error ? undefined : 'Reading the conversation…'} live={transcriptActive(transcript)} assistantTone={providerTone('claude')} />
 	</div>;
 }
