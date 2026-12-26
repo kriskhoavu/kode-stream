@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import type { Conversation } from './conversations';
+import { conversationBands, conversationList, findConversations, shownConversations } from './conversations';
+import { chat, claudeSession, question } from './testData';
+
+const shop = { id: 'w2', name: 'Shop' };
+const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
+const keys = (list: Conversation[]) => list.map(({ key }) => key);
+
+describe('conversationList', () => {
+	it('puts the chats and the Claude sessions in one list, last active first', () => {
+		const list = conversationList([chat('a', { updatedAt: at(3) }), chat('b', { updatedAt: at(1) })], [claudeSession('c', { updatedAt: at(4), source: 'cli' }), claudeSession('d', { updatedAt: at(2) })]);
+		expect(keys(list)).toEqual(['claude:c', 'a', 'claude:d', 'b']);
+		expect(list.map(({ origin }) => origin)).toEqual(['cli', 'ks', 'desktop', 'ks']);
+		expect(list.map(({ route }) => route)).toEqual([{ name: 'claude-session', sessionId: 'c' }, { name: 'chat', chatId: 'a' }, { name: 'claude-session', sessionId: 'd' }, { name: 'chat', chatId: 'b' }]);
+	});
+
+	it('calls a chat that continues a Claude session a conversation of Kode Stream', () => {
+		expect(conversationList([chat('a', { origin: { session: 's', source: 'desktop' } })])[0].origin).toBe('ks');
+	});
+
+	it('gives a chat its state: it waits before it works, and a terminal holds it', () => {
+		const list = conversationList([
+			chat('asks', { state: 'asking', question: question('q') }),
+			chat('gate', { state: 'answering', tasks: [{ id: 't1', key: 'REQ-2', gate: 'plan' }] }),
+			chat('answers', { state: 'answering' }),
+			chat('task', { tasks: [{ id: 't2', key: 'REQ-3', stage: 'implement', working: true }] }),
+			chat('terminal', { terminal: 'embedded-1' }),
+			chat('idle')
+		]);
+		expect(list.map(({ state }) => state)).toEqual(['needs-you', 'needs-you', 'working', 'working', 'open', undefined]);
+		expect(list.map(({ live }) => live)).toEqual([true, true, true, true, true, false]);
+		expect(list.map(({ line }) => line)).toEqual(['Asks to edit plan.md', 'REQ-2 waits for your approval', '', 'REQ-3 · Build', '', '']);
+	});
+
+	it('does not call a chat live that waits at a gate while nothing runs', () => {
+		expect(conversationList([chat('gate', { tasks: [{ id: 't', gate: 'plan' }] })])[0]).toMatchObject({ state: 'needs-you', live: false });
+	});
+
+	it('names the parent of a session only when the list holds it', () => {
+		const list = conversationList([], [claudeSession('top'), claudeSession('kid', { parentId: 'top' }), claudeSession('lost', { parentId: 'gone' }), claudeSession('self', { parentId: 'self' })]);
+		expect(list.map(({ parentKey }) => parentKey)).toEqual([undefined, 'claude:top', undefined, undefined]);
+	});
+
+	it('says how long each one is', () => {
+		expect(conversationList([chat('a', { turns: 1 }), chat('b', { turns: 12 })], [claudeSession('c', { messages: 1200 })]).map(({ size }) => size)).toEqual(['1 turn', '12 turns', '1,200 messages']);
+	});
+});
+
+describe('conversationBands', () => {
+	const bands = (list: Conversation[], options: { workspaceId?: string; shown?: string[] } = {}) => {
+		const { needsYou, working, recent } = conversationBands(list, { shown: [], ...options });
+		return { needsYou: keys(needsYou), working: keys(working), recent: keys(recent) };
+	};
+	const many = Array.from({ length: 8 }, (_, index) => chat(`r${index}`, { updatedAt: at(30 - index) }));
+
+	it('puts what waits first, then what works, then the six last active of the rest', () => {
+		const list = conversationList([chat('w', { state: 'answering' }), chat('q', { state: 'asking' }), ...many], [claudeSession('s', { state: 'working' }), claudeSession('o', { state: 'open', updatedAt: at(40) })]);
+		expect(bands(list)).toEqual({ needsYou: ['q'], working: ['w', 'claude:s'], recent: ['claude:o', 'r0', 'r1', 'r2', 'r3', 'r4'] });
+	});
+
+	it('leaves a session that another one started out of Recent, and lists it while it works', () => {
+		const family = [claudeSession('top'), claudeSession('idle', { parentId: 'top' }), claudeSession('open', { parentId: 'top', state: 'open' }), claudeSession('busy', { parentId: 'top', state: 'working' }), claudeSession('lost', { parentId: 'gone' })];
+		expect(bands(conversationList([], family))).toEqual({ needsYou: [], working: ['claude:busy'], recent: ['claude:top', 'claude:lost'] });
+	});
+
+	it('always holds the conversation that the page shows: an old one, a started one and one outside the scope', () => {
+		const list = conversationList(many, [claudeSession('top', { workspace: shop }), claudeSession('kid', { parentId: 'top' })]);
+		expect(bands(list, { shown: ['r7'] }).recent).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r7']);
+		expect(bands(list, { shown: ['claude:kid'] }).recent).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'claude:kid']);
+		expect(bands(list, { shown: ['r2'] }).recent).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5']);
+		expect(bands(list, { workspaceId: shop.id, shown: ['r7'] }).recent).toEqual(['r7', 'claude:top']);
+	});
+
+	it('holds the conversations of one workspace, or all of them', () => {
+		const list = conversationList([chat('a', { state: 'asking', workspace: { ...shop, linkedBy: 'person' } }), chat('b', { state: 'asking' })], [claudeSession('c', { workspace: shop, state: 'working' }), claudeSession('d', { state: 'working' })]);
+		expect(bands(list, { workspaceId: shop.id })).toEqual({ needsYou: ['a'], working: ['claude:c'], recent: [] });
+		expect(bands(list)).toEqual({ needsYou: ['a', 'b'], working: ['claude:c', 'claude:d'], recent: [] });
+	});
+});
+
+describe('findConversations', () => {
+	it('matches the words in a title in any case, the name of an untitled one too', () => {
+		const list = conversationList([chat('a', { title: 'Voucher codes' }), chat('b', { title: '' })], [claudeSession('c', { title: 'Old VOUCHER' }), claudeSession('d', { title: '' })]);
+		expect(keys(findConversations(list, ' voucher '))).toEqual(['a', 'claude:c']);
+		expect(keys(findConversations(list, 'untitled'))).toEqual(['claude:d']);
+		expect(keys(findConversations(list, 'new chat'))).toEqual(['b']);
+		expect(findConversations(list, '  ')).toHaveLength(4);
+	});
+});
+
+describe('shownConversations', () => {
+	it('is the conversation of a route, and none on a new chat and on another page', () => {
+		expect(shownConversations({ name: 'chat', chatId: 'a' })).toEqual(['a']);
+		expect(shownConversations({ name: 'claude-session', sessionId: 's' })).toEqual(['claude:s']);
+		expect(shownConversations({ name: 'chat' })).toEqual([]);
+		expect(shownConversations({ name: 'conversations' })).toEqual([]);
+	});
+});

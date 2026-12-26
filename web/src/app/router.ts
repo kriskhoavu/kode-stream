@@ -15,6 +15,8 @@ export type Route =
   | { name: 'chat'; chatId?: string }
   /** One Claude session, read only. */
   | { name: 'claude-session'; sessionId: string }
+  /** Every conversation. `q` is what its title filter asks for. */
+  | { name: 'conversations'; q?: string }
   /** One key's page. `plan` or `run` names its tab; without one the page picks. A ticket without a plan has the id `harness:<taskId>`. */
   | { name: 'item'; itemId: string; view?: ItemView }
   /** Opens the key's item page on its Run tab. */
@@ -29,6 +31,7 @@ export const routeDescriptors: Record<Route['name'], { title: string; mainId: st
   canvas: { title: 'Agent Space · Kode Stream', mainId: 'app-main' },
   chat: { title: 'Chat · Kode Stream', mainId: 'app-main' },
   'claude-session': { title: 'Claude session · Kode Stream', mainId: 'app-main' },
+  conversations: { title: 'All conversations · Kode Stream', mainId: 'app-main' },
   item: { title: 'Item · Kode Stream', mainId: 'app-main' },
   'harness-run': { title: 'Workstream · Kode Stream', mainId: 'app-main' },
   'not-found': { title: 'Page not found · Kode Stream', mainId: 'app-main' }
@@ -56,6 +59,10 @@ export function routeFromPath(path: string, search = ''): Route {
     const segments = path.replace(/\/+$/, '').split('/').slice(2);
     if (segments.length === 2 && segments[0] === 'claude') return { name: 'claude-session', sessionId: decodeURIComponent(segments[1]) };
     if (segments.length > 1) return { name: 'not-found', path };
+    if (segments[0] === 'all') {
+      const q = new URLSearchParams(search).get('q')?.trim();
+      return q ? { name: 'conversations', q } : { name: 'conversations' };
+    }
     return segments[0] ? { name: 'chat', chatId: decodeURIComponent(segments[0]) } : { name: 'chat' };
   }
   if (path === '/workspaces') {
@@ -84,6 +91,7 @@ export function pathForRoute(route: Route): string {
 	if (route.name === 'canvas') return canvasPath(route.location);
   if (route.name === 'chat') return route.chatId ? `/chat/${encodeURIComponent(route.chatId)}` : '/chat';
   if (route.name === 'claude-session') return `/chat/claude/${encodeURIComponent(route.sessionId)}`;
+  if (route.name === 'conversations') return route.q ? `/chat/all?${new URLSearchParams({ q: route.q })}` : '/chat/all';
   if (route.name === 'harness-run') return `/harness/runs/${encodeURIComponent(route.runId)}`;
   return route.name === 'not-found' ? route.path
     : route.name === 'item'

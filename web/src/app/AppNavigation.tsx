@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Bot, BookOpen, Boxes, FolderGit2, KanbanSquare as WorkstreamIcon, PanelLeftClose, PanelLeftOpen, Settings, X } from 'lucide-react';
-import type { Chat, WorkspaceConfig } from '../lib/types';
-import { ChatHistory } from '../features/chat/ChatHistory';
-import type { ClaudeSessions } from '../features/chat/useClaudeSessions';
+import type { WorkspaceConfig } from '../lib/types';
+import { ConversationNav } from '../features/chat/ConversationNav';
+import type { Conversation } from '../features/chat/conversations';
 import { sourcePaths } from '../lib/sources';
 import type { Route } from './router';
 
@@ -10,17 +10,16 @@ import type { Route } from './router';
  * The header's workspace menu switches workspaces; the nav only links to Manage Workspaces. On a narrow window the nav
  * is a drawer over the page.
  */
-export function LeftNav({ route, navigate, activeWorkspaceId, collapsed, onToggle, drawer, chats, claudeSessions }: {
+export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle, drawer, conversations }: {
   route: Route;
   navigate: (route: Route) => void;
-  activeWorkspaceId?: string;
+  activeWorkspace?: { id: string; name: string };
   collapsed: boolean;
   onToggle: () => void;
   /** Set on a narrow window. */
   drawer?: { open: boolean; onClose: () => void };
   /** Unset without the chat capability. */
-  chats?: { list?: Chat[]; waiting: number };
-  claudeSessions?: ClaudeSessions;
+  conversations?: { list?: Conversation[]; /** How many chats wait on the person. */ waiting: number };
 }) {
   const label = drawer ? 'Close the navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation';
   return (
@@ -35,10 +34,10 @@ export function LeftNav({ route, navigate, activeWorkspaceId, collapsed, onToggl
       <div className="nav-section">
         <span className="nav-section-label">Workspace</span>
         <NavButton active={route.name === 'workstream'} onClick={() => navigate({ name: 'workstream' })} icon={<WorkstreamIcon size={18} />} label="Workstream" />
-        <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspaceId } })} icon={<Bot size={18} />} label="Agent Space" />
+        <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspace?.id } })} icon={<Bot size={18} />} label="Agent Space" />
         <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={18} />} label="Knowledge" />
       </div>
-      {chats && <ChatHistory chats={chats.list} waiting={chats.waiting} claudeSessions={claudeSessions} route={route} navigate={navigate} collapsed={collapsed} />}
+      {conversations && <ConversationNav conversations={conversations.list} waiting={conversations.waiting} workspace={activeWorkspace} route={route} navigate={navigate} collapsed={collapsed} />}
       <button className="add-repository-button" type="button" onClick={() => navigate({ name: 'workspaces' })} aria-label="Manage workspaces" title="Manage workspaces">
         <Settings size={16} />
         <span>Manage Workspaces</span>

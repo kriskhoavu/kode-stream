@@ -37,6 +37,15 @@ describe('router', () => {
     expect(routeDescriptors['claude-session'].title).toBe('Claude session · Kode Stream');
   });
 
+  it('parses and builds All conversations, with the words of its filter', () => {
+    expect(routeFromPath('/chat/all')).toEqual({ name: 'conversations' });
+    expect(routeFromPath('/chat/all/', '?q=')).toEqual({ name: 'conversations' });
+    expect(routeFromPath('/chat/all', '?q=voucher+codes')).toEqual({ name: 'conversations', q: 'voucher codes' });
+    expect(pathForRoute({ name: 'conversations' })).toBe('/chat/all');
+    expect(pathForRoute({ name: 'conversations', q: 'voucher codes' })).toBe('/chat/all?q=voucher+codes');
+    expect(routeDescriptors.conversations.title).toBe('All conversations · Kode Stream');
+  });
+
   it('builds paths for routes', () => {
     expect(pathForRoute({ name: 'workstream' })).toBe('/workstream');
     expect(pathForRoute({ name: 'workstream', focusedItemId: 'item 1' })).toBe('/workstream?itemId=item+1');

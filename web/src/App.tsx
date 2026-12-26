@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useDismiss } from './components/useDismiss';
 import { LeftNav, WorkspaceMenu } from './app/AppNavigation';
 import { Bell, ChevronDown, Globe, GripVertical, KanbanSquare as WorkstreamIcon, LogOut, Menu, Moon, Search, Sun, Settings } from 'lucide-react';
@@ -23,6 +23,7 @@ import { ToastProvider } from './components/Toasts';
 import { ChatHeader } from './features/chat/ChatHeader';
 import { ClaudeSessionHeader } from './features/chat/ClaudeSessionHeader';
 import { waitingChats } from './features/chat/chatDisplay';
+import { conversationList } from './features/chat/conversations';
 import { useChats } from './features/chat/useChats';
 import { useClaudeSessions } from './features/chat/useClaudeSessions';
 import { runItemId } from './features/workstream/runItem';
@@ -37,6 +38,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 const KnowledgePage = lazy(() => import('./pages/KnowledgePage').then((module) => ({ default: module.KnowledgePage })));
 const CanvasPage = lazy(() => import('./pages/CanvasPage').then((module) => ({ default: module.CanvasPage })));
 const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })));
+const ConversationsPage = lazy(() => import('./pages/ConversationsPage').then((module) => ({ default: module.ConversationsPage })));
 const ClaudeSessionPage = lazy(() => import('./pages/ClaudeSessionPage').then((module) => ({ default: module.ClaudeSessionPage })));
 
 export function App() {
@@ -70,7 +72,8 @@ export function App() {
   const waiting = waitingChats(chats.list);
   // The chat that Continue just made takes the focus on a phone too, for as long as it stays open.
   const [continuedChat, setContinuedChat] = useState<string>();
-  const claudeSessions = useClaudeSessions(chatOn, { navShown: narrow ? drawerOpen : !leftNavCollapsed, pageOpen: route.name === 'claude-session' });
+  const claudeSessions = useClaudeSessions(chatOn, (narrow ? drawerOpen : !leftNavCollapsed) || route.name === 'claude-session' || route.name === 'conversations');
+  const conversations = useMemo(() => chats.list && conversationList(chats.list, claudeSessions), [chats.list, claudeSessions]);
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   // A server people sign in to names the person. One nobody signs in to has no person to name.
@@ -129,7 +132,8 @@ export function App() {
 
   const onChat = route.name === 'chat' && chatOn;
   const onClaudeSession = route.name === 'claude-session' && chatOn;
-  const claudeSession = onClaudeSession ? claudeSessions.list?.find((session) => session.id === route.sessionId) : undefined;
+  const claudeSession = onClaudeSession ? claudeSessions?.find((session) => session.id === route.sessionId) : undefined;
+  const onConversations = route.name === 'conversations' && chatOn;
   const band = bandClasses(route.name === 'claude-session' ? 'chat' : route.name, bandOf(appSettings.theme));
   // The drawer of a narrow window has its own width.
   const navResizable = !narrow;
@@ -143,7 +147,7 @@ export function App() {
     <ToastProvider>
     <div className={shellClasses} ref={leftNav.shellRef} style={shellStyle}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
-      <LeftNav route={route} navigate={navigateFromNav} activeWorkspaceId={activeRepo?.id} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} chats={chatOn ? { list: chats.list, waiting } : undefined} claudeSessions={claudeSessions} />
+      <LeftNav route={route} navigate={navigateFromNav} activeWorkspace={activeRepo} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} conversations={chatOn ? { list: conversations, waiting } : undefined} />
       {navResizable && <button className="panel-resize-handle left-nav-resize-handle" type="button" aria-label="Resize the navigation" title="Drag to resize. Double-click for the usual width." onPointerDown={leftNav.startResize} onDoubleClick={leftNav.reset}><GripVertical size={16} /></button>}
       {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
@@ -285,7 +289,8 @@ export function App() {
 		{route.name === 'canvas' && <Suspense fallback={<section className="empty-state">Loading Agent Space...</section>}><CanvasPage workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'canvas', location })} onOpenItem={(itemId) => navigate({ name: 'item', itemId })} onOpenOnCard={(itemId, sessionId) => navigate({ name: 'workstream', focusedItemId: itemId, focusedSessionId: sessionId })} onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })} onOpenWorkspaces={() => navigate({ name: 'workspaces' })} /></Suspense>}
         {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage key={route.chatId ?? ''} chatId={route.chatId} chats={chats} workspaces={workspaces} focusComposer={!narrow || (route.chatId !== undefined && route.chatId === continuedChat)} onCreated={(chatId) => replace({ name: 'chat', chatId })} onNew={() => navigate({ name: 'chat' })} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} /></Suspense>}
         {onClaudeSession && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ClaudeSessionPage key={route.sessionId} sessionId={route.sessionId} session={claudeSession} chats={chats} onContinued={(chatId) => { setContinuedChat(chatId); navigate({ name: 'chat', chatId }); }} onNew={() => navigate({ name: 'chat' })} /></Suspense>}
-        {(route.name === 'chat' || route.name === 'claude-session') && !chatOn && (dataStatus === 'loading'
+        {onConversations && <Suspense fallback={<section className="empty-state">Loading conversations...</section>}><ConversationsPage conversations={conversations} location={route} onOpen={navigate} /></Suspense>}
+        {(route.name === 'chat' || route.name === 'claude-session' || route.name === 'conversations') && !chatOn && (dataStatus === 'loading'
           ? <section className="empty-state">Loading Chat...</section>
           : <section className="empty-state" role="alert"><h1>Chat is off</h1><p>This server does not serve chats.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>)}
         {route.name === 'harness-run' && <section className="empty-state" role="status">Opening this run…</section>}

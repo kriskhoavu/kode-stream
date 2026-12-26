@@ -141,13 +141,35 @@ describe('App on a narrow window', () => {
     narrow();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the navigation' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^Claude sessions/ }));
-    expect(document.getElementById('left-nav')).not.toHaveAttribute('inert');
-    fireEvent.click(await screen.findByRole('button', { name: /Cart work/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Cart work/ }, { timeout: 4000 }));
     expect(await screen.findByText('Look at the cart', undefined, { timeout: 4000 })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/chat/claude/a');
     expect(screen.getByRole('heading', { name: 'Cart work' })).toBeInTheDocument();
     expect(document.getElementById('left-nav')).toHaveAttribute('inert');
+  });
+});
+
+describe('All conversations', () => {
+  it('opens from the find field with its words, and the filter keeps the focus while it changes the address', async () => {
+    vi.spyOn(api, 'state').mockResolvedValue({} as never);
+    vi.spyOn(api, 'workspaces').mockResolvedValue([workspace('workspace-a', 'Workspace A')]);
+    vi.spyOn(api, 'chats').mockResolvedValue([chat('one', { title: 'Voucher codes' }), chat('two', { title: 'Invoice export' })]);
+    vi.spyOn(api, 'claudeSessions').mockResolvedValue([claudeSession('a', { title: 'Cart work' })]);
+    window.history.replaceState(null, '', '/workstream');
+    render(<App />);
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Find a conversation' }), { target: { value: 'voucher' } });
+    fireEvent.click(await screen.findByRole('button', { name: /^All conversations with/ }));
+    const filter = await screen.findByRole('searchbox', { name: 'Search titles' }, { timeout: 4000 });
+    expect(window.location.pathname + window.location.search).toBe('/chat/all?q=voucher');
+    expect(document.title).toBe('All conversations · Kode Stream');
+    expect(document.querySelectorAll('.conversations-page-open')).toHaveLength(1);
+    // The workspace menu is on this page, as on the board.
+    expect(screen.getByRole('button', { name: 'Workspace A', expanded: false })).toBeInTheDocument();
+    filter.focus();
+    fireEvent.change(filter, { target: { value: 'cart' } });
+    expect(filter).toHaveFocus();
+    expect(window.location.search).toBe('?q=cart');
+    expect(document.querySelector('.conversations-page-open')).toHaveTextContent('Cart work');
   });
 });
 
@@ -173,15 +195,23 @@ describe('Continue in Kode Stream', () => {
 });
 
 describe('App without the chat capability', () => {
-  it('has no Chats section and says on the page that chat is off', async () => {
+  it('has no Conversations section and says on the page that chat is off', async () => {
     vi.spyOn(api, 'state').mockResolvedValue({ capabilities: { chat: false } } as never);
     vi.spyOn(api, 'workspaces').mockResolvedValue([]);
     const chats = vi.spyOn(api, 'chats').mockResolvedValue([]);
     window.history.replaceState(null, '', '/chat');
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Chat is off' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Chats' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Conversations' })).not.toBeInTheDocument();
     expect(chats).not.toHaveBeenCalled();
+  });
+
+  it('says so on All conversations too', async () => {
+    vi.spyOn(api, 'state').mockResolvedValue({ capabilities: { chat: false } } as never);
+    vi.spyOn(api, 'workspaces').mockResolvedValue([]);
+    window.history.replaceState(null, '', '/chat/all');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Chat is off' })).toBeInTheDocument();
   });
 
   it('has no Claude sessions either', async () => {
@@ -192,7 +222,6 @@ describe('App without the chat capability', () => {
     window.history.replaceState(null, '', '/chat/claude/a');
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Chat is off' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Claude sessions' })).not.toBeInTheDocument();
     expect(sessions).not.toHaveBeenCalled();
     expect(turns).not.toHaveBeenCalled();
   });

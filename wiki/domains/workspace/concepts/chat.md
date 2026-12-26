@@ -34,7 +34,7 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-chat-what -->
 <!-- keywords: chat, conversation, no workspace, one message one turn, claude code -->
 
-[live] A **chat** is a conversation between a person and Claude Code, on the Chat page (`/chat`) or in the session window. It needs no workspace to start. A chat without one sits in **No Workspace**. A chat can also start on a card. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:52`, `web/src/app/router.ts:55`.
+[live] A **chat** is a conversation between a person and Claude Code, on the Chat page (`/chat`) or in the session window. It needs no workspace to start. A chat without one sits in **No Workspace**. A chat can also start on a card. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:52`, `web/src/app/router.ts:58`.
 
 [live] A chat has a **level**, which says what it may do. The four levels are **Read only**, **Ask before edits**, **Edit** and **Plan**. A chat without a workspace is **Read only**: it has no shell and no file write. Above **Read only**, the agent works on the checkout. A chat at **Read only** or **Plan** changes a workspace only through a **request**, which a person starts. No level gives the agent a web tool or a terminal, but a command that the person allowed can use the network. Evidence: `internal/chat/level.go:17`, `internal/chat/adapters/claudecode/claudecode.go:34`, `internal/chat/tasks.go:32`.
 
@@ -230,15 +230,29 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 ## The Chat History
 <!-- chunkId: workspace-chat-history -->
-<!-- keywords: left nav, history, filter, hand, running dot -->
+<!-- keywords: left nav, conversations, all conversations, bands, needs you, working, recent, scope, everywhere, find, hand, running dot -->
 
-[live] The left nav lists the chats, last active first, in groups: No Workspace, then each workspace that has a chat. A search filters them by title. Evidence: `web/src/features/chat/ChatHistory.tsx:69`, `web/src/features/chat/ChatHistory.tsx:43`.
+[live] The left nav has one list, **Conversations**, of the chats and the Claude sessions, last active first. The browser builds it from the two lists that the server gives. Each row has the mark of its origin, which is **Kode Stream**, **Claude Desktop** or **Claude CLI**, its title, and its state or its age. Evidence: `web/src/features/chat/conversations.ts:43`, `web/src/features/chat/OriginMark.tsx:5`, `web/src/features/chat/ConversationRow.tsx:8`.
 
-- A **hand** marks a chat that asks, with a line such as "Asks to edit plan.md". It also marks a chat whose task waits on the person, with a line such as "REQ-3 waits for your approval". Evidence: `web/src/features/chat/chatDisplay.ts:53`.
-- A **running dot** marks a chat whose turn or whose task's run works. The hand wins over the dot. Evidence: `web/src/features/chat/chatDisplay.ts:32`, `web/src/features/chat/ChatHistory.tsx:91`.
-- The **waiting count** counts the chats that wait on the person, not the questions or the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:46`, `web/src/App.tsx:151`, `internal/server/chat_tasks.go:69`.
+[live] The list has three bands. A band without a row is not drawn. Evidence: `web/src/features/chat/conversations.ts:79`, `web/src/features/chat/ConversationNav.tsx:52`.
 
-[live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:33`.
+- **Needs you** holds every chat that waits on the person, with a **hand** and a line such as "Asks to edit plan.md". A chat whose task waits on the person is there too, with a line such as "REQ-3 waits for your approval". No Claude session is in this band. Evidence: `web/src/features/chat/chatDisplay.ts:42`, `web/src/features/chat/chatDisplay.ts:53`.
+- **Working** holds every chat whose turn or whose task's run works, and every Claude session in the middle of a turn, with a **running dot**. The second line names the task, or the session's directory. A chat that waits is in the first band only. Evidence: `web/src/features/chat/chatDisplay.ts:32`, `web/src/features/chat/conversations.ts:58`, `web/src/features/chat/ConversationRow.tsx:20`.
+- **Recent** holds the six last active of the others. A session that another listed session started does not count and is not there. A conversation that a process holds without working has a hollow mark beside its age. Evidence: `web/src/features/chat/conversations.ts:73`, `web/src/features/chat/conversations.ts:90`, `web/src/features/chat/ConversationRow.tsx:16`.
+
+[live] The conversation on the page is always in the bands, whatever its age, its workspace or its parent. Evidence: `web/src/features/chat/conversations.ts:77`.
+
+[live] The **scope** is the selected workspace or **Everywhere**, and the browser keeps the choice. With the workspace, the bands hold only the conversations linked to it, so a chat of another workspace that waits is not in the list. Evidence: `web/src/features/chat/ConversationNav.tsx:27`, `web/src/features/chat/ConversationNav.tsx:50`, `web/src/features/chat/conversations.ts:84`.
+
+[live] **Find a conversation** looks at the titles of every conversation, whatever the scope. It shows the eight last active matches in place of the bands. Evidence: `web/src/features/chat/ConversationNav.tsx:64`, `web/src/features/chat/ConversationNav.tsx:71`, `web/src/features/chat/conversations.ts:99`.
+
+[live] **All conversations**, under the list, opens the page `/chat/all`. The line has the count, and it takes the words of the find field along as `q`. Evidence: `web/src/features/chat/ConversationNav.tsx:76`, `web/src/app/router.ts:62`.
+
+[live] The page has every conversation in a table, by workspace, with **No workspace** last. A row says where the conversation started, its state, its size and its age, and a click opens it. A chat's size is its turns, and a session's is its messages. Three filters work together: the words of the title, which stay in the address, where it started, and the state. **Live** keeps what works and what a process holds. In a narrow page a row has two lines. Evidence: `web/src/pages/ConversationsPage.tsx:21`, `web/src/pages/ConversationsPage.tsx:38`, `web/src/pages/ConversationsPage.tsx:43`, `web/src/features/chat/claudeSessionTree.ts:36`, `web/src/features/chat/chat-nav.css:372`.
+
+[live] The **waiting count** counts the chats that wait on the person, not the questions or the gates. It stands on the button of the collapsed nav, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:46`, `web/src/features/chat/ConversationNav.tsx:41`, `web/src/App.tsx:155`, `internal/server/chat_tasks.go:69`.
+
+[live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:35`.
 
 [live] The board marks a card whose request came from a chat, and an item's Agents tab names the chat that created it. Both open the chat. Evidence: `web/src/features/workstream/PlanCard.tsx:106`, `web/src/features/item-workspace/TaskChatRow.tsx:11`.
 
@@ -246,9 +260,9 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-claude-sessions -->
 <!-- keywords: claude desktop, terminal conversation, working, open, last 14 days -->
 
-[live] A **Claude session** is a Claude Code conversation that Kode Stream did not start: the person had it in a terminal or in Claude Desktop. The Chat page lists it, shows it and continues it. Kode Stream reads it from Claude Code's own files at each request and stores nothing about it. Evidence: `internal/chat/claude_sessions.go:26`, `internal/ai/claude_sessions.go:36`.
+[live] A **Claude session** is a Claude Code conversation that Kode Stream did not start: the person had it in a terminal or in Claude Desktop. Kode Stream lists it with the chats, shows it and continues it. Kode Stream reads it from Claude Code's own files at each request and stores nothing about it. Evidence: `internal/chat/claude_sessions.go:26`, `internal/ai/claude_sessions.go:36`.
 
-[live] The list holds the conversations of every folder whose files changed in the last 14 days, at most 50, the last active first. It leaves out what is not the person's own. Evidence: `internal/ai/claude_transcripts.go:25`, `internal/ai/claude_sessions.go:114`.
+[live] The list holds the conversations of every folder whose files changed in the last 14 days, at most 50, the last active first. The age of a row is the time of its last message, so it can be more than 14 days. It leaves out what is not the person's own. Evidence: `internal/ai/claude_transcripts.go:25`, `internal/ai/claude_sessions.go:114`.
 
 - The chats of Kode Stream, by their directory and by the transcripts that the store names, and the harness's runs, by the directory they work in. Evidence: `internal/server/chat.go:103`, `internal/ai/claude_sessions.go:139`.
 - Every conversation that Kode Stream started or resumed in a terminal, by its session record. Evidence: `internal/ai/claude_sessions.go:152`.
@@ -263,13 +277,13 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 ## Reading A Claude Session
 <!-- chunkId: workspace-chat-read-session -->
-<!-- keywords: left nav section, other folders, read only, no composer, source mark -->
+<!-- keywords: no workspace, nested sessions, read only, no composer, source mark -->
 
-[live] The left nav has the section **Claude sessions** under **Chats**. It is collapsed at first and shows its count. It groups the sessions by the workspace whose path is the session's directory, with **Other folders** last. The groups stand a step further in than the section's name, beside a line. Each row has the title, the source, the age and the state. The search of the chats also filters these titles. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:11`, `web/src/features/chat/claudeSessionTree.ts:24`, `web/src/features/chat/useClaudeSessions.ts:20`, `web/src/features/chat/chat-nav.css:245`.
+[live] A Claude session is a row of the left nav's list and of **All conversations**. Its workspace is the one whose path is the session's directory. A session of any other folder is under **No workspace**. Evidence: `web/src/features/chat/conversations.ts:63`, `internal/chat/claude_sessions.go:68`, `web/src/features/chat/claudeSessionTree.ts:36`.
 
-[live] A session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. They are folded at first. The session above has a mark that unfolds them, and it keeps the place of the newest session under it. The open session is always in sight: the sessions above it unfold. A session whose parent is not in the list stands alone. Evidence: `web/src/features/chat/ClaudeSessionsSection.tsx:13`, `web/src/features/chat/ClaudeSessionsSection.tsx:26`, `web/src/features/chat/claudeSessionTree.ts:24`.
+[live] On **All conversations**, a session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. They are folded at first. The session above has a mark with their number that unfolds them, and it takes the place of the newest session under it. While a filter is on, every session that the filter finds is in sight. A session whose parent is not in the list stands alone. Evidence: `web/src/pages/ConversationsPage.tsx:50`, `web/src/pages/ConversationsPage.tsx:57`, `web/src/features/chat/claudeSessionTree.ts:15`.
 
-[live] A session opens on `/chat/claude/<id>`, read only, with the timeline of a chat: the messages, the answers and one line per tool call. In place of the composer, one line has the source, the directory, the number of messages and **Continue in Kode Stream**. Evidence: `web/src/app/router.ts:57`, `web/src/pages/ClaudeSessionPage.tsx:53`, `web/src/features/chat/useClaudeSession.ts:99`.
+[live] A session opens on `/chat/claude/<id>`, read only, with the timeline of a chat: the messages, the answers and one line per tool call. In place of the composer, one line has the source, the directory, the number of messages and **Continue in Kode Stream**. Evidence: `web/src/app/router.ts:60`, `web/src/pages/ClaudeSessionPage.tsx:53`, `web/src/features/chat/useClaudeSession.ts:99`.
 
 [live] While the session runs, the page reads the newest turns again every 3 seconds, and stops while its window is hidden. A session that the list no longer holds shows "This session is no longer on this machine." Evidence: `web/src/features/chat/useClaudeSession.ts:66`, `web/src/features/chat/useClaudeSession.ts:70`, `web/src/pages/ClaudeSessionPage.tsx:45`.
 
@@ -309,7 +323,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-off -->
 <!-- keywords: capability, ks_disable, sign-in, harness off -->
 
-[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:288`.
+[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then has no list, and `/chat` and `/chat/all` say that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:293`.
 
 [live] With `KS_DISABLE=ai`, every chat is **Read only**. Evidence: `internal/server/server.go:169`, `internal/chat/level.go:133`.
 
@@ -319,7 +333,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-not-supported -->
 <!-- keywords: codex, opencode, edit, terminal, web -->
 
-[live] A chat runs on Claude Code only, not on Codex or OpenCode. Its agent has no terminal and no web tool, and it takes no file upload and no image. It starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat without a card. Evidence: `internal/server/chat.go:28`, `internal/chat/adapters/claudecode/claudecode.go:25`, `internal/chat/ports.go:12`, `web/src/features/chat/ChatHistory.tsx:43`.
+[live] A chat runs on Claude Code only, not on Codex or OpenCode. Its agent has no terminal and no web tool, and it takes no file upload and no image. It starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat without a card. Evidence: `internal/server/chat.go:28`, `internal/chat/adapters/claudecode/claudecode.go:25`, `internal/chat/ports.go:12`, `web/src/features/chat/conversations.ts:99`.
 
 [live] The Claude sessions hold no session of Codex or OpenCode, and no conversation of Claude Desktop's Chat tab, which is in no file of Claude Code. A person cannot write in a Claude session, rename it, archive it or delete it from the Chat page. The page shows no thinking and no tool result. Evidence: `internal/ai/claude_sessions.go:114`, `internal/server/api/gin_routes.go:425`, `web/src/features/chat/useClaudeSession.ts:99`.
 

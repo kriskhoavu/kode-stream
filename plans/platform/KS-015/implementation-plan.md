@@ -21,7 +21,7 @@ The phases run one after the other. P2 changes the rows that P1 draws.
 
 | Phase | Name             | Changes         | Status  | Verification                  |
 |-------|------------------|-----------------|---------|-------------------------------|
-| P1    | One list         | web, wiki       | Pending | `make verify`, a browser pass |
+| P1    | One list         | web, wiki       | Done    | `make verify`, a browser pass |
 | P2    | Panes            | web, wiki       | Pending | `make verify`, a browser pass |
 | P3    | Wiki and runbook | wiki, `plans/`  | Pending | `make verify`                 |
 
@@ -48,29 +48,29 @@ one conversation that the page shows.
 
 ### Deliverables
 
-- [ ] Measure one read of `GET /api/chat/claude-sessions` on the owner's machine, five times. See the stop point.
-- [ ] `web/src/features/chat/conversations.ts`: the type `Conversation`, its key (`<chat id>` or
+- [x] Measure one read of `GET /api/chat/claude-sessions` on the owner's machine, five times. See the stop point.
+- [x] `web/src/features/chat/conversations.ts`: the type `Conversation`, its key (`<chat id>` or
       `claude:<session id>`), and three pure functions. One builds the list from the chats and the Claude sessions.
       One answers the three bands for a scope and for the conversations on the page. One answers the matches of the
       find field. The rules are the README's, and each has a test.
-- [ ] `OriginMark`: the mark of an origin, with its name as the accessible label.
-- [ ] The nav: `ChatHistory.tsx` becomes `ConversationNav.tsx` and draws the head with **New chat**, the find field,
+- [x] `OriginMark`: the mark of an origin, with its name as the accessible label.
+- [x] The nav: `ChatHistory.tsx` becomes `ConversationNav.tsx` and draws the head with **New chat**, the find field,
       the scope switch, the bands and the line **All conversations** with its count. `ClaudeSessionsSection.tsx` and
       `HistoryGroup` go. `Match` and `useMinute` stay.
-- [ ] The scope switch reads the selected workspace, which the nav receives already
-      (`web/src/app/AppNavigation.tsx:16`), and keeps its value with `writePreference`.
-- [ ] `useClaudeSessions`: `open` and `setOpen` go. The list is read while the nav is on the screen, or while a page
-      that shows a Claude session or **All conversations** is open (`useClaudeSessions.ts:22`).
-- [ ] The route `conversations` for `/chat/all`, with `q`. The router tests `all` before it reads a chat's id, as it
-      tests `claude` (`web/src/app/router.ts:57`).
-- [ ] `web/src/pages/ConversationsPage.tsx`, loaded when asked for: the groups, the columns, the three filters and
+- [x] The scope switch reads the selected workspace, which the nav receives already
+      (`web/src/app/AppNavigation.tsx:40`), and keeps its value with `writePreference`.
+- [x] `useClaudeSessions`: `open` and `setOpen` go. The list is read while the nav is on the screen, or while a page
+      that shows a Claude session or **All conversations** is open (`useClaudeSessions.ts:20`).
+- [x] The route `conversations` for `/chat/all`, with `q`. The router tests `all` before it reads a chat's id, as it
+      tests `claude` (`web/src/app/router.ts:60`).
+- [x] `web/src/pages/ConversationsPage.tsx`, loaded when asked for: the groups, the columns, the three filters and
       the line about 14 days. `claudeSessionTree.ts` draws a session under the one that started it, and its last
       group is named **No workspace**.
-- [ ] `chat-nav.css`: the rules of the two sections go, and the rules of the list and the page use tokens only. The
+- [x] `chat-nav.css`: the rules of the two sections go, and the rules of the list and the page use tokens only. The
       mark of a working conversation does not move under `prefers-reduced-motion`.
-- [ ] Tests: `ChatHistory.test.tsx` is rewritten for the bands, the scope and the find field.
+- [x] Tests: `ChatHistory.test.tsx` is rewritten for the bands, the scope and the find field.
       `ClaudeSessionsSection.test.tsx` goes, and its cases for the tree move to the page's test.
-- [ ] Wiki, in the same commit: **The Chat History** and **Claude Sessions** in `chat.md`, and their rows in
+- [x] Wiki, in the same commit: **The Chat History** and **Claude Sessions** in `chat.md`, and their rows in
       `chat-reference.md`.
 
 ### Stop Point
@@ -103,7 +103,7 @@ The Chat page holds up to three panes, and the URL holds them.
 - [ ] `ChatPage.tsx` draws the panes. Today's body becomes `ChatPane`, and the body of `ClaudeSessionPage.tsx`
       becomes `SessionPane`. Only the pane in focus takes the keyboard focus when the page loads.
 - [ ] `PaneHeader`: the origin mark, the title, the close button, and for a chat the workspace chip, the level and the
-      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:152`).
+      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:156`).
 - [ ] A row of the nav and of **All conversations**: the split icon, a click with `⌘` or `Ctrl`, the pane's number,
       and the icon's off state with its reason.
 - [ ] The page shows what a click changes while the pointer is on a row. Nothing moves.

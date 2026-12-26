@@ -1,0 +1,99 @@
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { pathForRoute, type Route } from '../app/router';
+import { SlidingGroup } from '../components/SlidingMarker';
+import { Match, StateMark, useMinute } from '../features/chat/ConversationRow';
+import { FindField } from '../features/chat/FindField';
+import { OriginMark } from '../features/chat/OriginMark';
+import { chatAge, claudeSources } from '../features/chat/chatDisplay';
+import { conversationTree } from '../features/chat/claudeSessionTree';
+import { conversationOrigins, conversationStates, findConversations, type Conversation, type ConversationOrigin } from '../features/chat/conversations';
+import '../features/chat/chat-nav.css';
+
+type StateFilter = 'any' | 'live' | 'needs-you';
+
+const originFilters: { id: ConversationOrigin | 'all'; label: string }[] = [
+	{ id: 'all', label: 'All' }, { id: 'ks', label: conversationOrigins.ks }, { id: 'desktop', label: claudeSources.desktop }, { id: 'cli', label: claudeSources.cli }
+];
+const stateFilters: { id: StateFilter; label: string }[] = [{ id: 'any', label: 'Any state' }, { id: 'live', label: 'Live' }, { id: 'needs-you', label: conversationStates['needs-you'] }];
+
+/** Every conversation, by workspace, with filters for the title, the origin and the state. */
+export function ConversationsPage({ conversations, location, onOpen }: {
+	/** Last active first. Unset while the chats load. */
+	conversations?: Conversation[];
+	/** The page's route. A new one brings its own words. */
+	location: Extract<Route, { name: 'conversations' }>;
+	onOpen: (route: Route) => void;
+}) {
+	const [query, setQuery] = useState(location.q ?? '');
+	const [origin, setOrigin] = useState<ConversationOrigin | 'all'>('all');
+	const [state, setState] = useState<StateFilter>('any');
+	const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+	useEffect(() => setQuery(location.q ?? ''), [location]);
+	useMinute();
+
+	const ask = (next: string) => {
+		setQuery(next);
+		// A new route moves the focus to the page, so the address changes without one.
+		history.replaceState(null, '', pathForRoute({ name: 'conversations', q: next.trim() || undefined }));
+	};
+	const asked = query.trim().toLowerCase();
+	const filtered = asked !== '' || origin !== 'all' || state !== 'any';
+	const found = useMemo(() => findConversations(conversations ?? [], asked).filter((conversation) =>
+		(origin === 'all' || conversation.origin === origin) && (state === 'any' || (state === 'live' ? conversation.live : conversation.state === state))), [asked, conversations, origin, state]);
+	const tree = useMemo(() => conversationTree(found), [found]);
+	const fold = (key: string) => setUnfolded((held) => { const next = new Set(held); if (!next.delete(key)) next.add(key); return next; });
+
+	const rows = (list: Conversation[], depth: number) => list.flatMap((conversation): ReactNode[] => {
+		const started = tree.children.get(conversation.key);
+		// A filter shows what it found, also under a folded session.
+		const open = filtered || unfolded.has(conversation.key);
+		return [
+			<tr key={conversation.key} onClick={() => onOpen(conversation.route)}>
+				<td className="conversations-page-title" style={{ '--conversation-depth': depth } as CSSProperties}>
+					<div>
+						<OriginMark origin={conversation.origin} />
+						<button type="button" className="conversations-page-open" title={[conversation.title, conversation.directory].filter(Boolean).join('\n')}><Match title={conversation.title} query={asked} /></button>
+						{started && <button type="button" className="conversations-page-fold" disabled={filtered} aria-expanded={open} aria-label={`${started.length} started from ${conversation.title}`} title={`${started.length} started from this session`} onClick={(event) => { event.stopPropagation(); fold(conversation.key); }}><ChevronRight size={12} strokeWidth={2.4} aria-hidden="true" />{started.length}</button>}
+					</div>
+				</td>
+				<td className="conversations-page-origin">{conversationOrigins[conversation.origin]}</td>
+				<td className="conversations-page-state">{conversation.state && <span className={`is-${conversation.state}`}><StateMark state={conversation.state} named />{conversationStates[conversation.state]}</span>}</td>
+				<td className="conversations-page-size">{conversation.size}</td>
+				<td className="conversations-page-age">{chatAge(conversation.updatedAt)}</td>
+			</tr>,
+			...(started && open ? rows(started, depth + 1) : [])
+		];
+	});
+
+	return (
+		<section className="conversations-page">
+			<header className="conversations-page-head">
+				<h1>All conversations</h1>
+				<p>Your chats and your Claude sessions, by workspace. A Claude session whose file did not change in the last 14 days is not listed.</p>
+			</header>
+			<div className="conversations-page-filters">
+				<FindField label="Search titles" value={query} onChange={ask} />
+				<SlidingGroup className="segmented-control" role="group" aria-label="Started in">
+					{originFilters.map(({ id, label }) => <button key={id} type="button" className={id === origin ? 'active' : ''} aria-pressed={id === origin} onClick={() => setOrigin(id)}>{label}</button>)}
+				</SlidingGroup>
+				<SlidingGroup className="segmented-control" role="group" aria-label="State">
+					{stateFilters.map(({ id, label }) => <button key={id} type="button" className={id === state ? 'active' : ''} aria-pressed={id === state} onClick={() => setState(id)}>{label}</button>)}
+				</SlidingGroup>
+			</div>
+			{!conversations
+				? <p className="empty-state">Reading the conversations…</p>
+				: found.length === 0
+					? <p className="empty-state" role="status">{filtered ? 'No conversation matches these filters.' : 'No conversation yet.'}</p>
+					: <table>
+						<thead><tr><th scope="col">Conversation</th><th scope="col">Started in</th><th scope="col">State</th><th scope="col">Size</th><th scope="col">Last active</th></tr></thead>
+						{tree.groups.map((group) => (
+							<tbody key={group.id}>
+								<tr className="conversations-page-group"><th scope="rowgroup" colSpan={5}>{group.name}<span>{group.count}</span></th></tr>
+								{rows(group.conversations, 0)}
+							</tbody>
+						))}
+					</table>}
+		</section>
+	);
+}

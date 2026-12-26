@@ -193,7 +193,7 @@ Evidence: `internal/ai/claude_sessions.go:72`, `internal/ai/claude_transcript_sc
 
 [live] **Claude Desktop's records** are the files `local_<id>.json` under `Claude/claude-code-sessions` in the person's configuration directory, which is `~/Library/Application Support` on macOS. Kode Stream reads four fields of a record: `sessionId`, `cliSessionId`, which is the id of the transcript, `isArchived` and `spawnedFrom.sessionId`. It keeps what a record said until the file's size or time changes, and it writes nothing there. A session whose chain of parents comes back to itself has no parent. Evidence: `internal/ai/claude_desktop.go:14`, `internal/ai/claude_desktop.go:36`, `internal/ai/claude_desktop.go:88`, `internal/ai/claude_desktop.go:144`.
 
-[live] The browser reads the list once, and again when the window becomes visible. It polls every 15 seconds only while the section is open or a session's page is. Evidence: `web/src/features/chat/useClaudeSessions.ts:22`, `web/src/features/chat/useClaudeSessions.ts:33`.
+[live] The browser reads the list only while someone sees it: while the left nav is on the screen and not collapsed, or while a session's page or **All conversations** is open. It then reads it every 15 seconds, and again when the window becomes visible. Evidence: `web/src/App.tsx:75`, `web/src/features/chat/useClaudeSessions.ts:20`, `web/src/features/chat/useClaudeSessions.ts:23`.
 
 ## Stream Events
 <!-- chunkId: workspace-chat-reference-events -->

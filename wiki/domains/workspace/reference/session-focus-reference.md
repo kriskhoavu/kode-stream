@@ -47,7 +47,7 @@ An unavailable diff returns 409 with its reason. Git never runs for an empty pat
 <!-- chunkId: workspace-session-focus-reference-client-refresh -->
 <!-- keywords: global route, checkout filter, plan grouping, projection refresh -->
 
-[live] Agent Space's Sessions view is the one session list, and `/sessions` opens it. It loads the current workspace's records for the checked-out branch, groups them by plan and lists harness sessions beside them (see [[workspace-agent-sessions-reference]]). Stopping an interactive session reloads the list and the Canvas projection. **Open on board** selects the existing Canvas node. Evidence: `web/src/app/router.ts:71`, `web/src/features/canvas/CanvasSessionsView.tsx:15`.
+[live] Agent Space's Sessions view is the one session list, and `/sessions` opens it. It loads the current workspace's records for the checked-out branch, groups them by plan and lists harness sessions beside them (see [[workspace-agent-sessions-reference]]). Stopping an interactive session reloads the list and the Canvas projection. **Open on board** selects the existing Canvas node. Evidence: `web/src/app/router.ts:78`, `web/src/features/canvas/CanvasSessionsView.tsx:15`.
 
 ## Not supported
 <!-- chunkId: workspace-session-focus-reference-not-supported -->

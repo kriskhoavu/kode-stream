@@ -1,33 +1,35 @@
 /*
- * The Chats section of the left nav, and the Chat page's part of the top bar. The left nav is dark in most themes,
- * also in light mode, so its marks mix a role colour with the nav's own text colour.
+ * The Conversations section of the left nav, the page All conversations, and the Chat page's part of the top bar. The
+ * left nav is dark in most themes, also in light mode, so its marks mix a role colour with the nav's own text colour.
  */
-.chat-history,
-.claude-sessions,
+.conversations,
 .chat-rail {
-	--chat-nav-accent: color-mix(in srgb, var(--accent) 52%, var(--nav-text));
-	--chat-nav-waiting: color-mix(in srgb, var(--warning) 62%, var(--nav-text));
-	--chat-nav-rule: color-mix(in srgb, var(--nav-text) 14%, var(--nav-bg));
+	--conversation-accent: color-mix(in srgb, var(--accent) 52%, var(--nav-text));
+	--conversation-waiting: color-mix(in srgb, var(--warning) 62%, var(--nav-text));
+	--conversation-live: color-mix(in srgb, var(--success) 64%, var(--nav-text));
+	--conversation-muted: var(--nav-muted);
+	--conversation-rule: color-mix(in srgb, var(--nav-text) 14%, var(--nav-bg));
 	margin-top: 6px;
 	padding-top: 12px;
-	border-top: 1px solid var(--chat-nav-rule);
+	border-top: 1px solid var(--conversation-rule);
 }
 
-.chat-history {
+.conversations {
 	flex: 1;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
 }
 
-.chat-history-head {
+.conversations-head {
+	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	padding: 0 0 8px 4px;
 }
 
-.chat-history-head .nav-section-label { padding: 0; }
+.conversations-head .nav-section-label { padding: 0; }
 
 /* The one solid button of the left nav: a new chat is where most work starts. */
 .chat-new,
@@ -46,7 +48,7 @@
 
 .chat-rail .nav-button.chat-new svg { color: inherit; }
 
-.chat-history-head .chat-new {
+.conversations-head .chat-new {
 	margin-left: auto;
 	display: inline-flex;
 	align-items: center;
@@ -73,44 +75,45 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.chat-filter {
+/* ---- the field that finds a conversation by title ---- */
+.conversation-find {
 	display: flex;
 	align-items: center;
 	gap: 7px;
 	flex: none;
 	height: 32px;
-	margin-bottom: 6px;
 	padding: 0 4px 0 9px;
-	border: 1px solid color-mix(in srgb, var(--nav-text) 18%, var(--nav-bg));
+	border: 1px solid var(--line-strong);
 	border-radius: calc(7px * var(--radius-scale));
-	background: color-mix(in srgb, var(--nav-text) 5%, var(--nav-bg));
-	color: var(--nav-muted);
+	background: var(--surface);
+	color: var(--muted);
 }
 
-.chat-filter:focus-within { border-color: var(--chat-nav-accent); }
-.chat-filter svg { flex: none; }
+.conversation-find:focus-within { border-color: var(--accent); }
+.conversation-find svg { flex: none; }
 
-.chat-filter input {
+.conversation-find input {
 	flex: 1;
 	min-width: 0;
 	padding: 0;
 	border: 0;
 	outline: 0;
 	background: transparent;
-	color: var(--nav-text);
+	color: var(--text);
 	font-size: 13px;
 }
 
 /* The field around it shows the focus. */
-.chat-filter input:focus-visible { outline: 0; box-shadow: none; }
-.chat-filter input::placeholder { color: var(--nav-muted); opacity: 1; }
-.chat-filter input::-webkit-search-cancel-button { display: none; }
+.conversation-find input:focus-visible { outline: 0; box-shadow: none; }
+.conversation-find input::placeholder { color: inherit; opacity: 1; }
+.conversation-find input::-webkit-search-cancel-button { display: none; }
 
-.chat-filter button {
+.conversation-find button {
 	display: grid;
 	place-items: center;
 	width: 24px;
 	height: 24px;
+	min-height: 0;
 	padding: 0;
 	border: 0;
 	border-radius: 4px;
@@ -118,50 +121,58 @@
 	color: inherit;
 }
 
-.chat-history-list {
-	flex: 1;
+.conversations .conversation-find {
+	border-color: color-mix(in srgb, var(--nav-text) 18%, var(--nav-bg));
+	background: color-mix(in srgb, var(--nav-text) 5%, var(--nav-bg));
+	color: var(--nav-muted);
+}
+
+.conversations .conversation-find:focus-within { border-color: var(--conversation-accent); }
+.conversations .conversation-find input { color: var(--nav-text); }
+
+/* ---- the scope, the bands and the rows ---- */
+.conversations-scope {
+	flex: none;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px;
+	margin-top: 8px;
+	padding: 2px;
+	border-radius: calc(7px * var(--radius-scale));
+	background: color-mix(in srgb, var(--nav-text) 7%, var(--nav-bg));
+}
+
+.conversations-scope button {
+	min-width: 0;
+	min-height: 26px;
+	padding: 0 6px;
+	overflow: hidden;
+	border: 0;
+	border-radius: calc(5px * var(--radius-scale));
+	background: transparent;
+	color: var(--nav-muted);
+	font-size: 12px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	/* The app's buttons are flex boxes, which cut a long name without an ellipsis. */
+	display: block;
+}
+
+.conversations-scope button:hover { color: var(--nav-text); }
+.conversations-scope button[aria-pressed="true"] { background: color-mix(in srgb, var(--nav-text) 20%, var(--nav-bg)); color: var(--nav-text); }
+
+.conversations-list {
+	flex: 0 1 auto;
 	min-height: 0;
 	margin: 0 -6px;
-	padding: 2px 6px 8px;
+	padding: 10px 6px 2px;
 	overflow: auto;
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in srgb, var(--nav-text) 24%, transparent) transparent;
 }
 
-.chat-history-empty {
-	margin: 0;
-	padding: 4px 8px 6px;
-	color: var(--nav-muted);
-	font-size: 12px;
-	overflow-wrap: anywhere;
-}
-
-.chat-history-empty.is-group { padding-left: 23px; }
-
-.chat-group-head {
-	width: 100%;
-	min-height: 28px;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 0 8px 0 4px;
-	border: 0;
-	border-radius: 4px;
-	background: transparent;
-	color: var(--nav-muted);
-	font-size: 12px;
-	font-weight: 700;
-	text-align: left;
-}
-
-.chat-group-head:hover { color: var(--nav-text); }
-.chat-group-head svg { flex: none; }
-.chat-group-chevron { transition: transform 150ms; }
-.chat-group-head[aria-expanded="true"] .chat-group-chevron { transform: rotate(90deg); }
-.chat-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-group-count { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
-
-.chat-group ul {
+.conversations-list ul {
 	display: grid;
 	gap: 1px;
 	margin: 0;
@@ -169,110 +180,213 @@
 	list-style: none;
 }
 
-.chat-item {
+.conversations-empty {
+	margin: 0;
+	padding: 4px 8px 6px;
+	color: var(--nav-muted);
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+
+.conversations-band + .conversations-band { margin-top: 10px; }
+
+.conversations-band-head {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	margin: 0;
+	padding: 2px 8px 3px;
+	color: var(--nav-muted);
+	font-size: 11.5px;
+	font-variant-numeric: tabular-nums;
+}
+
+.conversations-band-head strong { color: var(--nav-text); font-weight: 600; }
+.conversations-band.is-needs-you .conversations-band-head strong { color: var(--conversation-waiting); }
+
+.conversation-row {
 	width: 100%;
 	min-height: 32px;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-columns: 16px minmax(0, 1fr) auto;
 	align-items: center;
 	column-gap: 8px;
-	padding: 5px 8px 5px 23px;
+	padding: 5px 8px;
 	border: 0;
 	border-radius: calc(8px * var(--radius-scale));
 	background: transparent;
 	color: var(--nav-text);
 	font-size: 13px;
+	font-weight: 400;
 	text-align: left;
 }
 
-.chat-item:hover { background: color-mix(in srgb, var(--nav-text) 8%, var(--nav-bg)); }
-.chat-item.active { background: var(--nav-active); box-shadow: inset 3px 0 0 var(--accent); }
-.chat-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-item-title mark { border-radius: 2px; background: var(--match); color: var(--on-match); }
-.chat-item-age { color: var(--nav-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.conversation-row:hover { background: color-mix(in srgb, var(--nav-text) 8%, var(--nav-bg)); }
+.conversation-row.active { background: var(--nav-active); box-shadow: inset 3px 0 0 var(--accent); }
+.conversation-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-title mark,
+.conversations-page mark { border-radius: 2px; background: var(--match); color: var(--on-match); }
+.conversation-when { display: flex; align-items: center; gap: 6px; }
+.conversation-age { color: var(--nav-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
-.chat-running {
-	--chat-live: color-mix(in srgb, var(--success) 64%, var(--nav-text));
-	flex: none;
-	width: 8px;
-	height: 8px;
-	margin: 0 5px;
-	border-radius: 50%;
-	background: var(--chat-live);
-	animation: chat-running 2s ease-out infinite;
-}
+/* What a chat's task waits for or does, or where a Claude session works, under the title. */
+.conversation-line { grid-column: 2 / -1; overflow: hidden; color: var(--nav-muted); font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-line.is-waiting { color: var(--conversation-waiting); }
+/* A path is cut at its start, because its end tells the folders apart. */
+.conversation-line.is-path { direction: rtl; text-align: left; }
 
-@keyframes chat-running {
-	from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--chat-live) 55%, transparent); }
+/* Where a conversation started. */
+.conversation-origin { flex: none; display: grid; place-items: center; width: 16px; height: 16px; color: var(--conversation-muted); }
+.conversation-origin.is-ks { color: var(--conversation-accent); }
+
+/* What a conversation does: a hand waits for the person, a filled dot works, a hollow one is open. */
+.conversation-state { flex: none; display: grid; place-items: center; width: 8px; height: 8px; margin: 0 5px; border-radius: 50%; }
+.conversation-state.is-needs-you { width: 18px; height: 18px; margin: 0; color: var(--conversation-waiting); }
+.conversation-state.is-working { background: var(--conversation-live); animation: conversation-working 2s ease-out infinite; }
+.conversation-state.is-open { margin: 0; box-shadow: inset 0 0 0 1.5px var(--conversation-muted); }
+
+@keyframes conversation-working {
+	from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--conversation-live) 55%, transparent); }
 	70%, to { box-shadow: 0 0 0 5px transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.chat-running { animation: none; }
+	.conversation-state.is-working { animation: none; }
 	/* The change still shows, without the motion. */
 	.chat-workspace.is-changed { animation-timing-function: step-end; }
-	.chat-group-chevron { transition: none; }
+	.conversations-page-fold svg { transition: none; }
 }
 
-/* A gate of the chat's task waits. */
-.chat-waiting { flex: none; display: grid; place-items: center; width: 18px; color: var(--chat-nav-waiting); }
-.chat-group-head .chat-waiting { height: 18px; }
-
-/* What the chat's task waits for or does, under the title. */
-.chat-item-task { grid-column: 1 / -1; overflow: hidden; color: var(--nav-muted); font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-.chat-item-task.is-waiting { color: var(--chat-nav-waiting); }
-
-/* ---- the Claude sessions section ---- */
-/* Collapsed, it is one line below the chats. Open, it shares the room with them, and a low window scrolls the left nav. */
-.claude-sessions {
+.conversations-all {
 	flex: none;
 	display: flex;
-	flex-direction: column;
-	padding-top: 6px;
-}
-
-.claude-sessions.is-open {
-	flex: 1 1 0;
-	min-height: 180px;
-}
-
-/* Beside the open section the chats take the room of their rows, up to a little over half. */
-.chat-history:has(+ .claude-sessions.is-open) { flex: 0 1 auto; min-height: 165px; max-height: 56%; }
-.left-nav:has(.claude-sessions.is-open) { overflow-y: auto; scrollbar-width: none; }
-
-.claude-sessions-head { flex: none; margin-bottom: 4px; }
-/* The groups stand under the section's name, a step further in, beside a line that ties them to it. */
-.claude-sessions > .chat-history-list { margin-left: 5px; padding-left: 8px; border-left: 1px solid color-mix(in srgb, var(--nav-text) 16%, transparent); }
-.claude-sessions-head .nav-section-label { padding: 0; color: inherit; }
-
-/* A session's row has two lines, so the rows and the groups stand further apart than the chats do. */
-.claude-sessions .chat-group + .chat-group { margin-top: 8px; }
-.claude-sessions .chat-group ul { gap: 3px; }
-.claude-sessions .chat-item { row-gap: 3px; padding-block: 7px; }
-.claude-sessions .chat-item-task { display: flex; align-items: center; gap: 6px; line-height: 16px; }
-
-/* A session that another one started stands under it, a step further in. The one above has a mark that folds them. */
-.claude-session-row { position: relative; }
-.claude-sessions .claude-session-row > .chat-item { padding-left: calc(23px + var(--claude-depth, 0) * 14px); }
-
-.claude-children-toggle {
-	position: absolute;
-	top: 7px;
-	left: calc(2px + var(--claude-depth, 0) * 14px);
-	display: grid;
-	place-items: center;
-	width: 20px;
-	height: 20px;
-	padding: 0;
-	border: 0;
-	border-radius: 4px;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 34px;
+	margin-top: 8px;
+	padding: 0 10px;
+	border: 1px solid color-mix(in srgb, var(--nav-text) 18%, var(--nav-bg));
+	border-radius: calc(7px * var(--radius-scale));
 	background: transparent;
-	color: var(--nav-muted);
+	color: var(--nav-text);
+	font-size: 12.5px;
+	font-weight: 600;
+	text-align: left;
 }
 
-.claude-children-toggle:hover { color: var(--nav-text); }
-.claude-children-toggle[aria-expanded="true"] .chat-group-chevron { transform: rotate(90deg); }
-.claude-session-row > ul { margin-top: 3px; }
+.conversations-all:hover { background: color-mix(in srgb, var(--nav-text) 8%, var(--nav-bg)); }
+.conversations-all[aria-current] { border-color: var(--conversation-accent); background: var(--nav-active); }
+.conversations-all span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversations-all small { color: var(--nav-muted); font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---- the page All conversations ---- */
+.conversations-page {
+	--conversation-accent: var(--accent-text);
+	--conversation-waiting: var(--warning);
+	--conversation-live: var(--success);
+	--conversation-muted: var(--muted);
+	container: conversations-page / inline-size;
+	max-width: 1120px;
+}
+
+.conversations-page-head { margin-bottom: 14px; }
+.conversations-page-head h1 { margin: 0 0 4px; }
+.conversations-page-head p { margin: 0; color: var(--muted); }
+
+.conversations-page-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.conversations-page-filters .conversation-find { flex: 1 1 240px; height: 38px; }
+.conversations-page-filters .segmented-control { display: inline-grid; grid-auto-flow: column; grid-auto-columns: max-content; grid-template-columns: none; padding: 2px; }
+/* The drop's copy of a label is as wide as its button in whole pixels, which can cut a short label by a fraction. */
+.conversations-page-filters .sliding-marker-labels span { text-overflow: clip; }
+.conversations-page-filters .segmented-control button { min-height: 32px; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+.conversations-page table {
+	width: 100%;
+	border: 1px solid var(--line);
+	border-collapse: separate;
+	border-spacing: 0;
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
+	overflow: hidden;
+}
+
+.conversations-page th,
+.conversations-page td { padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; white-space: nowrap; }
+.conversations-page tbody:last-child tr:last-child td { border-bottom: 0; }
+.conversations-page thead th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.conversations-page-group th { padding-block: 6px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.conversations-page-group span { margin-left: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.conversations-page td { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.conversations-page tbody tr:not(.conversations-page-group) { cursor: pointer; }
+.conversations-page tbody tr:not(.conversations-page-group):hover td { background: var(--surface-2); }
+/* The title takes the room that the other columns leave. */
+.conversations-page td.conversations-page-title { width: 100%; max-width: 0; }
+.conversations-page-title > div { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: calc(var(--conversation-depth, 0) * 24px); }
+
+.conversations-page-open {
+	display: block;
+	min-width: 0;
+	min-height: 24px;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	background: transparent;
+	color: var(--text);
+	font-size: 14px;
+	font-weight: 500;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The mark of a session that others were started from. It unfolds them. */
+.conversations-page-fold {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	min-height: 22px;
+	padding: 0 7px 0 4px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--muted);
+	font-size: 11.5px;
+	font-weight: 600;
+}
+
+.conversations-page-fold:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text); }
+.conversations-page-fold:disabled { cursor: default; opacity: 1; }
+.conversations-page-fold svg { transition: transform 150ms; }
+.conversations-page-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+
+.conversations-page-state > span { display: inline-flex; align-items: center; gap: 6px; }
+.conversations-page-state .conversation-state { margin: 0; }
+.conversations-page-state .is-needs-you { color: var(--warning); font-weight: 600; }
+.conversations-page-state .is-working { font-weight: 600; }
+.conversations-page-state > .is-working { color: var(--success); }
+
+/* Without room for five columns, a conversation takes two lines: its title and its age, then the rest. */
+@container conversations-page (max-width: 720px) {
+	.conversations-page table,
+	.conversations-page tbody { display: block; }
+	.conversations-page thead { display: none; }
+	.conversations-page tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+	.conversations-page tbody:last-child tr:last-child { border-bottom: 0; }
+	.conversations-page tbody tr.conversations-page-group { padding-block: 5px; background: var(--surface-2); }
+	.conversations-page tbody th,
+	.conversations-page tbody td { padding: 0; border: 0; }
+	.conversations-page td.conversations-page-title { flex: 1 1 calc(100% - 64px); width: auto; max-width: calc(100% - 64px); }
+	.conversations-page-age { order: 1; margin-left: auto; }
+	.conversations-page-origin { order: 2; flex: none; margin-left: 24px; }
+	.conversations-page-size { order: 3; }
+	.conversations-page-state { order: 4; }
+	.conversations-page-state:empty { display: none; }
+	/* The second line starts here. */
+	.conversations-page tbody tr:not(.conversations-page-group)::after { content: ''; order: 1; flex-basis: 100%; }
+}
 
 /* Where a Claude session ran. */
 .claude-source {
@@ -285,15 +399,9 @@
 	line-height: 15px;
 }
 
-/* In the left nav the source is plain text of the row's second line, with a dot before the state. */
-.claude-sessions .claude-source { padding: 0; border: 0; font-size: inherit; font-weight: 400; line-height: inherit; }
-.claude-sessions .claude-source + .claude-state::before { content: '·'; margin-right: 6px; color: var(--nav-muted); font-weight: 400; }
-
-/* What a Claude session that runs does. These are words, because the running dot means a chat of Kode Stream. */
+/* What a Claude session that runs does, in the top bar of its page. */
 .claude-state { flex: none; color: var(--muted); font-size: 12px; font-weight: 600; }
 .claude-state.is-working { color: var(--accent-text); }
-.claude-sessions .claude-state { color: var(--nav-text); font-size: inherit; font-weight: 500; }
-.claude-sessions .claude-state.is-working { color: var(--chat-nav-accent); font-weight: 600; }
 
 /* The menu button of the drawer. Its count stands for the hidden left nav. */
 .nav-menu-button { position: relative; }
@@ -314,7 +422,7 @@
 	text-align: center;
 }
 
-/* Collapsed, the left nav has no room for the history. */
+/* Collapsed, the left nav has no room for the list. */
 .chat-rail {
 	width: 100%;
 	display: grid;
@@ -470,13 +578,15 @@
 }
 
 @media (max-width: 1020px) {
-	.chat-item { min-height: 40px; font-size: 14px; }
-	.chat-group-head { min-height: 36px; }
-	.chat-history-head .chat-new { height: 34px; }
-	.chat-filter { height: 40px; }
+	.conversation-row { min-height: 40px; font-size: 14px; }
+	.conversations-head .chat-new { height: 34px; }
+	.conversations-scope button { min-height: 34px; }
+	.conversations-all { min-height: 40px; }
+	.conversation-find,
+	.conversations-page-filters .conversation-find { height: 40px; }
 	/* 16px keeps iOS from zooming in on the field. */
-	.chat-filter input { font-size: 16px; }
-	.chat-filter button { width: 32px; height: 32px; }
+	.conversation-find input { font-size: 16px; }
+	.conversation-find button { width: 32px; height: 32px; }
 }
 
 /* On a phone the title stands above the workspace, and the search and the activity make room for it. */
