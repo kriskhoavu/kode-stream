@@ -54,7 +54,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - A request ends in a draft pull request when its workspace has a GitHub or Bitbucket repository, because the workspace chooses the provider, not the task. Evidence: `internal/harness/stages.go:159`.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 
-[live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:196`.
+[live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:198`.
 
 [live] `POST /api/harness/queue/clear` deletes every task no run has touched (discovered, ranked, stale or dismissed) in one workspace or all, and records `task.removed`. The next poll adds back what a source still returns. Evidence: `internal/harness/task_lifecycle.go:158`.
 
@@ -196,7 +196,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 
 Changes, diff and plan read the worktree while it exists, else the `harness/*` branch, else the pushed `feature/*` branch, and say which. Evidence: `internal/harness/task_lifecycle.go:31`, `internal/harness/run_inspection.go:70`, `internal/server/api/harness_sse.go:24`, `internal/harness/reads.go:83`, `internal/jira/jira_service.go:109`.
 
-[live] `POST /api/harness/tasks` and `POST /api/harness/tasks/{id}/start` take an optional `plan` with `path` and `commit`. The server checks it before it queues the task, and adds the branch itself. The path must be a plan folder of the task's key that the board shows, on the checkout or on another branch. The commit, 7 to 64 hexadecimal characters, must hold that folder. A start without `plan` keeps the one the task holds, and a start with one replaces it, also on a queued task. Evidence: `internal/server/api/harness_task_handlers.go:107`, `internal/harness/queue.go:291`, `internal/workstream/plan_branches.go:320`.
+[live] `POST /api/harness/tasks` and `POST /api/harness/tasks/{id}/start` take an optional `plan` with `path` and `commit`. The server checks it before it queues the task, and adds the branch itself. The path must be a plan folder of the task's key that the board shows, on the checkout or on another branch. The commit, 7 to 64 hexadecimal characters, must hold that folder. A start without `plan` keeps the one the task holds, and a start with one replaces it, also on a queued task. Evidence: `internal/server/api/harness_task_handlers.go:107`, `internal/harness/queue.go:297`, `internal/workstream/plan_branches.go:320`.
 
 | Code                 | Status | Meaning                                             |
 |----------------------|--------|-----------------------------------------------------|
@@ -204,6 +204,8 @@ Changes, diff and plan read the worktree while it exists, else the `harness/*` b
 | `plan_not_committed` | 409    | The commit is unknown, or it does not hold the plan |
 
 Evidence: `internal/server/api/harness_controller.go:36`.
+
+[live] Both routes also take an optional `askQuestions`, the task's own choice for Questions. A start saves the choice and the start in one transaction. A call without it leaves the task's choice as it is. Evidence: `internal/harness/queue.go:250`, `internal/harness/queue.go:513`.
 
 ## Not supported
 <!-- chunkId: platform-harness-reference-not-supported -->

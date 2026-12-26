@@ -419,7 +419,7 @@ Evidence: `internal/chat/service.go:251`, `internal/chat/service.go:318`, `inter
 <!-- chunkId: workspace-chat-reference-gates -->
 <!-- keywords: start route, decide route, dashboard channel, approval, gate card -->
 
-[live] The chat page has no route of its own for a task. **Start** on a task card calls `POST /api/harness/tasks/{id}/start`, and a gate card calls `POST /api/harness/approvals/{id}/decide`. The harness records both as the person on channel `dashboard`, as it does for the board. See [[platform-harness-reference]]. Evidence: `internal/server/api/harness_task_handlers.go:130`, `internal/server/api/harness_run_handlers.go:40`.
+[live] The chat page has no route of its own for a task. **Start** on a task card calls `POST /api/harness/tasks/{id}/start`, and a gate card calls `POST /api/harness/approvals/{id}/decide`. The harness records both as the person on channel `dashboard`, as it does for the board. See [[platform-harness-reference]]. Evidence: `internal/server/api/harness_task_handlers.go:131`, `internal/server/api/harness_run_handlers.go:40`.
 
 ## Not supported
 <!-- chunkId: workspace-chat-reference-not-supported -->

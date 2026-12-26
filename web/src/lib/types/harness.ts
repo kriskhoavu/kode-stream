@@ -74,7 +74,9 @@ export interface HarnessTask {
   updatedAt?: string;
 }
 
-export interface HarnessCreateTaskInput { workspaceId: string; key: string; title: string; body?: string; url?: string; startNow?: boolean; plan?: HarnessTaskPlan; idempotencyKey: string }
+export interface HarnessCreateTaskInput { workspaceId: string; key: string; title: string; body?: string; url?: string; startNow?: boolean; plan?: HarnessTaskPlan; askQuestions?: boolean; idempotencyKey: string }
+/** What a person chooses at a start. What is left out stays as the task holds it. */
+export interface HarnessStartChoices { plan?: HarnessTaskPlan; askQuestions?: boolean }
 
 export interface HarnessRunFile { path: string; status: 'added' | 'modified' | 'deleted'; content: string; truncated?: boolean }
 export interface HarnessRunFileDiff { path: string; diff: string; truncated: boolean; from: 'worktree' | 'branch' | '' }

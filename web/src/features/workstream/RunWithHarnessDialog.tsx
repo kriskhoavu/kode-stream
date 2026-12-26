@@ -74,16 +74,14 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 		setError('');
 		try {
 			const plan = planPath ? await ready.commitPlan(message.trim()) : undefined;
+			// Questions goes with the start, and only when the person touched it. So a start is one call: it takes all or nothing.
 			if (queued) {
-				if (settings && asks !== (queued.askQuestions ?? settings.askQuestions)) await harness.setQuestions(queued, asks);
-				await harness.start(queued, plan);
+				await harness.startWith(queued, { plan, askQuestions });
 				onStarted(queued);
 				return;
 			}
 			if (!item) return;
-			const task = await harness.createTask({ workspaceId: item.workspaceId, key, title: item.title, body: item.description ?? '', startNow, plan });
-			if (settings && asks !== settings.askQuestions) await harness.setQuestions(task, asks);
-			onStarted(task);
+			onStarted(await harness.createTask({ workspaceId: item.workspaceId, key, title: item.title, body: item.description ?? '', startNow, plan, askQuestions }));
 		} catch (caught) {
 			setError(caught instanceof PlanProblem ? caught.message : plainError(caught, queued ? 'Headless could not start this task.' : 'Headless could not take this card.'));
 			setBusy(false);

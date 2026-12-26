@@ -89,7 +89,7 @@ func TestHarnessStartRoutesTakeAPlanAndRefuseOneThatIsNotReady(t *testing.T) {
 	}
 
 	start := func(plan string) (int, string) {
-		response := serveHarness(handler, http.MethodPost, "/api/harness/tasks/"+task.ID+"/start", `{"expectedRevision":`+jsonNumber(task.Revision)+`,"idempotencyKey":"start-1",`+plan+`}`)
+		response := serveHarness(handler, http.MethodPost, "/api/harness/tasks/"+task.ID+"/start", `{"expectedRevision":`+jsonNumber(task.Revision)+`,"idempotencyKey":"start-1","askQuestions":false,`+plan+`}`)
 		return response.Code, response.Body.String()
 	}
 	if code, body := start(plan("plans/platform/PM-7", before)); code != http.StatusConflict || !strings.Contains(body, `"code":"plan_not_committed"`) {
@@ -98,7 +98,7 @@ func TestHarnessStartRoutesTakeAPlanAndRefuseOneThatIsNotReady(t *testing.T) {
 	if code, body := start(plan("plans/platform/PM-8", commit)); code != http.StatusNotFound || !strings.Contains(body, `"code":"plan_not_found"`) {
 		t.Fatalf("start with an unknown plan = %d %s", code, body)
 	}
-	if code, body := start(plan("plans/platform/PM-7", commit)); code != http.StatusOK || !strings.Contains(body, `"startRequested":true`) || !strings.Contains(body, commit) {
+	if code, body := start(plan("plans/platform/PM-7", commit)); code != http.StatusOK || !strings.Contains(body, `"startRequested":true`) || !strings.Contains(body, `"askQuestions":false`) || !strings.Contains(body, commit) {
 		t.Fatalf("start = %d %s", code, body)
 	}
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../shared/api';
 import type { GitChange, HarnessTaskPlan } from '../../lib/types';
 
@@ -27,9 +27,12 @@ export class PlanProblem extends Error {}
 export function useReadyPlan(workspaceId: string, path: string | undefined) {
 	const [plan, setPlan] = useState<ReadyPlan | undefined>();
 	const [problem, setProblem] = useState('');
+	// This dialog committed the plan, but could not read the checkout after it.
+	const committed = useRef(false);
 	useEffect(() => {
 		setPlan(undefined);
 		setProblem('');
+		committed.current = false;
 		if (!path) return undefined;
 		const controller = new AbortController();
 		readPlan(workspaceId, path, controller.signal)
@@ -43,14 +46,20 @@ export function useReadyPlan(workspaceId: string, path: string | undefined) {
 		if (!plan) throw new PlanProblem('The plan could not be read from Git.');
 		try {
 			let now = await readPlan(workspaceId, plan.path);
-			if (signature(now) !== signature(plan)) {
+			if (committed.current && now.branch === plan.branch && now.changes.length === 0) {
+				// The checkout moved by this dialog's own commit, so a second try goes on from it.
+				committed.current = false;
+				setPlan(now);
+			} else if (signature(now) !== signature(plan)) {
 				setPlan(now);
 				throw new PlanProblem('The checkout changed since this opened. Look at the plan again, then start.');
 			}
 			if (now.changes.length > 0) {
 				const result = await api.gitCommit(workspaceId, { message, paths: [plan.path] });
 				if (!result.ok) throw new PlanProblem(result.message || 'The plan was not committed.');
+				committed.current = true;
 				now = await readPlan(workspaceId, plan.path);
+				committed.current = false;
 				setPlan(now);
 				if (now.changes.length > 0) throw new PlanProblem('A file of the plan is still not committed. Look at the plan again, then start.');
 			}

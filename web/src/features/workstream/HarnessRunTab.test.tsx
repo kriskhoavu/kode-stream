@@ -19,7 +19,7 @@ async function stateWith(runId: string) {
 function controller(state: HarnessState, client: HarnessController['client']): HarnessController {
 	return {
 		state, client, dispatch: vi.fn(), refresh: vi.fn().mockResolvedValue(undefined), loadRun: vi.fn().mockResolvedValue(undefined),
-		approve: vi.fn().mockResolvedValue(undefined), reject: vi.fn().mockResolvedValue(undefined), pin: vi.fn(), setPriority: vi.fn(), start: vi.fn(), setQuestions: vi.fn(),
+		approve: vi.fn().mockResolvedValue(undefined), reject: vi.fn().mockResolvedValue(undefined), pin: vi.fn(), setPriority: vi.fn(), start: vi.fn(), startWith: vi.fn(), setQuestions: vi.fn(),
 		cancelRun: vi.fn(), pauseRole: vi.fn().mockResolvedValue(undefined), resumeRole: vi.fn(), removeTask: vi.fn().mockResolvedValue(undefined), resetTask: vi.fn().mockResolvedValue(undefined), createTask: vi.fn()
 	};
 }

@@ -4,6 +4,7 @@ import { RunWithHarnessDialog, harnessBranchFor } from './RunWithHarnessDialog';
 import { initialHarnessState } from '../harness/harnessState';
 import { apiHarnessClient } from '../harness/harnessClient';
 import { task } from '../harness/testData';
+import { useHarness } from '../harness/useHarness';
 import type { HarnessController } from '../harness/useHarness';
 import type { GitChange, HarnessSettings, ItemSummary } from '../../lib/types';
 import { api, ApiError } from '../../shared/api';
@@ -28,7 +29,7 @@ const planned: ItemSummary = { ...item, sourceMode: 'working_tree', itemPath: 'p
 function controller(): HarnessController {
 	return {
 		state: { ...initialHarnessState, loaded: true }, client: { ...apiHarnessClient, settings: vi.fn().mockResolvedValue(settings) }, dispatch: vi.fn(), refresh: vi.fn(), loadRun: vi.fn(),
-		approve: vi.fn(), reject: vi.fn(), pin: vi.fn(), setPriority: vi.fn(), start: vi.fn(), setQuestions: vi.fn().mockResolvedValue(undefined),
+		approve: vi.fn(), reject: vi.fn(), pin: vi.fn(), setPriority: vi.fn(), start: vi.fn(), startWith: vi.fn().mockResolvedValue(undefined), setQuestions: vi.fn(),
 		createTask: vi.fn().mockImplementation(async (input: { key: string; startNow?: boolean }) => task(input.key, { startRequested: input.startNow })),
 		cancelRun: vi.fn(), pauseRole: vi.fn(), resumeRole: vi.fn(), removeTask: vi.fn().mockResolvedValue(undefined), resetTask: vi.fn().mockResolvedValue(undefined)
 	};
@@ -69,7 +70,6 @@ describe('RunWithHarnessDialog', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
 		await waitFor(() => expect(onStarted).toHaveBeenCalled());
 		expect(harness.createTask).toHaveBeenCalledWith({ workspaceId: 'ws', key: 'PM-2', title: 'Quiet card', body: 'What the ticket says', startNow: true });
-		expect(harness.setQuestions).not.toHaveBeenCalled();
 	});
 
 	it('queues instead of starting and keeps the task from asking questions when unticked', async () => {
@@ -81,8 +81,7 @@ describe('RunWithHarnessDialog', () => {
 		fireEvent.click(screen.getByRole('switch', { name: /may stop and ask me/ }));
 		fireEvent.click(screen.getByRole('button', { name: 'Add to the Task Queue' }));
 		await waitFor(() => expect(onStarted).toHaveBeenCalled());
-		expect(harness.createTask).toHaveBeenCalledWith(expect.objectContaining({ startNow: false }));
-		expect(harness.setQuestions).toHaveBeenCalledWith(expect.objectContaining({ source: expect.objectContaining({ key: 'PM-2' }) }), false);
+		expect(harness.createTask).toHaveBeenCalledWith(expect.objectContaining({ startNow: false, askQuestions: false }));
 	});
 
 	it('starts a task that is already queued, and offers no queueing', async () => {
@@ -92,13 +91,13 @@ describe('RunWithHarnessDialog', () => {
 		render(<RunWithHarnessDialog task={queued} harness={harness} onClose={vi.fn()} onStarted={onStarted} />);
 		expect(screen.getByRole('dialog', { name: 'Run PM-7 headless' })).toHaveTextContent('Queued ticket');
 		expect(screen.queryByRole('radio', { name: /Queue it/ })).not.toBeInTheDocument();
-		expect(harness.start).not.toHaveBeenCalled();
+		expect(harness.startWith).not.toHaveBeenCalled();
 		await screen.findByText((_, element) => element?.tagName === 'LI' && (element.textContent?.startsWith('Writes the planPlanner · ') ?? false));
 		fireEvent.click(screen.getByRole('switch', { name: /may stop and ask me/ }));
 		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
 		await waitFor(() => expect(onStarted).toHaveBeenCalledWith(queued));
-		expect(harness.setQuestions).toHaveBeenCalledWith(queued, false);
-		expect(harness.start).toHaveBeenCalledWith(queued, undefined);
+		expect(harness.startWith).toHaveBeenCalledWith(queued, { plan: undefined, askQuestions: false });
+		expect(harness.setQuestions).not.toHaveBeenCalled();
 		expect(harness.createTask).not.toHaveBeenCalled();
 	});
 
@@ -152,7 +151,79 @@ describe('RunWithHarnessDialog', () => {
 		render(<RunWithHarnessDialog item={planned} task={queued} harness={harness} onClose={vi.fn()} onStarted={vi.fn()} />);
 		await screen.findByText(from('From main at aaaaaaa. Headless never pushes to it.'));
 		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
-		await waitFor(() => expect(harness.start).toHaveBeenCalledWith(queued, { path: 'plans/platform/PM-2', commit: before }));
+		await waitFor(() => expect(harness.startWith).toHaveBeenCalledWith(queued, { plan: { path: 'plans/platform/PM-2', commit: before }, askQuestions: undefined }));
+	});
+
+	it('stays open with the reason when a queued task does not start, and starts it on the next try', async () => {
+		const start = vi.spyOn(api, 'startHarnessTask')
+			.mockRejectedValueOnce(new ApiError('state moved', undefined, undefined, { status: 409 }))
+			.mockImplementation(async (started) => task('PM-7', { ...started, startRequested: true, revision: 6 }));
+		let latest = task('PM-7', { revision: 4 });
+		const read = vi.fn(async () => { latest = { ...latest, revision: 5 }; return [latest]; });
+		const client = { ...apiHarnessClient, settings: async () => settings, tasks: read, status: async () => { throw new Error('unused'); } };
+		const onStarted = vi.fn();
+		const onClose = vi.fn();
+		function Page() {
+			const harness = useHarness(client, false);
+			return <RunWithHarnessDialog task={read.mock.calls.length ? latest : task('PM-7', { revision: 4 })} harness={harness} onClose={onClose} onStarted={onStarted} />;
+		}
+		render(<Page />);
+		fireEvent.click(screen.getByRole('switch', { name: /may stop and ask me/ }));
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Someone changed this first.');
+		expect(onStarted).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+		expect(screen.getByRole('switch', { name: /may stop and ask me/ })).not.toBeChecked();
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		await waitFor(() => expect(onStarted).toHaveBeenCalled());
+		expect(start.mock.calls.map(([started, , choices]) => [started.revision, choices?.askQuestions])).toEqual([[4, false], [5, false]]);
+	});
+
+	it('repeats a start under the same key when the answer got lost', async () => {
+		const start = vi.spyOn(api, 'startHarnessTask').mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(task('PM-7', { startRequested: true }));
+		const client = { ...apiHarnessClient, settings: async () => settings, status: async () => { throw new Error('network'); } };
+		const queued = task('PM-7');
+		const onStarted = vi.fn();
+		function Page() {
+			return <RunWithHarnessDialog task={queued} harness={useHarness(client, false)} onClose={vi.fn()} onStarted={onStarted} />;
+		}
+		render(<Page />);
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Headless could not start this task.');
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		await waitFor(() => expect(onStarted).toHaveBeenCalled());
+		expect(start.mock.calls[1][1]).toBe(start.mock.calls[0][1]);
+	});
+
+	it('does not commit the plan again when the start after the commit failed', async () => {
+		const git = checkout([change('plans/platform/PM-2/README.md')]);
+		const harness = controller();
+		(harness.createTask as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new ApiError('Headless is off', undefined, undefined, { status: 503 }));
+		const onStarted = vi.fn();
+		render(<RunWithHarnessDialog item={planned} harness={harness} onClose={vi.fn()} onStarted={onStarted} />);
+		await screen.findByRole('list', { name: 'Plan files not committed' });
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Headless is off');
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		await waitFor(() => expect(onStarted).toHaveBeenCalled());
+		expect(git.commit).toHaveBeenCalledTimes(1);
+		expect(harness.createTask).toHaveBeenLastCalledWith(expect.objectContaining({ plan: { path: 'plans/platform/PM-2', commit: after } }));
+	});
+
+	it('goes on from its own commit when the checkout could not be read after it', async () => {
+		const git = checkout([change('plans/platform/PM-2/README.md')]);
+		const harness = controller();
+		const onStarted = vi.fn();
+		render(<RunWithHarnessDialog item={planned} harness={harness} onClose={vi.fn()} onStarted={onStarted} />);
+		await screen.findByRole('list', { name: 'Plan files not committed' });
+		const status = git.status.getMockImplementation()!;
+		git.status.mockImplementationOnce(status).mockRejectedValueOnce(new ApiError('Git is busy'));
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('Git is busy');
+		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));
+		await waitFor(() => expect(onStarted).toHaveBeenCalled());
+		expect(git.commit).toHaveBeenCalledTimes(1);
+		expect(harness.createTask).toHaveBeenCalledWith(expect.objectContaining({ plan: { path: 'plans/platform/PM-2', commit: after } }));
 	});
 
 	it('shows the plan a queued task already holds', () => {

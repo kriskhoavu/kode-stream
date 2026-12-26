@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { ApiError } from '../../shared/api';
 import { newIdempotencyKey } from '../../shared/api/idempotency';
-import type { HarnessApproval, HarnessCreateTaskInput, HarnessDecision, HarnessRoleId, HarnessTask, HarnessTaskPlan, HarnessRun } from '../../lib/types';
+import type { HarnessApproval, HarnessCreateTaskInput, HarnessDecision, HarnessRoleId, HarnessStartChoices, HarnessTask, HarnessRun } from '../../lib/types';
 import type { HarnessClient } from './harnessClient';
 import { harnessReducer, initialHarnessState, startOfDay } from './harnessState';
 import type { HarnessAction, HarnessState } from './harnessState';
@@ -16,7 +16,10 @@ export interface HarnessController {
 	reject: (approval: HarnessApproval, reason: string, decision?: 'reject' | 'replan') => Promise<void>;
 	pin: (task: HarnessTask, pinned: boolean) => Promise<void>;
 	setPriority: (task: HarnessTask, input: { priorityOverride?: number; before?: string }) => Promise<void>;
-	start: (task: HarnessTask, plan?: HarnessTaskPlan) => Promise<void>;
+	/** A failure shows on the page. */
+	start: (task: HarnessTask) => Promise<void>;
+	/** Starts a task with what the person chose for it. It rejects, so a dialog can stay open and say why. */
+	startWith: (task: HarnessTask, choices: HarnessStartChoices) => Promise<void>;
 	createTask: (input: Omit<HarnessCreateTaskInput, 'idempotencyKey'>) => Promise<HarnessTask>;
 	removeTask: (task: HarnessTask) => Promise<void>;
 	resetTask: (task: HarnessTask) => Promise<void>;
@@ -95,7 +98,20 @@ export function useHarness(client: HarnessClient, enabled = true): HarnessContro
 
 	const pin = useCallback((task: HarnessTask, pinned: boolean) => saveTask(() => client.pin(task, pinned)), [client, saveTask]);
 	const setPriority = useCallback((task: HarnessTask, input: { priorityOverride?: number; before?: string }) => saveTask(() => client.setPriority(task, input)), [client, saveTask]);
-	const start = useCallback((task: HarnessTask, plan?: HarnessTaskPlan) => saveTask(() => client.start(task, newIdempotencyKey(), plan)), [client, saveTask]);
+	const start = useCallback((task: HarnessTask) => saveTask(() => client.start(task, newIdempotencyKey())), [client, saveTask]);
+	const startWith = useCallback(async (task: HarnessTask, choices: HarnessStartChoices) => {
+		// One key per task and revision, so a retry after a lost answer replays instead of meeting its own start.
+		const keyName = `start:${task.id}:${task.revision}`;
+		const key = keys.current.get(keyName) ?? newIdempotencyKey('harness');
+		keys.current.set(keyName, key);
+		try {
+			dispatch({ type: 'task.saved', task: await client.start(task, key, choices) });
+		} catch (error) {
+			// The next try needs the task as it is now.
+			await refresh();
+			throw error;
+		}
+	}, [client, refresh]);
 	const setQuestions = useCallback((task: HarnessTask, askQuestions: boolean | null) => saveTask(() => client.setQuestions(task, askQuestions)), [client, saveTask]);
 	const createTask = useCallback(async (input: Omit<HarnessCreateTaskInput, 'idempotencyKey'>) => {
 		if (!client.createTask) throw new Error('Headless cannot take a card here.');
@@ -143,7 +159,7 @@ export function useHarness(client: HarnessClient, enabled = true): HarnessContro
 	const pauseRole = useCallback((role: HarnessRoleId) => roleChange(() => client.pauseRole(role)), [client, roleChange]);
 	const resumeRole = useCallback((role: HarnessRoleId) => roleChange(() => client.resumeRole(role)), [client, roleChange]);
 
-	return { state, client, dispatch, refresh, loadRun, approve, reject, pin, setPriority, start, createTask, removeTask, resetTask, setQuestions, cancelRun, pauseRole, resumeRole };
+	return { state, client, dispatch, refresh, loadRun, approve, reject, pin, setPriority, start, startWith, createTask, removeTask, resetTask, setQuestions, cancelRun, pauseRole, resumeRole };
 }
 
 export function plainError(error: unknown, fallback: string): string {

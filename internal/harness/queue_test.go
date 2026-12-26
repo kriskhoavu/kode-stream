@@ -2,6 +2,7 @@ package harness
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -372,5 +373,37 @@ func TestResetTaskDropsItsRunsAndKeepsItsPlaceInTheQueue(t *testing.T) {
 	}
 	if _, err := service.ResetTask(ctx, dismissed.ID, dismissed.Revision, actor); !IsInvalid(err) {
 		t.Fatalf("a dismissed task was reset: %v", err)
+	}
+}
+
+// A start carries the person's choice for Questions, so the choice and the start are saved together or not at all.
+func TestAStartTakesTheChoiceForQuestions(t *testing.T) {
+	ctx := context.Background()
+	service, repository := newQueueService(t)
+	no, yes := false, true
+	queued, err := service.CreateTask(ctx, CreateTaskInput{WorkspaceID: "ws", Key: "PM-9", AskQuestions: &no}, domain.LocalActor, domain.ChannelDashboard)
+	if err != nil || queued.StartRequested || queued.AskQuestions == nil || *queued.AskQuestions {
+		t.Fatalf("queued = %+v err = %v", queued, err)
+	}
+	again, err := service.CreateTask(ctx, CreateTaskInput{WorkspaceID: "ws", Key: "PM-9", AskQuestions: &yes}, domain.LocalActor, domain.ChannelDashboard)
+	if err != nil || again.StartRequested || again.AskQuestions == nil || !*again.AskQuestions {
+		t.Fatalf("a choice for a queued card = %+v err = %v", again, err)
+	}
+	if _, err := service.StartTask(ctx, again.ID, StartTaskInput{ExpectedRevision: queued.Revision, AskQuestions: &no}, domain.LocalActor, ""); !errors.Is(err, domain.ErrStateMoved) {
+		t.Fatalf("a start with an old revision: err = %v", err)
+	}
+	if stored, _ := repository.GetTask(ctx, again.ID); stored.StartRequested || !*stored.AskQuestions {
+		t.Fatalf("a refused start changed the task: %+v", stored)
+	}
+	started, err := service.StartTask(ctx, again.ID, StartTaskInput{ExpectedRevision: again.Revision, AskQuestions: &no}, domain.LocalActor, "")
+	if err != nil || !started.StartRequested || started.AskQuestions == nil || *started.AskQuestions {
+		t.Fatalf("started = %+v err = %v", started, err)
+	}
+	if kept, err := service.StartTask(ctx, again.ID, StartTaskInput{ExpectedRevision: started.Revision}, domain.LocalActor, ""); err != nil || kept.AskQuestions == nil || *kept.AskQuestions {
+		t.Fatalf("a start without a choice changed it: %+v err = %v", kept, err)
+	}
+	now, err := service.CreateTask(ctx, CreateTaskInput{WorkspaceID: "ws", Key: "PM-10", StartNow: true, AskQuestions: &no}, domain.LocalActor, domain.ChannelDashboard)
+	if err != nil || !now.StartRequested || now.AskQuestions == nil || *now.AskQuestions {
+		t.Fatalf("created and started = %+v err = %v", now, err)
 	}
 }
