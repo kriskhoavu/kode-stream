@@ -4,6 +4,7 @@ import { api } from '../../shared/api';
 import { cardChatsMovedEvent, closeWindowChat } from '../ai-session/terminalSessions';
 import { onHarnessMoved } from '../harness/moved';
 import { chatAnswers, chatWorks } from './chatDisplay';
+import { usePoll } from './usePoll';
 
 const workingPollMs = 3000;
 export const idlePollMs = 15_000;
@@ -62,19 +63,8 @@ export function useChats(enabled: boolean): Chats {
 	// The lists of sessions read a card's chat from its record, which changes with each turn.
 	const cardChats = list?.filter((chat) => chat.itemKey).map((chat) => `${chat.id}:${chatAnswers(chat)}:${chat.turns}`).sort().join();
 	useEffect(() => { if (cardChats !== undefined) window.dispatchEvent(new Event(cardChatsMovedEvent)); }, [cardChats]);
-	useEffect(() => {
-		if (!enabled) return;
-		const whenVisible = () => { if (document.visibilityState !== 'hidden') refresh(); };
-		refresh();
-		const timer = window.setInterval(whenVisible, working ? workingPollMs : idlePollMs);
-		document.addEventListener('visibilitychange', whenVisible);
-		const stopListening = onHarnessMoved(refresh);
-		return () => {
-			window.clearInterval(timer);
-			stopListening();
-			document.removeEventListener('visibilitychange', whenVisible);
-		};
-	}, [enabled, refresh, working]);
+	usePoll(enabled, refresh, working ? workingPollMs : idlePollMs);
+	useEffect(() => { if (enabled) return onHarnessMoved(refresh); }, [enabled, refresh]);
 
 	return useMemo(() => ({ list: enabled ? list : undefined, refresh, put, rename, link, remove, picked, pick, pickedLevel, pickLevel, drafts }), [drafts, enabled, link, list, picked, pickedLevel, put, refresh, remove, rename]);
 }

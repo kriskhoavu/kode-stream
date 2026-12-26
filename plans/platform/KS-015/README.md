@@ -176,7 +176,7 @@ stream for each chat, three panes and the window would hold eight, and no other 
 
 The list is read while the nav is on the screen and not collapsed, while a pane shows a Claude session, and while the
 page **All conversations** is open. The interval is the idle one of the chats, 15 seconds
-(`web/src/features/chat/useChats.ts:9`).
+(`web/src/features/chat/useChats.ts:10`).
 
 ## Non-Goals
 

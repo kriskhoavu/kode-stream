@@ -238,7 +238,7 @@ Evidence: `internal/chat/stream.go:17`, `internal/chat/stream.go:39`.
 
 [live] An event's id is `<turn>:<number>`. After a reconnect, `Last-Event-ID` continues a turn that still runs. Events live in memory until the turn ends. After that, the transcript is the only source. Evidence: `internal/chat/stream.go:39`, `internal/chat/stream.go:175`.
 
-[live] The list of chats has no stream. The browser reads it every 3 seconds while a chat works or a terminal holds one, every 15 seconds otherwise, and when the harness moves. Evidence: `web/src/features/chat/useChats.ts:8`, `web/src/features/chat/useChats.ts:65`.
+[live] The list of chats has no stream. The browser reads it every 3 seconds while a chat works or a terminal holds one, every 15 seconds otherwise, and when the harness moves. Evidence: `web/src/features/chat/useChats.ts:9`, `web/src/features/chat/useChats.ts:65`.
 
 ## Chat Tools
 <!-- chunkId: workspace-chat-reference-tools -->
