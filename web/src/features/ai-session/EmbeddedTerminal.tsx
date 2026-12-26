@@ -1,4 +1,4 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode, Ref } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Columns2, Copy, Minus, PanelRight, Square, SquareTerminal, X } from 'lucide-react';
 import type { Terminal } from '@xterm/xterm';
@@ -9,9 +9,11 @@ import type { EmbeddedAISessionResult, EmbeddedAISessionState } from '../../lib/
 import { notifyEmbeddedSessionEnded } from './terminalSessions';
 import { readTerminalTheme, watchTheme } from './terminalTheme';
 
+export type TerminalMode = 'floating' | 'side_panel' | 'maximized';
+
 type ServerFrame = { type: 'output' | 'state' | 'warning' | 'exit'; data?: string; encoding?: string; state?: EmbeddedAISessionState; exitCode?: number; message?: string };
 
-export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onStartMove, onToggleDockMode, onToggleMinimize, onToggleMaximize, onClose, onStateChange, cancelOnClose = true, compact = false }: { initial: EmbeddedAISessionResult; visible: boolean; mode: 'floating' | 'side_panel' | 'maximized'; title: string; subtitle: string; onStartMove: (x: number, y: number) => void; onToggleDockMode: () => void; onToggleMinimize: () => void; onToggleMaximize: () => void; onClose: () => void; onStateChange?: (state: EmbeddedAISessionState, exitCode?: number) => void; cancelOnClose?: boolean; compact?: boolean }) {
+export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onStartMove, onToggleDockMode, onToggleMinimize, onToggleMaximize, onClose, onStateChange, onTitle, cover, cancelOnClose = true, compact = false }: { initial: EmbeddedAISessionResult; visible: boolean; mode: TerminalMode; title: string; subtitle: string; onStartMove: (x: number, y: number) => void; onToggleDockMode: () => void; onToggleMinimize: () => void; onToggleMaximize: () => void; onClose: () => void; onStateChange?: (state: EmbeddedAISessionState, exitCode?: number) => void; /** Called with the title the agent gives its terminal. */ onTitle?: (title: string) => void; /** Shown in the terminal's place. The terminal stays connected and keeps its size under it. */ cover?: ReactNode; cancelOnClose?: boolean; compact?: boolean }) {
 	const [state, setState] = useState<EmbeddedAISessionState>(initial.session.state);
 	const [connection, setConnection] = useState<'connecting' | 'connected' | 'reconnecting' | 'closed'>('connecting');
 	const [exitCode, setExitCode] = useState<number | undefined>(initial.session.exitCode);
@@ -23,11 +25,14 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 	const socketRef = useRef<WebSocket | null>(null);
 	const stateRef = useRef<EmbeddedAISessionState>(initial.session.state);
 	const onStateChangeRef = useRef(onStateChange);
+	const onTitleRef = useRef(onTitle);
 	const sessionId = initial.session.id;
 	const grantToken = initial.grant.token;
 	const active = state === 'starting' || state === 'running';
+	const covered = cover !== undefined;
 
 	useEffect(() => { onStateChangeRef.current = onStateChange; }, [onStateChange]);
+	useEffect(() => { onTitleRef.current = onTitle; }, [onTitle]);
 	useEffect(() => {
 		stateRef.current = initial.session.state;
 		setState(initial.session.state);
@@ -45,7 +50,7 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 		if (!hostRef.current) return;
 		setConnection('connecting');
 		setMessage('');
-		let disposed = false; let retry: number | undefined; let terminal: Terminal | undefined; let observer: ResizeObserver | undefined; let dataDisposable: { dispose(): void } | undefined; let resizeDisposable: { dispose(): void } | undefined; let stopTheme: (() => void) | undefined;
+		let disposed = false; let retry: number | undefined; let terminal: Terminal | undefined; let observer: ResizeObserver | undefined; let dataDisposable: { dispose(): void } | undefined; let resizeDisposable: { dispose(): void } | undefined; let titleDisposable: { dispose(): void } | undefined; let stopTheme: (() => void) | undefined;
 		// The reconnect window restarts at each disconnect, so a long-watched session survives a drop.
 		let deadline = 0; let token = grantToken;
 		const send = (value: unknown) => { if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(value)); };
@@ -82,9 +87,10 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 			const fit = new fitModule.FitAddon(); fitRef.current = fit; terminal.loadAddon(fit); terminal.open(hostRef.current); fit.fit(); terminal.focus(); terminalRef.current = terminal;
 			dataDisposable = terminal.onData((data) => send({ type: 'input', data: btoa(unescape(encodeURIComponent(data))) }));
 			resizeDisposable = terminal.onResize(({ cols, rows }) => sendResize(cols, rows));
+			titleDisposable = terminal.onTitleChange((next) => onTitleRef.current?.(next));
 			observer = new ResizeObserver(() => fit.fit()); observer.observe(hostRef.current); connect(terminal);
 		}).catch(() => setMessage('The terminal emulator could not be loaded.'));
-		return () => { disposed = true; stopTheme?.(); if (retry) window.clearTimeout(retry); observer?.disconnect(); dataDisposable?.dispose(); resizeDisposable?.dispose(); socketRef.current?.close(); terminal?.dispose(); terminalRef.current = null; fitRef.current = null; };
+		return () => { disposed = true; stopTheme?.(); if (retry) window.clearTimeout(retry); observer?.disconnect(); dataDisposable?.dispose(); resizeDisposable?.dispose(); titleDisposable?.dispose(); socketRef.current?.close(); terminal?.dispose(); terminalRef.current = null; fitRef.current = null; };
 	}, [grantToken, sessionId]);
 
 	useEffect(() => {
@@ -93,25 +99,39 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 	}, []);
 
 	useEffect(() => {
-		if (!visible) return;
+		if (!visible || covered) return;
 		const frame = requestAnimationFrame(() => { fitRef.current?.fit(); terminalRef.current?.focus(); });
 		return () => cancelAnimationFrame(frame);
-	}, [mode, visible]);
+	}, [covered, mode, visible]);
 
 	const close = () => { if (cancelOnClose && active && !window.confirm('Cancel the running AI session and close the terminal?')) return; if (cancelOnClose && active) { notifyEmbeddedSessionEnded(sessionId); void api.cancelEmbeddedAISession(sessionId).finally(() => notifyEmbeddedSessionEnded(sessionId)); } onClose(); };
+
+	return <section className={`embedded-terminal-panel${visible ? ' active' : ''}${compact ? ' embedded-terminal-compact' : ''}`} aria-hidden={!visible} role={visible ? 'dialog' : undefined} aria-modal={visible && !compact ? 'true' : undefined} aria-labelledby={visible ? `embedded-terminal-title-${initial.session.id}` : undefined}>
+		<TerminalHeader titleId={`embedded-terminal-title-${initial.session.id}`} title={title} subtitle={subtitle} status={stateLabel(state, connection, exitCode)} mode={mode} compact={compact} controlsRef={controlsRef} onStartMove={onStartMove} onToggleDockMode={onToggleDockMode} onToggleMinimize={onToggleMinimize} onToggleMaximize={onToggleMaximize} onClose={close} />
+		<div ref={hostRef} className="embedded-terminal-canvas" aria-label="AI terminal output" inert={covered} />
+		{covered && <div className="embedded-terminal-cover">{cover}</div>}
+		{message && <p className="error" role="alert">{message}</p>}
+	</section>;
+}
+
+/** A terminal's title and state, with the window's controls. Compact, it only hides the terminal. */
+export function TerminalHeader({ titleId, title, subtitle, status, mode, compact = false, controlsRef, onStartMove, onToggleDockMode, onToggleMinimize, onToggleMaximize, onClose }: { titleId?: string; title: string; subtitle: string; status: string; mode: TerminalMode; compact?: boolean; controlsRef?: Ref<HTMLButtonElement>; onStartMove: (x: number, y: number) => void; onToggleDockMode: () => void; onToggleMinimize: () => void; onToggleMaximize: () => void; onClose?: () => void }) {
 	const startMove = (event: ReactPointerEvent<HTMLElement>) => {
-		const target = event.target as HTMLElement;
-		if (target.closest('button')) return;
-		if (mode !== 'floating') return;
+		if ((event.target as HTMLElement).closest('button') || mode !== 'floating') return;
 		event.preventDefault();
 		onStartMove(event.clientX, event.clientY);
 	};
-
-	return <section className={`embedded-terminal-panel${visible ? ' active' : ''}${compact ? ' embedded-terminal-compact' : ''}`} aria-hidden={!visible} role={visible ? 'dialog' : undefined} aria-modal={visible && !compact ? 'true' : undefined} aria-labelledby={visible ? `embedded-terminal-title-${initial.session.id}` : undefined}>
-		<header onPointerDown={startMove}><div className="embedded-terminal-heading"><span className="embedded-terminal-heading-icon"><SquareTerminal size={19} /></span><div><h2 id={`embedded-terminal-title-${initial.session.id}`}>{title}</h2><p>{subtitle} · <span role="status" aria-live="polite">{stateLabel(state, connection, exitCode)}</span></p></div></div><div className="embedded-terminal-window-actions">{!compact && <><button ref={controlsRef} className="icon-button" type="button" title="Minimize" aria-label="Minimize embedded terminal" onClick={onToggleMinimize}><Minus size={18} strokeWidth={1.8} /></button><button className="icon-button" type="button" title={mode === 'side_panel' ? 'Float window' : 'Dock to right side'} aria-label={mode === 'side_panel' ? 'Float embedded terminal window' : 'Dock embedded terminal to right side'} onClick={onToggleDockMode}>{mode === 'side_panel' ? <Columns2 size={16} strokeWidth={1.8} /> : <PanelRight size={16} strokeWidth={1.8} />}</button><button className="icon-button" type="button" title={mode === 'maximized' ? 'Restore' : 'Maximize'} aria-label={mode === 'maximized' ? 'Restore embedded terminal size' : 'Maximize embedded terminal'} onClick={onToggleMaximize}>{mode === 'maximized' ? <Copy size={16} strokeWidth={1.8} /> : <Square size={15} strokeWidth={1.8} />}</button></>}<button ref={compact ? controlsRef : undefined} className="icon-button embedded-terminal-close" type="button" title={compact ? 'Hide terminal' : 'Close'} aria-label={compact ? 'Hide terminal' : 'Close embedded terminal'} onClick={close}><X size={18} strokeWidth={1.8} /></button></div></header>
-		<div ref={hostRef} className="embedded-terminal-canvas" aria-label="AI terminal output" />
-		{message && <p className="error" role="alert">{message}</p>}
-	</section>;
+	return <header onPointerDown={startMove}>
+		<div className="embedded-terminal-heading"><span className="embedded-terminal-heading-icon"><SquareTerminal size={19} /></span><div><h2 id={titleId}>{title}</h2><p>{subtitle} · <span role="status" aria-live="polite">{status}</span></p></div></div>
+		<div className="embedded-terminal-window-actions">
+			{!compact && <>
+				<button ref={controlsRef} className="icon-button" type="button" title="Minimize" aria-label="Minimize the window" onClick={onToggleMinimize}><Minus size={18} strokeWidth={1.8} /></button>
+				<button className="icon-button" type="button" title={mode === 'side_panel' ? 'Float' : 'Dock on the right'} aria-label={mode === 'side_panel' ? 'Float the window' : 'Dock the window on the right'} onClick={onToggleDockMode}>{mode === 'side_panel' ? <Columns2 size={16} strokeWidth={1.8} /> : <PanelRight size={16} strokeWidth={1.8} />}</button>
+				<button className="icon-button" type="button" title={mode === 'maximized' ? 'Restore' : 'Maximize'} aria-label={mode === 'maximized' ? 'Restore the window size' : 'Maximize the window'} onClick={onToggleMaximize}>{mode === 'maximized' ? <Copy size={16} strokeWidth={1.8} /> : <Square size={15} strokeWidth={1.8} />}</button>
+			</>}
+			{onClose && <button ref={compact ? controlsRef : undefined} className="icon-button embedded-terminal-close" type="button" title={compact ? 'Hide terminal' : 'Close'} aria-label={compact ? 'Hide terminal' : 'Close the window'} onClick={onClose}><X size={18} strokeWidth={1.8} /></button>}
+		</div>
+	</header>;
 }
 
 function stateLabel(state: EmbeddedAISessionState, connection: string, exitCode?: number) {

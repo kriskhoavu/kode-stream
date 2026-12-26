@@ -1,0 +1,116 @@
+/* The window's top row: its sessions, and what the window shows of the one in front. */
+.session-window-bar {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	border-bottom: 1px solid var(--line);
+	background: var(--surface-2);
+}
+
+.session-window-bar .embedded-terminal-tabs {
+	flex: 1;
+	border-bottom: 0;
+}
+
+.session-window-views {
+	display: inline-flex;
+	flex: none;
+	margin: 0 8px;
+	padding: 2px;
+	border: 1px solid var(--line);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
+}
+
+.session-window-views button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	border: 0;
+	border-radius: calc(6px * var(--radius-scale));
+	background: none;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.session-window-views button.active {
+	background: var(--surface-2);
+	color: var(--text);
+	font-weight: 600;
+}
+
+/* Changes lies over the terminal, which keeps its size under it: a new size would redraw the agent's screen. */
+.embedded-terminal-shell .embedded-terminal-canvas,
+.embedded-terminal-cover,
+.session-window-connecting {
+	grid-area: 2 / 1;
+}
+
+.embedded-terminal-cover {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	padding: 12px;
+	overflow: auto;
+	background: var(--surface);
+}
+
+.embedded-terminal-cover > .session-changes-panel {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.embedded-terminal-cover .session-changes-body {
+	flex: 1;
+	align-items: stretch;
+	min-height: 0;
+}
+
+.embedded-terminal-cover .session-changes-file-list {
+	max-height: none;
+	min-height: 0;
+	overflow: auto;
+}
+
+.embedded-terminal-cover .session-changes-diff {
+	position: static;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.embedded-terminal-cover .session-changes-diff pre {
+	flex: 1;
+	max-height: none;
+	min-height: 0;
+}
+
+.session-window-connecting {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 10px;
+	padding: 24px;
+}
+
+/* A row that shows a window already open draws the eye to it once. */
+.session-window-pulse {
+	animation: session-window-pulse .9s ease-out 1;
+}
+
+@keyframes session-window-pulse {
+	from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent), var(--sheet-shadow); }
+	to { box-shadow: 0 0 0 14px transparent, var(--sheet-shadow); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.session-window-pulse {
+		animation: none;
+		outline: 3px solid var(--accent);
+	}
+}

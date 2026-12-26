@@ -8,14 +8,14 @@ afterEach(cleanup);
 
 describe('AgentsTab modes', () => {
 	it('is the hand-driven tab alone without a headless run', () => {
-		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onLaunched={vi.fn()} onError={vi.fn()} />);
+		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onError={vi.fn()} />);
 		expect(screen.queryByRole('tablist', { name: 'Agents mode' })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'New session' })).toBeInTheDocument();
 	});
 
 	it('opens on the headless run and switches to the sessions', () => {
 		const onModeChange = vi.fn();
-		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onLaunched={vi.fn()} onError={vi.fn()} harnessRun={<p>The run</p>} onModeChange={onModeChange} />);
+		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onError={vi.fn()} harnessRun={<p>The run</p>} onModeChange={onModeChange} />);
 		expect(screen.getByRole('tab', { name: 'Headless run' })).toHaveAttribute('aria-selected', 'true');
 		expect(screen.getByText('The run')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'New session' })).not.toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('AgentsTab modes', () => {
 
 	it('offers Run headless beside New session until the card has a run', () => {
 		const onRunHeadless = vi.fn();
-		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onLaunched={vi.fn()} onError={vi.fn()} onRunHeadless={onRunHeadless} />);
+		render(<AgentsTab itemId="p1" onFocus={vi.fn()} onError={vi.fn()} onRunHeadless={onRunHeadless} />);
 		const headless = screen.getByRole('button', { name: 'Run headless' });
 		expect(headless).toHaveTextContent('Run headlessIt works alone');
 		expect(headless).not.toHaveClass('secondary');

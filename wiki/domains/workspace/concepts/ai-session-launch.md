@@ -9,7 +9,7 @@ sourceRef: |
   PM-020 (plan retired) | Embedded terminal
   PM-027 (plan retired) | Launch composer and layouts
   KS-012 (plan retired) | The image holds the engines it names
-lastVerified: 2026-12-17
+lastVerified: 2026-12-26
 ---
 
 # Launch AI Sessions
@@ -40,13 +40,19 @@ An external launch hands the process to the terminal adapter. An embedded launch
 
 Settings, under **AI tools**, offers the available profiles of each provider's engine. Empty keeps the CLI's own sign-in, and the terminal inherits the server's environment. A profile that is not configured or stopped refuses the launch and names its fields, never a value. An external terminal's wrapper script exports the profile's variables and clears the catalog's others. The script deletes itself when it starts. An embedded terminal gets the same environment directly. A server with sign-in serves no terminal, and `KS_DISABLE=terminal` turns terminals off on any server. See [[platform-harness]] for the catalog and the providers file.
 
-## Embedded Presentation
+## The Session Window
 <!-- chunkId: workspace-ai-session-launch-layout -->
-<!-- keywords: floating terminal, side panel, maximize, minimize -->
+<!-- keywords: session window, floating, docked, maximize, minimize, changes tab, one terminal -->
 
-[live] An embedded session can float, dock right, maximize or minimize without restarting its process. Evidence: `web/src/features/ai-session/EmbeddedTerminalDock.tsx:9`.
+[live] One window draws the embedded sessions, on every page, with a tab for each open session. A session started from a card or a plan opens there, and so does a conversation resumed from a card or a session list. Evidence: `web/src/features/ai-session/SessionWindow.tsx:22`, `web/src/features/ai-session/terminalSessions.ts:82`.
 
-Canvas and the Sessions view are further views of the same session, not other launch contracts. See [[workspace-terminal-canvas]] and [[workspace-session-focus]].
+[live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. A card's drawer stands beside the docked window. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`.
+
+[live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:19`, `web/src/features/ai-session/terminalSessions.ts:75`, `web/src/features/ai-session/sessionWindow.css`.
+
+[live] The window shows a session's **Terminal** or its **Changes**, which are what changed on the checkout since the session launched. The terminal stays connected under Changes. Evidence: `web/src/features/ai-session/SessionWindow.tsx:97`.
+
+[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-session-launch-not-supported -->
@@ -56,9 +62,9 @@ Canvas and the Sessions view are further views of the same session, not other la
 
 ## Known conflicts
 <!-- chunkId: workspace-ai-session-launch-known-conflicts -->
-<!-- keywords: terminal dock, sole presentation, layouts -->
+<!-- keywords: session window, canvas node, harness review -->
 
-- "The terminal dock is the only place an embedded session shows." Canvas, the Workbench and the Sessions view show it too.
+- "The session window is the only place that draws a terminal." A Canvas node and a session in a harness run's worktree draw their own.
 
 ## Related pages
 

@@ -12,13 +12,18 @@ import { useCapability } from '../../app/runtimeCapabilities';
 
 // AISessionLaunchControl is the interactive mode's tile. The tile opens the dialog, so a person reads the settings before
 // a session starts. Once a choice is saved, a button at the tile's edge starts a session with it in one click.
-export function AISessionLaunchControl({ itemId, disabled, onLaunched, onError, onEmbeddedLaunched, buttonLabel = 'Open AI session' }: { itemId: string; disabled?: boolean; onLaunched: (message: string) => void; onError: (error: unknown) => void; onEmbeddedLaunched?: (result: EmbeddedAISessionResult) => void; buttonLabel?: string }) {
+export function AISessionLaunchControl({ itemId, disabled, onLaunched, onError, onEmbeddedLaunched, buttonLabel = 'Open AI session' }: { itemId: string; disabled?: boolean; onLaunched: (message: string) => void; onError: (error: unknown) => void; /** Called once an embedded session is open in the window. */ onEmbeddedLaunched?: (result: EmbeddedAISessionResult) => void; buttonLabel?: string }) {
   const aiAllowed = useCapability('ai');
-  const showEmbedded = onEmbeddedLaunched ?? openEmbeddedSession;
   const [preference, setPreference] = useState<AISessionLaunchInput | null>(readAISessionPreference);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [launching, setLaunching] = useState(false);
   const savedChoice = preference ? preferenceLabel(preference) : '';
+
+  const embeddedLaunched = (result: EmbeddedAISessionResult, provider: string) => {
+    openEmbeddedSession(result);
+    onEmbeddedLaunched?.(result);
+    onLaunched(`${label(provider)} opened in its window.`);
+  };
 
   const quickLaunch = async () => {
     if (!preference) return;
@@ -27,7 +32,7 @@ export function AISessionLaunchControl({ itemId, disabled, onLaunched, onError, 
 		const launchPreference = preference.includeJiraDescription ? await withCurrentJiraDescription(itemId, preference) : preference;
 		if (preference.surface === 'embedded') {
 			const result = await api.startEmbeddedAISession(itemId, { provider: launchPreference.provider, contextMode: launchPreference.contextMode, presetId: launchPreference.presetId, promptDraft: launchPreference.promptDraft, customPrompt: launchPreference.customPrompt, selectedSkills: undefined, selectedAgents: undefined, columns: 80, rows: 24 });
-			showEmbedded(result); onLaunched(`${label(preference.provider)} opened in the embedded terminal.`);
+			embeddedLaunched(result, preference.provider);
 		} else {
 			const result = await api.launchAISession(itemId, { provider: launchPreference.provider, terminal: launchPreference.terminal, contextMode: launchPreference.contextMode, presetId: launchPreference.presetId, promptDraft: launchPreference.promptDraft, customPrompt: launchPreference.customPrompt, selectedSkills: undefined, selectedAgents: undefined });
 			onLaunched(launchMessage(result));
@@ -44,7 +49,7 @@ export function AISessionLaunchControl({ itemId, disabled, onLaunched, onError, 
 		const next = { provider: input.provider, terminal: input.terminal, contextMode: input.contextMode, surface: input.surface ?? 'external', presetId: input.presetId, promptDraft: input.promptDraft, customPrompt: input.customPrompt, includeJiraDescription: input.includeJiraDescription };
     saveAISessionPreference(next);
     setPreference(next);
-		if ('session' in result) { showEmbedded(result); onLaunched(`${label(input.provider)} opened in the embedded terminal.`); }
+		if ('session' in result) embeddedLaunched(result, input.provider);
 		else onLaunched(launchMessage(result));
   };
 

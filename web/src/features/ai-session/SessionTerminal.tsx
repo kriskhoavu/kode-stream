@@ -3,9 +3,11 @@ import { Square } from 'lucide-react';
 import { api } from '../../shared/api';
 import type { EmbeddedAISessionResult, EmbeddedAISessionState, SafeSessionRecord } from '../../lib/types';
 import { EmbeddedTerminal } from './EmbeddedTerminal';
+import { SessionLifecycle } from './SessionLifecycle';
 import { notifyEmbeddedSessionEnded } from './terminalSessions';
 
-// Canvas nodes use this too, hence the `nodrag nopan nowheel` classes and the pointer guards.
+// A canvas node and a headless run hold this terminal: a session a person starts from a card is in the window instead.
+// The canvas needs the `nodrag nopan nowheel` classes and the pointer guards.
 export function SessionTerminal({ record, visible, onClose = () => {}, onReload, classPrefix = 'canvas-session-terminal', ariaLabel }: { record: SafeSessionRecord; visible: boolean; onClose?: () => void; onReload: () => Promise<unknown> | void; classPrefix?: string; ariaLabel?: string }) {
 	const [result, setResult] = useState<EmbeddedAISessionResult>();
 	const [attaching, setAttaching] = useState(false);
@@ -70,7 +72,7 @@ export function SessionTerminal({ record, visible, onClose = () => {}, onReload,
 	return <section className={`${classPrefix} nodrag nopan nowheel`} hidden={!visible} aria-label={ariaLabel ?? `${record.provider} Canvas terminal`} onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
 		{result && <EmbeddedTerminal initial={result} visible={visible} mode="side_panel" title={`${record.provider} terminal`} subtitle={record.requestedBranch} cancelOnClose={false} compact onStartMove={() => {}} onToggleDockMode={() => {}} onToggleMinimize={() => {}} onToggleMaximize={() => {}} onClose={onClose} onStateChange={stateChanged} />}
 		{attaching && <p role="status">Connecting to terminal…</p>}
-		{!record.live && <div className={`${classPrefix}-lifecycle`}><strong>Terminal session {record.state}</strong><span>Branch {record.requestedBranch}</span>{record.exitCode !== undefined && <span>Exit code {record.exitCode}</span>}{record.state === 'interrupted' && <p>The application restarted without this process. Reconnect is unavailable; launch a new session.</p>}</div>}
+		{!record.live && <SessionLifecycle record={record} classPrefix={classPrefix} />}
 		{error && <div className={`${classPrefix}-error`} role="alert"><span>{error}</span>{record.live && <button type="button" onClick={() => { setError(''); setRetry((value) => value + 1); }}>Retry connection</button>}</div>}
 		{active && <div className={`${classPrefix}-actions`}><button className="danger-confirm" type="button" onClick={() => void cancel()}><Square size={13} /> Cancel process</button></div>}
 	</section>;

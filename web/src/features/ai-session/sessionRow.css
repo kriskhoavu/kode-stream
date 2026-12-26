@@ -1,0 +1,62 @@
+.session-row {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+	width: 100%;
+	padding: 9px 10px;
+	border: 1px solid var(--line);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
+	color: var(--text);
+	text-align: left;
+	cursor: pointer;
+}
+
+.session-row:hover {
+	border-color: color-mix(in srgb, var(--info) 40%, var(--line));
+}
+
+.session-row-text {
+	display: grid;
+	justify-items: start;
+	gap: 3px;
+	min-width: 0;
+}
+
+.session-row-text > * {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.session-row strong {
+	font-size: 13px;
+}
+
+.session-row-facts,
+.session-row-now {
+	font-size: 12px;
+}
+
+.session-row-facts {
+	color: var(--muted);
+}
+
+.session-row-needs {
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--warning) 16%, var(--surface));
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.session-row-place {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--info);
+	font-size: 11px;
+	font-weight: 600;
+}

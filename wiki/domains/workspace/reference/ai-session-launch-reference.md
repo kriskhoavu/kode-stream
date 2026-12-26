@@ -39,9 +39,21 @@ Closing a normal embedded window cancels its process unless the owning surface k
 
 ## Presentation Modes
 <!-- chunkId: workspace-ai-launch-reference-presentation -->
-<!-- keywords: floating geometry, side panel, maximized, responsive -->
+<!-- keywords: window shape, docked width, clamping, local storage, session storage -->
 
-[live] The dock stores floating geometry, resizes the right panel and maximizes a side panel that is too narrow. Evidence: `web/src/features/ai-session/EmbeddedTerminalDock.tsx:29`.
+[live] The session window has four modes. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:3`.
+
+| Mode         | How it is drawn                                                                        |
+|--------------|----------------------------------------------------------------------------------------|
+| `floating`   | At its own place and size, at least 520 by 340 px. It moves, and resizes from a corner |
+| `side_panel` | Docked on the right, at least 420 px wide. It resizes from its left edge               |
+| `maximized`  | Over the whole viewport                                                                |
+| `minimized`  | As a corner chip, with every terminal connected. It restores to the last expanded mode |
+
+- The browser stores the mode, place, size and docked width in `localStorage`, under `kodeStream.sessionWindow.shape`. The window keeps them inside the viewport when it loads and when the viewport changes. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:34`, `web/src/features/ai-session/terminalSessions.ts:143`.
+- A docked window leaves 484 px for the card's drawer. A viewport too narrow for both draws the window maximized. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:21`, `web/src/features/ai-session/sessionWindowShape.ts:63`.
+- The drawer reads the docked window's width and takes its right edge from it. Evidence: `web/src/features/ai-session/terminalSessions.ts:178`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`.
+- A browser tab keeps the records of the live sessions its window holds in `sessionStorage`, under `kodeStream.sessionWindow.sessions`. A reload connects each with a fresh grant and drops one that has ended. Evidence: `web/src/features/ai-session/terminalSessions.ts:151`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-launch-reference-not-supported -->

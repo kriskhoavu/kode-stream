@@ -5,6 +5,7 @@ import { EmbeddedTerminal } from './EmbeddedTerminal';
 
 const write = vi.fn();
 const fit = vi.fn();
+const titleListeners: ((title: string) => void)[] = [];
 const terminalConstructor = vi.fn();
 vi.mock('@xterm/xterm', () => ({ Terminal: class {
 	cols = 80; rows = 24;
@@ -13,6 +14,7 @@ vi.mock('@xterm/xterm', () => ({ Terminal: class {
 	write = write;
 	onData() { return { dispose() {} }; }
 	onResize() { return { dispose() {} }; }
+	onTitleChange(listener: (title: string) => void) { titleListeners.push(listener); return { dispose() {} }; }
 } }));
 vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit = fit; } }));
 vi.mock('../../shared/api', () => ({ api: { cancelEmbeddedAISession: vi.fn(), embeddedAISessionGrant: vi.fn() } }));
@@ -75,7 +77,7 @@ describe('EmbeddedTerminal', () => {
 		const onClose = vi.fn();
 		const view = render(<EmbeddedTerminal initial={initial} {...terminalProps} onClose={onClose} />);
 		await waitFor(() => expect(TestSocket.instances).toHaveLength(1));
-		fireEvent.click(screen.getByRole('button', { name: 'Close embedded terminal' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Close the window' }));
 		expect(window.confirm).toHaveBeenCalled(); expect(onClose).toHaveBeenCalled();
 		await waitFor(() => expect(api.cancelEmbeddedAISession).toHaveBeenCalledWith('session-1'));
 		view.unmount(); expect(TestSocket.instances[0].close).toHaveBeenCalled();
@@ -87,13 +89,13 @@ describe('EmbeddedTerminal', () => {
 		const onToggleMinimize = vi.fn(); const onToggleMaximize = vi.fn();
 		const view = render(<EmbeddedTerminal initial={initial} {...terminalProps} onToggleMinimize={onToggleMinimize} onToggleMaximize={onToggleMaximize} onClose={vi.fn()} />);
 		await waitFor(() => expect(fit).toHaveBeenCalled());
-		fireEvent.click(screen.getByRole('button', { name: 'Minimize embedded terminal' }));
-		fireEvent.click(screen.getByRole('button', { name: 'Maximize embedded terminal' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Minimize the window' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Maximize the window' }));
 		expect(onToggleMinimize).toHaveBeenCalled(); expect(onToggleMaximize).toHaveBeenCalled();
 		const calls = fit.mock.calls.length;
 		view.rerender(<EmbeddedTerminal initial={initial} {...terminalProps} mode="maximized" onClose={vi.fn()} />);
 		await waitFor(() => expect(fit.mock.calls.length).toBeGreaterThan(calls));
-		expect(screen.getByRole('button', { name: 'Restore embedded terminal size' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Restore the window size' })).toBeInTheDocument();
 	});
 
 	it('keeps one channel when lifecycle projections replace the result object', async () => {
@@ -109,4 +111,26 @@ describe('EmbeddedTerminal', () => {
 		expect(terminalConstructor).toHaveBeenCalledTimes(1);
 	});
 
+	it('reports the title the agent gives its terminal', async () => {
+		vi.stubGlobal('WebSocket', TestSocket);
+		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		const onTitle = vi.fn();
+		render(<EmbeddedTerminal initial={initial} {...terminalProps} onTitle={onTitle} onClose={vi.fn()} />);
+		await waitFor(() => expect(TestSocket.instances).toHaveLength(1));
+		act(() => { titleListeners.at(-1)?.('Fix the retry test'); });
+		expect(onTitle).toHaveBeenCalledWith('Fix the retry test');
+	});
+
+	it('stays connected and takes no input under a cover', async () => {
+		vi.stubGlobal('WebSocket', TestSocket);
+		vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+		const view = render(<EmbeddedTerminal initial={initial} {...terminalProps} onClose={vi.fn()} />);
+		await waitFor(() => expect(TestSocket.instances).toHaveLength(1));
+		view.rerender(<EmbeddedTerminal initial={initial} {...terminalProps} cover={<p>What it changed</p>} onClose={vi.fn()} />);
+		expect(screen.getByText('What it changed')).toBeInTheDocument();
+		expect(document.querySelector('.embedded-terminal-canvas')).toHaveAttribute('inert');
+		expect(TestSocket.instances).toHaveLength(1);
+		expect(TestSocket.instances[0].close).not.toHaveBeenCalled();
+		expect(terminalConstructor).toHaveBeenCalledTimes(1);
+	});
 });

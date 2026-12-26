@@ -30,7 +30,7 @@ export type HeadlessStart = { onStart: () => void; label?: string } | { disabled
 // ItemAgentsView is an item page with its agents: Agent Space's session list and detail, kept to the agents of one
 // plan or task. Interactive sessions, conversations in the person's own terminal and the headless run share it. In
 // the plan page's panels it stays on the page while another Work Item tab is chosen, so a change of tab keeps the
-// panels and a held terminal.
+// panels and the chosen agent.
 export function ItemAgentsView({ title, path, actions, shown = true, otherLabel, above, frame, itemId, workspaceId, workspaceName, branch, planKey, agents, work, harness, headless, interactiveDisabledReason, planFlow = false, itemStatus = 'in_progress', verification, onOpenQuality, onOpenChat, onReloadAgents, onBack }: {
 	title: string;
 	path: ReactNode;

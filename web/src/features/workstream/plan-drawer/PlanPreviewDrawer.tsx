@@ -14,7 +14,8 @@ import { api, statusLabels } from '../../../shared/api';
 import type { FileNode, ItemDetail, ItemMetadataUpdateInput, ItemStatus } from '../../../lib/types';
 import { labels, metadataSourceLabel } from '../../../lib/vocabulary';
 import { notifyReliabilityChanged } from '../../reliability/hooks';
-import { AgentPane, AgentsTab, agentFocusKey, useHeldAgentSessions, type AgentFocus, type AgentPaneHarness, type AgentsMode } from '../AgentsPanel';
+import { AgentPane, AgentsTab, type AgentFocus, type AgentPaneHarness, type AgentsMode } from '../AgentsPanel';
+import { showSessionWindow, useDockedWindowWidth } from '../../ai-session/terminalSessions';
 import { HarnessRunTab } from '../HarnessRunTab';
 import { takeOverByHand } from '../takeOver';
 import { type HarnessController } from '../../harness/useHarness';
@@ -28,7 +29,7 @@ import { SlidingGroup } from '../../../components/SlidingMarker';
 export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, agentFocus, onAgentFocus, onAgentsChanged, work, harness, onRunWithHarness, onClose, onOpenFull, onOpenRun, onChanged }: { itemId: string; refreshKey: number; workspaceId?: string; agents?: ItemAgents; agentFocus?: AgentFocus; onAgentFocus: (focus: AgentFocus | undefined) => void; onAgentsChanged: () => Promise<unknown> | void; work?: CardWork; harness: HarnessController; onRunWithHarness?: () => void; onClose: () => void; onOpenFull: () => void; onOpenRun: () => void; onChanged: () => void | Promise<void> }) {
   const canWrite = useCapability('write');
   const [agentsMode, setAgentsMode] = useState<AgentsMode>('run');
-  const harnessRun = work?.run ? <HarnessRunTab work={work} harness={harness} onOpenConversation={(id) => onAgentFocus({ kind: 'harness', id })} onOpenPlan={(id) => onAgentFocus({ kind: 'harness-plan', id })} onOpenFull={onOpenRun} onTakeOver={() => void takeOverByHand(work, harness).then(({ agentRunId }) => { if (agentRunId) { onAgentFocus({ kind: 'harness', id: agentRunId }); } else { setAgentsMode('sessions'); onAgentFocus({ kind: 'launch' }); } })} /> : undefined;
+  const harnessRun = work?.run ? <HarnessRunTab work={work} harness={harness} onOpenConversation={(id) => onAgentFocus({ kind: 'harness', id })} onOpenPlan={(id) => onAgentFocus({ kind: 'harness-plan', id })} onOpenFull={onOpenRun} onTakeOver={() => void takeOverByHand(work, harness).then(({ agentRunId }) => { if (agentRunId) { onAgentFocus({ kind: 'harness', id: agentRunId }); } else { onAgentFocus({ kind: 'agents' }); } })} /> : undefined;
   const paneHarness: AgentPaneHarness = { client: harness.client, run: work?.run, detail: work?.run ? harness.state.details[work.run.id] : undefined, reload: () => (work?.run ? harness.loadRun(work.run.id) : Promise.resolve()) };
   const [plan, setPlan] = useState<ItemDetail | null>(null);
   const [files, setFiles] = useState<FileNode[]>([]);
@@ -46,9 +47,9 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
     setSideTab(tab);
     if (workItemCollapsed) collapseWorkItem(false);
   };
-  const { heldLiveSessionIds, release: releaseHeldSession } = useHeldAgentSessions(agents, agentFocus, itemId);
+  const paneOpen = Boolean(agentFocus) && agentFocus?.kind !== 'agents';
   const [error, setError] = useState('');
-  const { width, style: drawerStyle, startResize } = useResizableDrawer({ initial: 1120 });
+  const { width, style: drawerStyle, startResize } = useResizableDrawer({ initial: 1120, right: useDockedWindowWidth() });
   // The Raw editor grows with the document, so the drawer scrolls instead of a small box.
   const rawEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const autoSaveRefreshTimerRef = useRef<number | null>(null);
@@ -101,8 +102,8 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // Escape in an agent's terminal belongs to the agent, so it must not close the drawer.
-      if (event.target instanceof Element && event.target.closest('.agent-pane-body')) return;
+      // Escape in the session window or an agent's terminal belongs to the agent, so it must not close the drawer.
+      if (event.target instanceof Element && event.target.closest('.embedded-terminal-shell, .agent-pane-body')) return;
       closeDrawerRef.current();
     };
     window.addEventListener('keydown', closeOnEscape);
@@ -117,8 +118,21 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
   }, [tab, editorContent, width]);
 
   useEffect(() => {
-    if (agentFocus) setSideTab('agents');
-  }, [agentFocusKey(agentFocus)]);
+    if (!agentFocus) return;
+    if (agentFocus.kind === 'agents') {
+      setAgentsMode('sessions');
+      openSideTab('agents');
+    } else setSideTab('agents');
+  }, [agentFocus, itemId]);
+
+  // A link may name a session that still runs. It has its window, so the drawer keeps the document.
+  const focusedLive = agentFocus?.kind === 'session' ? agents?.live.find((record) => record.id === agentFocus.id) : undefined;
+  useEffect(() => {
+    if (!focusedLive) return;
+    showSessionWindow(focusedLive);
+    onAgentFocus({ kind: 'agents' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedLive?.id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -270,13 +284,12 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
           </div>
         </header>
         {error && <p className="error drawer-error">{error}</p>}
-        <div className={['plan-drawer-body', agentFocus || sideTab === 'agents' ? 'agents-open' : '', workItemCollapsed ? 'work-item-collapsed' : ''].filter(Boolean).join(' ')}>
-          {(agentFocus || heldLiveSessionIds.length > 0) && (
-          <section className="drawer-main drawer-agent-main" hidden={!agentFocus}>
-            <AgentPane focus={agentFocus} heldSessionIds={heldLiveSessionIds} itemId={itemId} workspaceId={workspaceId ?? plan?.workspaceId} agents={agents} harness={paneHarness} onBack={() => onAgentFocus(undefined)} onFocus={onAgentFocus} onRelease={releaseHeldSession} onReload={onAgentsChanged} />
+        <div className={['plan-drawer-body', paneOpen || sideTab === 'agents' ? 'agents-open' : '', workItemCollapsed ? 'work-item-collapsed' : ''].filter(Boolean).join(' ')}>
+          {paneOpen ? (
+          <section className="drawer-main drawer-agent-main">
+            <AgentPane focus={agentFocus} itemId={itemId} workspaceId={workspaceId ?? plan?.workspaceId} agents={agents} harness={paneHarness} onBack={() => onAgentFocus(undefined)} onReload={onAgentsChanged} />
           </section>
-          )}
-          {agentFocus ? null : (
+          ) : (
           <section className="drawer-main">
             <section className="drawer-section">
               <label className="drawer-file-picker">
@@ -355,7 +368,7 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
                 <ItemGitPanel git={git} className="drawer-git-panel" activityOpenPreference="workstream.drawer.gitActivityOpen" branchPlaceholder="new-branch-name" unavailable={{ className: 'metadata-callout', hint: 'Open details to run Git actions.' }} />
               )}
               {sideTab === 'jira' && <JiraItemPanel itemId={itemId} />}
-              {sideTab === 'agents' && <AgentsTab itemId={itemId} agents={agents} focus={agentFocus} onFocus={onAgentFocus} onError={setError} harnessRun={harnessRun} mode={agentsMode} onModeChange={setAgentsMode} onRunHeadless={onRunWithHarness && !work ? onRunWithHarness : undefined} onLaunched={(result) => { void Promise.resolve(onAgentsChanged()).then(() => onAgentFocus({ kind: 'session', id: result.session.id })); }} />}
+              {sideTab === 'agents' && <AgentsTab itemId={itemId} agents={agents} focus={agentFocus} onFocus={onAgentFocus} onError={setError} harnessRun={harnessRun} mode={agentsMode} onModeChange={setAgentsMode} onRunHeadless={onRunWithHarness && !work ? onRunWithHarness : undefined} />}
             </div>
           </aside>
           )}

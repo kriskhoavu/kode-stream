@@ -1,12 +1,19 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkstreamPage } from './WorkstreamPage';
 import { readStringPreference } from '../shared/preferences/store';
 import type { ClaudeTranscript, ItemSummary, SafeSessionRecord, WorkstreamBranchLoadResult } from '../lib/types';
-import { embeddedSessionAttachEvent, notifyEmbeddedSessionEnded } from '../features/ai-session/terminalSessions';
+import type { HarnessController } from '../features/harness/useHarness';
+import { ItemAgentsView } from '../features/item-workspace/ItemAgentsView';
+import { SessionWindow } from '../features/ai-session/SessionWindow';
+import { closeWindowSession, notifyEmbeddedSessionEnded, setWindowMode } from '../features/ai-session/terminalSessions';
 
-vi.mock('../features/ai-session/SessionTerminal', () => ({
-	SessionTerminal: ({ record, visible }: { record: SafeSessionRecord; visible: boolean }) => <section data-testid={`terminal-${record.id}`} hidden={!visible}><textarea aria-label="Agent terminal input" /></section>
+Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+
+vi.mock('../features/ai-session/EmbeddedTerminal', () => ({
+	TerminalHeader: () => null,
+	EmbeddedTerminal: ({ initial, visible }: { initial: { session: { id: string } }; visible: boolean }) => <section data-testid={`terminal-${initial.session.id}`} hidden={!visible}><textarea aria-label="Agent terminal input" /></section>
 }));
 
 const workspace = { id: 'r1', name: 'Sample', path: '/repo', baselineBranch: 'main', sources: ['plans'], createdAt: '2026-10-01T00:00:00Z' };
@@ -34,11 +41,37 @@ function stubBoard(records: SafeSessionRecord[], transcripts: ClaudeTranscript[]
 	return fetchMock;
 }
 
-function renderBoard() {
-	return render(<WorkstreamPage workspace={workspace} refreshKey={0} onOpenPlan={() => undefined} onWorkspacesChanged={() => undefined} />);
+function board(refreshKey = 0) {
+	return <><WorkstreamPage workspace={workspace} refreshKey={refreshKey} onOpenPlan={() => undefined} onWorkspacesChanged={() => undefined} /><SessionWindow workspaces={[workspace]} /></>;
 }
 
-afterEach(() => { vi.unstubAllGlobals(); });
+function renderBoard() {
+	return render(board());
+}
+
+async function openAgentsTab(title: string) {
+	const drawer = await openDrawer(title);
+	fireEvent.click(within(drawer).getByRole('button', { name: /^Agents/ }));
+	return drawer;
+}
+
+async function openDrawer(title: string) {
+	fireEvent.click(await screen.findByText(title, { selector: '.plan-card *' }));
+	return screen.findByLabelText('Item preview');
+}
+
+beforeEach(() => {
+	localStorage.clear();
+	sessionStorage.clear();
+});
+
+afterEach(() => {
+	act(() => {
+		closeWindowSession('live-1');
+		setWindowMode('floating');
+	});
+	vi.unstubAllGlobals();
+});
 
 describe('WorkstreamPage card agents', () => {
 	it('shows a chip per live session, +N past three, a hollow chip for an active terminal conversation, and nothing for ended ones', async () => {
@@ -52,17 +85,13 @@ describe('WorkstreamPage card agents', () => {
 		expect(screen.queryByRole('button', { name: 'Start an agent session for Card agents' })).not.toBeInTheDocument();
 	});
 
-	it('opens a live session in the drawer from its chip without previewing the card first', async () => {
+	it('shows the window of a live session from its chip, and leaves the drawer closed', async () => {
 		stubBoard([record('live-1', 'claude', true)]);
 		renderBoard();
 		fireEvent.click(await screen.findByRole('button', { name: 'Open the running Claude session' }));
-		const drawer = await screen.findByLabelText('Item preview');
-		expect(within(drawer).getByRole('button', { name: /Agents/ })).toHaveClass('active');
-		expect(within(drawer).getByRole('button', { name: 'Back to document' })).toBeInTheDocument();
-		expect(within(drawer).getByTestId('terminal-live-1')).toBeVisible();
-		expect(within(drawer).queryByText('Document')).not.toBeInTheDocument();
-		fireEvent.click(within(drawer).getByRole('button', { name: 'Back to document' }));
-		expect(within(drawer).getByText('Document')).toBeInTheDocument();
+		const sessionWindow = await screen.findByRole('region', { name: 'Session window' });
+		expect(await within(sessionWindow).findByTestId('terminal-live-1')).toBeVisible();
+		expect(screen.queryByLabelText('Item preview')).not.toBeInTheDocument();
 	});
 
 	it('drops a session from the card as soon as it is reported ended, even while the server still lists it live', async () => {
@@ -76,32 +105,41 @@ describe('WorkstreamPage card agents', () => {
 		expect(screen.queryByRole('button', { name: 'Open the running Claude session' })).not.toBeInTheDocument();
 	});
 
-	it('keeps a live session connected after Back to document, and hands it to the dock when the drawer closes', async () => {
+	it('shows the window from a live row while the document stays in the drawer', async () => {
 		stubBoard([record('live-1', 'claude', true)]);
-		const attached = vi.fn();
-		window.addEventListener(embeddedSessionAttachEvent, attached);
 		renderBoard();
-		fireEvent.click(await screen.findByRole('button', { name: 'Open the running Claude session' }));
-		const drawer = await screen.findByLabelText('Item preview');
-		fireEvent.click(within(drawer).getByRole('button', { name: 'Back to document' }));
+		const drawer = await openAgentsTab('Card agents');
+		const row = await within(drawer).findByRole('button', { name: /^Claude/ });
+		expect(row).toHaveTextContent('No window open');
+		fireEvent.click(row);
+		expect(await screen.findByTestId('terminal-live-1')).toBeVisible();
+		expect(within(drawer).queryByTestId('terminal-live-1')).not.toBeInTheDocument();
 		expect(within(drawer).getByText('Document')).toBeInTheDocument();
-		expect(within(drawer).getByTestId('terminal-live-1')).not.toBeVisible();
-		expect(attached).not.toHaveBeenCalled();
-		fireEvent.click(within(drawer).getAllByRole('button', { name: 'Close preview' })[0]);
-		await waitFor(() => expect(attached).toHaveBeenCalledTimes(1));
-		window.removeEventListener(embeddedSessionAttachEvent, attached);
-		await act(async () => undefined);
+		expect(row).toHaveTextContent('In its window');
+	});
+
+	it('stands beside a window docked on the right', async () => {
+		stubBoard([record('live-1', 'claude', true)]);
+		renderBoard();
+		const drawer = await openAgentsTab('Card agents');
+		expect(drawer.style.getPropertyValue('--drawer-right')).toBe('0px');
+		fireEvent.click(await within(drawer).findByRole('button', { name: /^Claude/ }));
+		await screen.findByTestId('terminal-live-1');
+		act(() => { setWindowMode('side_panel'); });
+		expect(screen.getByRole('region', { name: 'Session window' })).toHaveStyle({ width: '518px' });
+		expect(drawer.style.getPropertyValue('--drawer-right')).toBe('518px');
+		expect(within(drawer).getByRole('button', { name: /^Claude/ })).toHaveTextContent('Docked on the right');
+		act(() => { setWindowMode('minimized'); });
+		expect(drawer.style.getPropertyValue('--drawer-right')).toBe('0px');
 	});
 
 	it('collapses the Work Item panel to a rail, remembers it, and reopens on the tab picked from the rail', async () => {
 		stubBoard([record('live-1', 'claude', true)]);
 		renderBoard();
-		fireEvent.click(await screen.findByRole('button', { name: 'Open the running Claude session' }));
-		const drawer = await screen.findByLabelText('Item preview');
+		const drawer = await openDrawer('Card agents');
 		fireEvent.click(within(drawer).getByRole('button', { name: 'Collapse work item panel' }));
 		expect(within(drawer).queryByRole('tablist', { name: 'Work item side panel' })).not.toBeInTheDocument();
 		expect(drawer.querySelector('.plan-drawer-body')).toHaveClass('work-item-collapsed');
-		expect(within(drawer).getByTestId('terminal-live-1')).toBeVisible();
 		expect(readStringPreference('workstream.drawer.workItemCollapsed')).toBe('1');
 		fireEvent.click(within(drawer).getByRole('button', { name: 'Open Git' }));
 		expect(within(drawer).getByRole('tablist', { name: 'Work item side panel' })).toBeInTheDocument();
@@ -113,43 +151,79 @@ describe('WorkstreamPage card agents', () => {
 	it('keeps the cards and an open drawer on screen when the app refreshes', async () => {
 		const fetchMock = stubBoard([record('live-1', 'claude', true)]);
 		const view = renderBoard();
+		await openAgentsTab('Card agents');
 		fireEvent.click(await screen.findByRole('button', { name: 'Open the running Claude session' }));
-		await screen.findByLabelText('Item preview');
+		const terminal = await screen.findByTestId('terminal-live-1');
 		const boardLoads = () => fetchMock.mock.calls.filter(([url]) => String(url) === '/api/workspaces/r1/workstream/checkout').length;
 		const before = boardLoads();
-		view.rerender(<WorkstreamPage workspace={workspace} refreshKey={1} onOpenPlan={() => undefined} onWorkspacesChanged={() => undefined} />);
+		view.rerender(board(1));
 		expect(document.querySelector('.plan-card.skeleton')).toBeNull();
 		expect(screen.getByRole('button', { name: 'Start an agent session for Quiet card' })).toBeInTheDocument();
 		expect(screen.getByLabelText('Item preview')).toBeInTheDocument();
 		await waitFor(() => expect(boardLoads()).toBe(before + 1));
 		expect(document.querySelector('.plan-card.skeleton')).toBeNull();
-		expect(within(screen.getByLabelText('Item preview')).getByTestId('terminal-live-1')).toBeVisible();
+		expect(screen.getByTestId('terminal-live-1')).toBe(terminal);
 	});
 
-	it('opens the launcher on a card with no live session', async () => {
+	it('opens the Agents tab beside the document from the launcher of a card with no live session', async () => {
 		stubBoard([]);
 		renderBoard();
 		fireEvent.click(await screen.findByRole('button', { name: 'Start an agent session for Quiet card' }));
 		const drawer = await screen.findByLabelText('Item preview');
 		expect(within(drawer).getByRole('button', { name: /New session|Open AI session/ })).toBeInTheDocument();
-		expect(within(drawer).getByText(/Start a session from the Agents tab/)).toBeInTheDocument();
+		expect(within(drawer).getByText('Document')).toBeInTheDocument();
+		// The launcher brings the tab back after the person chose another.
+		fireEvent.click(within(drawer).getByRole('button', { name: /^Info/ }));
+		expect(within(drawer).getByRole('button', { name: /^Agents/ })).not.toHaveClass('active');
+		fireEvent.click(screen.getByRole('button', { name: 'Start an agent session for Quiet card' }));
+		expect(within(drawer).getByRole('button', { name: /^Agents/ })).toHaveClass('active');
 	});
 
-	it('hands a live session to the terminal dock when the drawer closes, and keeps Escape typed into the terminal', async () => {
+	it('keeps the window and its terminal when the drawer closes, and keeps Escape typed into the terminal', async () => {
 		stubBoard([record('live-1', 'claude', true)]);
-		const attached = vi.fn();
-		window.addEventListener(embeddedSessionAttachEvent, attached);
 		renderBoard();
-		fireEvent.click(await screen.findByRole('button', { name: 'Open the running Claude session' }));
-		const drawer = await screen.findByLabelText('Item preview');
-		fireEvent.keyDown(within(drawer).getByLabelText('Agent terminal input'), { key: 'Escape' });
+		const drawer = await openAgentsTab('Card agents');
+		fireEvent.click(await within(drawer).findByRole('button', { name: /^Claude/ }));
+		const terminal = await screen.findByTestId('terminal-live-1');
+		fireEvent.keyDown(screen.getByLabelText('Agent terminal input'), { key: 'Escape' });
 		expect(screen.getByLabelText('Item preview')).toBeInTheDocument();
 		fireEvent.click(within(drawer).getAllByRole('button', { name: 'Close preview' })[0]);
-		await waitFor(() => expect(attached).toHaveBeenCalledTimes(1));
-		expect((attached.mock.calls[0][0] as CustomEvent).detail.grant.token).toBe('fresh');
 		await waitFor(() => expect(screen.queryByLabelText('Item preview')).not.toBeInTheDocument());
-		window.removeEventListener(embeddedSessionAttachEvent, attached);
-		await act(async () => undefined);
+		expect(screen.getByTestId('terminal-live-1')).toBe(terminal);
+		expect(terminal).toBeVisible();
+	});
+
+	it('mounts one terminal while the drawer, the item page and the window show the same session', async () => {
+		const live = record('live-1', 'claude', true);
+		stubBoard([live]);
+		const harness = { client: {}, state: { runs: {}, details: {}, tasks: {}, decisions: {} }, loadRun: vi.fn() } as unknown as HarnessController;
+		render(<>
+			{board()}
+			<div data-testid="item-page"><ItemAgentsView title="Card agents" path="plans" itemId="p1" workspaceId="r1" branch="main" agents={{ key: 'p1', live: [live], ended: [], transcripts: [] }} harness={harness} headless={{ disabledReason: 'Off' }} onReloadAgents={vi.fn()} onBack={vi.fn()} /></div>
+		</>);
+		const drawer = await openAgentsTab('Card agents');
+		const inDrawer = await within(drawer).findByTitle("Show this session's window");
+		const inItemPage = within(screen.getByTestId('item-page')).getByTitle("Show this session's window");
+		fireEvent.click(inItemPage);
+		await screen.findByTestId('terminal-live-1');
+		fireEvent.click(inDrawer);
+		expect(screen.getAllByTestId('terminal-live-1')).toHaveLength(1);
+		expect(screen.getByRole('region', { name: 'Session window' })).toContainElement(screen.getByTestId('terminal-live-1'));
+		expect(inDrawer).toHaveTextContent('In its window');
+		expect(inItemPage).toHaveTextContent('In its window');
+	});
+
+	it('opens an ended session in the pane, which closes back to the document', async () => {
+		stubBoard([record('ended-1', 'codex', false)]);
+		renderBoard();
+		const drawer = await openAgentsTab('Card agents');
+		fireEvent.click(await within(drawer).findByRole('button', { name: /Earlier/ }));
+		fireEvent.click(within(drawer).getByRole('button', { name: /^Codex/ }));
+		expect(within(drawer).getByRole('region', { name: 'Codex session' })).toHaveTextContent('Exited');
+		expect(within(drawer).queryByText('Document')).not.toBeInTheDocument();
+		fireEvent.click(within(drawer).getByRole('button', { name: 'Close agent' }));
+		expect(within(drawer).getByText('Document')).toBeInTheDocument();
+		expect(screen.queryByRole('region', { name: 'Session window' })).not.toBeInTheDocument();
 	});
 });
 

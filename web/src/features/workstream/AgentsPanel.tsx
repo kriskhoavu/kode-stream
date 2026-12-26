@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
-import { ArrowLeft, Bot, ChevronRight, GitCompare, PanelBottomOpen, Plus, TerminalSquare } from 'lucide-react';
+import { Bot, ChevronRight, Plus, X } from 'lucide-react';
 import { ApiError, api } from '../../shared/api';
 import { newIdempotencyKey } from '../../shared/api/idempotency';
 import type { ClaudeTranscript, ClaudeTurn, EmbeddedAISessionResult, HarnessRun, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
@@ -10,10 +10,10 @@ import { RunPlanPanel } from '../harness/RunPlanPanel';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
 import { AgentModeTile, agentModeHints } from '../ai-session/AgentModeTile';
 import { AgentChip, providerLabel } from '../ai-session/providerDisplay';
-import { SessionTerminal } from '../ai-session/SessionTerminal';
+import { SessionLifecycle } from '../ai-session/SessionLifecycle';
+import { SessionRow } from '../ai-session/SessionRow';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
-import { handOffToDock } from '../ai-session/terminalSessions';
-import { SessionChangesPanel } from '../sessions/SessionChangesPanel';
+import { openEmbeddedSession, showSessionWindow } from '../ai-session/terminalSessions';
 import { sessionGlyph } from '../sessions/SessionCard';
 import { formatAge } from '../sessions/sessionDisplay';
 import { transcriptActive, type ItemAgents } from './useItemSessions';
@@ -21,7 +21,9 @@ import { agentRoleLabels } from '../harness/vocabulary';
 import './agents.css';
 import { SlidingGroup } from '../../components/SlidingMarker';
 
-export type AgentFocus = { kind: 'session'; id: string } | { kind: 'transcript'; id: string } | { kind: 'harness'; id: string } | { kind: 'harness-plan'; id: string } | { kind: 'launch' };
+// What the drawer opens on. `agents` is the Agents tab beside the document. Every other kind takes the document's place,
+// but for a live session, which has a window of its own.
+export type AgentFocus = { kind: 'session'; id: string } | { kind: 'transcript'; id: string } | { kind: 'harness'; id: string } | { kind: 'harness-plan'; id: string } | { kind: 'agents' };
 
 export type AgentsMode = 'run' | 'sessions';
 
@@ -30,8 +32,8 @@ export interface AgentPaneHarness { client: HarnessClient; run?: HarnessRun; det
 const CLUSTER_LIMIT = 3;
 const MAY_BE_OPEN_MS = 2 * 60_000;
 
-export function agentFocusKey(focus?: AgentFocus): string {
-	return !focus ? '' : focus.kind === 'launch' ? 'launch' : `${focus.kind}:${focus.id}`;
+function agentFocusKey(focus?: AgentFocus): string {
+	return !focus ? '' : focus.kind === 'agents' ? 'agents' : `${focus.kind}:${focus.id}`;
 }
 
 export function claudeConversationOf(record: SafeSessionRecord): string | undefined {
@@ -40,7 +42,6 @@ export function claudeConversationOf(record: SafeSessionRecord): string | undefi
 
 const stop = (event: MouseEvent | PointerEvent) => event.stopPropagation();
 
-
 export function AgentCluster({ agents, title, onOpen }: { agents?: ItemAgents; title: string; onOpen: (focus: AgentFocus) => void }) {
 	const live = agents?.live ?? [];
 	const active = (agents?.transcripts ?? []).filter((transcript) => transcriptActive(transcript));
@@ -48,22 +49,22 @@ export function AgentCluster({ agents, title, onOpen }: { agents?: ItemAgents; t
 	const external = active.slice(0, Math.max(0, CLUSTER_LIMIT - shown.length));
 	const hidden = live.length + active.length - shown.length - external.length;
 	if (shown.length === 0 && external.length === 0) {
-		return <button type="button" className="agent-cluster-launcher" aria-label={`Start an agent session for ${title}`} title="Start an agent session" onPointerDown={stop} onClick={(event) => { stop(event); onOpen({ kind: 'launch' }); }}>
+		return <button type="button" className="agent-cluster-launcher" aria-label={`Start an agent session for ${title}`} title="Start an agent session" onPointerDown={stop} onClick={(event) => { stop(event); onOpen({ kind: 'agents' }); }}>
 			<Bot size={14} /><Plus size={10} className="agent-cluster-launcher-plus" />
 		</button>;
 	}
 	return <span className="agent-cluster" role="group" aria-label={`Agents on ${title}`}>
-		{shown.map((record) => <button key={record.id} type="button" className="agent-cluster-chip" aria-label={`Open the running ${providerLabel(record.provider)} session`} title={`${providerLabel(record.provider)} · ${sessionGlyph(record).label} · started ${formatAge(record.startedAt)}`} onPointerDown={stop} onClick={(event) => { stop(event); onOpen({ kind: 'session', id: record.id }); }}>
+		{shown.map((record) => <button key={record.id} type="button" className="agent-cluster-chip" aria-label={`Open the running ${providerLabel(record.provider)} session`} title={`${providerLabel(record.provider)} · ${sessionGlyph(record).label} · started ${formatAge(record.startedAt)}`} onPointerDown={stop} onClick={(event) => { stop(event); showSessionWindow(record); }}>
 			<AgentChip live />
 		</button>)}
 		{external.map((transcript) => <button key={transcript.sessionId} type="button" className="agent-cluster-chip" aria-label="Open the Claude Code conversation active in your terminal" title={`Claude Code · active in your terminal · ${formatAge(transcript.lastActiveAt)}`} onPointerDown={stop} onClick={(event) => { stop(event); onOpen({ kind: 'transcript', id: transcript.sessionId }); }}>
 			<AgentChip hollow />
 		</button>)}
-		{hidden > 0 && <button type="button" className="agent-cluster-more" aria-label={`Show all ${live.length + active.length} agents`} onPointerDown={stop} onClick={(event) => { stop(event); onOpen(shown[0] ? { kind: 'session', id: shown[0].id } : { kind: 'launch' }); }}>+{hidden}</button>}
+		{hidden > 0 && <button type="button" className="agent-cluster-more" aria-label={`Show all ${live.length + active.length} agents`} onPointerDown={stop} onClick={(event) => { stop(event); onOpen({ kind: 'agents' }); }}>+{hidden}</button>}
 	</span>;
 }
 
-export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError, harnessRun, mode, onModeChange, onRunHeadless }: { itemId: string; agents?: ItemAgents; focus?: AgentFocus; onFocus: (focus: AgentFocus) => void; onLaunched: (result: EmbeddedAISessionResult) => void; onError: (message: string) => void; harnessRun?: React.ReactNode; mode?: AgentsMode; onModeChange?: (mode: AgentsMode) => void; /** Hands the card to Headless, when it has no run yet. */ onRunHeadless?: () => void }) {
+export function AgentsTab({ itemId, agents, focus, onFocus, onError, harnessRun, mode, onModeChange, onRunHeadless }: { itemId: string; agents?: ItemAgents; focus?: AgentFocus; onFocus: (focus: AgentFocus) => void; onError: (message: string) => void; harnessRun?: React.ReactNode; mode?: AgentsMode; onModeChange?: (mode: AgentsMode) => void; /** Hands the card to Headless, when it has no run yet. */ onRunHeadless?: () => void }) {
 	const [earlierOpen, setEarlierOpen] = useState(false);
 	const [message, setMessage] = useState('');
 	const [ownMode, setOwnMode] = useState<AgentsMode>('run');
@@ -82,13 +83,13 @@ export function AgentsTab({ itemId, agents, focus, onFocus, onLaunched, onError,
 		{current === 'sessions' && <>
 		<div className="agents-tab-launch">
 			<div className="agent-modes">
-				<AISessionLaunchControl itemId={itemId} buttonLabel="New session" onLaunched={setMessage} onError={(caught) => onError(caught instanceof Error ? caught.message : 'The session could not be started.')} onEmbeddedLaunched={onLaunched} />
+				<AISessionLaunchControl itemId={itemId} buttonLabel="New session" onLaunched={setMessage} onError={(caught) => onError(caught instanceof Error ? caught.message : 'The session could not be started.')} />
 				{onRunHeadless && !harnessRun && <AgentModeTile icon={Bot} label="Run headless" hint={agentModeHints.headless} title="Headless plans, builds, tests and drafts a pull request in its own worktree" onClick={onRunHeadless} />}
 			</div>
 			{message && <p className="agents-tab-message" role="status">{message}</p>}
 		</div>
 		<AgentGroup title="Live" empty="No session is running for this card.">
-			{live.map((record) => <AgentRow key={record.id} selected={selected === `session:${record.id}`} chip={<AgentChip live />} title={providerLabel(record.provider)} meta={[sessionGlyph(record).label, formatAge(record.startedAt), record.requestedBranch]} onClick={() => onFocus({ kind: 'session', id: record.id })} />)}
+			{live.map((record) => <li key={record.id}><SessionRow record={record} /></li>)}
 		</AgentGroup>
 		{transcripts.length > 0 && <AgentGroup title="In your terminal">
 			{transcripts.map((transcript) => <AgentRow key={transcript.sessionId} selected={selected === `transcript:${transcript.sessionId}`} chip={<AgentChip hollow />} title="Claude Code" meta={[transcriptActive(transcript) ? 'Active' : 'Idle', `last ${formatAge(transcript.lastActiveAt)}`, `${transcript.messages} messages`, transcript.branch ?? '']} onClick={() => onFocus({ kind: 'transcript', id: transcript.sessionId })} />)}
@@ -115,111 +116,59 @@ function AgentRow({ selected, chip, title, meta, onClick }: { selected: boolean;
 	</button></li>;
 }
 
-export { handOffToDock };
-
-// The server cancels a session soon after its last viewer leaves, so a focused live session stays mounted.
-export function useHeldAgentSessions(agents: ItemAgents | undefined, focus: AgentFocus | undefined, resetKey: string) {
-	const [held, setHeld] = useState<string[]>([]);
-	const live = agents?.live ?? [];
-	const heldLiveSessionIds = held.filter((id) => live.some((record) => record.id === id));
-	const heldRecordsRef = useRef<SafeSessionRecord[]>([]);
-	const focusKey = agentFocusKey(focus);
-	useEffect(() => {
-		if (focus?.kind !== 'session' || !live.some((record) => record.id === focus.id)) return;
-		setHeld((current) => current.includes(focus.id) ? current : [...current, focus.id]);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [focusKey, agents?.key]);
-	useEffect(() => {
-		heldRecordsRef.current = live.filter((record) => held.includes(record.id));
-	});
-	useEffect(() => () => {
-		for (const record of heldRecordsRef.current) void handOffToDock(record).catch(() => undefined);
-		heldRecordsRef.current = [];
-		setHeld([]);
-	}, [resetKey]);
-	const release = (sessionId: string) => setHeld((current) => current.filter((id) => id !== sessionId));
-	return { heldLiveSessionIds, release };
-}
-
-export function AgentPane({ focus, heldSessionIds, itemId, workspaceId, agents, harness, onBack, onFocus, onRelease, onReload }: { focus?: AgentFocus; heldSessionIds: string[]; itemId: string; workspaceId?: string; agents?: ItemAgents; harness?: AgentPaneHarness; onBack: () => void; onFocus: (focus: AgentFocus) => void; onRelease: (sessionId: string) => void; onReload: () => Promise<unknown> | void }) {
-	const back = <button type="button" className="secondary agent-pane-back" onClick={onBack}><ArrowLeft size={14} /> Back to document</button>;
-	const focusedSession = focus?.kind === 'session' ? focus.id : undefined;
-	const sessionIds = focusedSession && !heldSessionIds.includes(focusedSession) ? [...heldSessionIds, focusedSession] : heldSessionIds;
-	const transcript = focus?.kind === 'transcript' ? agents?.transcripts.find((candidate) => candidate.sessionId === focus.id) : undefined;
-	return <>
-		{focus?.kind === 'launch' && <section className="agent-pane agent-pane-empty" aria-label="Agent">
-			<header className="agent-pane-header">{back}</header>
-			<div className="agent-pane-placeholder"><Bot size={28} /><p>Start a session from the Agents tab. Its terminal opens here, and you can keep prompting it.</p></div>
-		</section>}
-		{focus?.kind === 'transcript' && <TranscriptPane conversation={focus.id} transcript={transcript} itemId={itemId} workspaceId={workspaceId} back={back} onResumed={(result) => { void onReload(); onFocus({ kind: 'session', id: result.session.id }); }} />}
-		{focus?.kind === 'harness' && <HarnessConversationPane agentRunId={focus.id} harness={harness} back={back} />}
-		{focus?.kind === 'harness-plan' && <section className="agent-pane agent-pane-harness hx" aria-label="The headless run's plan">
-			<header className="agent-pane-header">{back}<span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Headless</strong><span>The plan, not merged yet</span></span></header>
+export function AgentPane({ focus, itemId, workspaceId, agents, harness, onBack, onReload }: { focus?: AgentFocus; itemId: string; workspaceId?: string; agents?: ItemAgents; harness?: AgentPaneHarness; onBack: () => void; onReload: () => Promise<unknown> | void }) {
+	const close = <button type="button" className="icon-button" aria-label="Close agent" title="Show the document" onClick={onBack}><X size={16} /></button>;
+	// A resumed conversation is live again, so it opens in the window and the document comes back.
+	const resumed = (result: EmbeddedAISessionResult) => {
+		openEmbeddedSession(result);
+		void onReload();
+		onBack();
+	};
+	switch (focus?.kind) {
+		case 'session': return <EndedSessionPane key={focus.id} record={agents?.ended.find((candidate) => candidate.id === focus.id)} itemId={itemId} close={close} onResumed={resumed} />;
+		case 'transcript': return <TranscriptPane conversation={focus.id} transcript={agents?.transcripts.find((candidate) => candidate.sessionId === focus.id)} itemId={itemId} workspaceId={workspaceId} close={close} onResumed={resumed} />;
+		case 'harness': return <HarnessConversationPane agentRunId={focus.id} harness={harness} close={close} />;
+		case 'harness-plan': return <section className="agent-pane agent-pane-harness hx" aria-label="The headless run's plan">
+			<header className="agent-pane-header"><span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Headless</strong><span>The plan, not merged yet</span></span>{close}</header>
 			<div className="agent-pane-body agent-pane-harness-body">{harness?.run ? <RunPlanPanel client={harness.client} run={harness.run} /> : <p className="agents-empty">Headless is not available here.</p>}</div>
-		</section>}
-		{sessionIds.map((id) => {
-			const record = agents?.live.find((candidate) => candidate.id === id) ?? agents?.ended.find((candidate) => candidate.id === id);
-			return <SessionPane key={id} hidden={id !== focusedSession} record={record} itemId={itemId} back={back} onBack={onBack} onRelease={() => onRelease(id)} onReload={onReload} onFocus={onFocus} />;
-		})}
-	</>;
+		</section>;
+		default: return null;
+	}
 }
 
-function SessionPane({ hidden, record, itemId, back, onBack, onRelease, onReload, onFocus }: { hidden: boolean; record?: SafeSessionRecord; itemId: string; back: React.ReactNode; onBack: () => void; onRelease: () => void; onReload: () => Promise<unknown> | void; onFocus: (focus: AgentFocus) => void }) {
-	const [view, setView] = useState<'terminal' | 'changes'>('terminal');
+function EndedSessionPane({ record, itemId, close, onResumed }: { record?: SafeSessionRecord; itemId: string; close: React.ReactNode; onResumed: (result: EmbeddedAISessionResult) => void }) {
 	const [error, setError] = useState('');
 	const [resuming, setResuming] = useState(false);
 	if (!record) {
-		return <section className="agent-pane" aria-label="Agent" hidden={hidden}>
-			<header className="agent-pane-header">{back}</header>
+		return <section className="agent-pane" aria-label="Agent">
+			<header className="agent-pane-header"><span className="agent-pane-title" />{close}</header>
 			<p className="agent-pane-placeholder" role="status">Loading session…</p>
 		</section>;
 	}
-	const live = record.live && (record.state === 'starting' || record.state === 'running');
 	const conversation = claudeConversationOf(record);
-	const popOut = async () => {
-		setError('');
-		try {
-			await handOffToDock(record);
-			onRelease();
-			onBack();
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : 'The session could not be moved to the dock.');
-		}
-	};
 	const resume = async () => {
 		if (!conversation) return;
 		setResuming(true);
 		setError('');
 		try {
-			const result = await api.startEmbeddedAISession(itemId, { provider: record.provider, contextMode: 'card_context', resumeClaudeSessionId: conversation, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 });
-			await Promise.resolve(onReload());
-			onFocus({ kind: 'session', id: result.session.id });
+			onResumed(await api.startEmbeddedAISession(itemId, { provider: record.provider, contextMode: 'card_context', resumeClaudeSessionId: conversation, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 }));
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : 'The conversation could not be resumed.');
-		} finally {
 			setResuming(false);
 		}
 	};
-	return <section className="agent-pane" aria-label={`${providerLabel(record.provider)} session`} hidden={hidden}>
+	return <section className="agent-pane" aria-label={`${providerLabel(record.provider)} session`}>
 		<header className="agent-pane-header">
-			{back}
-			<span className="agent-pane-title"><AgentChip live={live} /><strong>{providerLabel(record.provider)}</strong><span>{sessionGlyph(record).label} · {record.requestedBranch}</span></span>
-			<div className="agent-pane-views" role="tablist" aria-label="Session view">
-				<button type="button" role="tab" aria-selected={view === 'terminal'} className={view === 'terminal' ? 'active' : ''} onClick={() => setView('terminal')}><TerminalSquare size={14} /> Terminal</button>
-				<button type="button" role="tab" aria-selected={view === 'changes'} className={view === 'changes' ? 'active' : ''} onClick={() => setView('changes')}><GitCompare size={14} /> Changes</button>
-			</div>
-			{live && <button type="button" className="secondary" onClick={() => void popOut()} title="Keep this session in the terminal dock"><PanelBottomOpen size={14} /> Pop out to dock</button>}
-			{!live && conversation && <button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>}
+			<span className="agent-pane-title"><AgentChip /><strong>{providerLabel(record.provider)}</strong><span>{sessionGlyph(record).label} · {record.requestedBranch}</span></span>
+			{conversation && <button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>}
+			{close}
 		</header>
 		{error && <p className="error" role="alert">{error}</p>}
-		<div className="agent-pane-body">
-			<SessionTerminal record={record} visible={!hidden && view === 'terminal'} onReload={onReload} classPrefix="agent-pane-terminal" ariaLabel={`${providerLabel(record.provider)} terminal`} />
-			{!hidden && view === 'changes' && <SessionChangesPanel session={record} />}
-		</div>
+		<div className="agent-pane-body"><SessionLifecycle record={record} classPrefix="agent-pane-terminal" /></div>
 	</section>;
 }
 
-function TranscriptPane({ conversation, transcript, itemId, workspaceId, back, onResumed }: { conversation: string; transcript?: ClaudeTranscript; itemId: string; workspaceId?: string; back: React.ReactNode; onResumed: (result: EmbeddedAISessionResult) => void }) {
+function TranscriptPane({ conversation, transcript, itemId, workspaceId, close, onResumed }: { conversation: string; transcript?: ClaudeTranscript; itemId: string; workspaceId?: string; close: React.ReactNode; onResumed: (result: EmbeddedAISessionResult) => void }) {
 	const [turns, setTurns] = useState<ClaudeTurn[]>();
 	const [error, setError] = useState('');
 	const [resuming, setResuming] = useState(false);
@@ -247,9 +196,9 @@ function TranscriptPane({ conversation, transcript, itemId, workspaceId, back, o
 	};
 	return <section className="agent-pane" aria-label="Claude Code conversation">
 		<header className="agent-pane-header">
-			{back}
 			<span className="agent-pane-title"><AgentChip hollow /><strong>Claude Code</strong><span>{transcript ? `In your terminal · last ${formatAge(transcript.lastActiveAt)}` : 'In your terminal'}</span></span>
 			<button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>
+			{close}
 		</header>
 		{mayBeOpen && <p className="agent-pane-warning" role="note">This conversation goes on in place, so if it is still open in your terminal, close it there first, or one of the two can lose a turn.</p>}
 		{error && <p className="error" role="alert">{error}</p>}
@@ -257,14 +206,14 @@ function TranscriptPane({ conversation, transcript, itemId, workspaceId, back, o
 	</section>;
 }
 
-function HarnessConversationPane({ agentRunId, harness, back }: { agentRunId: string; harness?: AgentPaneHarness; back: React.ReactNode }) {
+function HarnessConversationPane({ agentRunId, harness, close }: { agentRunId: string; harness?: AgentPaneHarness; close: React.ReactNode }) {
 	const detail = harness?.detail;
 	const agentRuns = detail?.agentRuns ?? (harness?.run?.activeAgentRun ? [harness.run.activeAgentRun] : []);
 	const selected = agentRuns.find((agentRun) => agentRun.id === agentRunId);
 	return <section className="agent-pane agent-pane-harness hx" aria-label="Headless conversation">
 		<header className="agent-pane-header">
-			{back}
 			<span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Headless</strong><span>{selected ? `${agentRoleLabels[selected.role]} · round ${selected.round}` : 'Conversation'}</span></span>
+			{close}
 		</header>
 		<div className="agent-pane-body agent-pane-harness-body">
 			{harness ? <LiveTab client={harness.client} focus={agentRunId} stages={detail?.stages ?? []} agentRuns={agentRuns} onReload={harness.reload} /> : <p className="agents-empty">Headless is not available here.</p>}

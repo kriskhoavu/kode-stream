@@ -7,7 +7,7 @@ summary: Reference for how Agent Space's Sessions view reads, groups, filters an
 sourceRef: |
   PM-044 (plan retired) | Agent Space sessions
   KS-011 (plan retired) | A chat is a third kind of session
-lastVerified: 2026-12-22
+lastVerified: 2026-12-26
 ---
 
 ## Sources
@@ -50,14 +50,14 @@ A terminal card is a Claude Code conversation in the person's own terminal. It r
 
 ## Detail
 <!-- chunkId: workspace-agent-sessions-reference-detail -->
-<!-- keywords: terminal tab, conversation tab, changes source, run page -->
+<!-- keywords: session row, conversation tab, changes source, run page -->
 
-[live] Interactive and harness sessions share the Changes panel. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:70`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
+[live] Interactive and harness sessions share the Changes panel. A harness session shows it in its detail, and an interactive session in a tab of the session window. Evidence: `web/src/features/ai-session/SessionWindow.tsx:97`, `web/src/features/sessions/HarnessSessionDetail.tsx:70`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
 
 |            | Interactive                                                                    | Harness                                                                                                         |
 |------------|--------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
 | Navigation | None                                                                           | Gates waiting for a person, the Agent Stream, round chips, a run picker after a Reset                           |
-| First tab  | **Terminal**: the live embedded terminal                                       | What the step made, or **Conversation** (`GET /api/harness/agent-runs/{id}/transcript?limit=50`) while it works |
+| First tab  | None. A live session has the row that shows its window, an ended one its state | What the step made, or **Conversation** (`GET /api/harness/agent-runs/{id}/transcript?limit=50`) while it works |
 | Changes    | `GET /api/sessions/{id}/changes` and `/diff?path=`: the checkout since launch  | `GET /api/harness/runs/{id}/changes` and `/diff?path=`: the run's worktree, then its branch                     |
 | Actions    | **Open on board**, **Open on card**, **Stop** (`DELETE /api/ai/sessions/{id}`) | **Open run page** (`/harness/runs/{id}`), **Stop** while the run works                                          |
 | Header     | Plan, branch, launch commit, started, duration                                 | Ticket, run, branch, started, rounds, time, cost, then the chosen agent's role, round, state, engine, model     |

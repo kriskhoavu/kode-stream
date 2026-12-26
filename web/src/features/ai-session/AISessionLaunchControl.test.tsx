@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AISessionLaunchResult } from '../../lib/types';
 import { api } from '../../shared/api';
 import { AISessionLaunchControl } from './AISessionLaunchControl';
+import { openEmbeddedSession } from './terminalSessions';
 
 vi.mock('../../shared/api', () => ({ api: { launchAISession: vi.fn(), startEmbeddedAISession: vi.fn(), cancelEmbeddedAISession: vi.fn() } }));
+vi.mock('./terminalSessions', () => ({ openEmbeddedSession: vi.fn() }));
 vi.mock('./AISessionLaunchDialog', () => ({
 	AISessionLaunchDialog: ({ onLaunched }: { onLaunched: (result: AISessionLaunchResult, input: AISessionLaunchResult) => void }) => <button onClick={() => onLaunched({ accepted: true, provider: 'codex', terminal: 'iterm2', contextMode: 'workspace_only', startedAt: '2026-07-02T00:00:00Z' }, { accepted: true, provider: 'codex', terminal: 'iterm2', contextMode: 'workspace_only', surface: 'external', startedAt: '2026-07-02T00:00:00Z' })}>Save test choice</button>
 }));
@@ -54,6 +56,19 @@ describe('AISessionLaunchControl', () => {
     expect(await screen.findByRole('button', { name: 'Save test choice' })).toBeInTheDocument();
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Provider unavailable' }));
   });
+
+	it('opens an embedded session in the window', async () => {
+		localStorage.setItem('aiSession.lastLaunch', JSON.stringify({ provider: 'codex', terminal: 'iterm2', contextMode: 'card_context', surface: 'embedded' }));
+		const result = { session: { id: 'session-1', itemId: 'item-1', workspaceId: 'ws-1', provider: 'codex', intent: 'card_context' as const, state: 'running' as const, startedAt: '' }, grant: { sessionId: 'session-1', token: 'token', expiresAt: '' } };
+		vi.mocked(api.startEmbeddedAISession).mockResolvedValue(result);
+		const onLaunched = vi.fn();
+		const onEmbeddedLaunched = vi.fn();
+		render(<AISessionLaunchControl itemId="item-1" onLaunched={onLaunched} onError={vi.fn()} onEmbeddedLaunched={onEmbeddedLaunched} />);
+		fireEvent.click(screen.getByRole('button', { name: /using saved choice/i }));
+		await waitFor(() => expect(openEmbeddedSession).toHaveBeenCalledWith(result));
+		expect(onEmbeddedLaunched).toHaveBeenCalledWith(result);
+		expect(onLaunched).toHaveBeenCalledWith('Codex opened in its window.');
+	});
 
 	it('continues to open configuration when preference storage throws', () => {
 		vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } });

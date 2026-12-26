@@ -4,9 +4,12 @@ import { useHorizontalDrag } from './useHorizontalDrag';
 
 const HEADER_HEIGHT = 68;
 
-export type DrawerStyle = CSSProperties & Record<'--drawer-width' | '--drawer-top', string>;
+// The gap the drawer keeps at its left, as its style sheet sets it.
+const EDGE_GAP = 24;
 
-export function useResizableDrawer({ initial, min = 460, max = 1120 }: { initial: number; min?: number; max?: number }) {
+export type DrawerStyle = CSSProperties & Record<'--drawer-width' | '--drawer-top' | '--drawer-right', string>;
+
+export function useResizableDrawer({ initial, min = 460, max = 1120, right = 0 }: { initial: number; min?: number; max?: number; /** The width something else takes at the right of the page. The drawer stands beside it. */ right?: number }) {
 	const [width, setWidth] = useState(initial);
 	const [topOffset, setTopOffset] = useState(() => Math.max(0, HEADER_HEIGHT - window.scrollY));
 
@@ -18,10 +21,10 @@ export function useResizableDrawer({ initial, min = 460, max = 1120 }: { initial
 
 	const startDrag = useHorizontalDrag('is-resizing-drawer');
 	const startResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
-		const startingWidth = width;
+		const startingWidth = Math.min(width, Math.max(min, window.innerWidth - right - EDGE_GAP));
 		startDrag(event, { move: (deltaX) => setWidth(Math.min(max, Math.max(min, startingWidth - deltaX))) });
 	};
 
-	const style: DrawerStyle = { '--drawer-width': `${width}px`, '--drawer-top': `${topOffset}px` };
+	const style: DrawerStyle = { '--drawer-width': `${width}px`, '--drawer-top': `${topOffset}px`, '--drawer-right': `${right}px` };
 	return { width, style, startResize };
 }

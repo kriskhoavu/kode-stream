@@ -9,7 +9,7 @@ sourceRef: |
   KS-011 (plan retired) | A chat is a third kind of session
   KS-012 (plan retired) | Where a Claude session shows
   KS-012 (plan retired) | A Claude session is listed, not owned
-lastVerified: 2026-12-23
+lastVerified: 2026-12-26
 ---
 
 ## One Word, Three Kinds
@@ -24,7 +24,7 @@ lastVerified: 2026-12-23
 | Who starts it          | A person, from a card, a plan or the Canvas                     | The harness, for a Planner, Checker or Builder round                               | A person, from the left nav                               |
 | Where it works         | The workspace's checkout                                        | The run's own worktree, on its `harness/` branch                                   | Its own directory, or the checkout above the level `read` |
 | How it runs            | In a PTY that Kode Stream keeps alive                           | Headless: the engine streams its events                                            | Headless: one process per message                         |
-| What you watch         | Its live terminal                                               | Its conversation: what it said, thought and called                                 | Its conversation, on the Chat page                        |
+| What you watch         | Its live terminal, in the session window or a Canvas node       | Its conversation: what it said, thought and called                                 | Its conversation, on the Chat page                        |
 | How you steer it       | Type into the terminal, or stop it                              | Answer its questions and approve its work on the run page, or stop the run         | Send a message, answer its questions, or stop the reply   |
 | What it changed        | The checkout's changes since it launched                        | Its run's changes: the worktree while it lives, the branch after                   | Nothing at `read`. Above it, the checkout's changes       |
 | What Kode Stream keeps | A safe record: workspace, plan, provider, branch, commit, state | The run's ledger: step, round, engine, model, turns, time, cost, verdict, findings | Its title, link, state, usage and the requests it created |
@@ -35,7 +35,7 @@ A harness agent is never a session record, and an interactive session is never p
 <!-- chunkId: workspace-agent-sessions-interactive -->
 <!-- keywords: pty, embedded terminal, checkout, plan reference -->
 
-[live] A person starts an interactive session from a Workstream card, a plan or the Canvas. It runs in an embedded terminal on the checkout. Kode Stream keeps only a safe record, never the prompt, output or buffer. Several interactive sessions share the one checkout. See [[workspace-ai-session-launch]] and [[workspace-card-agent-sessions]].
+[live] A person starts an interactive session from a Workstream card, a plan or the Canvas. It runs in an embedded terminal on the checkout. The session window shows it, or its Canvas node. Kode Stream keeps only a safe record, never the prompt, output or buffer. Several interactive sessions share the one checkout. See [[workspace-ai-session-launch]] and [[workspace-card-agent-sessions]].
 
 ## Harness Sessions
 <!-- chunkId: workspace-agent-sessions-harness -->
@@ -73,13 +73,13 @@ Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.
 [live] Agent Space's Sessions view lists interactive and harness sessions, grouped by ticket or plan, in the panels of an item's Agents tab: **Plan**, **Explorer** and **Git** on the left, the chosen agent in the middle and the list on the right. **Plan** is rooted at the chosen agent's plan folder. Each card has the agent's face, a status badge and a kind icon. **Mode · Branch** sorts the list. By **Mode**, an **Interactive** section and a **Headless** section each hold their ticket or plan groups. By **Branch**, each branch is a section, the checked-out branch first. The browser keeps the choice. **Live only** keeps running sessions. Evidence: `web/src/features/sessions/SessionBrowser.tsx:35`, `web/src/features/sessions/agentSessions.ts:62`.
 
 - A ticket's harness sessions share one card, however many rounds they took. Evidence: `web/src/features/sessions/SessionCard.tsx:129`.
-- An interactive card opens its terminal and Changes.
+- An interactive card opens its facts. A live session's detail also has the row that shows its window, which holds its terminal and Changes. An ended one shows its end state. Evidence: `web/src/features/sessions/SessionBrowser.tsx:299`.
 - A detail's header is one line: the agent's face, its kind, its title and its facts.
 - A conversation reads as messages. The person's turns are bubbles on the right. The agent's answers run the whole width beside its face, in Markdown. Under an answer, its thoughts and tool calls fold into one line, and the files it read or changed are chips that open in the Explorer. A code block has a **Copy** button. The list follows new turns while the person reads its end. Once they scroll up, a button counts the new turns and jumps back. Evidence: `web/src/features/ai-session/TranscriptTurns.tsx:30`, `web/src/features/item-workspace/PlanWorkspace.tsx:88`.
 - A Claude Code conversation in the person's own terminal is an interactive card too, Active or Idle, with a short note on what it is about. It opens its latest turns read only, and **Continue here** resumes it in place, as an embedded session of the plan it names. Evidence: `web/src/features/sessions/TerminalSessionDetail.tsx:15`.
 - A harness card shows the gates waiting for a person, the run's Agent Stream, and the chosen step. A step opens its last round, and round chips pick an earlier one. Its tabs are what it made (the plan, a check's findings, or the run's changes) and its agent's **Conversation**. **Open run page** and **Stop**, which stops the whole run, sit in the header. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:46`.
 - While a harness card is chosen, **Plan**, **Explorer** and **Git** read the run's own copy, read only: its worktree while the run has one, then its branch. **Git** lists the files the run changed and opens each on its diff. A line over the tree names the run's branch. Once the harness has removed the worktree and the branch, the panels show the checkout and that line says the branch is gone. An interactive card reads the checkout, where its session works. Evidence: `web/src/features/item-workspace/PlanWorkspace.tsx:56`, `web/src/features/harness/runExplorerSource.ts:8`.
-- A live interactive session you opened stays connected, hidden, while you look at another, and moves to the terminal dock when you leave the list. Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. Evidence: `web/src/features/sessions/SessionBrowser.tsx:251`.
+- The list draws no terminal, so leaving it stops no session. The session window is the viewer that keeps an embedded process alive. Evidence: `web/src/features/ai-session/SessionWindow.tsx:22`. See [[workspace-card-agent-sessions]].
 - An item page's **Agents** tab shows the same list kept to one key, under a **New agent** row. It leaves out group titles and the plan, branch and launch commit its header already names. See [[platform-harness]].
 - Interactive sessions are listed for the checked-out branch. Harness sessions are listed for the workspace's newest runs, whatever is checked out. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:32`, `web/src/features/canvas/CanvasSessionsView.tsx:84`.
 - A chat is not in this list, in Crew or on the Canvas, also when it is linked to the workspace. Its transcript is not listed as a terminal conversation either, also when the chat works on the checkout. The left nav lists it, and so does the item page of a request it created. Evidence: `internal/ai/claude_transcripts.go:115`, `internal/ai/claude_transcripts.go:153`, `web/src/features/chat/ChatHistory.tsx:68`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.

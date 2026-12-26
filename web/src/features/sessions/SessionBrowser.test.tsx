@@ -4,21 +4,16 @@ import type { GlobalSessionRow, HarnessAgentRun, HarnessRun, HarnessRunDetail, H
 import type { HarnessSessionRow, TerminalSessionRow } from './agentSessions';
 import { writePreference } from '../../shared/preferences/store';
 import { SessionBrowser } from './SessionBrowser';
-import { handOffToDock } from '../ai-session/terminalSessions';
+import { openEmbeddedSession, showSessionWindow } from '../ai-session/terminalSessions';
 
-vi.mock('./SessionBrowserTerminal', () => ({
-	SessionBrowserTerminal: vi.fn(({ record, visible }: { record: SafeSessionRecord; visible: boolean }) => (
-		<div data-testid="mock-terminal" data-session={record.id} data-visible={String(visible)} />
-	))
-}));
 vi.mock('./TerminalSessionDetail', () => ({
 	TerminalSessionDetail: ({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: unknown) => void }) => <div data-testid="mock-transcript" data-session={row.transcript.sessionId}><button type="button" onClick={() => onResumed?.({ session: { id: 'resumed-1' } })}>Continue here</button></div>
 }));
-vi.mock('../ai-session/terminalSessions', () => ({ handOffToDock: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('./SessionChangesPanel', () => ({
-	SessionChangesPanel: ({ session }: { session: SafeSessionRecord }) => <div data-testid="mock-changes" data-session={session.id} />
+vi.mock('../ai-session/terminalSessions', () => ({
+	openEmbeddedSession: vi.fn(),
+	showSessionWindow: vi.fn(),
+	useSessionPlace: () => ({ place: 'docked', activity: 'Reading the retry tests' })
 }));
-
 
 function record(overrides: Partial<SafeSessionRecord> = {}): SafeSessionRecord {
 	return { id: 'session-1', workspaceId: 'workspace-1', provider: 'codex', intent: 'Investigate flaky test', requestedBranch: 'main', state: 'running', startedAt: new Date(Date.now() - 60_000).toISOString(), lastKnownAt: '', live: true, ...overrides };
@@ -32,8 +27,8 @@ function openGroups() {
 	for (const toggle of document.querySelectorAll('.session-browser-group-toggle[aria-expanded="false"]')) fireEvent.click(toggle);
 }
 
-function visibleTerminal(): HTMLElement | undefined {
-	return screen.queryAllByTestId('mock-terminal').find((terminal) => terminal.dataset.visible === 'true');
+function sessionRow(): HTMLElement | null {
+	return screen.queryByTitle("Show this session's window");
 }
 
 describe('SessionBrowser', () => {
@@ -97,14 +92,18 @@ describe('SessionBrowser', () => {
 		expect(screen.getByRole('button', { name: 'Finished plan, Exited' })).toBeInTheDocument();
 	});
 
-	it('selects a session on click, marks it aria-current, and renders its terminal as visible', () => {
+	it('selects a session on click, marks it aria-current, and shows its facts with the row of its window', () => {
 		const rows = [row({ id: 'a' }, { planTitle: 'Plan A' })];
 		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-select" onStop={vi.fn()} onReload={vi.fn()} />);
 		const card = screen.getByRole('button', { name: 'Plan A, Running' });
 		fireEvent.click(card);
 		expect(card).toHaveAttribute('aria-current', 'true');
-		expect(screen.getByTestId('mock-terminal')).toHaveAttribute('data-session', 'a');
-		expect(screen.getByTestId('mock-terminal')).toHaveAttribute('data-visible', 'true');
+		expect(screen.getByText('Launch commit')).toBeInTheDocument();
+		expect(sessionRow()).toHaveTextContent('Codex');
+		expect(sessionRow()).toHaveTextContent('Reading the retry tests');
+		expect(sessionRow()).toHaveTextContent('Docked on the right');
+		fireEvent.click(sessionRow()!);
+		expect(showSessionWindow).toHaveBeenCalledWith(rows[0].record);
 	});
 
 	it('moves the selection with arrow keys and opens it with Enter', () => {
@@ -119,35 +118,40 @@ describe('SessionBrowser', () => {
 		fireEvent.keyDown(first, { key: 'ArrowDown' });
 		expect(second).toHaveAttribute('aria-current', 'true');
 		fireEvent.keyDown(second, { key: 'Enter' });
-		expect(visibleTerminal()).toHaveAttribute('data-session', 'a');
+		expect(screen.getByRole('button', { name: 'Stop Plan A session' })).toBeInTheDocument();
 	});
 
-	it('keeps an opened live terminal mounted and hidden while another session shows, and docks it on close', async () => {
+	it('shows one session at a time, a live one as its row and an ended one as its end state', () => {
 		const rows = [
 			row({ id: 'a' }, { planTitle: 'Plan A' }),
-			row({ id: 'b', live: false, state: 'exited', exitCode: 0 }, { planTitle: 'Plan B' }),
-			row({ id: 'c', live: false, state: 'exited', exitCode: 0 }, { planTitle: 'Plan C' })
+			row({ id: 'b', live: false, state: 'exited', exitCode: 0 }, { planTitle: 'Plan B' })
 		];
-		const { unmount } = render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-single" onStop={vi.fn()} onReload={vi.fn()} />);
-		expect(screen.getAllByTestId('mock-terminal')).toHaveLength(1);
+		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-single" onStop={vi.fn()} onReload={vi.fn()} />);
+		expect(sessionRow()).toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Live only' }));
 		openGroups();
 		fireEvent.click(screen.getByRole('button', { name: 'Plan B, Exited' }));
-		const terminals = () => screen.getAllByTestId('mock-terminal').map((terminal) => `${terminal.dataset.session}:${terminal.dataset.visible}`);
-		expect(terminals()).toEqual(['a:false', 'b:true']);
-		fireEvent.click(screen.getByRole('button', { name: 'Plan C, Exited' }));
-		expect(terminals()).toEqual(['a:false', 'c:true']);
-		unmount();
-		await waitFor(() => expect(handOffToDock).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' })));
-		expect(handOffToDock).toHaveBeenCalledTimes(1);
+		expect(sessionRow()).toBeNull();
+		expect(document.querySelectorAll('.session-browser-detail-content')).toHaveLength(1);
+		expect(document.querySelector('.session-browser-terminal-lifecycle')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'Plan A, Running' }));
+		expect(sessionRow()).toBeInTheDocument();
 	});
 
-	it('shows the Changes sub-tab using the shared SessionChangesPanel', () => {
-		const rows = [row({ id: 'a' }, { planTitle: 'Plan A' })];
-		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-changes" onStop={vi.fn()} onReload={vi.fn()} />);
-		expect(screen.getByRole('tablist', { name: 'Session detail tabs' })).toHaveClass('session-browser-detail-tabs');
-		fireEvent.click(screen.getByRole('tab', { name: 'Changes' }));
-		expect(screen.getByTestId('mock-changes')).toHaveAttribute('data-session', 'a');
+	it('leaves the terminal and the changes of a session to its window', () => {
+		render(<SessionBrowser rows={[row({ id: 'a' }, { planTitle: 'Plan A' })]} grouping="plan" persistKey="test-window" onStop={vi.fn()} onReload={vi.fn()} />);
+		expect(document.querySelector('.embedded-terminal-panel, .session-changes-panel')).toBeNull();
+		expect(screen.queryByRole('tab', { name: 'Changes' })).not.toBeInTheDocument();
+	});
+
+	it('opens a conversation resumed with Continue here in the window', async () => {
+		const terminal: TerminalSessionRow = { transcript: { sessionId: 'conv-1', branch: 'main', startedAt: '', lastActiveAt: new Date().toISOString(), messages: 4, itemIds: [] }, workspaceId: 'workspace-1', planTitle: 'Plan A' };
+		const onTerminalResumed = vi.fn().mockResolvedValue(undefined);
+		render(<SessionBrowser rows={[]} terminals={[terminal]} harness={[]} grouping="plan" persistKey="test-resumed" onStop={vi.fn()} onReload={vi.fn()} onTerminalResumed={onTerminalResumed} />);
+		fireEvent.click(screen.getByRole('button', { name: /^Plan A, in your terminal/ }));
+		fireEvent.click(screen.getByRole('button', { name: 'Continue here' }));
+		await waitFor(() => expect(onTerminalResumed).toHaveBeenCalledOnce());
+		expect(openEmbeddedSession).toHaveBeenCalledWith({ session: { id: 'resumed-1' } });
 	});
 
 	it('confirms before stopping a live session from the detail pane', async () => {
@@ -335,7 +339,7 @@ describe('SessionBrowser', () => {
 			expect(within(screen.getByRole('region', { name: 'main' })).getByRole('button', { name: /Other plan/ })).toBeInTheDocument();
 			fireEvent.click(within(screen.getByRole('region', { name: 'harness/DI-7-1' })).getByRole('button', { name: 'DI-7 headless run, Working' }));
 			expect(screen.getByTestId('harness-detail')).toHaveTextContent('DI-7');
-			expect(visibleTerminal()).toBeUndefined();
+			expect(sessionRow()).toBeNull();
 			expect(localStorage.getItem('kodeStream.sessionBrowser.groupBy') ?? localStorage.getItem('sessionBrowser.groupBy')).toBe('branch');
 		});
 

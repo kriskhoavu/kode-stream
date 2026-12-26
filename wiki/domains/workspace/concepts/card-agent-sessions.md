@@ -3,51 +3,57 @@ slug: workspace-card-agent-sessions
 title: Card Agent Sessions
 pageType: CONCEPT
 topics: workspace, workstream, sessions, claude, terminal
-summary: A Workstream card shows its live agent sessions, opens their terminal in its drawer, and resumes the user's Claude Code conversations.
+summary: A Workstream card shows its live agent sessions, points to the window that holds their terminals, and resumes the user's Claude Code conversations.
 sourceRef: |
   PM-043 (plan retired) | Overview
   PM-043 (plan retired) | Components
   PM-043 (plan retired) | Boundaries
   KS-011 (plan retired) | The page
   KS-012 (plan retired) | Kode Stream never writes to a Claude session
-lastVerified: 2026-12-23
+lastVerified: 2026-12-26
 ---
 
 ## Agents On The Card
 <!-- chunkId: workspace-card-agent-sessions-card -->
 <!-- keywords: agent chip, plus count, hollow chip, launcher -->
 
-[live] A card shows one green robot chip per live session launched from it, at most three, then `+N`. Each chip's tooltip names the provider. A Claude Code conversation from the user's own terminal, active in the last ten minutes, gets a dashed terminal chip. A card with neither offers a launcher on hover or focus. Evidence: `web/src/features/workstream/AgentsPanel.tsx:44`, `web/src/features/workstream/useItemSessions.ts:8`.
+[live] A card shows one green robot chip per live session launched from it, at most three, then `+N`. Each chip's tooltip names the provider. A Claude Code conversation from the user's own terminal, active in the last ten minutes, gets a dashed terminal chip. A card with neither offers a launcher on hover or focus. Evidence: `web/src/features/workstream/AgentsPanel.tsx:45`, `web/src/features/workstream/useItemSessions.ts:8`.
 
-Each chip is its own button. Clicking it opens that agent and never previews or drags the card. Documentation cards have no chips. Evidence: `web/src/features/workstream/PlanCard.tsx:105`.
+Each chip is its own button, and never previews or drags the card. A live session's chip shows its window. A terminal conversation's chip opens it in the drawer. The launcher and `+N` open the drawer on the Agents tab. Documentation cards have no chips. Evidence: `web/src/features/workstream/AgentsPanel.tsx:57`, `web/src/features/workstream/PlanCard.tsx:105`.
 
 [live] A card whose request came from one of the person's chats has a chat mark. It opens that chat. A chat is no agent of the card, so it has no chip. Evidence: `web/src/features/workstream/PlanCard.tsx:106`, `web/src/pages/WorkstreamPage.tsx:103`. See [[workspace-chat]].
 
 ## Agents Tab And Agent Pane
 <!-- chunkId: workspace-card-agent-sessions-drawer -->
-<!-- keywords: drawer, main pane, back to document, pop out -->
+<!-- keywords: drawer, session row, agent pane, docked window -->
 
-[live] The drawer's Agents tab holds the card's live sessions, the Claude conversations that mention it, and ended sessions under **Earlier**. Its launcher has two tiles: **New session**, and **Run headless** while the card has no run. A card with a headless run opens the tab on a **Headless run** | **Sessions** switch, on **Headless run**. Picking an agent replaces the document in the main pane with that agent. Evidence: `web/src/features/workstream/AgentsPanel.tsx:66`.
+[live] The drawer's Agents tab holds the card's live sessions, the Claude conversations that mention it, and ended sessions under **Earlier**. Its launcher has two tiles: **New session**, and **Run headless** while the card has no run. A card with a headless run opens the tab on a **Headless run** | **Sessions** switch, on **Headless run**. Evidence: `web/src/features/workstream/AgentsPanel.tsx:67`.
 
-The pane shows the live terminal beside a Changes view, **Pop out to dock** and **Back to document**. Escape typed into the terminal goes to the agent and does not close the drawer. Evidence: `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:102`.
+[live] A live session shows as a row: its agent's face, its name, its state, what it does now and where its window is. The row reads **In its window**, **Docked on the right**, **Minimized** or **No window open**. What it does now is the title the agent gives its terminal. A click shows the window, and the document stays in the drawer. A session started from the tab opens in the window. Evidence: `web/src/features/ai-session/SessionRow.tsx:19`, `web/src/features/ai-session/AISessionLaunchControl.tsx:22`. See [[workspace-ai-session-launch]] for the window.
+
+[live] An ended session, a terminal conversation or a headless agent has no window. Picking one puts it in the agent pane, in the document's place, and the pane's close button brings the document back. Evidence: `web/src/features/workstream/AgentsPanel.tsx:119`.
+
+[live] The drawer stands beside a window docked on the right, and is as narrow as the room the window leaves. Escape typed into a session's terminal goes to the agent and does not close the drawer. Evidence: `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:106`.
 
 ## Keeping A Session Alive
-<!-- chunkId: workspace-card-agent-sessions-dock-hand-off -->
-<!-- keywords: dock hand-off, last viewer, fresh grant, reconnect -->
+<!-- chunkId: workspace-card-agent-sessions-keep-alive -->
+<!-- keywords: session window, last viewer, fresh grant, reload, reconnect -->
 
-[live] Kode Stream cancels an embedded process shortly after its last viewer leaves. So the drawer keeps every opened live session's terminal mounted, hidden. Closing the drawer, opening another card or leaving the page hands each one to the terminal dock with a fresh grant. A closed or cancelled session leaves the card at once. Evidence: `web/src/features/workstream/AgentsPanel.tsx:121`, `web/src/features/workstream/useItemSessions.ts:56`.
+[live] Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. The session window is that viewer. It stays on every page, so closing the drawer, opening another card or leaving the page stops nothing. After a reload, the window reconnects the live sessions its browser tab held, each with a fresh grant. Evidence: `internal/ai/ai_terminal_repository.go:99`, `web/src/App.tsx:289`, `web/src/features/ai-session/terminalSessions.ts:151`.
 
-[live] A dropped terminal reconnects for fifteen seconds, with a fresh grant each try. A terminal size outside the PTY limits gets an error, not a closed channel. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:67`, `internal/server/api/terminal_channel.go:139`.
+[live] Closing a session's terminal in the window stops its process, after a confirmation. A closed or cancelled session leaves the card at once. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:107`, `web/src/features/workstream/useItemSessions.ts:56`.
+
+[live] A dropped terminal reconnects for fifteen seconds, with a fresh grant each try. A terminal size outside the PTY limits gets an error, not a closed channel. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:73`, `internal/server/api/terminal_channel.go:139`.
 
 ## Claude Code Conversations
 <!-- chunkId: workspace-card-agent-sessions-claude -->
 <!-- keywords: transcript, continue here, resume in place, lost turn -->
 
-[live] Kode Stream reads the user's Claude Code conversations in the workspace root from Claude Code's project directory. It ties each one to the items that the prompts, replies, or file reads and edits name. A plan named only in tool output, or in the context Claude Code attaches to a prompt such as its git status, does not count. The items come most named first. Agent Space groups a conversation under a plan only on a clear match: the one plan whose key its topic or branch names, or its only item. Otherwise it groups under **Claude Code**. The card drawer lists it under every item it names. Evidence: `web/src/features/sessions/agentSessions.ts:92`, `web/src/features/workstream/useItemSessions.ts:107`. A conversation shows its last turns read-only, with **Continue here**, which resumes it in an embedded terminal. Evidence: `internal/ai/claude_transcripts.go:136`, `internal/ai/claude_transcript_scan.go:128`, `internal/ai/ai_embedded_service.go:153`.
+[live] Kode Stream reads the user's Claude Code conversations in the workspace root from Claude Code's project directory. It ties each one to the items that the prompts, replies, or file reads and edits name. A plan named only in tool output, or in the context Claude Code attaches to a prompt such as its git status, does not count. The items come most named first. Agent Space groups a conversation under a plan only on a clear match: the one plan whose key its topic or branch names, or its only item. Otherwise it groups under **Claude Code**. The card drawer lists it under every item it names. Evidence: `web/src/features/sessions/agentSessions.ts:92`, `web/src/features/workstream/useItemSessions.ts:107`. A conversation shows its last turns read-only, with **Continue here**, which resumes it in the session window. Evidence: `internal/ai/claude_transcripts.go:136`, `internal/ai/claude_transcript_scan.go:128`, `internal/ai/ai_embedded_service.go:153`.
 
 An embedded Claude session is named after its conversation, so Kode Stream's own conversations never show as the user's.
 
-[live] **Continue here** runs `claude --resume <id>`, as a person would in a terminal of their own. It makes no fork: the conversation goes on under its own id, in its own transcript. Evidence: `internal/ai/ai_embedded_service.go:186`. A conversation written in the last two minutes may still be open elsewhere, so the pane asks the person to close it there first. When another process holds the conversation, a turn can be lost, because neither process sees the other's turns. Evidence: `web/src/features/workstream/AgentsPanel.tsx:236`, `web/src/features/workstream/AgentsPanel.tsx:254`, `scripts/chat-engine-facts.sh:649`. To leave the conversation as it is, continue it from the left nav's **Claude sessions**, which makes a chat. See [[workspace-chat]].
+[live] **Continue here** runs `claude --resume <id>`, as a person would in a terminal of their own. It makes no fork: the conversation goes on under its own id, in its own transcript. Evidence: `internal/ai/ai_embedded_service.go:186`. A conversation written in the last two minutes may still be open elsewhere, so the pane asks the person to close it there first. When another process holds the conversation, a turn can be lost, because neither process sees the other's turns. Evidence: `web/src/features/workstream/AgentsPanel.tsx:185`, `web/src/features/workstream/AgentsPanel.tsx:203`, `scripts/chat-engine-facts.sh:649`. To leave the conversation as it is, continue it from the left nav's **Claude sessions**, which makes a chat. See [[workspace-chat]].
 
 ## Across The Workbench
 <!-- chunkId: workspace-card-agent-sessions-workbench -->
@@ -55,7 +61,7 @@ An embedded Claude session is named after its conversation, so Kode Stream's own
 
 [live] A session from a card is an ordinary embedded session with a plan reference. The Sessions list shows it while live and after. The Canvas draws it beside its plan only while live, unless it is pinned, moved or resized. Evidence: `internal/canvas/projection_nodes.go:52`.
 
-Agent Space opens an interactive session on its card with **Open on card**. Once the harness works on a card, its Agents tab also shows the run, and a harness agent opens there as its conversation. See [[workspace-agent-sessions]]. Evidence: `web/src/features/sessions/SessionBrowser.tsx:318`, `web/src/features/workstream/AgentsPanel.tsx:24`.
+Agent Space opens an interactive session on its card with **Open on card**. Once the harness works on a card, its Agents tab also shows the run, and a harness agent opens there as its conversation. See [[workspace-agent-sessions]]. Evidence: `web/src/features/sessions/SessionBrowser.tsx:295`, `web/src/features/workstream/AgentsPanel.tsx:209`.
 
 ## Plan Progress
 <!-- chunkId: workspace-card-agent-sessions-plan-progress -->
@@ -77,9 +83,9 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 
 ## Known conflicts
 <!-- chunkId: workspace-card-agent-sessions-known-conflicts -->
-<!-- keywords: hidden terminal, drawer close, process cancel, interactive resume -->
+<!-- keywords: session window, drawer close, process cancel, interactive resume -->
 
-- "Closing the drawer stops the agent." It does not. The terminal moves to the dock.
+- "Closing the drawer stops the agent." It does not. The terminal is in the session window, which stays. Evidence: `web/src/App.tsx:289`.
 - "**Continue here** forks the conversation, as **Continue in Kode Stream** does." It does not. It is a person's own interactive terminal, so the conversation goes on in place. The process gets `--resume` without `--fork-session`. Evidence: `internal/ai/ai_embedded_service.go:186`.
 
 ## Related pages

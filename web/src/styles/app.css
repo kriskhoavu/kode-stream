@@ -3938,10 +3938,10 @@ select:disabled {
   --drawer-gap: var(--sheet-gap);
   position: fixed;
   top: calc(var(--drawer-top, 68px) + var(--drawer-gap) - 4px);
-  right: 0;
+  right: var(--drawer-right, 0px);
   bottom: 0;
   z-index: 46;
-  width: min(var(--drawer-width, 1120px), calc(100vw - 24px));
+  width: min(var(--drawer-width, 1120px), calc(100vw - var(--drawer-right, 0px) - 24px));
   background: var(--surface);
   border: 1px solid var(--line);
   border-width: 1px 0 0 1px;
@@ -9121,6 +9121,13 @@ body.is-resizing-panel {
 
 .session-browser-detail-tabs {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.session-browser-detail-session > .session-row {
+  width: auto;
+  min-width: min(420px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  margin: 16px;
 }
 
 .session-browser-detail-header {

@@ -14,7 +14,7 @@ import { SearchDialog } from './components/SearchDialog';
 import { useQuickSwitcher } from './features/search/hooks';
 import { useAppSettings } from './features/settings/appSettings';
 import { applyTheme, bandOf } from './app/theme';
-import { EmbeddedTerminalDock } from './features/ai-session/EmbeddedTerminalDock';
+import { SessionWindow } from './features/ai-session/SessionWindow';
 import { readStringPreference, writePreference } from './shared/preferences/store';
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
 import { ToastProvider } from './components/Toasts';
@@ -286,7 +286,7 @@ export function App() {
         {route.name === 'not-found' && <section className="empty-state" role="alert"><h1>Page not found</h1><p>This link is not a Kode Stream route.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>}
       </main>
 
-		<EmbeddedTerminalDock workspaces={workspaces} />
+		<SessionWindow workspaces={workspaces} />
     </div>
     </ToastProvider>
     </RuntimeContextProvider>

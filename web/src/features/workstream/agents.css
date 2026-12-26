@@ -1,5 +1,5 @@
 /* A card's agents — the chip cluster on the card, the drawer's Agents
- * tab, and the agent pane that replaces the document in the drawer. */
+ * tab, and the pane in the document's place for an agent without a window. */
 
 .agent-cluster {
 	display: inline-flex;
@@ -107,6 +107,20 @@
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: none;
 		grid-auto-rows: max-content;
+	}
+}
+
+/* The docked session window can leave the drawer as little room on a wide page. */
+@container (max-width: 699px) {
+	.plan-drawer-body,
+	.plan-drawer-body.agents-open {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
+		grid-auto-rows: max-content;
+	}
+
+	.plan-drawer-body > .drawer-meta {
+		order: -1;
 	}
 }
 
@@ -236,11 +250,7 @@
 	text-overflow: ellipsis;
 }
 
-/* Main pane: the agent replaces the document. */
-.drawer-agent-main[hidden] {
-	display: none;
-}
-
+/* Main pane: an agent without a window replaces the document. */
 .drawer-agent-main {
 	display: flex;
 	flex-direction: column;
@@ -257,10 +267,6 @@
 	border-radius: calc(10px * var(--radius-scale));
 	background: var(--surface);
 	overflow: hidden;
-}
-
-.agent-pane[hidden] {
-	display: none;
 }
 
 .agent-pane-header {
@@ -295,51 +301,12 @@
 	text-overflow: ellipsis;
 }
 
-.agent-pane-views {
-	display: inline-flex;
-	padding: 2px;
-	border: 1px solid var(--line);
-	border-radius: calc(8px * var(--radius-scale));
-	background: var(--surface);
-}
-
-.agent-pane-views button {
-	border: 0;
-	background: none;
-	padding: 4px 10px;
-	border-radius: calc(6px * var(--radius-scale));
-	color: var(--muted);
-	font-size: 12px;
-}
-
-.agent-pane-views button.active {
-	background: var(--surface-2);
-	color: var(--text);
-	font-weight: 600;
-}
-
 .agent-pane-body {
 	flex: 1;
 	min-height: 420px;
 	display: flex;
 	flex-direction: column;
 	overflow: auto;
-}
-
-.agent-pane-terminal {
-	flex: 1;
-	min-height: 420px;
-	display: flex;
-	flex-direction: column;
-}
-
-.agent-pane-terminal[hidden] {
-	display: none;
-}
-
-.agent-pane-terminal .embedded-terminal-panel.active {
-	height: 100%;
-	min-height: 420px;
 }
 
 .agent-pane-terminal-lifecycle {
@@ -355,27 +322,6 @@
 
 .agent-pane-terminal-lifecycle p {
 	margin: 0;
-}
-
-.agent-pane-terminal-error {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 10px;
-	padding: 10px 16px;
-	color: var(--danger);
-}
-
-.agent-pane-terminal-actions {
-	display: flex;
-	justify-content: flex-end;
-	padding: 10px 16px;
-}
-
-.agent-pane-terminal-actions button {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
 }
 
 .agent-pane-placeholder {
@@ -403,40 +349,6 @@
 
 .agent-pane .error {
 	margin: 0 12px;
-}
-
-/* The Changes view fills the agent pane: header lines on top, then the file
- * list and the diff side by side, each scrolling on its own. */
-.agent-pane-body > .session-changes-panel {
-	flex: 1;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-}
-
-.agent-pane-body > .session-changes-panel .session-changes-body {
-	flex: 1;
-	min-height: 0;
-	align-items: stretch;
-}
-
-.agent-pane-body > .session-changes-panel .session-changes-file-list {
-	max-height: none;
-	min-height: 0;
-	overflow: auto;
-}
-
-.agent-pane-body > .session-changes-panel .session-changes-diff {
-	position: static;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-}
-
-.agent-pane-body > .session-changes-panel .session-changes-diff pre {
-	flex: 1;
-	max-height: none;
-	min-height: 0;
 }
 
 /* The Agents tab's two modes once the harness works on the card: two options, each half of the switch, in the

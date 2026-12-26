@@ -17,7 +17,7 @@ function detail(minutesAgo: number) {
 }
 
 function pane(minutesAgo: number) {
-	return <AgentPane focus={{ kind: 'transcript', id: 'conversation-1' }} heldSessionIds={[]} itemId="p1" workspaceId="w1" agents={{ key: 'p1', live: [], ended: [], transcripts: [transcript(minutesAgo)] }} onBack={vi.fn()} onFocus={vi.fn()} onRelease={vi.fn()} onReload={vi.fn()} />;
+	return <AgentPane focus={{ kind: 'transcript', id: 'conversation-1' }} itemId="p1" workspaceId="w1" agents={{ key: 'p1', live: [], ended: [], transcripts: [transcript(minutesAgo)] }} onBack={vi.fn()} onReload={vi.fn()} />;
 }
 
 describe.each([['the session detail', detail], ['the card pane', pane]])('Continue here in %s', (_, view) => {
