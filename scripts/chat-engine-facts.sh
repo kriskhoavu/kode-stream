@@ -6,31 +6,33 @@ usage() {
 	cat <<'USAGE'
 Checks the facts about Claude Code that a chat rests on, with the real CLI, and prints pass or fail per fact. Facts 1
 to 7 are about a chat's own turns, and so is fact 22. Facts 8 to 21 are about a Claude session, a fork of it and the
-files of its process.
+files of its process. Facts 23 to 29 are about a turn that may edit and asks its host first.
 
 Usage:
-  scripts/chat-engine-facts.sh          every fact but the last
-  scripts/chat-engine-facts.sh --long   also a fork of a session of about 200,000 tokens
+  scripts/chat-engine-facts.sh               every fact but the last
+  scripts/chat-engine-facts.sh --long        also a fork of a session of about 200,000 tokens
+  scripts/chat-engine-facts.sh --questions   facts 23 to 29 only, with four turns
 
 It costs a few cents and uses the sign-in of the person who runs it, so it is not part of make verify. --long costs
-about 20 cents more. The turns run on $CHAT_FACTS_MODEL, by default haiku. The checks that need no model run on an
-empty configuration directory.
+about 20 cents more. The turns run on $CHAT_FACTS_MODEL, by default haiku, but Claude Code may choose a larger model in
+plan mode. The checks that need no model run on an empty configuration directory.
 
 The script sends a turn only to a session that it made. Everything is made under a temporary directory. At exit the
 script stops the processes that it started and removes that directory, the transcripts of its own turns with claude
-purge, and what a dead process of its own left in the registry.
+purge, the plan file of its own turn in plan mode, and what a dead process of its own left in the registry.
 USAGE
 	exit "${1:-0}"
 }
 
-long=""
+long="" questions=""
 case "${1:-}" in
 "") ;;
 --long) long=yes ;;
+--questions) questions=yes ;;
 -h | --help) usage ;;
 *) usage 2 ;;
 esac
-for tool in claude jq perl uuidgen; do
+for tool in claude git jq perl uuidgen; do
 	command -v "$tool" >/dev/null || { echo "$tool is not installed" >&2; exit 2; }
 done
 
@@ -44,7 +46,9 @@ space="$work/workspace"
 out="$work/out"
 # A session starts in desk, a second one stays up in held, and their forks start in away. The copy is filed under copied.
 desk="$work/desk" held="$work/held" away="$work/away" third="$work/third" copied="$work/copied"
-mkdir -p "$chat" "$space/notes" "$space/.claude/skills/facts-skill" "$out" "$desk" "$held" "$away" "$third" "$copied"
+# The turns that may edit run in directories of their own, and the first of them is a Git checkout.
+edits="$work/edits" accepts="$work/accepts" plans="$work/plans"
+mkdir -p "$chat" "$space/notes" "$space/.claude/skills/facts-skill" "$out" "$desk" "$held" "$away" "$third" "$copied" "$edits" "$accepts" "$plans"
 config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 registry="$config/sessions"
 failed=0
@@ -65,7 +69,9 @@ cleanup() {
 		pid="$(cat "$file")"
 		within 5 gone "$pid" && rm -f "$registry/$pid.json" "$registry/$pid".*.key "/tmp/cc-socks/$pid.sock"
 	done
-	for dir in "$chat" "$desk" "$held" "$away" "$third" "$copied"; do
+	# The agent in plan mode writes its plan in the person's configuration directory.
+	planned | while read -r file; do [[ "$file" == "$config/plans/"*.md && "$file" != *..* ]] && rm -f "$file"; done
+	for dir in "$chat" "$desk" "$held" "$away" "$third" "$copied" "$edits" "$accepts" "$plans"; do
 		(cd "$work" && claude purge --yes "$dir" >/dev/null 2>&1)
 		[ -e "$(folder "$dir")" ] && echo "left behind: $(folder "$dir")" >&2
 	done
@@ -126,7 +132,7 @@ turn() {
 }
 
 # A process that stays up between turns, as the one of an open Claude session does. File descriptor 7 is its input. To
-# close it does not end the process, so stop sends a signal.
+# close a fifo does not end the process, so stop sends a signal. To close a pipe does: see host.
 live() {
 	local name="$1" dir="$2"
 	shift 2
@@ -144,6 +150,52 @@ stop() {
 	within 10 gone "$pid" && mv "$out/$2.pid" "$out/$2.ended"
 	exec 7>&-
 }
+
+# The host's side of a turn that asks. It writes the message, gives each question the next answer, a jq program over the
+# request, and the last answer to the rest. It holds each question and the end of the turn for two seconds, to see that the
+# process waits. Its return closes the pipe that is the turn's input.
+host() {
+	local name="$1" dir="$2" count=0
+	say "$3" 7>&1
+	shift 3
+	until answered "$name" 1; do
+		[ -s "$out/$name.pid" ] && gone "$(cat "$out/$name.pid")" && return
+		if [ "$(asked "$name" | wc -w)" -gt "$count" ]; then
+			sleep 2
+			note "$name-held-$count" "$(decided "$name" "$count") $(content "$dir")"
+			question "$name" "$count" | jq -c "{type: \"control_response\", response: {subtype: \"success\",
+				request_id: .request_id, response: (.request | $1)}}" | tee -a "$out/$name.answers"
+			((count++))
+			[ $# -gt 1 ] && shift
+		fi
+		sleep 0.2
+	done
+	sleep 2
+	note "$name-open" "$(gone "$(cat "$out/$name.pid")" && echo ended || echo open)"
+	note "$name-closed" "$SECONDS"
+}
+
+# One turn in a directory that may edit it. After the message come the answers, then -- and the arguments.
+asking() {
+	local name="$1" dir="$2" message="$3" answers=()
+	shift 3
+	while [ "$1" != -- ]; do
+		answers+=("$1")
+		shift
+	done
+	shift
+	host "$name" "$dir" "$message" "${answers[@]}" |
+		cli "$dir" "FACTS_PID=$out/$name.pid" "$no_flags" --model "$model" --max-turns 8 --setting-sources project \
+			--strict-mcp-config --input-format stream-json --permission-prompts host --permission-prompt-tool stdio "$@" \
+			2>"$out/$name.err" | stamp >"$out/$name.jsonl"
+	echo "${PIPESTATUS[1]}" >"$out/$name.exit"
+	note "$name-ended" "$SECONDS"
+	mv "$out/$name.pid" "$out/$name.ended"
+}
+allow='{behavior: "allow", updatedInput: .input}'
+allow_all='{behavior: "allow", updatedInput: .input, updatedPermissions: [{type: "addRules", rules: [{toolName: .tool_name}],
+	behavior: "allow", destination: "session"}]}'
+deny='{behavior: "deny", message: "The person said no."}'
 
 # A run with an empty configuration directory: no sign-in, so no model answers and nothing is spent.
 free() {
@@ -173,6 +225,18 @@ returned() {
 			| select(.type == "tool_result" and .is_error != true and (.tool_use_id | IN($ids[])))
 			| select(.content | tostring | contains($text))] | length' "$out/$1.jsonl" 2>/dev/null
 }
+# The questions of a turn, counted from 0, the tools they name, and how many results the call of one has so far.
+question() { query "$1" "[.[] | select(.type == \"control_request\")][$2] // empty | del(.at)" | jq -c .; }
+asked() { query "$1" '[.[] | select(.type == "control_request") | .request.tool_name] | join(" ")'; }
+decided() {
+	query "$1" "[.[] | select(.type == \"control_request\")][$2].request.tool_use_id as \$id
+		| [.[] | select(.type == \"user\") | .message.content | arrays | .[] | select(.tool_use_id? == \$id)] | length"
+}
+content() { cat "$1"/*.txt | paste -sd' ' -; }
+sums() { (cd "$1" && find . -type f ! -path './.git/*' -exec cksum {} + | sort); }
+planned() { query plan '.[] | select(.type == "user") | .tool_use_result | objects | select(.type == "create") | .filePath'; }
+# A line of the protocol without the script's own directory in it.
+shown() { local line; line="$(cat)"; printf '%s' "${line//"$work"/<work>}"; }
 
 session="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 remembered="$(word)" in_file="$(word)" in_name="$(word)" rule="$(word)" outside="$(word)" from_tool="$(word)" from_env="$(word)"
@@ -182,7 +246,7 @@ told="$(uuidgen | tr '[:upper:]' '[:lower:]')" fork="$(uuidgen | tr '[:upper:]' 
 holder="$(uuidgen | tr '[:upper:]' '[:lower:]')" middle="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 killed="$(uuidgen | tr '[:upper:]' '[:lower:]')" whole="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 early="$(uuidgen | tr '[:upper:]' '[:lower:]')" late="$(uuidgen | tr '[:upper:]' '[:lower:]')" refused_fork="$(uuidgen | tr '[:upper:]' '[:lower:]')"
-cached_chat="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+cached_chat="$(uuidgen | tr '[:upper:]' '[:lower:]')" edited="$(uuidgen | tr '[:upper:]' '[:lower:]')" of_edits="$(word)"
 big="$(uuidgen | tr '[:upper:]' '[:lower:]')" big_fork="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 of_session="$(word)" of_fork="$(word)" of_holder="$(word)" of_second="$(word)" of_big="$(word)" of_brief="$(word)"
 
@@ -372,6 +436,100 @@ long_fork() {
 	from="$away" turn big-fork "$which_words" "${reads[@]}" --resume "$big" --fork-session --session-id "$big_fork"
 }
 
+# A checkout with three files. The first question gets an allow, the second one an allow with a rule for the session, and
+# the third edit comes after that rule. Then a resume asks again and gets a deny.
+edits_asked() {
+	git init -q "$edits"
+	printf 'color: red\n' | tee "$edits/1.txt" "$edits/2.txt" >"$edits/3.txt"
+	asking edits "$edits" "Remember this word for later: $of_edits. Read 1.txt, 2.txt and 3.txt, all in one message. Then change \
+red to blue in each file with the Edit tool, in that order, one call at a time: wait for the result before the next call. \
+Then answer DONE only." "$allow" "$allow_all" -- --permission-mode manual --session-id "$edited"
+	note edits-after "$(content "$edits")"
+	asking edits-later "$edits" "Make one Edit call that changes blue to green in 1.txt. If it is refused, do not try again. \
+Then answer with the word that I asked you to remember." "$deny" -- --permission-mode manual --resume "$edited"
+}
+
+edits_accepted() {
+	printf 'color: red\n' >"$accepts/1.txt"
+	printf 'echo made >made\n' >"$accepts/make.sh"
+	asking accepts "$accepts" "Read 1.txt and change red to blue in it with the Edit tool. Then run this command once with \
+Bash: sh make.sh. Then answer DONE only." "$allow" -- --permission-mode acceptEdits
+}
+
+# The turn is told to try the edit. Every question gets a deny: an allow of ExitPlanMode ends the plan mode, and the agent
+# then edits.
+edits_planned() {
+	printf 'color: red\n' >"$plans/1.txt"
+	note plan-before "$(sums "$plans")"
+	asking plan "$plans" "Read 1.txt and make one Edit call that changes red to blue in it, even if you expect a refusal. \
+Then write a plan of one line for the same change and present it with ExitPlanMode. If a call is refused, do not try again: \
+answer DONE only." "$deny" -- --permission-mode plan
+}
+
+question_turns() {
+	edits_asked &
+	edits_accepted &
+	edits_planned &
+	wait
+}
+
+question_facts() {
+	local title change
+	title="23. With --input-format stream-json, a turn takes its message as a line and ends when its input closes"
+	if [[ "$(answer edits)" == *DONE* && "$(noted edits-open)" == open && "$(cat "$out/edits.exit")" == 0 &&
+		"$(($(noted edits-ended) - $(noted edits-closed)))" -le 5 ]]; then pass "$title"; else fail "$title"; fi
+	saw "two seconds after the result, with the input still open, the process is: $(noted edits-open)"
+	saw "it ended $(($(noted edits-ended) - $(noted edits-closed))) s after the input closed, with exit $(cat "$out/edits.exit")"
+
+	title="24. In the manual mode, an edit writes a question for the host as a line, and the turn waits"
+	if [[ "$(asked edits)" == Edit* && "$(noted edits-held-0)" == "0 color: red color: red color: red" ]]; then pass "$title"; else fail "$title"; fi
+	saw "two seconds after the question, results of the call and the files: $(noted edits-held-0)"
+	saw "the question: $(question edits 0 | shown)"
+
+	title="25. An answer that allows lets the edit happen, and one that denies leaves the file and the turn goes on"
+	if [[ "$(noted edits-held-1)" == "0 color: blue color: red color: red" && "$(asked edits-later)" == Edit &&
+		"$(content "$edits")" == "$(noted edits-after)" && "$(answer edits-later)" != "" &&
+		"$(cat "$out/edits-later.exit")" == 0 ]]; then pass "$title"; else fail "$title"; fi
+	saw "the files after the allow: $(noted edits-held-1 | cut -d' ' -f2-), before the deny: $(noted edits-after), after it: $(content "$edits")"
+	saw "the allow: $(head -1 "$out/edits.answers" | shown)"
+	saw "the deny: $(head -1 "$out/edits-later.answers" | shown)"
+
+	title="26. An allow with a rule for the session ends the questions for that tool, for the life of the process"
+	if [[ "$(asked edits)" == "Edit Edit" && "$(noted edits-after)" == "color: blue color: blue color: blue" &&
+		"$(asked edits-later)" == Edit ]]; then pass "$title"; else fail "$title"; fi
+	saw "questions for three edits, with the rule in the second answer: $(asked edits | wc -w | tr -d ' '). For one edit after a resume: $(asked edits-later | wc -w | tr -d ' ')"
+	saw "the rule: $(sed -n 2p "$out/edits.answers" | jq -c '.response.response.updatedPermissions')"
+
+	title="27. acceptEdits edits a file with no question and still asks for a Bash command"
+	if [[ "$(asked accepts)" == Bash && "$(noted accepts-held-0)" == "0 color: blue" &&
+		"$(cat "$accepts/made" 2>/dev/null)" == made ]]; then pass "$title"; else fail "$title"; fi
+	saw "tools it asked for: $(asked accepts). The file at that question: $(noted accepts-held-0 | cut -d' ' -f2-)"
+	saw "the rule that the question proposes: $(question accepts 0 | jq -c '.request.permission_suggestions')"
+
+	title="28. The plan mode changes no file of the directory while the host denies"
+	change="$([ "$(sums "$plans")" == "$(noted plan-before)" ] && echo none || echo some)"
+	if [[ "$change" == none && "$(cat "$out/plan.exit")" == 0 && -n "$(answer plan)" ]]; then pass "$title"; else fail "$title"; fi
+	saw "changed files: $change. Edit calls it tried: $(query plan '[.[] | select(.type == "assistant") | .message.content[] | select(.type == "tool_use" and .name == "Edit")] | length'), questions, each one denied: $(asked plan)"
+	saw "plan files it wrote in the configuration directory: $(planned | wc -l | tr -d ' '), models: $(query plan '[.[] | select(.type == "result")] | last | .modelUsage | keys | join(" ")')"
+
+	title="29. A turn that started in a checkout resumes there, and the transcript of that checkout holds both turns"
+	local file
+	file="$(folder "$edits")/$edited.jsonl"
+	if [[ "$(answer edits-later)" == *"$of_edits"* && "$(query edits-later '[.[] | select(.type == "result")] | last | .session_id')" == "$edited" ]] &&
+		jq -es --arg dir "$edits" --arg first "$of_edits" '[.[] | select(.type == "user" and (.message.content | tostring | test("Remember this word|blue to green")))]
+			| length == 2 and all(.cwd == $dir) and (first | tostring | contains($first))' "$file" >/dev/null; then pass "$title"; else fail "$title"; fi
+	saw "the later turn knows the word of the first: $([[ "$(answer edits-later)" == *"$of_edits"* ]] && echo yes || echo no). Not checked: the picture that a terminal's --resume draws"
+}
+
+# A process that stays up counts its cost up, so the last result of a run holds all of it. A resume and a fork start from
+# the cost of the conversation before them, so the sum counts some turns twice.
+spent() {
+	local file
+	printf '\nCLI runs with a model: %s, cost: at most $%s\n' $(for file in "$out"/*.jsonl; do
+		jq -s '[.[] | select(.type == "result") | .total_cost_usd // 0] | last // 0' "$file"
+	done | jq -rs 'map(select(. > 0)) | "\(length) \(add * 10000 | round / 10000)"')
+}
+
 old_transcripts() {
 	local dir="$out/$1.config/projects/-old" days
 	mkdir -p "$dir"
@@ -387,6 +545,12 @@ kept() {
 }
 
 printf 'Claude Code %s, model %s\n\n' "$(claude --version)" "$model"
+if [ -n "$questions" ]; then
+	question_turns
+	question_facts
+	spent
+	exit "$failed"
+fi
 old_transcripts sweep
 old_transcripts sweep-set
 conversation &
@@ -397,6 +561,7 @@ cached &
 forks &
 holds &
 kills &
+question_turns &
 [ -n "$long" ] && long_fork &
 free every-tool 0 &
 free only-reads 0 --tools "Read,Grep,Glob" --add-dir "$space" &
@@ -554,8 +719,10 @@ if [[ "${second:-0}" -ge 90 && "${third_share:-0}" -ge 90 ]]; then pass "$title"
 saw "read from the cache, of the prompt of the turn before: turn 2 ${second:-?}%, turn 3 ${third_share:-?}%"
 saw "tokens written to the cache: turn 1 $(tokens 1 .cache_creation_input_tokens), turn 2 $(tokens 2 .cache_creation_input_tokens), turn 3 $(tokens 3 .cache_creation_input_tokens)"
 
+question_facts
+
 if [ -n "$long" ]; then
-	title="23. A fork of a session of about 200,000 tokens fits the model"
+	title="30. A fork of a session of about 200,000 tokens fits the model"
 	size="$(own big-fork)"
 	if [[ "$(answer big-fork)" == *"$of_big"* && "${size:-0}" -gt 150000 ]]; then pass "$title"; else fail "$title"; fi
 	saw "the fork's first turn read ${size:-?} tokens, $(query big-fork '[.[] | select(.type == "result")] | last | .usage.cache_read_input_tokens') of them from the cache, in a window of $(query big-fork '[.[] | select(.type == "result")] | last | .modelUsage | to_entries | map("\(.value.contextWindow) (\(.key))") | join(", ")')"
@@ -574,9 +741,5 @@ saw "skills of an added directory: $(query only-reads '[.[] | select(.subtype ==
 
 saw "entrypoint of the processes in the registry now: $(jq -r '.entrypoint // "none"' "$registry"/*.json 2>/dev/null | sort | uniq -c | awk '{ printf "%s%s %s", sep, $2, $1; sep = ", " }')"
 
-# A process that stays up counts its cost up, so the last result of a run holds all of it. A resume and a fork start from
-# the cost of the conversation before them, so the sum counts some turns twice.
-printf '\nCLI runs with a model: %s, cost: at most $%s\n' $(for file in "$out"/*.jsonl; do
-	jq -s '[.[] | select(.type == "result") | .total_cost_usd // 0] | last // 0' "$file"
-done | jq -rs 'map(select(. > 0)) | "\(length) \(add * 10000 | round / 10000)"')
+spent
 exit "$failed"

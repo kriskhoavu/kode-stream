@@ -40,10 +40,12 @@ prints pass or fail for each:
 | 15 to 18 | What the list reads: the registry file of a live process, its start time, and the transcript's lines   |
 | 19 to 21 | A fork chat's first turn: its cost, its arguments together, and a first turn that was cut              |
 | 22       | A later turn of a chat reads the conversation from the prompt cache                                    |
-| 23       | With `--long` only: a fork of a session of about 200,000 tokens                                        |
+| 23 to 29 | A turn that may edit: its open input, its question to the host, the answers, the permission modes       |
+| 30       | With `--long` only: a fork of a session of about 200,000 tokens                                        |
 
 Run the script when you move to a new version of Claude Code, and after a change to a chat turn's arguments or to the
-code that reads Claude sessions. It needs `claude`, `jq`, `perl` and `uuidgen`.
+code that reads Claude sessions. `--questions` checks facts 23 to 29 only, with four turns, for about five cents. The
+script needs `claude`, `git`, `jq`, `perl` and `uuidgen`.
 
 The script makes short runs on your own Claude Code sign-in, for a few cents, so it is not part of `make verify`.
 `CHAT_FACTS_MODEL` names the model, by default `haiku`. `--long` costs about 20 cents more. The script sends a turn only

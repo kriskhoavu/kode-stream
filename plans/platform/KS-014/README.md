@@ -25,9 +25,8 @@ The mockup is `prototypes/ks-interactive-chat.html` in the workspace root, outsi
   (`internal/chat/adapters/claudecode/claudecode.go:24`, `:49`), in `<data dir>/chats/<id>` and not on the checkout
   (`internal/server/chat.go:92`). A person who has talked a plan through in a chat must open a terminal to write it.
 - An interactive session needs a terminal for no technical reason. Claude Code takes messages on standard input with
-  `--input-format stream-json` and sends a permission question to its host with `--permission-prompts host`. The
-  facts script already holds a process open this way (`scripts/chat-engine-facts.sh:130`). No check covers the
-  permission question yet.
+  `--input-format stream-json` and sends a permission question to its host with `--permission-prompt-tool stdio`.
+  Facts 23 to 29 of `scripts/chat-engine-facts.sh` prove both. See [The permission question](#the-permission-question).
 - A chat cannot see an interactive session, and a session cannot be read as a chat. The Claude sessions list leaves
   out every conversation with a session record (`internal/ai/claude_sessions.go:144`).
 - One session shows in up to three places on the Workstream page: the drawer's pane, which takes the document's
@@ -89,9 +88,8 @@ pipe, and closes it after the `result` line.
   waiting. A question unanswered after thirty minutes is answered **Deny**, and the turn goes on.
 - A server that stops marks an asking chat `interrupted`, as it does an answering one.
 
-P0 proves the question and its answer on the installed Claude Code before any of this is built. If the host does not
-get the question in `-p` mode, the fallback is `--permission-prompt-tool`, served by the chat tools' own MCP server
-(`internal/chat/chattools/chattools.go:28`): the tool call waits for the person's answer.
+The host gets the question on the turn's own pipes, so no MCP tool stands between the two.
+[The permission question](#the-permission-question) holds the lines.
 
 ### A chat that may edit runs on the checkout
 
@@ -168,6 +166,81 @@ commits them when the person starts: the plan folder alone, with a message the p
   caller too.
 - It needs the `git` capability. Without it the dialog says what to commit and does not start.
 
+## The permission question
+
+Proven on Claude Code 2.1.352 by facts 23 to 29 of `scripts/chat-engine-facts.sh`, except where a line says "observed":
+that was seen in a single run and no check covers it.
+
+A turn that asks needs these flags beside its permission mode:
+
+```text
+-p --output-format stream-json --verbose --input-format stream-json
+--permission-prompts host --permission-prompt-tool stdio
+```
+
+`--permission-prompt-tool stdio` is the flag that brings the question to the host. `--permission-prompts host` is the
+default. Observed: with it alone, also after an `initialize` request, the process asks nobody. It writes a `system` line
+with the subtype `permission_denied`, and the edit fails.
+
+The message is one line on standard input. The process writes `result` while the input is open, waits for a next
+message, and ends with exit 0 about a second after the pipe closes. Only a pipe does that: a fifo that closes does not
+end the process.
+
+```json
+{"type":"user","message":{"role":"user","content":"Change red to blue in 1.txt."}}
+```
+
+**The question** is one line on standard output. `tool_use_id` is the `id` of the `tool_use` block in the `assistant`
+line before it. The call has no result until the answer arrives.
+
+```json
+{"type":"control_request","request_id":"39fda6b9-…","request":{"subtype":"can_use_tool","tool_name":"Edit","display_name":"Edit","input":{"file_path":"/…/1.txt","old_string":"color: red","new_string":"color: blue","replace_all":false},"description":"1.txt","permission_suggestions":[{"type":"setMode","mode":"acceptEdits","destination":"session"}],"tool_use_id":"toolu_01MaeE…"}}
+```
+
+A Bash command has the same shape, with two more fields and a rule as its suggestion:
+
+```json
+{"type":"control_request","request_id":"9d39e313-…","request":{"subtype":"can_use_tool","tool_name":"Bash","display_name":"Bash","input":{"command":"sh a.sh","description":"Run a.sh script"},"description":"Run a.sh script","permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"sh a.sh"}],"behavior":"allow","destination":"localSettings"}],"decision_reason":"This command requires approval","decision_reason_type":"other","tool_use_id":"toolu_01Hes8…"}}
+```
+
+**Allow** is one line on standard input. It repeats the `request_id` and hands the question's `input` back as
+`updatedInput`:
+
+```json
+{"type":"control_response","response":{"subtype":"success","request_id":"39fda6b9-…","response":{"behavior":"allow","updatedInput":{"file_path":"/…/1.txt","old_string":"color: red","new_string":"color: blue","replace_all":false}}}}
+```
+
+**Deny** gives the agent a reason. The `message` is the text of the call's result, and the turn goes on:
+
+```json
+{"type":"control_response","response":{"subtype":"success","request_id":"dc76f975-…","response":{"behavior":"deny","message":"The person said no."}}}
+```
+
+**Allow for the rest of the session** is an allow with `updatedPermissions`. After it, the tool's next calls ask nothing:
+
+```json
+{"type":"control_response","response":{"subtype":"success","request_id":"66515cb2-…","response":{"behavior":"allow","updatedInput":{"file_path":"/…/2.txt","old_string":"color: red","new_string":"color: blue","replace_all":false},"updatedPermissions":[{"type":"addRules","rules":[{"toolName":"Edit"}],"behavior":"allow","destination":"session"}]}}}
+```
+
+What the chat must do about it:
+
+- **The session ends with the process.** A resumed turn asks again, so **Allow in this chat** must give the later turns
+  the rule as an argument.
+- **Never send a suggestion back unread.** The one for an edit turns on `acceptEdits` for every file. The one for a
+  command names `localSettings`, the checkout's own settings file. Build the rule with the destination `session`.
+- **Plan is not read only by itself.** An Edit in the plan mode comes to the host as a question. `ExitPlanMode` does
+  too, with `plan` and `planFilePath` in its `input` and `"requires_user_interaction":true`. Observed: an allow of it
+  ends the plan mode, and the agent then edits, with a question for each edit. At **Plan** the server must deny both.
+- **The agent in plan mode writes its plan** as a file in `~/.claude/plans`, with no question. The checkout does not
+  change. Claude Code ran these turns on Sonnet although the argument named Haiku.
+- **Two calls in one message asked one after the other.** Observed with two Bash commands: the second question came
+  after the first command had run. Match an answer by `request_id` all the same.
+- **The default tool set reaches further than the checkout.** Without `--tools` it also holds `SendMessage`,
+  `ListAgents`, `CronCreate` and `RemoteTrigger`. Name the tools of a level.
+
+Not proven: the picture that a terminal's `--resume` draws. The checkout's transcript holds both turns of the chat under
+its id, and that is the file a terminal reads. Also not proven: what an allow of an Edit does while the plan mode is on.
+
 ## Non-Goals
 
 - A chat on Codex or OpenCode.
@@ -180,8 +253,8 @@ commits them when the person starts: the plan folder alone, with a message the p
 
 ## Risks
 
-- **The permission protocol is read from the help text, not proven.** P0 is the gate, and the fallback is named
-  above.
+- **The permission protocol is not in the help text.** The value `stdio` is not documented there, and a new Claude Code
+  may change the lines. `scripts/chat-engine-facts.sh --questions` proves them again, with four turns.
 - **A chat that edits the checkout while a person edits it.** This is the terminal's risk today. **Changes** shows
   what moved since the chat's first turn.
 - **A run cut from the checkout's commit carries that branch's other commits** into its draft pull request. The

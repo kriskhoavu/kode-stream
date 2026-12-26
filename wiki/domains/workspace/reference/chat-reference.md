@@ -191,17 +191,17 @@ Evidence: `internal/chat/adapters/claudecode/claudecode.go:45`, `internal/chat/a
 
 [live] No arguments of a chat resume a Claude session without `--fork-session`, and a test holds that. Only the first turn forks. A chat that loses its own text later starts an empty conversation, not a second fork. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `internal/chat/turn.go:161`, `internal/chat/origin_test.go:129`.
 
-[live] No list of allowed tools names `Read`, `Grep` or `Glob`: a bare `Read` there would open every file the server can read. They reach the chat's directory and the added one. Evidence: `internal/chat/adapters/claudecode/claudecode.go:22`, `scripts/chat-engine-facts.sh:416`.
+[live] No list of allowed tools names `Read`, `Grep` or `Glob`: a bare `Read` there would open every file the server can read. They reach the chat's directory and the added one. Evidence: `internal/chat/adapters/claudecode/claudecode.go:22`, `scripts/chat-engine-facts.sh:581`.
 
 [live] The process gets `PATH`, `HOME`, `USER`, `LANG`, `TMPDIR`, `CLAUDE_CONFIG_DIR`, the proxy variables, `SSL_CERT_FILE`, the Claude provider's profile, the turn's token and `CLAUDE_CODE_DISABLE_FEATURE_FLAGS=1`. It gets nothing else of the server's environment. Evidence: `internal/chat/adapters/claudecode/claudecode.go:27`, `internal/cliprocess/cliprocess.go:18`, `internal/chat/adapters/claudecode/tools.go:60`.
 
-[live] Without that variable, a feature flag of Claude Code can change between two turns and add or remove a line of its system prompt. The next turn then writes the whole conversation to the prompt cache again, at the price of new text. A profile that sets the variable to an empty value turns the flags on again. Evidence: `internal/chat/adapters/claudecode/tools.go:20`, `internal/chat/adapters/claudecode/claudecode_test.go:149`, `scripts/chat-engine-facts.sh:545`.
+[live] Without that variable, a feature flag of Claude Code can change between two turns and add or remove a line of its system prompt. The next turn then writes the whole conversation to the prompt cache again, at the price of new text. A profile that sets the variable to an empty value turns the flags on again. Evidence: `internal/chat/adapters/claudecode/tools.go:20`, `internal/chat/adapters/claudecode/claudecode_test.go:149`, `scripts/chat-engine-facts.sh:710`.
 
 [live] A change of the link changes the brief, so the next turn writes the conversation to the cache once more. The turns after it read it from there. The first turn of a fork writes the session's history too, because a chat's system prompt is not the session's. Evidence: `internal/chat/brief.go:43`, `internal/chat/adapters/claudecode/claudecode.go:56`.
 
 [live] `chat-tools.json` names the token's variable and never the token. The turn removes the file when it ends. Evidence: `internal/chat/adapters/claudecode/tools.go:38`.
 
-[live] `scripts/chat-engine-facts.sh` checks these facts against the installed Claude Code. It runs real turns, so it costs a few cents and is not part of `make verify`. Evidence: `scripts/chat-engine-facts.sh:15`.
+[live] `scripts/chat-engine-facts.sh` checks these facts against the installed Claude Code. It runs real turns, so it costs a few cents and is not part of `make verify`. Evidence: `scripts/chat-engine-facts.sh:16`.
 
 ## What A Chat Rests On
 <!-- chunkId: workspace-chat-reference-engine-facts -->
@@ -220,9 +220,9 @@ Evidence: `internal/chat/adapters/claudecode/claudecode.go:45`, `internal/chat/a
 | `${NAME}` in the MCP file comes from the CLI's environment      | `env` of the server in `--mcp-config`     |
 | A later turn reads the conversation from the prompt cache       | `CLAUDE_CODE_DISABLE_FEATURE_FLAGS=1`     |
 
-Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`, `scripts/chat-engine-facts.sh:420`, `scripts/chat-engine-facts.sh:430`, `scripts/chat-engine-facts.sh:436`, `scripts/chat-engine-facts.sh:445`, `scripts/chat-engine-facts.sh:449`, `scripts/chat-engine-facts.sh:545`.
+Evidence: `scripts/chat-engine-facts.sh:573`, `scripts/chat-engine-facts.sh:579`, `scripts/chat-engine-facts.sh:585`, `scripts/chat-engine-facts.sh:595`, `scripts/chat-engine-facts.sh:601`, `scripts/chat-engine-facts.sh:610`, `scripts/chat-engine-facts.sh:614`, `scripts/chat-engine-facts.sh:710`.
 
-[live] The script also reports what these facts leave open. Evidence: `scripts/chat-engine-facts.sh:568`.
+[live] The script also reports what these facts leave open. Evidence: `scripts/chat-engine-facts.sh:735`.
 
 - Without `--tools`, Claude Code offers `Read` and a shell, and no `Grep` or `Glob`. `--tools` removes every other built-in tool and does not touch MCP tools, so `--allowedTools` names each chat tool.
 - A turn can add a directory to a conversation that started without it.
@@ -234,26 +234,26 @@ Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`
 <!-- chunkId: workspace-chat-reference-session-facts -->
 <!-- keywords: fork-session, registry file, second process, copied transcript, long session -->
 
-[live] Facts 8 to 21 of the script are about Claude sessions. They hold on Claude Code 2.1.352 on macOS. The format of `procStart` on Linux is not proven, and another format costs only the state. Evidence: `scripts/chat-engine-facts.sh:453`.
+[live] Facts 8 to 21 of the script are about Claude sessions. They hold on Claude Code 2.1.352 on macOS. The format of `procStart` on Linux is not proven, and another format costs only the state. Evidence: `scripts/chat-engine-facts.sh:618`.
 
 | Fact                                                                                                                                 | What rests on it                                                        | Check                              |
 |--------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|------------------------------------|
-| A fork from another directory has the session's history and leaves the session's transcript as it was                                | **Continue in Kode Stream**                                             | `scripts/chat-engine-facts.sh:453` |
-| A later `--resume` from the fork's directory goes on with the fork                                                                   | Every later turn                                                        | `scripts/chat-engine-facts.sh:460` |
-| A fork has the caller's tools and permission mode                                                                                    | The chat's rights                                                       | `scripts/chat-engine-facts.sh:464` |
-| The fork's transcript holds the earlier turns, with their times                                                                      | The history after the first turn                                        | `scripts/chat-engine-facts.sh:468` |
-| A fork works in the middle of the session's turn                                                                                     | **Continue in Kode Stream** on a working session                        | `scripts/chat-engine-facts.sh:477` |
-| Nothing refuses a second process on a held session, and the second process's turn is lost                                            | A chat never resumes in place                                           | `scripts/chat-engine-facts.sh:484` |
-| A second file with the session's id makes a resume and a fork from another directory fail, and the refused fork leaves no transcript | A chat never copies a transcript, and a refused fork can be tried again | `scripts/chat-engine-facts.sh:492` |
-| The registry has a file per live process, with the session's id and `busy` or `idle`                                                 | **Working** and **Open**                                                | `scripts/chat-engine-facts.sh:500` |
-| `procStart` is what `ps` says of the process                                                                                         | An entry of a dead process does not count                               | `scripts/chat-engine-facts.sh:504` |
-| The file goes when the process ends on SIGTERM, and stays after `kill -9`                                                            | The comparison of the start times                                       | `scripts/chat-engine-facts.sh:510` |
-| Each line of a person's turn names `cwd`, `sessionId`, `entrypoint` and `version`                                                    | The directory and the source                                            | `scripts/chat-engine-facts.sh:514` |
-| A fork's cost starts with the session's. `model_usage_since_last_result` is the turn's own                                           | The chat's cost                                                         | `scripts/chat-engine-facts.sh:519` |
-| A fork's first turn takes the brief, the added directory and the chat tools                                                          | A linked chat from its first message                                    | `scripts/chat-engine-facts.sh:532` |
-| A fork whose first turn was cut goes on under its own id, with the history                                                           | A stopped first reply                                                   | `scripts/chat-engine-facts.sh:539` |
+| A fork from another directory has the session's history and leaves the session's transcript as it was                                | **Continue in Kode Stream**                                             | `scripts/chat-engine-facts.sh:618` |
+| A later `--resume` from the fork's directory goes on with the fork                                                                   | Every later turn                                                        | `scripts/chat-engine-facts.sh:625` |
+| A fork has the caller's tools and permission mode                                                                                    | The chat's rights                                                       | `scripts/chat-engine-facts.sh:629` |
+| The fork's transcript holds the earlier turns, with their times                                                                      | The history after the first turn                                        | `scripts/chat-engine-facts.sh:633` |
+| A fork works in the middle of the session's turn                                                                                     | **Continue in Kode Stream** on a working session                        | `scripts/chat-engine-facts.sh:642` |
+| Nothing refuses a second process on a held session, and the second process's turn is lost                                            | A chat never resumes in place                                           | `scripts/chat-engine-facts.sh:649` |
+| A second file with the session's id makes a resume and a fork from another directory fail, and the refused fork leaves no transcript | A chat never copies a transcript, and a refused fork can be tried again | `scripts/chat-engine-facts.sh:657` |
+| The registry has a file per live process, with the session's id and `busy` or `idle`                                                 | **Working** and **Open**                                                | `scripts/chat-engine-facts.sh:665` |
+| `procStart` is what `ps` says of the process                                                                                         | An entry of a dead process does not count                               | `scripts/chat-engine-facts.sh:669` |
+| The file goes when the process ends on SIGTERM, and stays after `kill -9`                                                            | The comparison of the start times                                       | `scripts/chat-engine-facts.sh:675` |
+| Each line of a person's turn names `cwd`, `sessionId`, `entrypoint` and `version`                                                    | The directory and the source                                            | `scripts/chat-engine-facts.sh:679` |
+| A fork's cost starts with the session's. `model_usage_since_last_result` is the turn's own                                           | The chat's cost                                                         | `scripts/chat-engine-facts.sh:684` |
+| A fork's first turn takes the brief, the added directory and the chat tools                                                          | A linked chat from its first message                                    | `scripts/chat-engine-facts.sh:697` |
+| A fork whose first turn was cut goes on under its own id, with the history                                                           | A stopped first reply                                                   | `scripts/chat-engine-facts.sh:704` |
 
-[live] With `--long`, the script also forks a session of about 200,000 tokens. Evidence: `scripts/chat-engine-facts.sh:558`. The first turn of a fork reads the whole session, so the session's page shows its size before the person continues.
+[live] With `--long`, the script also forks a session of about 200,000 tokens. Evidence: `scripts/chat-engine-facts.sh:725`. The first turn of a fork reads the whole session, so the session's page shows its size before the person continues.
 
 [open] What does the first turn of a long fork cost on the model of the chat? These numbers are one measurement on Haiku 5.5, and no check holds them. Other models have other prices.
 
@@ -289,7 +289,7 @@ Evidence: `scripts/chat-engine-facts.sh:408`, `scripts/chat-engine-facts.sh:414`
 
 [live] Claude Code reports the cost of a whole conversation on each turn, so a turn's cost is the difference to the turn before. A stopped turn without a result adds nothing. Evidence: `internal/chat/turn.go:196`.
 
-[live] The first result of a fork states the session's cost and the turn's together. The script proves that on a session whose process has ended. A chat with an origin therefore books the sum of `model_usage_since_last_result` until a result has stated a total, and the difference after that. A first turn that was cut does not change this. Evidence: `internal/chat/turn.go:203`, `internal/chat/adapters/claudecode/stream.go:33`, `internal/chat/origin_test.go:112`, `scripts/chat-engine-facts.sh:519`.
+[live] The first result of a fork states the session's cost and the turn's together. The script proves that on a session whose process has ended. A chat with an origin therefore books the sum of `model_usage_since_last_result` until a result has stated a total, and the difference after that. A first turn that was cut does not change this. Evidence: `internal/chat/turn.go:203`, `internal/chat/adapters/claudecode/stream.go:33`, `internal/chat/origin_test.go:112`, `scripts/chat-engine-facts.sh:684`.
 
 [live] `turns` counts the turns that the transcript holds. A rename and a link do not move a chat in the list, and a turn does. Evidence: `internal/chat/ports.go:55`, `internal/storage/sqlite_chat_repository.go:67`, `internal/storage/sqlite_chat_repository.go:71`.
 
