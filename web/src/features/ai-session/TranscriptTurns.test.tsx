@@ -118,26 +118,35 @@ describe('TranscriptTurns', () => {
 		}
 	});
 
-	it('keeps the place when older turns come in while its window is minimized', () => {
+	it.each([
+		['stand before the first row', turns, [{ role: 'user', text: 'Older' }, { role: 'assistant', text: 'Older answer' }] as ClaudeTurn[], 5],
+		// The page ends inside an answer, so its last turn and the first row are one row, drawn anew.
+		['join the first row', [{ role: 'assistant', text: 'The rest of an answer.' }, { role: 'user', text: 'A question.' }, { role: 'assistant', text: 'An answer.' }] as ClaudeTurn[], [{ role: 'user', text: 'Older' }, { role: 'tool', text: 'Read · a file' }] as ClaudeTurn[], 4]
+	])('keeps the place when older turns come in while its window is minimized, and %s', (_name, held, older, rows) => {
 		let resized = () => {};
 		vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback; } observe() {} disconnect() {} });
 		try {
-			const { rerender } = render(<TranscriptTurns label="Chat" turns={turns} />);
+			const { rerender } = render(<TranscriptTurns label="Chat" turns={held} />);
 			const list = screen.getByRole('list', { name: 'Chat' });
 			const size = { width: 600, height: 200, scroll: 1000 };
 			Object.defineProperties(list, { clientWidth: { get: () => size.width }, clientHeight: { get: () => size.height }, scrollHeight: { get: () => size.scroll } });
 			act(() => resized());
+			const last = list.lastElementChild as HTMLElement;
+			const wasFirst = list.firstElementChild as HTMLElement;
+			let top = 600;
+			Object.defineProperty(last, 'offsetTop', { get: () => top });
 			list.scrollTop = 400;
 			fireEvent.scroll(list);
-			const wasFirst = list.firstElementChild as HTMLElement;
 			Object.assign(size, { width: 0, height: 0, scroll: 0 });
 			list.scrollTop = 0;
 			act(() => resized());
 			// The turns that the list asked for before it was hidden arrive now.
-			rerender(<TranscriptTurns label="Chat" first={-2} turns={[{ role: 'user', text: 'Older' }, { role: 'assistant', text: 'Older answer' }, ...turns]} />);
+			rerender(<TranscriptTurns label="Chat" first={-older.length} turns={[...older, ...held]} />);
+			expect(list.children).toHaveLength(rows);
 			expect(list.firstElementChild).not.toBe(wasFirst);
-			// Once the list is drawn again, the older turns stand 300 px high over the row that was first.
-			Object.defineProperty(wasFirst, 'offsetTop', { value: 300 });
+			expect(list.lastElementChild).toBe(last);
+			// Once the list is drawn again, the older turns stand 300 px high over the rows that were there.
+			top = 900;
 			Object.assign(size, { width: 600, height: 200, scroll: 1300 });
 			act(() => resized());
 			expect(list.scrollTop).toBe(700);

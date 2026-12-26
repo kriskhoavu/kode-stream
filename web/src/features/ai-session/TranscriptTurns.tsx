@@ -27,10 +27,22 @@ export interface TranscriptInsert {
 	node: ReactNode;
 }
 
-/** How far the rows that came in before a row push it down the list. */
-function pushed(list: HTMLElement, row: HTMLElement | undefined): number {
-	const first = list.firstElementChild;
-	return row?.isConnected && first instanceof HTMLElement ? row.offsetTop - first.offsetTop : 0;
+/** A row and where it stood in the list. */
+interface Mark {
+	row: HTMLElement;
+	top: number;
+}
+
+/** The last rows of a list. Older turns can join the first row and draw it anew, and these stay the elements they are. */
+function marks(list: HTMLElement): Mark[] {
+	const last = list.lastElementChild;
+	return [last, last?.previousElementSibling].filter((row): row is HTMLElement => row instanceof HTMLElement).map((row) => ({ row, top: row.offsetTop }));
+}
+
+/** How far the turns that came in before the marked rows push them down the list. */
+function pushed(marked: Mark[]): number {
+	const kept = marked.find(({ row }) => row.isConnected);
+	return kept ? kept.row.offsetTop - kept.top : 0;
 }
 
 export function TranscriptTurns({ turns, label, placeholder, names = { user: 'You', assistant: 'Claude' }, className, userFoldLabel, live = false, assistantTone = 'var(--accent-2)', first = 0, inserts, onReachStart, endButton = false }: {
@@ -72,12 +84,9 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 
 	// Older turns push the text down. Measure before they are in the page, to scroll by exactly as much after.
 	const measured = useRef<{ top: number; height: number }>(undefined);
-	// A list without a box cannot be measured. The row that was first marks how far the older turns push the text.
-	const wasFirst = useRef<HTMLElement>(undefined);
-	if (first < shown.current && list.current) {
-		measured.current = { top: list.current.scrollTop, height: list.current.scrollHeight };
-		if (hidden() && list.current.firstElementChild instanceof HTMLElement) wasFirst.current ??= list.current.firstElementChild;
-	}
+	// A list without a box cannot be measured. The rows marked at the person's last scroll say how far older turns pushed the text.
+	const marked = useRef<Mark[]>([]);
+	if (first < shown.current && list.current) measured.current = { top: list.current.scrollTop, height: list.current.scrollHeight };
 
 	// Follow the conversation while the person reads its end. Once they scroll up, count what arrives instead.
 	useLayoutEffect(() => {
@@ -108,8 +117,7 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 		box.current = { width: element.clientWidth, height: element.clientHeight };
 		if (hidden()) return;
 		if (following.current) element.scrollTop = element.scrollHeight;
-		else if (back) element.scrollTop = place.current + pushed(element, wasFirst.current);
-		wasFirst.current = undefined;
+		else if (back) element.scrollTop = place.current + pushed(marked.current);
 		if (back && element.scrollTop <= olderSlack) reachStart.current?.();
 	}, []);
 	useEffect(() => {
@@ -126,6 +134,7 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 		const changed = box.current && (element.clientWidth !== box.current.width || element.clientHeight !== box.current.height);
 		if (changed && (following.current || hidden() || element.clientHeight === 0)) { keepEnd(); return; }
 		place.current = element.scrollTop;
+		marked.current = marks(element);
 		following.current = element.scrollHeight - element.scrollTop - element.clientHeight <= followSlack;
 		setAway(!following.current);
 		if (following.current) { seen.current = count; setUnread(0); }
