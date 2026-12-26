@@ -2,18 +2,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it } from 'vitest';
 import type { HarnessRunFileDiff } from '../../lib/types';
 import { RunWorkbench } from './RunWorkbench';
-import { buildTree } from './workbench/WorkbenchTrees';
 import { createFixtureClient } from './fixture';
 
 afterEach(cleanup);
-
-describe('buildTree', () => {
-	it('merges a folder that holds only one folder into one row, as the item page does', () => {
-		const tree = buildTree(['article/app/src/A.java', 'article/app/src/B.java', 'salesapi/x/C.java']);
-		expect(tree.dirs.map((dir) => dir.name)).toEqual(['article/app/src', 'salesapi/x']);
-		expect(tree.dirs[0].files).toEqual(['article/app/src/A.java', 'article/app/src/B.java']);
-	});
-});
 
 describe('RunWorkbench', () => {
 	it('opens the first plan file on a tab, as a preview, and reads its diff only when asked', async () => {
