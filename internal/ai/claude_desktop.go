@@ -17,7 +17,10 @@ type desktopSession struct {
 	// Conversation is the Claude Code session that holds the text.
 	Conversation string `json:"cliSessionId"`
 	// Archived is set when the person put the session away. Claude Desktop then shows it no more.
-	Archived    bool `json:"isArchived"`
+	Archived bool `json:"isArchived"`
+	// Prior holds the conversations that the session left, as when the person rewound it: the session then goes on in a
+	// copy, and Claude Desktop still shows one session.
+	Prior       []string `json:"priorCliSessionIds"`
 	SpawnedFrom *struct {
 		ID string `json:"sessionId"`
 	} `json:"spawnedFrom"`
@@ -27,8 +30,9 @@ type desktopSession struct {
 type desktopSessions struct {
 	// parents names the conversation that a conversation was started from.
 	parents map[string]string
-	// archived holds the conversations that the person put away.
-	archived map[string]bool
+	// hidden holds the conversations that Claude Desktop shows no more: those of a session that the person put away, and
+	// those that a session left for another conversation.
+	hidden map[string]bool
 }
 
 // claudeDesktopSessionsDir is where Claude Desktop keeps one record for each of its sessions, or empty when the
@@ -42,7 +46,7 @@ func claudeDesktopSessionsDir() string {
 }
 
 // desktopRecords reads Claude Desktop's records, and keeps what a record said until its file changes. A record holds far
-// more than the four fields read.
+// more than the five fields read.
 type desktopRecords struct {
 	// directory is empty when the machine has no such place.
 	directory string
@@ -61,19 +65,30 @@ type desktopRecord struct {
 // sessions reads the records. Claude Desktop writes them for itself and documents none of them, so a folder or a field
 // that is missing says nothing: every session is then listed, and the sessions stand side by side.
 func (d *desktopRecords) sessions() desktopSessions {
-	found := desktopSessions{parents: map[string]string{}, archived: map[string]bool{}}
+	found := desktopSessions{parents: map[string]string{}, hidden: map[string]bool{}}
 	conversations, spawnedFrom := map[string]string{}, map[string]string{}
+	current, left := map[string]bool{}, map[string]bool{}
 	for _, record := range d.read() {
 		session := record.session
 		if session.ID == "" || session.Conversation == "" {
 			continue
 		}
 		conversations[session.ID] = session.Conversation
+		current[session.Conversation] = true
 		if session.Archived {
-			found.archived[session.Conversation] = true
+			found.hidden[session.Conversation] = true
+		}
+		for _, prior := range session.Prior {
+			left[prior] = true
 		}
 		if session.SpawnedFrom != nil && session.SpawnedFrom.ID != "" {
 			spawnedFrom[session.Conversation] = session.SpawnedFrom.ID
+		}
+	}
+	// A conversation that one session left and another session holds now is still that session's.
+	for prior := range left {
+		if !current[prior] {
+			found.hidden[prior] = true
 		}
 	}
 	for conversation, parent := range spawnedFrom {

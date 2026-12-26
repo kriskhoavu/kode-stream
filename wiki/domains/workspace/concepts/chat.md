@@ -318,10 +318,11 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 - Every conversation that Kode Stream started or resumed in a terminal, by its session record. Evidence: `internal/ai/claude_sessions.go:152`.
 - A conversation that a tool ran headless, and one without a message. Evidence: `internal/ai/claude_sessions.go:157`.
 - A session that the person archived in Claude Desktop. Claude Desktop shows it no more, and neither does the list. Evidence: `internal/ai/claude_sessions.go:152`, `internal/ai/claude_desktop.go:20`.
+- A conversation that a session of Claude Desktop left, as when the person rewound the session. The session goes on in a copy, Claude Desktop shows it once, and the list shows that copy alone. A conversation that another session holds now stays. Evidence: `internal/ai/claude_desktop.go:23`, `internal/ai/claude_desktop.go:89`, `internal/ai/claude_sessions.go:152`.
 
 [live] A session has a **source**: **Desktop** when Claude Desktop ran it, and **CLI** otherwise. Evidence: `internal/server/chat.go:78`.
 
-[live] A session of Claude Desktop can have a **parent**: the session that started it. Kode Stream reads this from Claude Desktop's own records of its sessions. Those records have no document, so a record or a field that is missing gives no parent and hides no session. Only the nesting and the archived sessions depend on them. A session of a terminal has no parent. Evidence: `internal/ai/claude_desktop.go:63`, `internal/ai/claude_desktop.go:133`.
+[live] A session of Claude Desktop can have a **parent**: the session that started it. Kode Stream reads this from Claude Desktop's own records of its sessions. Those records have no document, so a record or a field that is missing gives no parent and hides no session. Only the nesting, the archived sessions and the conversations that a session left depend on them. A session of a terminal has no parent. Evidence: `internal/ai/claude_desktop.go:67`, `internal/ai/claude_desktop.go:148`.
 
 [live] A session that a process holds has a **state**: **Working** in the middle of a turn, and **Open** while it waits for the person. A session that does not run has none. The state is a hint. It comes from Claude Code's registry of live processes, which has no document, so nothing but the mark depends on it. Evidence: `internal/ai/claude_registry.go:18`, `internal/ai/claude_registry.go:46`.
 

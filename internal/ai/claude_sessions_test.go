@@ -320,7 +320,7 @@ func TestClaudeDesktopsRecordsAreReadAgainOnlyWhenTheyChangeAndForgottenWhenThey
 	writeDesktopRecord(t, directory, "local_kept", conversationD, archivedRecord)
 	writeDesktopRecord(t, directory, "local_gone", conversationE, archivedRecord)
 	records := &desktopRecords{directory: directory}
-	if archived := records.sessions().archived; len(archived) != 2 || len(records.held) != 2 {
+	if archived := records.sessions().hidden; len(archived) != 2 || len(records.held) != 2 {
 		t.Fatalf("archived = %v, held = %d", archived, len(records.held))
 	}
 	folder := filepath.Join(directory, "account", "organization")
@@ -339,11 +339,11 @@ func TestClaudeDesktopsRecordsAreReadAgainOnlyWhenTheyChangeAndForgottenWhenThey
 	if err := os.Remove(filepath.Join(folder, "local_gone.json")); err != nil {
 		t.Fatal(err)
 	}
-	if archived := records.sessions().archived; !reflect.DeepEqual(archived, map[string]bool{conversationD: true}) || len(records.held) != 1 {
+	if archived := records.sessions().hidden; !reflect.DeepEqual(archived, map[string]bool{conversationD: true}) || len(records.held) != 1 {
 		t.Fatalf("archived = %v, held = %d", archived, len(records.held))
 	}
 	writeDesktopRecord(t, directory, "local_kept", conversationD, "")
-	if archived := records.sessions().archived; len(archived) != 0 {
+	if archived := records.sessions().hidden; len(archived) != 0 {
 		t.Fatalf("a changed record was not read again: %v", archived)
 	}
 }
@@ -366,6 +366,37 @@ func TestASessionThatThePersonArchivedInClaudeDesktopIsNotListed(t *testing.T) {
 		t.Fatalf("the page of an archived session: %v, want ErrNotFound", err)
 	}
 	if _, err := sessions.Page(context.Background(), conversationE, 0, 10); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAConversationThatASessionOfClaudeDesktopLeftIsNotListed(t *testing.T) {
+	config := claudeSessionsHome(t)
+	const conversationF = "66666666-6666-4666-8666-666666666666"
+	writeSession(t, config, "/work/shop", conversationD, ClaudeDesktopEntrypoint, time.Hour)
+	writeSession(t, config, "/work/shop", conversationE, ClaudeDesktopEntrypoint, 2*time.Hour)
+	writeSession(t, config, "/work/shop", conversationF, ClaudeDesktopEntrypoint, 3*time.Hour)
+	desktop := t.TempDir()
+	folder := filepath.Join(desktop, "account", "organization")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// The person rewound this session: it goes on in D, and E holds what it left. F is another session's now.
+	rewound := fmt.Sprintf(`{"sessionId":"local_rewound","cliSessionId":%q,"priorCliSessionIds":[%q,%q]}`, conversationD, conversationE, conversationF)
+	if err := os.WriteFile(filepath.Join(folder, "local_rewound.json"), []byte(rewound), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeDesktopRecord(t, desktop, "local_other", conversationF, "")
+	sessions := NewClaudeSessions(nil)
+	sessions.desktop.directory = desktop
+	listed := listedSessions(t, sessions)
+	if _, left := listed[conversationE]; len(listed) != 2 || left {
+		t.Fatalf("sessions = %+v, want D and F", listed)
+	}
+	if _, err := sessions.Page(context.Background(), conversationE, 0, 10); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("the page of a conversation that its session left: %v, want ErrNotFound", err)
+	}
+	if _, err := sessions.Page(context.Background(), conversationF, 0, 10); err != nil {
 		t.Fatal(err)
 	}
 }

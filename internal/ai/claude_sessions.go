@@ -61,7 +61,7 @@ func (c *ClaudeSessions) List(ctx context.Context) ([]ClaudeSession, error) {
 		return nil, err
 	}
 	desktop := c.desktop.sessions()
-	listed, err := c.scan(ctx, configDir, desktop.archived)
+	listed, err := c.scan(ctx, configDir, desktop.hidden)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func (c *ClaudeSessions) Page(ctx context.Context, id string, before, limit int)
 	if err != nil {
 		return ClaudeTranscriptPage{}, err
 	}
-	listed, err := c.scan(ctx, configDir, c.desktop.sessions().archived)
+	listed, err := c.scan(ctx, configDir, c.desktop.sessions().hidden)
 	if err != nil {
 		return ClaudeTranscriptPage{}, err
 	}
@@ -110,8 +110,8 @@ type listedTranscript struct {
 }
 
 // scan reads every project folder. When two folders hold a file with one id, the file that changed last is the session.
-// It leaves out the sessions in archived, which the person put away in Claude Desktop.
-func (c *ClaudeSessions) scan(ctx context.Context, configDir string, archived map[string]bool) ([]listedTranscript, error) {
+// It leaves out the sessions in hidden, which Claude Desktop shows no more.
+func (c *ClaudeSessions) scan(ctx context.Context, configDir string, hidden map[string]bool) ([]listedTranscript, error) {
 	projects := filepath.Join(configDir, "projects")
 	folders, err := os.ReadDir(projects)
 	if errors.Is(err, os.ErrNotExist) {
@@ -149,7 +149,7 @@ func (c *ClaudeSessions) scan(ctx context.Context, configDir string, archived ma
 			return nil, err
 		}
 		id := strings.TrimSuffix(filepath.Base(file.path), ".jsonl")
-		if known[id] || archived[id] {
+		if known[id] || hidden[id] {
 			continue
 		}
 		known[id] = true
