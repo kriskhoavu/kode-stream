@@ -11,10 +11,8 @@ export type Route =
   | { name: 'settings' }
   | { name: 'knowledge'; location?: KnowledgeLocation }
   | { name: 'canvas'; location?: CanvasLocation }
-  /** One chat, or a new one without an id. */
-  | { name: 'chat'; chatId?: string }
-  /** One Claude session, read only. */
-  | { name: 'claude-session'; sessionId: string }
+  /** The Chat page's panes, left to right, by the key of the conversation in each. `chatRoute` builds it. */
+  | { name: 'chat'; panes: string[] }
   /** Every conversation. `q` is what its title filter asks for. */
   | { name: 'conversations'; q?: string }
   /** One key's page. `plan` or `run` names its tab; without one the page picks. A ticket without a plan has the id `harness:<taskId>`. */
@@ -30,12 +28,26 @@ export const routeDescriptors: Record<Route['name'], { title: string; mainId: st
   knowledge: { title: 'Knowledge · Kode Stream', mainId: 'app-main' },
   canvas: { title: 'Agent Space · Kode Stream', mainId: 'app-main' },
   chat: { title: 'Chat · Kode Stream', mainId: 'app-main' },
-  'claude-session': { title: 'Claude session · Kode Stream', mainId: 'app-main' },
   conversations: { title: 'All conversations · Kode Stream', mainId: 'app-main' },
   item: { title: 'Item · Kode Stream', mainId: 'app-main' },
   'harness-run': { title: 'Workstream · Kode Stream', mainId: 'app-main' },
   'not-found': { title: 'Page not found · Kode Stream', mainId: 'app-main' }
 };
+
+/** The key of a pane with a new chat. A chat's key is its id, and a Claude session's is `claude:<session id>`. */
+export const newChatKey = 'new';
+/** The most panes that the Chat page holds. */
+export const maxPanes = 3;
+const claudePrefix = 'claude:';
+export const claudeSessionKey = (sessionId: string) => `${claudePrefix}${sessionId}`;
+/** The Claude session that a key names, or nothing for a chat's key. */
+export const claudeSessionOf = (key: string) => (key.startsWith(claudePrefix) ? key.slice(claudePrefix.length) : undefined);
+
+/** The Chat page with a pane for each conversation. No key is a new chat, and a conversation has one pane at most. */
+export function chatRoute(...keys: string[]): Extract<Route, { name: 'chat' }> {
+  const panes = [...new Set(keys.filter((key) => key && key !== claudePrefix))].slice(0, maxPanes);
+  return { name: 'chat', panes: panes.length > 0 ? panes : [newChatKey] };
+}
 
 export function routeFromLocation(): Route {
   return routeFromPath(window.location.pathname, window.location.search);
@@ -57,13 +69,14 @@ export function routeFromPath(path: string, search = ''): Route {
   }
   if (path === '/chat' || path.startsWith('/chat/')) {
     const segments = path.replace(/\/+$/, '').split('/').slice(2);
-    if (segments.length === 2 && segments[0] === 'claude') return { name: 'claude-session', sessionId: decodeURIComponent(segments[1]) };
+    const beside = new URLSearchParams(search).get('beside')?.split(',').map((key) => key.trim()) ?? [];
+    if (segments.length === 2 && segments[0] === 'claude') return chatRoute(claudeSessionKey(decodeURIComponent(segments[1])), ...beside);
     if (segments.length > 1) return { name: 'not-found', path };
     if (segments[0] === 'all') {
       const q = new URLSearchParams(search).get('q')?.trim();
       return q ? { name: 'conversations', q } : { name: 'conversations' };
     }
-    return segments[0] ? { name: 'chat', chatId: decodeURIComponent(segments[0]) } : { name: 'chat' };
+    return chatRoute(segments[0] ? decodeURIComponent(segments[0]) : newChatKey, ...beside);
   }
   if (path === '/workspaces') {
     return { name: 'workspaces' };
@@ -89,8 +102,7 @@ export function routeFromPath(path: string, search = ''): Route {
 export function pathForRoute(route: Route): string {
 	if (route.name === 'knowledge') return knowledgePath(route.location);
 	if (route.name === 'canvas') return canvasPath(route.location);
-  if (route.name === 'chat') return route.chatId ? `/chat/${encodeURIComponent(route.chatId)}` : '/chat';
-  if (route.name === 'claude-session') return `/chat/claude/${encodeURIComponent(route.sessionId)}`;
+  if (route.name === 'chat') return chatPath(route.panes);
   if (route.name === 'conversations') return route.q ? `/chat/all?${new URLSearchParams({ q: route.q })}` : '/chat/all';
   if (route.name === 'harness-run') return `/harness/runs/${encodeURIComponent(route.runId)}`;
   return route.name === 'not-found' ? route.path
@@ -101,6 +113,13 @@ export function pathForRoute(route: Route): string {
       : route.name === 'settings'
         ? '/settings'
         : workstreamPath(route.focusedItemId, route.focusedSessionId);
+}
+
+function chatPath([first, ...beside]: string[]): string {
+  const session = claudeSessionOf(first);
+  const path = session !== undefined ? `/chat/claude/${encodeURIComponent(session)}` : first === newChatKey ? '/chat' : `/chat/${encodeURIComponent(first)}`;
+  // The colon of a session's key may stand in a query as it is.
+  return beside.length > 0 ? `${path}?beside=${beside.map((key) => encodeURIComponent(key).replace('%3A', ':')).join(',')}` : path;
 }
 
 export function canvasLocationFromSearch(search: string): CanvasLocation | undefined {

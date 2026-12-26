@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { chat, claudeSession } from '../features/chat/testData';
-import { sessionPollMs, withNewest } from '../features/chat/useClaudeSession';
-import type { ClaudeSession, ClaudeTurn } from '../lib/types';
-import { api, ApiError } from '../shared/api';
-import { ClaudeSessionPage } from './ClaudeSessionPage';
+import { chat, claudeSession } from './testData';
+import { sessionPollMs, withNewest } from './useClaudeSession';
+import type { ClaudeSession, ClaudeTurn } from '../../lib/types';
+import { api, ApiError } from '../../shared/api';
+import { SessionPane } from './SessionPane';
 
 const user = (text: string): ClaudeTurn => ({ role: 'user', text });
 const claude = (text: string): ClaudeTurn => ({ role: 'assistant', text });
@@ -14,7 +14,7 @@ const gone = () => new ApiError('This session is not in the list.', undefined, u
 const onNew = vi.fn();
 const put = vi.fn();
 const onContinued = vi.fn();
-const page = (session?: ClaudeSession) => <ClaudeSessionPage sessionId="a" session={session} chats={{ put }} onContinued={onContinued} onNew={onNew} />;
+const page = (session?: ClaudeSession) => <SessionPane sessionId="a" session={session} chats={{ put }} onContinued={onContinued} onNew={onNew} />;
 const pass = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 let visibility: DocumentVisibilityState;
 const show = (state: DocumentVisibilityState) => { visibility = state; document.dispatchEvent(new Event('visibilitychange')); };
@@ -32,7 +32,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe('ClaudeSessionPage', () => {
+describe('SessionPane', () => {
 	it('shows the messages and the tool calls, the source and the directory, and no composer and no thought', async () => {
 		vi.spyOn(api, 'claudeSessionTurns').mockResolvedValue({ turns: [user('Look at the cart'), thought, { role: 'tool', text: 'Read · cart.go' }, claude('It is empty')], before: 0 });
 		render(page(claudeSession('a', { source: 'cli', directory: '/work/shop' })));
@@ -81,12 +81,12 @@ describe('ClaudeSessionPage', () => {
 
 	it('continues the session in a new chat, and shows its size beside the button', async () => {
 		vi.spyOn(api, 'claudeSessionTurns').mockResolvedValue({ turns: [user('Go')], before: 0 });
-		const created = chat('new', { turns: 0, origin: { session: 'a', source: 'desktop' } });
+		const created = chat('made', { turns: 0, origin: { session: 'a', source: 'desktop' } });
 		const create = vi.spyOn(api, 'continueClaudeSession').mockRejectedValueOnce(gone()).mockResolvedValue(created);
 		render(page(claudeSession('a', { messages: 1234 })));
 		await pass();
 		expect(screen.getByText('1,234 messages')).toBeInTheDocument();
-		const button = screen.getByRole('button', { name: 'Continue in Kode Stream' });
+		const button = screen.getByRole('button', { name: 'Continue here' });
 		fireEvent.click(button);
 		expect(button).toBeDisabled();
 		await pass();
@@ -96,7 +96,7 @@ describe('ClaudeSessionPage', () => {
 		await pass();
 		expect(create).toHaveBeenLastCalledWith('a');
 		expect(put).toHaveBeenCalledWith(created);
-		expect(onContinued).toHaveBeenCalledWith('new');
+		expect(onContinued).toHaveBeenCalledWith('made');
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 

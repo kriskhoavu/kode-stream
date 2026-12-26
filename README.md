@@ -150,8 +150,8 @@ code of the workspace it is linked to. You choose what it may do there: **Read o
 [Chat](wiki/domains/workspace/concepts/chat.md).
 
 The Chat page also lists your **Claude sessions**: the Claude Code conversations you had in a terminal or in Claude
-Desktop in the last 14 days. Open one to read it, also while it runs. **Continue in Kode Stream** starts a chat with its
-whole history, and your original conversation stays as it was.
+Desktop in the last 14 days. Open one to read it, also while it runs. **Continue here** starts a chat with its whole
+history, and your original conversation stays as it was. The page shows up to three conversations side by side.
 
 ## Where your data lives
 

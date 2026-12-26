@@ -141,7 +141,7 @@ describe('App on a narrow window', () => {
     narrow();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the navigation' }));
-    fireEvent.click(await screen.findByRole('button', { name: /Cart work/ }, { timeout: 4000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Claude DesktopCart work|^Claude Desktop Cart work/ }, { timeout: 4000 }));
     expect(await screen.findByText('Look at the cart', undefined, { timeout: 4000 })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/chat/claude/a');
     expect(screen.getByRole('heading', { name: 'Cart work' })).toBeInTheDocument();
@@ -173,7 +173,7 @@ describe('All conversations', () => {
   });
 });
 
-describe('Continue in Kode Stream', () => {
+describe('Continue here', () => {
   it('opens the new chat with the composer in focus, on a narrow window too', async () => {
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     vi.stubGlobal('EventSource', FakeEventSource);
@@ -183,11 +183,11 @@ describe('Continue in Kode Stream', () => {
     vi.spyOn(api, 'chatTimeline').mockResolvedValue([]);
     vi.spyOn(api, 'claudeSessions').mockResolvedValue([claudeSession('a', { title: 'Cart work' })]);
     vi.spyOn(api, 'claudeSessionTurns').mockResolvedValue({ turns: [{ role: 'user', text: 'Look at the cart' }], before: 0 });
-    vi.spyOn(api, 'continueClaudeSession').mockResolvedValue(chat('new', { title: 'Cart work', turns: 0, origin: { session: 'a', source: 'desktop' } }));
+    vi.spyOn(api, 'continueClaudeSession').mockResolvedValue(chat('made', { title: 'Cart work', turns: 0, origin: { session: 'a', source: 'desktop' } }));
     window.history.replaceState(null, '', '/chat/claude/a');
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue in Kode Stream' }, { timeout: 4000 }));
-    await waitFor(() => expect(window.location.pathname).toBe('/chat/new'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue here' }, { timeout: 4000 }));
+    await waitFor(() => expect(window.location.pathname).toBe('/chat/made'));
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus(), { timeout: 4000 });
     fireEvent.click(screen.getByRole('link', { name: 'Continued from a Claude session' }));
     await waitFor(() => expect(window.location.pathname).toBe('/chat/claude/a'));

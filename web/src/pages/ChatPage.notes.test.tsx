@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Chats } from '../features/chat/useChats';
-import { FakeEventSource } from '../features/chat/testData';
+import { FakeEventSource, panesOf } from '../features/chat/testData';
 import type { ChatNote, WorkspaceConfig } from '../lib/types';
 import { api } from '../shared/api';
 import { ChatPage } from './ChatPage';
@@ -11,7 +11,7 @@ const note = (id: string, change: Partial<ChatNote> = {}): ChatNote => ({ id, x:
 let chats: Chats;
 
 function open(chatId?: string) {
-	return render(<ChatPage key={chatId ?? ''} chatId={chatId} chats={chats} workspaces={workspaces} focusComposer={false} onCreated={vi.fn()} onNew={vi.fn()} onOpenItem={vi.fn()} />);
+	return render(<ChatPage panes={panesOf([chatId ?? 'new'])} chats={chats} workspaces={workspaces} compose={false} onOpenItem={vi.fn()} />);
 }
 /** Lets the page read what it asked for, then lets the wait before a save pass. */
 const settle = async (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -99,7 +99,7 @@ describe('ChatPage notes', () => {
 		vi.spyOn(api, 'chatNotes').mockResolvedValue([note('n1')]);
 		const { container } = open('a');
 		await settle();
-		const page = container.querySelector<HTMLElement>('.chat-page')!;
+		const page = container.querySelector<HTMLElement>('.chat-pane-body')!;
 		Object.defineProperty(page, 'clientWidth', { value: 1400, configurable: true });
 		const board = screen.getByRole('complementary', { name: 'Notes' });
 		board.getBoundingClientRect = () => ({ width: 500 }) as DOMRect;

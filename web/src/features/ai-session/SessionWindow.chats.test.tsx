@@ -22,7 +22,7 @@ const onOpenPage = vi.fn();
 function Place({ id }: { id: string }) {
 	return <output>{useSessionPlace(chatRecordId(id)).place} {useDockedWindowWidth() > 0 ? 'beside' : 'whole'}</output>;
 }
-const shown = (pageChatId?: string) => <><SessionWindow workspaces={[]} chat={{ chats, pageChatId, onOpenPage, onOpenItem: vi.fn() }} /><Place id="a" /></>;
+const shown = (...pageChats: string[]) => <><SessionWindow workspaces={[]} chat={{ chats, pageChats, onOpenPage, onOpenItem: vi.fn() }} /><Place id="a" /></>;
 const chatWindow = () => screen.findByRole('region', { name: 'Chat' });
 const tab = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Open sessions' })).getByRole('button', { name });
 
@@ -117,7 +117,7 @@ describe('a chat in the session window', () => {
 		const bar = within(await within(await chatWindow()).findByRole('region', { name: 'Run headless' }));
 		expect(bar.getByText('The run of P-1 is working.')).toBeInTheDocument();
 		fireEvent.click(bar.getByRole('button', { name: 'Show the run' }));
-		expect(onOpenPage).toHaveBeenCalledWith('a');
+		expect(onOpenPage).toHaveBeenCalledWith('a', true);
 		expect(readPreference('chat-stream-open', (value) => value as boolean, false)).toBe(true);
 	});
 

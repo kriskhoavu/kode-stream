@@ -4,6 +4,8 @@ import { pathForRoute, type Route } from '../app/router';
 import { SlidingGroup } from '../components/SlidingMarker';
 import { Match, StateMark, useMinute } from '../features/chat/ConversationRow';
 import { FindField } from '../features/chat/FindField';
+import { BesideButton } from '../features/chat/BesideButton';
+import { noRoomForPane, usePointedRow, wantsBeside, type ChatPanes } from '../features/chat/chatPanes';
 import { OriginMark } from '../features/chat/OriginMark';
 import { chatAge, claudeSources } from '../features/chat/chatDisplay';
 import { conversationTree } from '../features/chat/claudeSessionTree';
@@ -18,18 +20,23 @@ const originFilters: { id: ConversationOrigin | 'all'; label: string }[] = [
 const stateFilters: { id: StateFilter; label: string }[] = [{ id: 'any', label: 'Any state' }, { id: 'live', label: 'Live' }, { id: 'needs-you', label: conversationStates['needs-you'] }];
 
 /** Every conversation, by workspace, with filters for the title, the origin and the state. */
-export function ConversationsPage({ conversations, location, onOpen }: {
+export function ConversationsPage({ conversations, location, panes }: {
 	/** Last active first. Unset while the chats load. */
 	conversations?: Conversation[];
 	/** The page's route. A new one brings its own words. */
 	location: Extract<Route, { name: 'conversations' }>;
-	onOpen: (route: Route) => void;
+	/** The panes that the Chat page has, which a row opens in. */
+	panes: ChatPanes;
 }) {
 	const [query, setQuery] = useState(location.q ?? '');
 	const [origin, setOrigin] = useState<ConversationOrigin | 'all'>('all');
 	const [state, setState] = useState<StateFilter>('any');
 	const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
 	useEffect(() => setQuery(location.q ?? ''), [location]);
+	const [refused, setRefused] = useState(false);
+	useEffect(() => setRefused(false), [panes.keys, panes.fit]);
+	const full = panes.keys.length >= panes.fit;
+	const open = (key: string, beside: boolean) => setRefused(!panes.open(key, { beside }));
 	useMinute();
 
 	const ask = (next: string) => {
@@ -47,22 +54,23 @@ export function ConversationsPage({ conversations, location, onOpen }: {
 	const rows = (list: Conversation[], depth: number) => list.flatMap((conversation): ReactNode[] => {
 		const started = tree.children.get(conversation.key);
 		// A filter shows what it found, also under a folded session.
-		const open = filtered || unfolded.has(conversation.key);
+		const unfoldedHere = filtered || unfolded.has(conversation.key);
+		const at = panes.keys.indexOf(conversation.key);
 		return [
-			<tr key={conversation.key} onClick={() => onOpen(conversation.route)}>
+			<PointedLine key={conversation.key} conversation={conversation} place={at < 0 ? undefined : panes.keys.length > 1 ? `Pane ${at + 1}` : 'On the page'} full={full} onOpen={(beside) => open(conversation.key, beside)}>
 				<td className="conversations-page-title" style={{ '--conversation-depth': depth } as CSSProperties}>
 					<div>
 						<OriginMark origin={conversation.origin} />
 						<button type="button" className="conversations-page-open" title={[conversation.title, conversation.directory].filter(Boolean).join('\n')}><Match title={conversation.title} query={asked} /></button>
-						{started && <button type="button" className="conversations-page-fold" disabled={filtered} aria-expanded={open} aria-label={`${started.length} started from ${conversation.title}`} title={`${started.length} started from this session`} onClick={(event) => { event.stopPropagation(); fold(conversation.key); }}><ChevronRight size={12} strokeWidth={2.4} aria-hidden="true" />{started.length}</button>}
+						{started && <button type="button" className="conversations-page-fold" disabled={filtered} aria-expanded={unfoldedHere} aria-label={`${started.length} started from ${conversation.title}`} title={`${started.length} started from this session`} onClick={(event) => { event.stopPropagation(); fold(conversation.key); }}><ChevronRight size={12} strokeWidth={2.4} aria-hidden="true" />{started.length}</button>}
 					</div>
 				</td>
 				<td className="conversations-page-origin">{conversationOrigins[conversation.origin]}</td>
 				<td className="conversations-page-state">{conversation.state && <span className={`is-${conversation.state}`}><StateMark state={conversation.state} named />{conversationStates[conversation.state]}</span>}</td>
 				<td className="conversations-page-size">{conversation.size}</td>
 				<td className="conversations-page-age">{chatAge(conversation.updatedAt)}</td>
-			</tr>,
-			...(started && open ? rows(started, depth + 1) : [])
+			</PointedLine>,
+			...(started && unfoldedHere ? rows(started, depth + 1) : [])
 		];
 	});
 
@@ -71,6 +79,7 @@ export function ConversationsPage({ conversations, location, onOpen }: {
 			<header className="conversations-page-head">
 				<h1>All conversations</h1>
 				<p>Your chats and your Claude sessions, by workspace. A Claude session whose file did not change in the last 14 days is not listed.</p>
+				<p>A click opens a conversation in the pane in focus. The icon at the end of a line, or a click with ⌘ or Ctrl, opens it beside.</p>
 			</header>
 			<div className="conversations-page-filters">
 				<FindField label="Search titles" value={query} onChange={ask} />
@@ -81,19 +90,31 @@ export function ConversationsPage({ conversations, location, onOpen }: {
 					{stateFilters.map(({ id, label }) => <button key={id} type="button" className={id === state ? 'active' : ''} aria-pressed={id === state} onClick={() => setState(id)}>{label}</button>)}
 				</SlidingGroup>
 			</div>
+			<div role="status">{(refused || (full && panes.keys.length > 1)) && <p className="conversations-page-full">{noRoomForPane}</p>}</div>
 			{!conversations
 				? <p className="empty-state">Reading the conversations…</p>
 				: found.length === 0
 					? <p className="empty-state" role="status">{filtered ? 'No conversation matches these filters.' : 'No conversation yet.'}</p>
 					: <table>
-						<thead><tr><th scope="col">Conversation</th><th scope="col">Started in</th><th scope="col">State</th><th scope="col">Size</th><th scope="col">Last active</th></tr></thead>
+						<thead><tr><th scope="col">Conversation</th><th scope="col">Started in</th><th scope="col">State</th><th scope="col">Size</th><th scope="col">Last active</th><td /></tr></thead>
 						{tree.groups.map((group) => (
 							<tbody key={group.id}>
-								<tr className="conversations-page-group"><th scope="rowgroup" colSpan={5}>{group.name}<span>{group.count}</span></th></tr>
+								<tr className="conversations-page-group"><th scope="rowgroup" colSpan={6}>{group.name}<span>{group.count}</span></th></tr>
 								{rows(group.conversations, 0)}
 							</tbody>
 						))}
 					</table>}
 		</section>
+	);
+}
+
+/** The line of a conversation. A page keeps the pointer's place for each line, so a line is a component. */
+function PointedLine({ conversation, place, full, onOpen, children }: { conversation: Conversation; /** The pane that holds it. */ place?: string; full: boolean; onOpen: (beside: boolean) => void; children: ReactNode }) {
+	const pointer = usePointedRow(conversation.key);
+	return (
+		<tr {...pointer.row} onClick={(event) => onOpen(wantsBeside(event))}>
+			{children}
+			<td className="conversations-page-beside">{place ? <span className="conversations-page-pane">{place}</span> : <BesideButton title={conversation.title} full={full} pointer={pointer.icon} onOpen={() => onOpen(true)} />}</td>
+		</tr>
 	);
 }

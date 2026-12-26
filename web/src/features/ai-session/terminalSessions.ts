@@ -27,8 +27,8 @@ interface SessionWindowState {
 	sessions: WindowSession[];
 	/** The chats, by the chat's id. Their tabs follow the terminals. */
 	chats: string[];
-	/** The chat that the Chat page shows. The page is its window, so the window leaves it out. */
-	pageChat?: string;
+	/** The chats that the panes of the Chat page show. A pane is a chat's one place, so the window leaves them out. */
+	pageChats: string[];
 	/** The terminals that a Canvas node shows, by their record's id. The node is their one place, so the window holds none of them. */
 	inNodes: string[];
 	/** The tab in front, by its session record's id. */
@@ -40,7 +40,7 @@ interface SessionWindowState {
 
 // The one list of the sessions the window holds. Kode Stream cancels an embedded process shortly after its last viewer
 // leaves, and the window is that viewer on every page. A chat needs no viewer: the window only shows it.
-let state: SessionWindowState = { sessions: [], chats: [], inNodes: [], activeId: '', pulse: 0, shape: readShape() };
+let state: SessionWindowState = { sessions: [], chats: [], pageChats: [], inNodes: [], activeId: '', pulse: 0, shape: readShape() };
 let shown = 0;
 const listeners = new Set<() => void>();
 
@@ -80,8 +80,8 @@ export function chatIdOf({ id, intent }: Pick<SafeSessionRecord, 'id' | 'intent'
 }
 
 /** The ids of the tabs that the window shows, in their order. */
-function shownTabs({ sessions, chats, pageChat }: SessionWindowState): string[] {
-	return [...sessions.map(({ record }) => record.id), ...chats.filter((chatId) => chatId !== pageChat).map(chatRecordId)];
+function shownTabs({ sessions, chats, pageChats }: SessionWindowState): string[] {
+	return [...sessions.map(({ record }) => record.id), ...chats.filter((chatId) => !pageChats.includes(chatId)).map(chatRecordId)];
 }
 
 /** The tab in front, or nothing while the window has no tab to show. */
@@ -92,16 +92,15 @@ export function frontTab(window: SessionWindowState): string | undefined {
 
 let openChatPage: ((chatId: string) => void) | undefined;
 
-/** Tells the store which chat the Chat page shows, and how to open that page. */
-export function setChatPlace(pageChat: string | undefined, open?: (chatId: string) => void) {
+/** Tells the store which chats the panes of the Chat page show, and how to open a chat there. */
+export function setChatPlace(pageChats: string[], open?: (chatId: string) => void) {
 	openChatPage = open;
-	if (state.pageChat !== pageChat) update({ pageChat });
+	if (state.pageChats.join() !== pageChats.join()) update({ pageChats });
 }
 
-/** Shows a chat in the window as `showSessionWindow` shows a terminal. A narrow screen has no room for it, so the Chat page opens. */
+/** Shows a chat in the window as `showSessionWindow` shows a terminal. A narrow screen has no room for it, so the Chat page opens. A chat that a pane shows gets the focus there. */
 export function showChatWindow(chatId: string, pulse = true) {
-	if (state.pageChat === chatId) return;
-	if (isNarrow() && openChatPage) { openChatPage(chatId); return; }
+	if ((isNarrow() || state.pageChats.includes(chatId)) && openChatPage) { openChatPage(chatId); return; }
 	update({ chats: state.chats.includes(chatId) ? state.chats : [...state.chats, chatId] });
 	bringForward(chatRecordId(chatId), pulse);
 }

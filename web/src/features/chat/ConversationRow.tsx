@@ -1,25 +1,40 @@
 import { useEffect, useState } from 'react';
 import { Hand } from 'lucide-react';
 import { chatAge } from './chatDisplay';
+import { BesideButton } from './BesideButton';
+import { usePointedRow, wantsBeside } from './chatPanes';
 import { conversationOrigins, conversationStates, type Conversation, type ConversationState } from './conversations';
 import { OriginMark } from './OriginMark';
 
 /** One conversation of the left nav: its origin, its title, its state or its age, and a second line while it waits or works. */
-export function ConversationRow({ conversation, query, onPage, onOpen }: { conversation: Conversation; /** What the find field asks for, in lower case. */ query: string; /** The page shows it. */ onPage: boolean; onOpen: () => void }) {
-	const { origin, title, line, directory, workspace, state, updatedAt } = conversation;
-	return (
-		<button type="button" className={onPage ? 'conversation-row active' : 'conversation-row'} aria-current={onPage ? 'page' : undefined} title={[title, conversationOrigins[origin], workspace?.name, directory].filter(Boolean).join('\n')} onClick={onOpen}>
+export function ConversationRow({ conversation, query, pane, held, full, onOpen }: {
+	conversation: Conversation;
+	/** What the find field asks for, in lower case. */
+	query: string;
+	/** The pane that shows it, while the Chat page is on the screen. A page with one pane has no numbers. */
+	pane?: { number?: number; inFocus: boolean };
+	/** A pane holds it, so there is nothing to open beside. */
+	held: boolean;
+	/** There is no room for another pane. */
+	full: boolean;
+	onOpen: (beside: boolean) => void;
+}) {
+	const { key, origin, title, line, directory, workspace, state, updatedAt } = conversation;
+	const pointer = usePointedRow(key);
+	return <div className={held ? 'conversation-item' : 'conversation-item has-beside'} {...pointer.row}>
+		<button type="button" className={pane ? pane.inFocus ? 'conversation-row active' : 'conversation-row is-shown' : 'conversation-row'} aria-current={pane ? pane.inFocus ? 'page' : 'true' : undefined} title={[title, conversationOrigins[origin], workspace?.name, directory].filter(Boolean).join('\n')} onClick={(event) => onOpen(wantsBeside(event))}>
 			<OriginMark origin={origin} />
 			<span className="conversation-title"><Match title={title} query={query} /></span>
 			<span className="conversation-when">
 				{state && <StateMark state={state} />}
-				{(!state || state === 'open') && <span className="conversation-age">{chatAge(updatedAt)}</span>}
+				{pane?.number ? <span className="conversation-pane" role="img" aria-label={`Pane ${pane.number}`}>{pane.number}</span> : (!state || state === 'open') && <span className="conversation-age">{chatAge(updatedAt)}</span>}
 			</span>
 			{line
 				? <span className={state === 'needs-you' ? 'conversation-line is-waiting' : 'conversation-line'}>{line}</span>
 				: state === 'working' && directory && <span className="conversation-line is-path"><bdi>{directory}</bdi></span>}
 		</button>
-	);
+		{!held && <BesideButton title={title} full={full} pointer={pointer.icon} onOpen={() => onOpen(true)} />}
+	</div>;
 }
 
 export function StateMark({ state, named = false }: { state: ConversationState; /** The state's name stands beside the mark. */ named?: boolean }) {

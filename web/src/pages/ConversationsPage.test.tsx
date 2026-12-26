@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { noRoomForPane, type ChatPanes } from '../features/chat/chatPanes';
 import { conversationList } from '../features/chat/conversations';
-import { chat, claudeSession } from '../features/chat/testData';
+import { chat, claudeSession, panesOf } from '../features/chat/testData';
 import type { Chat, ClaudeSession } from '../lib/types';
 import { ConversationsPage } from './ConversationsPage';
 
@@ -16,11 +17,11 @@ const sessions = [
 	claudeSession('o', { title: 'Release page', workspace: docs, state: 'open' })
 ];
 
-function page({ q, own = chats, theirs = sessions }: { q?: string; own?: Chat[]; theirs?: ClaudeSession[] } = {}) {
-	const onOpen = vi.fn();
-	const draw = (words?: string) => <ConversationsPage conversations={conversationList(own, theirs)} location={{ name: 'conversations', q: words }} onOpen={onOpen} />;
+function page({ q, own = chats, theirs = sessions, panes }: { q?: string; own?: Chat[]; theirs?: ClaudeSession[]; panes?: Partial<ChatPanes> } = {}) {
+	const open = vi.fn(() => true);
+	const draw = (words?: string) => <ConversationsPage conversations={conversationList(own, theirs)} location={{ name: 'conversations', q: words }} panes={panesOf([], { onPage: false, open, ...panes })} />;
 	const view = render(draw(q));
-	return { onOpen, go: (words?: string) => view.rerender(draw(words)) };
+	return { open, go: (words?: string) => view.rerender(draw(words)) };
 }
 
 const groups = () => [...document.querySelectorAll('.conversations-page-group th')].map((group) => group.textContent);
@@ -38,18 +39,35 @@ describe('the page All conversations', () => {
 
 	it('shows where each one started, its state, its size and its age', () => {
 		page();
-		expect([...line('Voucher codes').cells].slice(1).map((cell) => cell.textContent)).toEqual(['Kode Stream', 'Needs you', '3 turns', expect.stringMatching(/ d$/)]);
+		expect([...line('Voucher codes').cells].slice(1, 5).map((cell) => cell.textContent)).toEqual(['Kode Stream', 'Needs you', '3 turns', expect.stringMatching(/ d$/)]);
 		expect([...line('Cart work').cells].slice(1, 4).map((cell) => cell.textContent)).toEqual(['Claude Desktop', 'Working', '2 messages']);
 		expect([...line('Release page').cells][2]).toHaveTextContent('Open');
 		expect([...line('Garden notes').cells].slice(1, 3).map((cell) => cell.textContent)).toEqual(['Claude CLI', '']);
 	});
 
 	it('opens a conversation once, from its title and from its row', () => {
-		const { onOpen } = page();
+		const { open } = page();
 		fireEvent.click(screen.getByRole('button', { name: 'Cart work' }));
-		expect(onOpen.mock.calls).toEqual([[{ name: 'claude-session', sessionId: 'w' }]]);
+		expect(open.mock.calls).toEqual([['claude:w', { beside: false }]]);
 		fireEvent.click(line('An idea'));
-		expect(onOpen).toHaveBeenLastCalledWith({ name: 'chat', chatId: 'b' });
+		expect(open).toHaveBeenLastCalledWith('b', { beside: false });
+	});
+
+	it('opens a conversation beside, and names the pane of one that has a pane', () => {
+		const { open } = page({ panes: { keys: ['b', 'claude:g'], focus: 0 } });
+		fireEvent.click(screen.getByRole('button', { name: 'Open beside: Cart work' }));
+		expect(open.mock.calls).toEqual([['claude:w', { beside: true }]]);
+		fireEvent.click(line('Release page'), { ctrlKey: true });
+		expect(open).toHaveBeenLastCalledWith('claude:o', { beside: true });
+		expect(line('Garden notes').cells[5]).toHaveTextContent('Pane 2');
+		expect(within(line('An idea')).queryByRole('button', { name: /^Open beside/ })).not.toBeInTheDocument();
+	});
+
+	it('says why it opens nothing beside when there is no room', () => {
+		page({ panes: { keys: ['b'], fit: 1 } });
+		const icon = screen.getByRole('button', { name: 'Open beside: Cart work' });
+		expect(icon).toHaveAttribute('aria-disabled', 'true');
+		expect(icon).toHaveAttribute('title', noRoomForPane);
 	});
 
 	it('filters by title, and keeps the words in the address', () => {
@@ -62,7 +80,7 @@ describe('the page All conversations', () => {
 		expect(titles()).toEqual(['Garden notes']);
 		expect(window.location.pathname + window.location.search).toBe('/chat/all?q=GARDEN');
 		fireEvent.change(field, { target: { value: 'tax' } });
-		expect(screen.getByRole('status')).toHaveTextContent('No conversation matches these filters.');
+		expect(screen.getByText('No conversation matches these filters.')).toBeInTheDocument();
 		// The left nav opens the page again with the words that it had before.
 		go('cart');
 		expect(field).toHaveValue('cart');
@@ -79,7 +97,7 @@ describe('the page All conversations', () => {
 		choose('Started in', 'Desktop');
 		expect(titles()).toEqual(['Release page', 'Cart work']);
 		choose('State', 'Needs you');
-		expect(screen.getByRole('status')).toBeInTheDocument();
+		expect(screen.getByText('No conversation matches these filters.')).toBeInTheDocument();
 		choose('Started in', 'All');
 		expect(titles()).toEqual(['Voucher codes']);
 		choose('State', 'Live');
@@ -89,7 +107,7 @@ describe('the page All conversations', () => {
 	});
 
 	it('puts a session under the session that started it, folded, in the group of that session', () => {
-		const { onOpen } = page({ own: [], theirs: [
+		const { open } = page({ own: [], theirs: [
 			claudeSession('kid', { title: 'Write the docs', parentId: 'top', directory: '/tmp/elsewhere' }),
 			claudeSession('top', { title: 'Plan the release', workspace: shop }),
 			claudeSession('grandkid', { title: 'Check a link', parentId: 'kid', workspace: shop }),
@@ -106,7 +124,7 @@ describe('the page All conversations', () => {
 		expect(titles()).toEqual(['Plan the release', 'Write the docs', 'Check a link', 'Its parent is gone']);
 		fireEvent.click(top);
 		expect(titles()).toEqual(['Plan the release', 'Its parent is gone']);
-		expect(onOpen).not.toHaveBeenCalled();
+		expect(open).not.toHaveBeenCalled();
 	});
 
 	it('unfolds what a filter finds, and shows a found session without the one above it', () => {
@@ -119,10 +137,10 @@ describe('the page All conversations', () => {
 	});
 
 	it('says that it reads the list, and that the list is empty', () => {
-		render(<ConversationsPage location={{ name: 'conversations' }} onOpen={vi.fn()} />);
+		render(<ConversationsPage location={{ name: 'conversations' }} panes={panesOf([])} />);
 		expect(screen.getByText('Reading the conversations…')).toBeInTheDocument();
 		cleanup();
 		page({ own: [], theirs: [] });
-		expect(screen.getByRole('status')).toHaveTextContent('No conversation yet.');
+		expect(screen.getByText('No conversation yet.')).toBeInTheDocument();
 	});
 });

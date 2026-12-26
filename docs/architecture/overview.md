@@ -119,7 +119,7 @@ framework request objects, so their tests need no server.
 | `web/src/app/useAppState.ts`           | Workspace, route, refresh, theme and stale state           |
 | `web/src/shared/api`                   | Fetch wrapper and endpoint methods                         |
 | `web/src/pages/WorkstreamPage.tsx`     | Board, cards, filters, intake and preview drawer           |
-| `web/src/pages/ChatPage.tsx`           | One chat: its conversation, task cards, gates and composer |
+| `web/src/pages/ChatPage.tsx`           | Up to three panes, each a chat or a Claude session         |
 | `web/src/pages/WorkspacesPage.tsx`     | Workspace setup, import, edit, delete, scan, reveal        |
 | `web/src/pages/ItemWorkspacePage.tsx`  | Files, preview, editor, diff, metadata, Jira, Git tools    |
 | `web/src/pages/WorkstreamExplorer.tsx` | Embedded tree, file editor, content search, inspector      |

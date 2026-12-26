@@ -25,25 +25,26 @@ const corners: { corner: ResizeCorner; label: string }[] = [
 /** What the window needs of the application to show chats. */
 export interface WindowChats {
 	chats: Chats;
-	/** The chat that the Chat page shows. */
-	pageChatId?: string;
-	onOpenPage: (chatId: string) => void;
+	/** The chats that the panes of the Chat page show. */
+	pageChats: string[];
+	/** Opens a chat on the Chat page, with the run of its request when the person asked for that. */
+	onOpenPage: (chatId: string, run?: boolean) => void;
 	onOpenItem: (itemId: string, view?: ItemView) => void;
 }
 
-// SessionWindow draws a session live: a terminal and what it changed, or a chat. It leaves out the chat that the Chat
-// page shows and the terminal that a Canvas node shows, so each is in one place. Every other place shows a SessionRow,
+// SessionWindow draws a session live: a terminal and what it changed, or a chat. It leaves out the chats that
+// the Chat page shows and the terminal that a Canvas node shows, so each is in one place. Every other place shows a SessionRow,
 // which points here. It is mounted once, beside the pages, so it stays while a person moves between them.
 export function SessionWindow({ workspaces, chat }: { workspaces: WorkspaceConfig[]; /** Unset on a server without chats. */ chat?: WindowChats }) {
 	const held = useSessionWindow();
-	const { sessions, chats, pageChat, pulse, shape } = held;
+	const { sessions, chats, pageChats, pulse, shape } = held;
 	const [changesOpen, setChangesOpen] = useState<Record<string, boolean>>({});
 	const checkpointed = useRef(new Set<string>());
 	const stopDragRef = useRef<(() => void) | null>(null);
 	const workspaceNames = useMemo(() => new Map(workspaces.map((workspace) => [workspace.id, workspace.name])), [workspaces]);
 
 	// The page and the window change together, so a chat is never drawn twice.
-	useLayoutEffect(() => setChatPlace(chat?.pageChatId, chat?.onOpenPage));
+	useLayoutEffect(() => setChatPlace(chat?.pageChats ?? [], chat?.onOpenPage));
 	useEffect(() => {
 		restoreSessionWindow();
 		window.addEventListener('resize', fitSessionWindow);
@@ -61,7 +62,7 @@ export function SessionWindow({ workspaces, chat }: { workspaces: WorkspaceConfi
 
 	const front = frontTab(held);
 	if (!front) return null;
-	const windowChats = chats.filter((chatId) => chatId !== pageChat).map((chatId) => ({ chatId, tab: chatRecordId(chatId), known: chat?.chats.list?.find((candidate) => candidate.id === chatId) }));
+	const windowChats = chats.filter((chatId) => !pageChats.includes(chatId)).map((chatId) => ({ chatId, tab: chatRecordId(chatId), known: chat?.chats.list?.find((candidate) => candidate.id === chatId) }));
 	const activeChat = windowChats.find(({ tab }) => tab === front);
 	const active = sessions.find(({ record }) => record.id === front);
 	const open = sessions.length + windowChats.length;
@@ -123,7 +124,7 @@ export function SessionWindow({ workspaces, chat }: { workspaces: WorkspaceConfi
 						{cover ? <div className="embedded-terminal-cover">{cover}</div> : <div className="session-window-connecting">{error && <><p className="error" role="alert">{error}</p><button type="button" className="secondary" onClick={() => void connectSession(record.id)}>Retry connection</button></>}</div>}
 					</section>;
 				})}
-				{activeChat && chat && <Suspense fallback={<section className="embedded-terminal-panel active" aria-busy="true" />}><ChatWindow key={front} chatId={activeChat.chatId} chats={chat.chats} workspaces={workspaces} controls={controls} onOpenPage={() => chat.onOpenPage(activeChat.chatId)} onOpenItem={chat.onOpenItem} onClose={() => closeWindowChat(activeChat.chatId)} /></Suspense>}
+				{activeChat && chat && <Suspense fallback={<section className="embedded-terminal-panel active" aria-busy="true" />}><ChatWindow key={front} chatId={activeChat.chatId} chats={chat.chats} workspaces={workspaces} controls={controls} onOpenPage={() => chat.onOpenPage(activeChat.chatId)} onOpenRun={() => chat.onOpenPage(activeChat.chatId, true)} onOpenItem={chat.onOpenItem} onClose={() => closeWindowChat(activeChat.chatId)} /></Suspense>}
 				{drawn === 'side_panel' && <button className="embedded-terminal-side-resize" type="button" aria-label="Resize the docked window" onPointerDown={(event) => { event.preventDefault(); beginSideResize(event.clientX); }} />}
 				{drawn === 'floating' && corners.map(({ corner, label }) => <button key={corner} className={`embedded-terminal-resize embedded-terminal-resize-${corner}`} type="button" aria-label={`Resize the window from the ${label} corner`} onPointerDown={(event) => { event.preventDefault(); beginResize(corner, event.clientX, event.clientY); }} />)}
 			</section>

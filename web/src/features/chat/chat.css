@@ -1,43 +1,72 @@
 /* The Chat page fills the window below the top bar. The conversation scrolls, and the composer stays at the bottom. */
 .app-shell:has(.chat-page) { min-height: 100dvh; --chat-band: 0px; }
 /*
- * This page has no title row. Its header band goes on below the top bar, as tall as the band of the other pages. The
- * conversation starts under the band, behind a line, and never scrolls over it.
+ * This page has no title row. Its header band goes on below the top bar, as tall as the band of the other pages, and
+ * holds the header of each pane. A conversation starts under the band, behind a line, and never scrolls over it.
  */
-.app-shell.header-band:has(.chat-page) { --chat-band: 76px; --band-height: calc(68px + var(--chat-band)); }
+.app-shell.header-band:has(.chat-page) { --chat-band: 76px; --band-height: calc(68px + var(--chat-tabs, 0px) + var(--chat-band)); }
+.app-shell:has(.chat-page.has-tabs) { --chat-tabs: 44px; }
 .main-content:has(> .chat-page) { padding: 0; overflow: hidden; }
 
 .chat-page {
 	--chat-gutter: max(24px, calc((100% - 860px) / 2));
+	height: calc(100dvh - 68px);
+	box-sizing: border-box;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+/* Every pane by name, while there is no room to draw them all. */
+.chat-pane-tabs { flex: none; box-sizing: border-box; height: var(--chat-tabs); display: flex; align-items: center; gap: 6px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+.chat-pane-tabs button { flex: 0 1 240px; min-width: 96px; min-height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale)); background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.chat-pane-tabs button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-pane-tabs button:hover { color: var(--text); }
+.chat-pane-tabs button[aria-current] { border-color: var(--accent); color: var(--text); }
+
+.chat-panes { position: relative; flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+
+/* A pane's own width decides its layout, not the page's. */
+.chat-pane { container: chat-pane / inline-size; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: 0; box-shadow: none; }
+.chat-pane + .chat-pane { border-left: 1px solid var(--line-strong); }
+.chat-pane.is-focus:not(.is-alone) > .chat-head { box-shadow: inset 0 2px 0 var(--accent); }
+
+/* What a click on the row under the pointer changes. It lies over the panes, so nothing moves. */
+.chat-pane:is(.will-replace, .will-focus)::after { content: ''; position: absolute; inset: 0; z-index: 4; border: 2px dashed var(--accent); pointer-events: none; }
+.chat-pane.will-focus::after { border-style: solid; }
+.chat-pane-change,
+.chat-pane-edge span { padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chat-pane-change { position: absolute; z-index: 5; top: calc(var(--chat-band) + 12px); left: 50%; transform: translateX(-50%); pointer-events: none; }
+.chat-pane-edge { position: absolute; inset: 0 0 0 auto; z-index: 4; width: 56px; display: grid; place-items: center; border-left: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); pointer-events: none; }
+.chat-pane-edge span { writing-mode: vertical-rl; padding: 10px 3px; }
+
+.chat-pane-body {
 	/* The board holds a run's steps and the notes beside them. It takes the width a person dragged it to, or its usual
 	   width, and never the room that the conversation needs. */
 	--chat-stream-usual: clamp(400px, 42vw, 580px);
 	--chat-stream-width: max(360px, min(var(--chat-stream-asked, var(--chat-stream-usual)), calc(100vw - var(--left-nav-width, 272px) - 380px)));
 	position: relative;
-	height: calc(100dvh - 68px);
-	box-sizing: border-box;
-	padding-top: var(--chat-band);
+	flex: 1;
 	min-width: 0;
+	min-height: 0;
 	display: grid;
 	/* The second column is the Agent Stream panel. It has no width until the panel opens. */
 	grid-template-columns: minmax(0, 1fr) 0px;
 	grid-template-rows: minmax(0, 1fr);
 	transition: grid-template-columns .28s cubic-bezier(.2, .8, .2, 1);
 }
-.chat-page.has-stream { grid-template-columns: minmax(0, 1fr) var(--chat-stream-width); }
+.chat-pane-body.has-stream { grid-template-columns: minmax(0, 1fr) var(--chat-stream-width); }
 
 .chat-main {
 	position: relative;
+	flex: 1;
 	min-width: 0;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
 }
 
-/* The way to the Agent Stream panel while it is closed. It stands in the band over the conversation, at the right edge,
- * so it covers no message. */
-.chat-stream-bar { position: absolute; top: 10px; right: 22px; z-index: 2; }
-.app-shell.header-band .chat-stream-bar { top: calc((var(--chat-band) + 32px) / -2); }
+/* The way to the Agent Stream panel while it is closed. */
 .chat-stream-bar button { box-shadow: var(--shadow-soft); }
 .chat-task-stream button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--info) 45%, var(--line)); background: var(--surface-2); }
 
@@ -102,7 +131,7 @@
 .chat-stream-resize-handle { top: 0; bottom: 0; border-radius: 0; opacity: 0; }
 .chat-stream-resize-handle:hover { opacity: 1; }
 /* A drag sets the width at once, so the page does not ease toward it, and a board that the drag opens does not slide in. */
-body.is-resizing-panel .chat-page { transition: none; }
+body.is-resizing-panel .chat-pane-body { transition: none; }
 body.is-resizing-panel .chat-stream { animation: none; }
 
 @keyframes chat-stream-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
@@ -405,7 +434,7 @@ p.chat-task-text { white-space: pre-wrap; }
 .primary.chat-send.is-stop { background: var(--text); color: var(--surface); box-shadow: none; }
 
 @media (max-width: 1020px) {
-	.app-shell.header-band:has(.chat-page) { --chat-band: 48px; --band-height: calc(58px + var(--chat-band)); }
+	.app-shell.header-band:has(.chat-page) { --chat-band: 48px; --band-height: calc(58px + var(--chat-tabs, 0px) + var(--chat-band)); }
 	.chat-page { height: calc(100dvh - 58px); }
 }
 
@@ -420,8 +449,6 @@ p.chat-task-text { white-space: pre-wrap; }
 	:is(.chat-page, .chat-window) .agent-turn.role-assistant { position: relative; grid-template-columns: minmax(0, 1fr); }
 	:is(.chat-page, .chat-window) .agent-turn.role-assistant > .agent-face { position: absolute; top: 0; left: 0; }
 	:is(.chat-page, .chat-window) .agent-turn.role-assistant .agent-turn-role { padding: 4px 0 4px 34px; font-size: 12px; }
-	.chat-line,
-	.chat-card { margin-left: 0; }
 	.chat-card .hx-gate { padding: 14px; }
 	.chat-card button { min-height: 42px; }
 	.chat-task footer .primary { flex: 1 1 100%; }
@@ -431,13 +458,8 @@ p.chat-task-text { white-space: pre-wrap; }
 	.chat-link-line button { min-height: 36px; padding: 0 12px; }
 	.chat-empty h2 { font-size: 24px; }
 	.chat-dock { padding-inline: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-	/* The button and the size take a row of their own. */
-	.claude-session-line { flex-wrap: wrap; padding: 10px 12px; }
-	.claude-session-line .claude-session-directory { flex-basis: 60%; }
-	.claude-session-line .claude-session-size { flex: 1; }
 	.claude-session-line .primary { min-height: 42px; }
 	.chat-composer textarea { font-size: 16px; }
-	.chat-composer-facts > :first-child { display: none; }
 	.primary.chat-send { width: 40px; height: 40px; }
 }
 
@@ -447,6 +469,16 @@ p.chat-task-text { white-space: pre-wrap; }
 .chat-window .agent-transcript.chat-transcript { padding-block: 16px 14px; border-top: 0; scrollbar-gutter: auto; }
 .chat-window .chat-dock { padding-bottom: 12px; }
 .chat-window .chat-empty h2 { font-size: 20px; }
+@container chat-pane (max-width: 620px) {
+	.chat-main { --chat-gutter: 14px; }
+	.chat-line, .chat-card { margin-left: 0; }
+	.chat-composer-facts > :first-child { display: none; }
+	/* The button and the size take a row of their own. */
+	.claude-session-line { flex-wrap: wrap; padding: 10px 12px; }
+	.claude-session-line .claude-session-directory { flex-basis: 60%; }
+	.claude-session-line .claude-session-size { flex: 1; }
+	.chat-stream-bar button > span { display: none; }
+}
 @container chat-window (max-width: 620px) {
 	.chat-line, .chat-card { margin-left: 0; }
 	.chat-composer-facts > :first-child { display: none; }
@@ -455,15 +487,19 @@ p.chat-task-text { white-space: pre-wrap; }
 	.chat-level-menu .workspace-menu-list { max-height: 170px; }
 }
 
+/* Beside another pane the Agent Stream panel covers the conversation of its own. */
+.chat-pane-body.is-covered.has-stream { grid-template-columns: minmax(0, 1fr) 0px; }
+.chat-pane-body.is-covered .chat-stream { position: absolute; inset: 0; z-index: 3; width: auto; border-left: 0; }
+
 /* On a narrow window the Agent Stream panel covers the conversation. */
 @media (max-width: 900px) {
-	.chat-page.has-stream { grid-template-columns: minmax(0, 1fr) 0px; }
-	.chat-stream { position: absolute; inset: var(--chat-band) 0 0 0; z-index: 3; width: auto; border-left: 0; }
+	.chat-pane-body.has-stream { grid-template-columns: minmax(0, 1fr) 0px; }
+	.chat-stream { position: absolute; inset: 0; z-index: 3; width: auto; border-left: 0; }
 	.chat-stream-resize-handle { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.chat-page { transition: none; }
+	.chat-pane-body { transition: none; }
 	.chat-stream { animation: none; }
 	.chat-stream-body { scroll-behavior: auto; }
 }

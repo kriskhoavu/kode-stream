@@ -26,7 +26,7 @@ function Held() { return <output>{useSessionWindow().chats.join()}</output>; }
 const withChats = (list: Chat[] | undefined, node: React.ReactNode) => render(<ChatsContext.Provider value={list}>{node}<Held /></ChatsContext.Provider>);
 const held = () => screen.getByRole('status').textContent;
 
-beforeEach(() => { localStorage.clear(); setChatPlace(undefined); });
+beforeEach(() => { localStorage.clear(); setChatPlace([]); });
 afterEach(() => {
 	act(() => { closeWindowChat('a'); });
 	cleanup();

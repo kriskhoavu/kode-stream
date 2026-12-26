@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openRuntimeContext, RuntimeContextProvider } from '../app/runtimeCapabilities';
 import type { Chats } from '../features/chat/useChats';
-import { chat, FakeEventSource, question } from '../features/chat/testData';
+import { chat, FakeEventSource, panesOf, question } from '../features/chat/testData';
 import type { Chat, WorkspaceConfig } from '../lib/types';
 import { api, ApiError } from '../shared/api';
 import { ChatPage } from './ChatPage';
@@ -15,7 +15,7 @@ const linked = (change: Partial<Chat> = {}) => chat('a', { level: 'ask', workspa
 let chats: Chats;
 
 function open(chatId?: string, ai = true) {
-	return render(<RuntimeContextProvider value={{ ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, ai } }}><ChatPage chatId={chatId} chats={chats} workspaces={workspaces} focusComposer={false} onCreated={vi.fn()} onNew={vi.fn()} onOpenItem={vi.fn()} /></RuntimeContextProvider>);
+	return render(<RuntimeContextProvider value={{ ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, ai } }}><ChatPage panes={panesOf([chatId ?? 'new'])} chats={chats} workspaces={workspaces} compose={false} onOpenItem={vi.fn()} /></RuntimeContextProvider>);
 }
 const stream = async (...events: Parameters<FakeEventSource['send']>) => act(async () => FakeEventSource.latest().send(...events));
 const card = (name: string | RegExp) => within(screen.getByRole('region', { name }));

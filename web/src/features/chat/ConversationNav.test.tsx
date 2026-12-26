@@ -4,8 +4,9 @@ import { LeftNav } from '../../app/AppNavigation';
 import type { Route } from '../../app/router';
 import type { Chat, ClaudeSession } from '../../lib/types';
 import { waitingChats } from './chatDisplay';
+import { noRoomForPane, type ChatPanes } from './chatPanes';
 import { conversationList } from './conversations';
-import { chat, claudeSession, question } from './testData';
+import { chat, claudeSession, panesOf, question } from './testData';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -14,20 +15,23 @@ const shop = { id: 'w2', name: 'Shop' };
 const chats = [chat('a', { title: 'Voucher codes', state: 'answering' }), chat('b', { title: 'Invoice export', workspace: { ...shop, linkedBy: 'person' } })];
 const sessions = [claudeSession('s', { title: 'Garden notes', source: 'cli', state: 'working', directory: '/home/garden' }), claudeSession('o', { title: 'Cart work', workspace: shop, state: 'open' })];
 
-interface Shown { route?: Route; chats?: Chat[]; sessions?: ClaudeSession[]; workspace?: { id: string; name: string }; collapsed?: boolean }
+interface Shown { route?: Route; chats?: Chat[]; sessions?: ClaudeSession[]; workspace?: { id: string; name: string }; collapsed?: boolean; panes?: Partial<ChatPanes> }
 
 function nav(change: Shown = {}) {
 	const navigate = vi.fn();
-	const draw = ({ route = { name: 'workstream' }, workspace, collapsed = false, ...lists }: Shown) => {
+	const open = vi.fn(() => true);
+	const draw = ({ route = { name: 'workstream' }, panes, workspace, collapsed = false, ...lists }: Shown) => {
 		const own = 'chats' in lists ? lists.chats : chats;
-		return <LeftNav route={route} navigate={navigate} activeWorkspace={workspace} collapsed={collapsed} onToggle={vi.fn()} conversations={{ list: own && conversationList(own, lists.sessions ?? sessions), waiting: waitingChats(own) }} />;
+		return <LeftNav route={route} navigate={navigate} activeWorkspace={workspace} collapsed={collapsed} onToggle={vi.fn()} conversations={{ list: own && conversationList(own, lists.sessions ?? sessions), waiting: waitingChats(own), panes: panesOf(route.name === 'chat' ? route.panes : [], { onPage: route.name === 'chat', open, ...panes }) }} />;
 	};
 	const view = render(draw(change));
-	return { navigate, show: (next: Shown) => view.rerender(draw(next)) };
+	return { navigate, open, show: (next: Shown) => view.rerender(draw(next)) };
 }
 
 const section = () => within(screen.getByRole('region', { name: 'Conversations' }));
-const row = (name: RegExp) => section().getByRole('button', { name });
+const row = (name: RegExp) => section().getAllByRole('button', { name }).filter((button) => button.classList.contains('conversation-row'))[0];
+const beside = (title: string) => section().getByRole('button', { name: `Open beside: ${title}` });
+const rows = (list: HTMLElement[]) => list.filter((button) => button.classList.contains('conversation-row'));
 const band = (name: string) => within(section().getByRole('region', { name }));
 const bandNames = () => [...document.querySelectorAll('.conversations-band')].map((element) => element.getAttribute('aria-label'));
 const titles = () => [...document.querySelectorAll('.conversation-title')].map((title) => title.textContent);
@@ -44,8 +48,8 @@ describe('the Conversations section of the left nav', () => {
 	it('lists chats and Claude sessions together in bands, without a band that has no row', () => {
 		const { show } = nav();
 		expect(bandNames()).toEqual(['Working', 'Recent']);
-		expect(band('Working').getAllByRole('button')).toHaveLength(2);
-		expect(band('Recent').getAllByRole('button')).toHaveLength(2);
+		expect(rows(band('Working').getAllByRole('button'))).toHaveLength(2);
+		expect(rows(band('Recent').getAllByRole('button'))).toHaveLength(2);
 		show({ chats: [chat('q', { title: 'Rollout', state: 'asking' })], sessions: [] });
 		expect(bandNames()).toEqual(['Needs you']);
 	});
@@ -80,20 +84,20 @@ describe('the Conversations section of the left nav', () => {
 		expect(row(/Rollout/)).toHaveTextContent('Asks to edit plan.md');
 		expect(row(/Clean up/)).toHaveTextContent('Asks to run a command');
 		expect(row(/Invoice export/)).toHaveTextContent('REQ-2 waits for your approval');
-		expect(band('Working').getByRole('button')).toHaveTextContent('REQ-3 · Build');
+		expect(rows(band('Working').getAllByRole('button'))[0]).toHaveTextContent('REQ-3 · Build');
 	});
 
 	it('opens a chat, a Claude session and a new chat, and marks the one on the page', () => {
-		const { navigate, show } = nav({ route: { name: 'chat', chatId: 'b' } });
+		const { open, show } = nav({ route: { name: 'chat', panes: ['b'] } });
 		expect(screen.getAllByRole('button', { current: 'page' })).toEqual([row(/Invoice export/)]);
 		expect(document.querySelector('.nav-button.active')).toBeNull();
 		fireEvent.click(row(/Voucher codes/));
-		expect(navigate).toHaveBeenLastCalledWith({ name: 'chat', chatId: 'a' });
+		expect(open).toHaveBeenLastCalledWith('a', { beside: false });
 		fireEvent.click(row(/Cart work/));
-		expect(navigate).toHaveBeenLastCalledWith({ name: 'claude-session', sessionId: 'o' });
+		expect(open).toHaveBeenLastCalledWith('claude:o', { beside: false });
 		fireEvent.click(section().getByRole('button', { name: 'New chat' }));
-		expect(navigate).toHaveBeenLastCalledWith({ name: 'chat' });
-		show({ route: { name: 'claude-session', sessionId: 'o' } });
+		expect(open).toHaveBeenLastCalledWith('new', { beside: false });
+		show({ route: { name: 'chat', panes: ['claude:o'] } });
 		expect(screen.getAllByRole('button', { current: 'page' })).toEqual([row(/Cart work/)]);
 	});
 
@@ -157,16 +161,58 @@ describe('the Conversations section of the left nav', () => {
 	});
 
 	it('is two buttons when collapsed, and shows a count only when a chat waits', () => {
-		const { navigate, show } = nav({ collapsed: true });
+		const { open, show } = nav({ collapsed: true });
 		expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
 		expect(document.querySelector('.chat-waiting-count')).toBeNull();
 		expect(section().getAllByRole('button')).toHaveLength(2);
 		// The button opens the last chat, not a Claude session that was active later.
 		fireEvent.click(section().getByRole('button', { name: 'Conversations' }));
-		expect(navigate).toHaveBeenLastCalledWith({ name: 'chat', chatId: 'a' });
+		expect(open).toHaveBeenLastCalledWith('a');
 		fireEvent.click(section().getByRole('button', { name: 'New chat' }));
-		expect(navigate).toHaveBeenLastCalledWith({ name: 'chat' });
-		show({ collapsed: true, route: { name: 'claude-session', sessionId: 'o' }, chats: [chat('q', { state: 'asking' }), chat('p', { state: 'asking' })] });
+		expect(open).toHaveBeenLastCalledWith('new', { beside: false });
+		show({ collapsed: true, panes: { keys: ['b', 'claude:o'], focus: 1 } });
+		// The page had panes, so the button goes back to them.
+		fireEvent.click(section().getByRole('button', { name: 'Conversations' }));
+		expect(open).toHaveBeenLastCalledWith('claude:o');
+		show({ collapsed: true, route: { name: 'chat', panes: ['claude:o'] }, chats: [chat('q', { state: 'asking' }), chat('p', { state: 'asking' })] });
 		expect(section().getByRole('button', { name: 'Conversations, 2 waiting on you' })).toHaveClass('active');
+	});
+
+	it('opens a row beside with its split icon, with ⌘ and with Ctrl', () => {
+		const { open } = nav({ route: { name: 'chat', panes: ['b'] } });
+		fireEvent.click(beside('Voucher codes'));
+		expect(open.mock.calls).toEqual([['a', { beside: true }]]);
+		fireEvent.click(row(/Cart work/), { metaKey: true });
+		expect(open).toHaveBeenLastCalledWith('claude:o', { beside: true });
+		fireEvent.click(section().getByRole('button', { name: 'New chat' }), { ctrlKey: true });
+		expect(open).toHaveBeenLastCalledWith('new', { beside: true });
+	});
+
+	it('numbers the rows that have a pane, marks the one in focus, and gives them no split icon', () => {
+		const { show } = nav({ route: { name: 'chat', panes: ['b', 'claude:o'] }, panes: { focus: 1 } });
+		expect(within(row(/Invoice export/)).getByRole('img', { name: 'Pane 1' })).toHaveTextContent('1');
+		expect(within(row(/Cart work/)).getByRole('img', { name: 'Pane 2' })).toBeInTheDocument();
+		expect(row(/Cart work/)).toHaveAttribute('aria-current', 'page');
+		expect(row(/Invoice export/)).toHaveAttribute('aria-current', 'true');
+		expect(section().getAllByRole('button', { name: /^Open beside/ })).toHaveLength(2);
+		show({ route: { name: 'chat', panes: ['b'] } });
+		expect(section().queryByRole('img', { name: /^Pane/ })).not.toBeInTheDocument();
+	});
+
+	it('says why it opens nothing beside when there is no room', () => {
+		const { open, show } = nav({ route: { name: 'chat', panes: ['b', 'claude:o'] }, panes: { fit: 2 } });
+		open.mockReturnValue(false);
+		expect(beside('Voucher codes')).toHaveAttribute('aria-disabled', 'true');
+		expect(beside('Voucher codes')).toHaveAttribute('title', noRoomForPane);
+		expect(section().getByRole('status')).toBeEmptyDOMElement();
+		fireEvent.click(beside('Voucher codes'));
+		expect(section().getByRole('status')).toHaveTextContent('No room for another pane. Close one first.');
+		show({ route: { name: 'chat', panes: ['b'] } });
+		expect(section().getByRole('status')).toBeEmptyDOMElement();
+		show({ route: { name: 'chat', panes: ['b', 'claude:o'] }, panes: { fit: 2 } });
+		fireEvent.pointerEnter(beside('Voucher codes'));
+		expect(section().getByRole('status')).toHaveTextContent(noRoomForPane);
+		fireEvent.pointerLeave(row(/Voucher codes/).parentElement!);
+		expect(section().getByRole('status')).toBeEmptyDOMElement();
 	});
 });

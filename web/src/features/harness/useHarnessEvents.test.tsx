@@ -96,6 +96,28 @@ describe('useHarnessEvents', () => {
 		expect(result.current.state.connection).toBe('live');
 	});
 
+	it('gives every reader of the page one stream, and closes it with the last one', async () => {
+		const read = () => renderHook(() => { const harness = useHarness(apiHarnessClient); useHarnessEvents(harness); return harness; });
+		const first = read();
+		await flush();
+		act(() => FakeEventSource.latest().onopen?.());
+		const second = read();
+		await flush();
+		expect(FakeEventSource.instances).toHaveLength(1);
+		expect(second.result.current.state.connection).toBe('live');
+		act(() => FakeEventSource.latest().onmessage?.({ data: JSON.stringify({ seq: 8, at: '', type: 'task.updated', task: task('A', { title: 'Renamed' }) }) }));
+		for (const { result } of [first, second]) expect(result.current.state.tasks['task-A'].title).toBe('Renamed');
+
+		act(() => FakeEventSource.latest().onerror?.());
+		expect(FakeEventSource.instances[0].closed).toBe(true);
+		await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+		expect(FakeEventSource.instances).toHaveLength(2);
+		first.unmount();
+		expect(FakeEventSource.latest().closed).toBe(false);
+		second.unmount();
+		expect(FakeEventSource.latest().closed).toBe(true);
+	});
+
 	it('refetches a snapshot when the server says this subscriber fell behind', async () => {
 		renderHook(() => { const harness = useHarness(apiHarnessClient); useHarnessEvents(harness); return harness; });
 		await flush();

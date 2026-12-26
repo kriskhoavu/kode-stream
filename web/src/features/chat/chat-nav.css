@@ -1,6 +1,6 @@
 /*
- * The Conversations section of the left nav, the page All conversations, and the Chat page's part of the top bar. The
- * left nav is dark in most themes, also in light mode, so its marks mix a role colour with the nav's own text colour.
+ * The Conversations section of the left nav, the page All conversations, and the header of a pane. The left
+ * nav is dark in most themes, also in light mode, so its marks mix a role colour with the nav's own text colour.
  */
 .conversations,
 .chat-rail {
@@ -221,8 +221,35 @@
 	text-align: left;
 }
 
-.conversation-row:hover { background: color-mix(in srgb, var(--nav-text) 8%, var(--nav-bg)); }
-.conversation-row.active { background: var(--nav-active); box-shadow: inset 3px 0 0 var(--accent); }
+.conversation-item { --conversation-row: var(--nav-bg); position: relative; }
+.conversation-item:hover { --conversation-row: color-mix(in srgb, var(--nav-text) 8%, var(--nav-bg)); }
+.conversation-item:hover .conversation-row { background: var(--conversation-row); }
+.conversation-item .conversation-row.is-shown { background: color-mix(in srgb, var(--nav-text) 11%, var(--nav-bg)); }
+.conversation-item .conversation-row.active { background: var(--nav-active); box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Open beside. It lies over the age, so the row keeps its text where it is. */
+.conversation-beside { display: grid; place-items: center; width: 28px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: calc(5px * var(--radius-scale)); }
+.conversation-beside[aria-disabled] { cursor: not-allowed; }
+.conversation-beside[aria-disabled] svg { opacity: .45; }
+.conversation-item .conversation-beside { position: absolute; top: 4px; right: 4px; background: color-mix(in srgb, var(--nav-text) 18%, var(--nav-bg)); color: var(--nav-text); opacity: 0; }
+.conversation-item .conversation-beside:not([aria-disabled]):hover { background: color-mix(in srgb, var(--nav-text) 28%, var(--nav-bg)); }
+.conversation-item:hover .conversation-beside,
+.conversation-item .conversation-beside:focus-visible { opacity: 1; }
+.conversation-item.has-beside:is(:hover, :has(.conversation-beside:focus-visible)) .conversation-when { visibility: hidden; }
+
+/* The number of the pane that holds a conversation. */
+.conversation-pane { flex: none; min-width: 16px; padding: 0 4px; box-sizing: border-box; border-radius: calc(4px * var(--radius-scale)); background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Says why nothing opened. It lies over All conversations, so every row stays in view and nothing moves. */
+.conversations-hint { position: relative; flex: none; }
+.conversations-hint p { position: absolute; inset: 6px 0 auto; z-index: 1; margin: 0; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--conversation-waiting) 45%, var(--nav-bg)); border-radius: calc(7px * var(--radius-scale)); background: var(--nav-bg); color: var(--conversation-waiting); font-size: 12px; pointer-events: none; }
+
+/* A finger has no hover, so the icon always shows, beside the age. */
+@media (hover: none) {
+	.conversation-item .conversation-beside { opacity: 1; }
+	.conversation-item.has-beside .conversation-when { padding-right: 28px; }
+	.conversation-item.has-beside:is(:hover, :has(.conversation-beside:focus-visible)) .conversation-when { visibility: visible; }
+}
 .conversation-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conversation-title mark,
 .conversations-page mark { border-radius: 2px; background: var(--match); color: var(--on-match); }
@@ -318,6 +345,12 @@
 .conversations-page-group th { padding-block: 6px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
 .conversations-page-group span { margin-left: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
 
+.conversations-page td.conversations-page-beside { padding-block: 0; text-align: right; }
+.conversations-page-beside .conversation-beside { display: inline-grid; background: transparent; color: var(--muted); }
+.conversations-page-beside .conversation-beside:not([aria-disabled]):hover { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-text); }
+.conversations-page-pane { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-size: 11.5px; font-weight: 600; }
+.conversations-page-full { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--line)); border-radius: calc(8px * var(--radius-scale)); background: color-mix(in srgb, var(--warning) 8%, var(--surface)); }
+
 .conversations-page td { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .conversations-page tbody tr:not(.conversations-page-group) { cursor: pointer; }
 .conversations-page tbody tr:not(.conversations-page-group):hover td { background: var(--surface-2); }
@@ -378,8 +411,9 @@
 	.conversations-page tbody tr.conversations-page-group { padding-block: 5px; background: var(--surface-2); }
 	.conversations-page tbody th,
 	.conversations-page tbody td { padding: 0; border: 0; }
-	.conversations-page td.conversations-page-title { flex: 1 1 calc(100% - 64px); width: auto; max-width: calc(100% - 64px); }
+	.conversations-page td.conversations-page-title { flex: 1 1 calc(100% - 100px); width: auto; max-width: calc(100% - 100px); }
 	.conversations-page-age { order: 1; margin-left: auto; }
+	.conversations-page-beside { order: 1; }
 	.conversations-page-origin { order: 2; flex: none; margin-left: 24px; }
 	.conversations-page-size { order: 3; }
 	.conversations-page-state { order: 4; }
@@ -399,7 +433,7 @@
 	line-height: 15px;
 }
 
-/* What a Claude session that runs does, in the top bar of its page. */
+/* What a Claude session that runs does, in the header of its pane. */
 .claude-state { flex: none; color: var(--muted); font-size: 12px; font-weight: 600; }
 .claude-state.is-working { color: var(--accent-text); }
 
@@ -442,16 +476,20 @@
 
 .chat-rail .chat-waiting-count svg { display: none; }
 
-/* ---- the top bar of the Chat page ---- */
-/* A long title is cut in the header. It must not widen the page. */
-.topbar.is-chat { min-width: 0; }
-
+/* ---- the header of a pane ---- */
 .chat-head {
-	flex: 1;
-	min-width: 0;
+	--conversation-accent: var(--accent-text);
+	--conversation-muted: var(--muted);
+	flex: none;
+	position: relative;
+	box-sizing: border-box;
+	min-height: max(52px, var(--chat-band, 0px));
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 6px 10px;
+	padding: 6px 14px 6px 18px;
+	/* The band's lines run behind the header. */
+	background: color-mix(in srgb, var(--canvas) 80%, transparent);
 }
 
 .chat-head h1 {
@@ -464,17 +502,12 @@
 	white-space: nowrap;
 }
 
-/* The band's lines run behind the top bar. This text has no box of its own, so it gets a soft one. */
-.chat-head h1,
-.chat-origin {
-	background: color-mix(in srgb, var(--canvas) 86%, transparent);
-	box-shadow: 0 0 6px 5px color-mix(in srgb, var(--canvas) 86%, transparent);
-}
-
 .chat-head-text { min-width: 0; }
+.chat-head-tools { flex: none; min-height: 38px; display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.chat-pane-close { border-color: transparent; background: transparent; }
 
 /* The title of a chat opens its actions. It reads as the title, and shows its edge under the pointer and while open. */
-.chat-head h1.has-menu { overflow: visible; background: none; box-shadow: none; }
+.chat-head h1.has-menu { overflow: visible; }
 .chat-title {
 	display: flex;
 	align-items: center;
@@ -485,7 +518,7 @@
 	padding: 0 8px;
 	border: 1px solid transparent;
 	border-radius: calc(8px * var(--radius-scale));
-	background: color-mix(in srgb, var(--canvas) 86%, transparent);
+	background: transparent;
 	box-shadow: none;
 	color: inherit;
 	font: inherit;
@@ -589,29 +622,16 @@
 	.conversation-find button { width: 32px; height: 32px; }
 }
 
-/* On a phone the title stands above the workspace, and the search and the activity make room for it. */
-@media (max-width: 640px) {
-	.topbar.is-chat .search-trigger,
-	.topbar.is-chat .topbar-actions > .topbar-icon[aria-label="Recent activity"] { display: none; }
-
-	.chat-head {
-		display: grid;
-		grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 0 4px;
-	}
-
-	/* The title, the origin and the workspace each take a row. The origin's source stands beside the workspace. */
-	.chat-head-text,
-	.chat-origin { display: contents; }
-	.chat-head h1 { grid-area: 1 / 1 / auto / span 2; font-size: 13.5px; line-height: 1.25; }
-	.chat-origin a { grid-area: 2 / 1 / auto / span 2; justify-self: start; max-width: 100%; font-size: 11.5px; line-height: 15px; }
-	.chat-origin .claude-source { grid-area: 3 / 2; justify-self: start; min-width: 0; margin-left: 4px; overflow: hidden; color: var(--muted); font-size: 10.5px; line-height: 13px; }
-
-	.chat-workspace-wrapper { grid-area: 3 / 1; justify-self: start; max-width: 100%; }
+/* In a narrow pane the workspace stands under the title, as text. */
+@container chat-pane (max-width: 620px) {
+	.chat-head { flex-wrap: wrap; align-content: center; row-gap: 0; padding: 3px 8px 3px 12px; }
+	.chat-head > :is(h1, .chat-head-text) { flex: 1 1 0; }
+	.chat-workspace-wrapper { order: 1; position: static; flex: 1 1 100%; max-width: 100%; padding-left: 26px; }
+	.chat-workspace-wrapper .workspace-menu { top: calc(100% - 4px); left: 12px; width: min(340px, calc(100% - 24px)); }
 
 	.chat-head .workspace-title.chat-workspace,
 	.chat-head .workspace-title.chat-workspace.is-linked {
+		position: relative;
 		min-height: 20px;
 		gap: 5px;
 		padding: 0;
@@ -621,13 +641,15 @@
 		font-size: 12px;
 	}
 
+	/* A small window hides the names in such a button. This one keeps them. */
 	.chat-head .workspace-title.chat-workspace .chat-workspace-name { display: inline; }
-	/* Two rows share the top bar, so the button takes the touches around it. */
-	.chat-head .workspace-title.chat-workspace::after { content: ''; position: absolute; inset: -4px -8px -12px; }
-	.chat-head .chat-workspace-mode { display: inline-flex; padding-left: 6px; }
-	.chat-workspace-wrapper .workspace-menu { left: -44px; }
 	.chat-head .workspace-title.chat-workspace svg { width: 13px; height: 13px; }
-	.chat-menu-wrapper { grid-area: 1 / 1 / auto / span 3; max-width: calc(100% + 7px); margin-left: -7px; }
-	.chat-title { min-height: 26px; padding: 0 6px; }
+	.chat-head .chat-workspace-mode { display: inline-flex; padding-left: 6px; }
+	/* The row is low, so the button takes the touches around it. */
+	.chat-head .workspace-title.chat-workspace::after { content: ''; position: absolute; inset: -4px -8px -8px; }
+	.chat-title { min-height: 26px; }
+}
+
+@media (max-width: 640px) {
 	.chat-rename input { font-size: 16px; }
 }

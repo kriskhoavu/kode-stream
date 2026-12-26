@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { chat, FakeEventSource } from '../features/chat/testData';
+import { chat, FakeEventSource, panesOf } from '../features/chat/testData';
 import type { Chats } from '../features/chat/useChats';
 import { approval, run, stage, status, task } from '../features/harness/testData';
 import type { HarnessApproval, HarnessEvent, HarnessRun, HarnessTask, ItemSummary, WorkspaceConfig } from '../lib/types';
@@ -26,7 +26,7 @@ const harnessEvent = (event: HarnessEvent) => act(async () => { feed('/api/harne
 
 async function open() {
 	const chats = { list: [linked], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), drafts: new Map() } as unknown as Chats;
-	render(<ChatPage chatId="a" chats={chats} workspaces={workspaces} focusComposer={false} onCreated={vi.fn()} onNew={vi.fn()} onOpenItem={onOpenItem} />);
+	render(<ChatPage panes={panesOf(['a'])} chats={chats} workspaces={workspaces} compose={false} onOpenItem={onOpenItem} />);
 	await act(async () => feed('/api/chat/')?.send({ type: 'chat', chat: linked }));
 	return screen.findByRole('article', { name: /^Request/ });
 }

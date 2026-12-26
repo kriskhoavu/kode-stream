@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openRuntimeContext, RuntimeContextProvider } from '../app/runtimeCapabilities';
-import { chat, FakeEventSource, question } from '../features/chat/testData';
+import { chat, FakeEventSource, panesOf, question } from '../features/chat/testData';
 import type { Chats } from '../features/chat/useChats';
 import { approval, run, stage, status, task } from '../features/harness/testData';
 import type { Chat, ChatTimelineEvent, HarnessApproval, HarnessRun, HarnessStatus, HarnessTask, ItemSummary, WorkspaceConfig } from '../lib/types';
@@ -18,7 +18,7 @@ let held: { status: HarnessStatus; tasks: HarnessTask[]; runs: HarnessRun[]; app
 let chats: Chats;
 
 const feed = (part: string) => FakeEventSource.instances.filter((source) => source.url.includes(part) && source.readyState !== FakeEventSource.CLOSED).at(-1);
-const page = (harness = true) => <RuntimeContextProvider value={{ ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, harness } }}><ChatPage chatId="a" chats={chats} workspaces={workspaces} focusComposer={false} onCreated={vi.fn()} onNew={vi.fn()} onOpenItem={vi.fn()} /></RuntimeContextProvider>;
+const page = (harness = true) => <RuntimeContextProvider value={{ ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, harness } }}><ChatPage panes={panesOf(['a'])} chats={chats} workspaces={workspaces} compose={false} onOpenItem={vi.fn()} /></RuntimeContextProvider>;
 const bar = () => screen.findByRole('region', { name: 'Run headless' });
 const button = async () => within(await bar()).getByRole('button', { name: 'Run headless' });
 async function open(change: Partial<Chat> = {}, harness = true) {

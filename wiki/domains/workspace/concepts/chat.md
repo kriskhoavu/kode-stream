@@ -27,6 +27,9 @@ sourceRef: |
   KS-014 plan | A chat that may edit runs on the checkout
   KS-014 plan | Headless is started, never talked to
   KS-014 plan | A ready plan starts at the plan check
+  KS-015 plan | The Chat page holds up to three panes
+  KS-015 plan | The page holds one stream of the harness
+  KS-015 plan | One conversation, one place
 lastVerified: 2026-12-26
 ---
 
@@ -34,11 +37,11 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-chat-what -->
 <!-- keywords: chat, conversation, no workspace, one message one turn, claude code -->
 
-[live] A **chat** is a conversation between a person and Claude Code, on the Chat page (`/chat`) or in the session window. It needs no workspace to start. A chat without one sits in **No Workspace**. A chat can also start on a card. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:52`, `web/src/app/router.ts:58`.
+[live] A **chat** is a conversation between a person and Claude Code, on the Chat page (`/chat`) or in the session window. It needs no workspace to start. A chat without one sits in **No Workspace**. A chat can also start on a card. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:52`, `web/src/app/router.ts:70`.
 
 [live] A chat has a **level**, which says what it may do. The four levels are **Read only**, **Ask before edits**, **Edit** and **Plan**. A chat without a workspace is **Read only**: it has no shell and no file write. Above **Read only**, the agent works on the checkout. A chat at **Read only** or **Plan** changes a workspace only through a **request**, which a person starts. No level gives the agent a web tool or a terminal, but a command that the person allowed can use the network. Evidence: `internal/chat/level.go:17`, `internal/chat/adapters/claudecode/claudecode.go:34`, `internal/chat/tasks.go:32`.
 
-[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A chat that starts on a card is named by the card instead, with its key and title. A person can rename the chat: the title in the top bar is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:57`, `web/src/features/chat/useChatView.ts:97`, `internal/chat/chat.go:118`, `internal/storage/sqlite_chat_repository.go:82`.
+[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A chat that starts on a card is named by the card instead, with its key and title. A person can rename the chat: the title in the header of its pane is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:56`, `web/src/features/chat/useChatView.ts:97`, `internal/chat/chat.go:118`, `internal/storage/sqlite_chat_repository.go:82`.
 
 A chat is one of the three kinds of session that [[workspace-agent-sessions]] names.
 
@@ -123,17 +126,37 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] **New session** on a card or a plan starts a chat with Claude Code. The chat has the card's workspace and key and the level **Ask before edits**. Its first message is the card's context, in the words that a terminal gets as its prompt. When the server refuses the message, no chat stays. Evidence: `web/src/features/chat/chatSessions.ts:38`, `web/src/features/chat/chatSessions.ts:26`, `web/src/features/ai-session/AISessionLaunchControl.tsx:30`.
 
-[live] A chat on a card is in the lists of sessions: on the card, in the Agents tab, and in Agent Space's Sessions and Crew. Its row says **Needs you** with what it asks for, and a click shows the chat's window, also between its turns. Evidence: `internal/chat/sessions.go:43`, `web/src/features/chat/chatSessions.ts:17`, `web/src/features/ai-session/terminalSessions.ts:131`. See [[workspace-card-agent-sessions]].
+[live] A chat on a card is in the lists of sessions: on the card, in the Agents tab, and in Agent Space's Sessions and Crew. Its row says **Needs you** with what it asks for, and a click shows the chat's window, also between its turns. Evidence: `internal/chat/sessions.go:43`, `web/src/features/chat/chatSessions.ts:17`, `web/src/features/ai-session/terminalSessions.ts:130`. See [[workspace-card-agent-sessions]].
+
+## The Panes Of The Page
+<!-- chunkId: workspace-chat-panes -->
+<!-- keywords: pane, open beside, side by side, focus, split icon, tabs, address, event streams, six connections -->
+
+[live] The Chat page shows up to three **panes** side by side. A pane holds one conversation: a chat, a Claude session or one new chat. Evidence: `web/src/pages/ChatPage.tsx:18`, `web/src/app/router.ts:44`.
+
+[live] A click on a row of the left nav or of **All conversations** opens the conversation in the pane in **focus**, in place of what that pane shows. The split icon of the row, **Open beside**, adds a pane at the right, and so does a click with ⌘ or Ctrl. **New chat** follows the same rule. A conversation that has a pane gets the focus there and no second pane. Evidence: `web/src/features/chat/chatPanes.ts:11`, `web/src/features/chat/ConversationRow.tsx:36`, `web/src/features/chat/ConversationNav.tsx:37`.
+
+[live] While the pointer is on a row, the page marks what a click changes: the pane that it replaces, the pane that gets the focus, or the edge where a pane comes. Nothing moves for it. Evidence: `web/src/features/chat/chatPanes.ts:153`, `web/src/pages/ChatPage.tsx:75`, `web/src/features/chat/chat.css:35`.
+
+[live] The focus is the pane that the person clicked or typed in last, or the one that a click on a row opened. Its header has the accent line. The address does not hold the focus, so the first pane has it after a reload. Evidence: `web/src/features/chat/chatPanes.ts:90`, `web/src/features/chat/chat.css:32`.
+
+[live] The header of a pane has the mark of the origin and the title. For a chat it also has the workspace button and the button of the Agent Stream or the notes. With more than one pane it has **Close this pane**, which stops nothing. The top bar has the workspace menu, as on the other pages. Evidence: `web/src/features/chat/PaneHeader.tsx:8`, `web/src/features/chat/ChatHeader.tsx:51`, `web/src/App.tsx:153`.
+
+[live] A pane needs 380 px. Without room for one more, the split icon is off and says "No room for another pane. Close one first." When the panes of the address do not fit, the page draws as many as fit, with the one in focus among them. A strip above them has a tab for each pane, and a tab gives its pane the focus. Evidence: `web/src/features/chat/chatPanes.ts:20`, `web/src/features/chat/chatPanes.ts:25`, `web/src/features/chat/BesideButton.tsx:6`, `web/src/pages/ChatPage.tsx:57`.
+
+[live] The address holds the panes, left to right: the first one as the path, and the others in `beside`. A key there is a chat's id, `claude:<session id>` or `new`. A new chat takes its id in its pane with the first message. A deleted chat leaves its pane, and the last pane becomes a new chat. While another page is open, the application remembers the panes, and a click on a row there opens the conversation among them. Evidence: `web/src/app/router.ts:118`, `web/src/features/chat/chatPanes.ts:67`, `web/src/features/chat/chatPanes.ts:94`, `web/src/features/chat/chatPanes.ts:114`.
+
+[live] The page holds five event streams at most: one for each chat in a pane, one for the chat of the session window, and one of the harness, which every part of the page reads together. A pane with a Claude session holds none, and neither does a pane that only has a tab. A browser gives one server six connections over HTTP/1.1, and an open stream holds one, so a request always has one left. Two browser tabs of Kode Stream share the six. When their streams reach six together, the other requests of both wait until a stream ends. That is true of two pages with one pane each too, when each also shows a chat in the session window. Evidence: `web/src/features/chat/useConversation.ts:90`, `web/src/features/harness/useHarnessEvents.ts:34`, `web/src/features/harness/harnessClient.ts:104`, `web/src/pages/ChatPage.panes.test.tsx:200`.
 
 ## In The Session Window
 <!-- chunkId: workspace-chat-window -->
 <!-- keywords: chat window, tab, open as the chat page, narrow screen -->
 
-[live] The session window shows a chat as it shows a terminal, as one of its tabs. It has the same conversation, question cards, Run headless bar and composer as the Chat page, at the window's width. The Agent Stream panel and the notes are on the Chat page only, so **Show the run** in the window opens that page with the panel. Evidence: `web/src/features/chat/ChatWindow.tsx:29`, `web/src/features/chat/ChatConversation.tsx:22`.
+[live] The session window shows a chat as it shows a terminal, as one of its tabs. It has the same conversation, question cards, Run headless bar and composer as the Chat page, at the window's width. The Agent Stream panel and the notes are on the Chat page only, so **Show the run** in the window opens that page with the panel. Evidence: `web/src/features/chat/ChatWindow.tsx:30`, `web/src/features/chat/ChatConversation.tsx:22`.
 
-[live] **Open as the Chat page** stands in place of **Maximize**. The window leaves out the chat that the Chat page shows, and shows it again when the person goes to another page. So a chat is live in one place. Evidence: `web/src/features/ai-session/terminalSessions.ts:83`, `web/src/features/ai-session/SessionWindow.tsx:37`.
+[live] **Open as the Chat page** stands in place of **Maximize**. The window leaves out every chat that a pane of the Chat page shows, and shows it again when the person goes to another page or closes the pane. A click that asks for the window of such a chat gives its pane the focus. So a chat is live in one place. Evidence: `web/src/features/ai-session/terminalSessions.ts:83`, `web/src/features/ai-session/terminalSessions.ts:103`, `web/src/features/ai-session/SessionWindow.tsx:47`.
 
-[live] A viewport under 904 px has no room for the window, so a chat opens on the Chat page there. Evidence: `web/src/features/ai-session/terminalSessions.ts:104`, `web/src/features/ai-session/sessionWindowShape.ts:63`.
+[live] A viewport under 904 px has no room for the window, so a chat opens on the Chat page there. Evidence: `web/src/features/ai-session/terminalSessions.ts:103`, `web/src/features/ai-session/sessionWindowShape.ts:63`.
 
 [[workspace-ai-session-launch]] describes the window, and what closing a tab does.
 
@@ -168,9 +191,9 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 [live] The **link** says which workspace a chat reads. Two actors set it. Evidence: `internal/chat/link.go:10`.
 
 - **The agent** links a chat without a workspace when the conversation is clearly about one. It cannot change or remove a link. A line in the conversation says what it linked, with **Undo**. Evidence: `internal/storage/sqlite_chat_repository.go:113`, `web/src/features/chat/timeline.tsx:54`.
-- **The person** links, moves or unlinks a chat at any time, from the button at the top of the page. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:53`.
+- **The person** links, moves or unlinks a chat at any time, from the button in the header of its pane. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:53`.
 
-[live] The person can pick the workspace of a new chat before the first message. The page then creates the chat with that workspace and its level, and sends the message. Evidence: `web/src/features/chat/useChatView.ts:104`, `web/src/features/chat/ChatHeader.tsx:52`.
+[live] The person can pick the workspace of a new chat before the first message. The page then creates the chat with that workspace and its level, and sends the message. Evidence: `web/src/features/chat/useChatView.ts:104`, `web/src/features/chat/ChatHeader.tsx:65`.
 
 [live] The plan and wiki tools read a new link at once. The files follow with the next message, because the running process started without the directory. A change that takes the workspace of a running turn away stops that turn. Evidence: `internal/chat/tools.go:324`, `internal/chat/link.go:111`.
 
@@ -202,7 +225,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] The chat notes the task that the person started or queued there. The task then has a card in the conversation, as a request has, and the agent can read it. The harness starts the run, and the note starts nothing. Evidence: `internal/chat/tasks.go:145`, `web/src/features/chat/useChatView.ts:120`.
 
-[live] After the start, the Agent Stream panel opens on the run. A card whose key has a run shows that run in every chat of the card, also a run that the board started. The bar then says that the run is starting, waits behind another run, works, needs the person, waits for the reporter, has finished, has stopped or did not pass. It offers **Show the run** and no second start. A run that a person stopped can start again. Evidence: `web/src/features/chat/ChatHeadlessBar.tsx:21`, `web/src/features/chat/useChatTasks.ts:53`, `web/src/pages/ChatPage.tsx:39`.
+[live] After the start, the Agent Stream panel opens on the run. A card whose key has a run shows that run in every chat of the card, also a run that the board started. The bar then says that the run is starting, waits behind another run, works, needs the person, waits for the reporter, has finished, has stopped or did not pass. It offers **Show the run** and no second start. A run that a person stopped can start again. Evidence: `web/src/features/chat/ChatHeadlessBar.tsx:21`, `web/src/features/chat/useChatTasks.ts:53`, `web/src/features/chat/ChatPane.tsx:46`.
 
 ## Changes Go Through Requests
 <!-- chunkId: workspace-chat-requests -->
@@ -218,9 +241,9 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] A started request waits while the workspace's runs hold every place. Its card then names the run ahead, as **After** and that run's key, and says that the request starts when that run ends. Evidence: `web/src/features/chat/TaskCard.tsx:58`, `web/src/features/workstream/harnessJoin.ts:65`.
 
-[live] A board stands beside the conversation. With a request, or a card, that has a run, the board is the **Agent Stream** panel: every step of that run stands on it at a fixed place, top to bottom, as [[platform-harness]] describes, and the panel keeps the step in play in view. **Agent Stream** on a task card opens the panel on that request, and closes it when it shows that request. With more than one run, a list in the panel's header picks the request. Without a choice, the panel shows the run that waits for the person, then one at work, then the newest. The person can close the panel, and the choice holds for every chat. The handle on the panel's left edge changes its width: a drag, or the arrow keys with the handle in focus. The browser keeps that width for every chat, and a double click gives the usual width back. The panel is never under 360 px wide, and it leaves the conversation 380 px. A drag all the way in closes the panel, as its button does, and a drag back out opens it again. On a window of 900 px or less the panel covers the conversation, and it opens only when the person asks. Evidence: `web/src/features/chat/ChatStreamPanel.tsx:26`, `web/src/pages/ChatPage.tsx:34`, `web/src/features/chat/chat.css:459`, `web/src/features/chat/useChatStreamWidth.ts:27`, `web/src/features/chat/chat.css:15`.
+[live] A board stands beside the conversation. With a request, or a card, that has a run, the board is the **Agent Stream** panel: every step of that run stands on it at a fixed place, top to bottom, as [[platform-harness]] describes, and the panel keeps the step in play in view. **Agent Stream** on a task card opens the panel on that request, and closes it when it shows that request. With more than one run, a list in the panel's header picks the request. Without a choice, the panel shows the run that waits for the person, then one at work, then the newest. The person can close the panel, and the choice holds for every chat. The handle on the panel's left edge changes its width: a drag, or the arrow keys with the handle in focus. The browser keeps that width for every chat, and a double click gives the usual width back. The panel is never under 360 px wide, and it leaves the conversation 380 px. A drag all the way in closes the panel, as its button does, and a drag back out opens it again. On a window of 900 px or less the panel covers the conversation, and it opens only when the person asks. Beside another pane it does the same in its own pane, and it closes when that pane loses the focus. Evidence: `web/src/features/chat/ChatPane.tsx:57`, `web/src/features/chat/ChatStreamPanel.tsx:26`, `web/src/features/chat/ChatPane.tsx:41`, `web/src/features/chat/chat.css:495`, `web/src/features/chat/useChatStreamWidth.ts:27`, `web/src/features/chat/chat.css:47`.
 
-[live] A chat has **notes** on that board. A note is text on paper of one of four colors: yellow, blue, green or pink. **Note** in the panel's header adds one, in the color of the last. The bar of a note moves it, and its corner resizes it. On the keyboard, the arrow keys on the bar move the note, Shift and an arrow resize it, and Delete removes it. Nothing else on the board moves. The notes go around the run's steps, and a button in the header hides them. A chat without a run has the notes alone, and its board is named **Notes**. The board opens with a chat that has a run or a note, and otherwise when the person asks. The page saves the whole board a moment after a change, and the board that was saved last is the chat's board. A chat holds at most 50 notes, and a note 4,000 characters. The notes are the person's own: the chat's agent never reads them, and they leave with the chat. Evidence: `web/src/features/chat/ChatNotes.tsx:17`, `web/src/features/chat/useChatNotes.ts:27`, `web/src/pages/ChatPage.tsx:47`, `internal/chat/notes.go:50`.
+[live] A chat has **notes** on that board. A note is text on paper of one of four colors: yellow, blue, green or pink. **Note** in the panel's header adds one, in the color of the last. The bar of a note moves it, and its corner resizes it. On the keyboard, the arrow keys on the bar move the note, Shift and an arrow resize it, and Delete removes it. Nothing else on the board moves. The notes go around the run's steps, and a button in the header hides them. A chat without a run has the notes alone, and its board is named **Notes**. The board opens with a chat that has a run or a note, and otherwise when the person asks. The page saves the whole board a moment after a change, and the board that was saved last is the chat's board. A chat holds at most 50 notes, and a note 4,000 characters. The notes are the person's own: the chat's agent never reads them, and they leave with the chat. Evidence: `web/src/features/chat/ChatNotes.tsx:17`, `web/src/features/chat/useChatNotes.ts:27`, `web/src/features/chat/ChatPane.tsx:54`, `internal/chat/notes.go:50`.
 
 [live] A gate that a person decided stays in the conversation, with its decision. A decision on the board closes the card in the chat, and a decision in the chat closes the card on the board, because both read the same approval. Evidence: `web/src/features/chat/useChatTasks.ts:64`, `internal/server/api/harness_run_handlers.go:40`.
 
@@ -232,25 +255,25 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-history -->
 <!-- keywords: left nav, conversations, all conversations, bands, needs you, working, recent, scope, everywhere, find, hand, running dot -->
 
-[live] The left nav has one list, **Conversations**, of the chats and the Claude sessions, last active first. The browser builds it from the two lists that the server gives. Each row has the mark of its origin, which is **Kode Stream**, **Claude Desktop** or **Claude CLI**, its title, and its state or its age. Evidence: `web/src/features/chat/conversations.ts:43`, `web/src/features/chat/OriginMark.tsx:5`, `web/src/features/chat/ConversationRow.tsx:8`.
+[live] The left nav has one list, **Conversations**, of the chats and the Claude sessions, last active first. The browser builds it from the two lists that the server gives. Each row has the mark of its origin, which is **Kode Stream**, **Claude Desktop** or **Claude CLI**, its title, and its state or its age. Evidence: `web/src/features/chat/conversations.ts:38`, `web/src/features/chat/OriginMark.tsx:5`, `web/src/features/chat/ConversationRow.tsx:10`.
 
-[live] The list has three bands. A band without a row is not drawn. Evidence: `web/src/features/chat/conversations.ts:79`, `web/src/features/chat/ConversationNav.tsx:52`.
+[live] The list has three bands. A band without a row is not drawn. Evidence: `web/src/features/chat/conversations.ts:74`, `web/src/features/chat/ConversationNav.tsx:65`.
 
 - **Needs you** holds every chat that waits on the person, with a **hand** and a line such as "Asks to edit plan.md". A chat whose task waits on the person is there too, with a line such as "REQ-3 waits for your approval". No Claude session is in this band. Evidence: `web/src/features/chat/chatDisplay.ts:42`, `web/src/features/chat/chatDisplay.ts:53`.
-- **Working** holds every chat whose turn or whose task's run works, and every Claude session in the middle of a turn, with a **running dot**. The second line names the task, or the session's directory. A chat that waits is in the first band only. Evidence: `web/src/features/chat/chatDisplay.ts:32`, `web/src/features/chat/conversations.ts:58`, `web/src/features/chat/ConversationRow.tsx:20`.
-- **Recent** holds the six last active of the others. A session that another listed session started does not count and is not there. A conversation that a process holds without working has a hollow mark beside its age. Evidence: `web/src/features/chat/conversations.ts:73`, `web/src/features/chat/conversations.ts:90`, `web/src/features/chat/ConversationRow.tsx:16`.
+- **Working** holds every chat whose turn or whose task's run works, and every Claude session in the middle of a turn, with a **running dot**. The second line names the task, or the session's directory. A chat that waits is in the first band only. Evidence: `web/src/features/chat/chatDisplay.ts:32`, `web/src/features/chat/conversations.ts:53`, `web/src/features/chat/ConversationRow.tsx:34`.
+- **Recent** holds the six last active of the others. A session that another listed session started does not count and is not there. A conversation that a process holds without working has a hollow mark beside its age. Evidence: `web/src/features/chat/conversations.ts:68`, `web/src/features/chat/conversations.ts:85`, `web/src/features/chat/ConversationRow.tsx:30`.
 
-[live] The conversation on the page is always in the bands, whatever its age, its workspace or its parent. Evidence: `web/src/features/chat/conversations.ts:77`.
+[live] Every conversation that a pane of the Chat page shows is in the bands, whatever its age, its workspace or its parent. Its row has the number of its pane while the page has more than one. Evidence: `web/src/features/chat/conversations.ts:78`, `web/src/features/chat/ConversationRow.tsx:30`.
 
-[live] The **scope** is the selected workspace or **Everywhere**, and the browser keeps the choice. With the workspace, the bands hold only the conversations linked to it, so a chat of another workspace that waits is not in the list. Evidence: `web/src/features/chat/ConversationNav.tsx:27`, `web/src/features/chat/ConversationNav.tsx:50`, `web/src/features/chat/conversations.ts:84`.
+[live] The **scope** is the selected workspace or **Everywhere**, and the browser keeps the choice. With the workspace, **Working** and **Recent** hold only the conversations linked to it. **Needs you** holds every chat that waits, whatever the scope. Evidence: `web/src/features/chat/ConversationNav.tsx:29`, `web/src/features/chat/ConversationNav.tsx:63`, `web/src/features/chat/conversations.ts:85`, `web/src/features/chat/conversations.ts:86`.
 
-[live] **Find a conversation** looks at the titles of every conversation, whatever the scope. It shows the eight last active matches in place of the bands. Evidence: `web/src/features/chat/ConversationNav.tsx:64`, `web/src/features/chat/ConversationNav.tsx:71`, `web/src/features/chat/conversations.ts:99`.
+[live] **Find a conversation** looks at the titles of every conversation, whatever the scope. It shows the eight last active matches in place of the bands. Evidence: `web/src/features/chat/ConversationNav.tsx:77`, `web/src/features/chat/ConversationNav.tsx:84`, `web/src/features/chat/conversations.ts:94`.
 
-[live] **All conversations**, under the list, opens the page `/chat/all`. The line has the count, and it takes the words of the find field along as `q`. Evidence: `web/src/features/chat/ConversationNav.tsx:76`, `web/src/app/router.ts:62`.
+[live] **All conversations**, under the list, opens the page `/chat/all`. The line has the count, and it takes the words of the find field along as `q`. Evidence: `web/src/features/chat/ConversationNav.tsx:90`, `web/src/app/router.ts:75`.
 
-[live] The page has every conversation in a table, by workspace, with **No workspace** last. A row says where the conversation started, its state, its size and its age, and a click opens it. A chat's size is its turns, and a session's is its messages. Three filters work together: the words of the title, which stay in the address, where it started, and the state. **Live** keeps what works and what a process holds. In a narrow page a row has two lines. Evidence: `web/src/pages/ConversationsPage.tsx:21`, `web/src/pages/ConversationsPage.tsx:38`, `web/src/pages/ConversationsPage.tsx:43`, `web/src/features/chat/claudeSessionTree.ts:36`, `web/src/features/chat/chat-nav.css:372`.
+[live] The page has every conversation in a table, by workspace, with **No workspace** last. A row says where the conversation started, its state, its size and its age, and a click opens it in the pane in focus. The icon at the end of the row opens it beside, and a row whose conversation has a pane names the pane instead. A chat's size is its turns, and a session's is its messages. Three filters work together: the words of the title, which stay in the address, where it started, and the state. **Live** keeps what works and what a process holds. In a narrow page a row has two lines. Evidence: `web/src/pages/ConversationsPage.tsx:23`, `web/src/pages/ConversationsPage.tsx:117`, `web/src/pages/ConversationsPage.tsx:45`, `web/src/pages/ConversationsPage.tsx:50`, `web/src/features/chat/claudeSessionTree.ts:36`, `web/src/features/chat/chat-nav.css:405`.
 
-[live] The **waiting count** counts the chats that wait on the person, not the questions or the gates. It stands on the button of the collapsed nav, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:46`, `web/src/features/chat/ConversationNav.tsx:41`, `web/src/App.tsx:155`, `internal/server/chat_tasks.go:69`.
+[live] The **waiting count** counts the chats that wait on the person, not the questions or the gates. It stands on the button of the collapsed nav, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:46`, `web/src/features/chat/ConversationNav.tsx:50`, `web/src/App.tsx:151`, `internal/server/chat_tasks.go:69`.
 
 [live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:35`.
 
@@ -279,19 +302,19 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-read-session -->
 <!-- keywords: no workspace, nested sessions, read only, no composer, source mark -->
 
-[live] A Claude session is a row of the left nav's list and of **All conversations**. Its workspace is the one whose path is the session's directory. A session of any other folder is under **No workspace**. Evidence: `web/src/features/chat/conversations.ts:63`, `internal/chat/claude_sessions.go:68`, `web/src/features/chat/claudeSessionTree.ts:36`.
+[live] A Claude session is a row of the left nav's list and of **All conversations**. Its workspace is the one whose path is the session's directory. A session of any other folder is under **No workspace**. Evidence: `web/src/features/chat/conversations.ts:58`, `internal/chat/claude_sessions.go:68`, `web/src/features/chat/claudeSessionTree.ts:36`.
 
-[live] On **All conversations**, a session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. They are folded at first. The session above has a mark with their number that unfolds them, and it takes the place of the newest session under it. While a filter is on, every session that the filter finds is in sight. A session whose parent is not in the list stands alone. Evidence: `web/src/pages/ConversationsPage.tsx:50`, `web/src/pages/ConversationsPage.tsx:57`, `web/src/features/chat/claudeSessionTree.ts:15`.
+[live] On **All conversations**, a session that another listed session started stands under that session, one step further in, as Claude Desktop shows its own sessions. They are folded at first. The session above has a mark with their number that unfolds them, and it takes the place of the newest session under it. While a filter is on, every session that the filter finds is in sight. A session whose parent is not in the list stands alone. Evidence: `web/src/pages/ConversationsPage.tsx:57`, `web/src/pages/ConversationsPage.tsx:65`, `web/src/features/chat/claudeSessionTree.ts:15`.
 
-[live] A session opens on `/chat/claude/<id>`, read only, with the timeline of a chat: the messages, the answers and one line per tool call. In place of the composer, one line has the source, the directory, the number of messages and **Continue in Kode Stream**. Evidence: `web/src/app/router.ts:60`, `web/src/pages/ClaudeSessionPage.tsx:53`, `web/src/features/chat/useClaudeSession.ts:99`.
+[live] A session opens in a pane of the Chat page, read only, with the timeline of a chat: the messages, the answers and one line per tool call. In place of the composer, one line has the source, the directory, the number of messages and **Continue here**. The address of a page with that session alone is `/chat/claude/<id>`. Evidence: `web/src/app/router.ts:73`, `web/src/features/chat/SessionPane.tsx:57`, `web/src/features/chat/useClaudeSession.ts:99`.
 
-[live] While the session runs, the page reads the newest turns again every 3 seconds, and stops while its window is hidden. A session that the list no longer holds shows "This session is no longer on this machine." Evidence: `web/src/features/chat/useClaudeSession.ts:66`, `web/src/features/chat/useClaudeSession.ts:70`, `web/src/pages/ClaudeSessionPage.tsx:45`.
+[live] While the session runs, the pane reads the newest turns again every 3 seconds, and stops while its window is hidden. A session that the list no longer holds shows "This session is no longer on this machine." Evidence: `web/src/features/chat/useClaudeSession.ts:66`, `web/src/features/chat/useClaudeSession.ts:70`, `web/src/features/chat/SessionPane.tsx:48`.
 
 ## Continue Makes A Fork
 <!-- chunkId: workspace-chat-continue -->
-<!-- keywords: continue in kode stream, fork-session, origin, own cost, unchanged session -->
+<!-- keywords: continue here, fork-session, origin, own cost, unchanged session -->
 
-[live] **Continue in Kode Stream** creates a chat with the session's title and, when the session's directory is a local workspace, the link to it. The chat's first turn forks the session: a new conversation starts with the whole history, and the session stays as it was. Evidence: `internal/chat/claude_sessions.go:84`, `internal/chat/turn.go:201`, `internal/chat/adapters/claudecode/claudecode.go:98`.
+[live] **Continue here** creates a chat with the session's title and, when the session's directory is a local workspace, the link to it. The chat takes the session's place in the pane. The chat's first turn forks the session: a new conversation starts with the whole history, and the session stays as it was. Evidence: `web/src/features/chat/chatPanes.ts:115`, `internal/chat/claude_sessions.go:84`, `internal/chat/turn.go:201`, `internal/chat/adapters/claudecode/claudecode.go:98`.
 
 - A fork works while the session runs, also in the middle of its turn. It holds what the transcript held then. Evidence: `scripts/chat-engine-facts.sh:642`.
 - The fork has the rights of a chat, whatever the session was allowed. It starts at **Read only**, unless the call that creates it names another level. Evidence: `internal/chat/level.go:50`, `internal/chat/adapters/claudecode/claudecode.go:68`.
@@ -305,7 +328,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] The chat books only the cost of its own turns. The first cost that Claude Code states for a fork also holds the session's, and the chat leaves that part out. Evidence: `internal/chat/turn.go:253`.
 
-[live] The first turn of a fork writes the session's whole history to the prompt cache once, at the price of new text, because a chat's system prompt is not the session's. The turns after it read the history from there. So the session's page shows the number of messages beside **Continue in Kode Stream**. Evidence: `internal/chat/adapters/claudecode/claudecode.go:84`, `scripts/chat-engine-facts.sh:710`, `web/src/pages/ClaudeSessionPage.tsx:56`.
+[live] The first turn of a fork writes the session's whole history to the prompt cache once, at the price of new text, because a chat's system prompt is not the session's. The turns after it read the history from there. So the session's pane shows the number of messages beside **Continue here**. Evidence: `internal/chat/adapters/claudecode/claudecode.go:84`, `scripts/chat-engine-facts.sh:710`, `web/src/features/chat/SessionPane.tsx:60`.
 
 ## What The Store Keeps
 <!-- chunkId: workspace-chat-store -->
@@ -323,7 +346,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-off -->
 <!-- keywords: capability, ks_disable, sign-in, harness off -->
 
-[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then has no list, and `/chat` and `/chat/all` say that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:293`.
+[live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then has no list, and `/chat` and `/chat/all` say that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:288`.
 
 [live] With `KS_DISABLE=ai`, every chat is **Read only**. Evidence: `internal/server/server.go:169`, `internal/chat/level.go:133`.
 
@@ -333,7 +356,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-not-supported -->
 <!-- keywords: codex, opencode, edit, terminal, web -->
 
-[live] A chat runs on Claude Code only, not on Codex or OpenCode. Its agent has no terminal and no web tool, and it takes no file upload and no image. It starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat without a card. Evidence: `internal/server/chat.go:28`, `internal/chat/adapters/claudecode/claudecode.go:25`, `internal/chat/ports.go:12`, `web/src/features/chat/conversations.ts:99`.
+[live] A chat runs on Claude Code only, not on Codex or OpenCode. Its agent has no terminal and no web tool, and it takes no file upload and no image. It starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat without a card. Evidence: `internal/server/chat.go:28`, `internal/chat/adapters/claudecode/claudecode.go:25`, `internal/chat/ports.go:12`, `web/src/features/chat/conversations.ts:94`.
 
 [live] The Claude sessions hold no session of Codex or OpenCode, and no conversation of Claude Desktop's Chat tab, which is in no file of Claude Code. A person cannot write in a Claude session, rename it, archive it or delete it from the Chat page. The page shows no thinking and no tool result. Evidence: `internal/ai/claude_sessions.go:114`, `internal/server/api/gin_routes.go:425`, `web/src/features/chat/useClaudeSession.ts:99`.
 
@@ -350,7 +373,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 - "`autoStart` starts a chat's request." It does not. A person starts every request that a chat created.
 - "The level holds in **Open in terminal** too." It does not. The terminal asks by the person's own settings.
 - "Deleting a chat deletes its requests." They stay, with their runs.
-- "**Continue in Kode Stream** goes on in the Claude session itself." It makes a fork. The session does not get the chat's turns.
+- "**Continue here** in the pane of a Claude session goes on in the session itself." It makes a fork. The session does not get the chat's turns.
 - "**Continue here** on a card forks too." It does not. It runs `claude --resume <id>` in an embedded terminal, so the conversation goes on in place. When another process still holds the session, one of the two can lose a turn. See [[workspace-card-agent-sessions]]. Evidence: `internal/ai/ai_embedded_service.go:198`, `scripts/chat-engine-facts.sh:649`.
 - "A fork reads the session's prompt cache." It does only without a chat's brief. The first turn of a chat's fork writes the history again. Evidence: `internal/chat/adapters/claudecode/claudecode.go:84`.
 - "A session without a state does not run." It may run. A registry entry that Kode Stream cannot match to a live process shows no state. Evidence: `internal/ai/claude_registry.go:58`.

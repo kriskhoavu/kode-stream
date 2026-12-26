@@ -23,6 +23,38 @@ export function openEventSourceFeed(url: string, handlers: HarnessFeedHandlers):
 	return () => source.close();
 }
 
+// The page's one feed. A browser gives a server six connections over HTTP/1.1, and each chat of the page reads the feed.
+interface SharedFeed { readers: Set<HarnessFeedHandlers>; live: boolean; close: () => void }
+let shared: SharedFeed | undefined;
+
+/**
+ * Reads the page's one feed of the harness. The first reader opens it, and it closes when the last one leaves. Only the
+ * first reader's `url` asks for the events that it missed, so a later one hears `onOpen` and reads a snapshot then.
+ */
+export function readSharedFeed(url: string, handlers: HarnessFeedHandlers): () => void {
+	let feed = shared;
+	if (!feed) {
+		const readers = new Set<HarnessFeedHandlers>();
+		const tell = (say: (reader: HarnessFeedHandlers) => void) => { for (const reader of [...readers]) say(reader); };
+		const opened: SharedFeed = { readers, live: false, close: () => undefined };
+		feed = shared = opened;
+		const close = openEventSourceFeed(url, {
+			onOpen: () => { opened.live = true; tell((reader) => reader.onOpen()); },
+			onEvent: (event) => tell((reader) => reader.onEvent(event)),
+			onReset: () => tell((reader) => reader.onReset()),
+			// Every reader opens the feed again by itself, and the first one to do so opens it for all of them.
+			onError: () => { opened.close(); tell((reader) => reader.onError()); }
+		});
+		feed.close = () => { close(); if (shared === opened) shared = undefined; };
+	} else if (feed.live) queueMicrotask(() => { if (feed?.readers.has(handlers)) handlers.onOpen(); });
+	const held = feed;
+	held.readers.add(handlers);
+	return () => {
+		held.readers.delete(handlers);
+		if (held.readers.size === 0) held.close();
+	};
+}
+
 export function useHarnessEvents(harness: HarnessController, active = true): void {
 	const { client, dispatch, refresh } = harness;
 	const lastSeq = useRef(harness.state.lastSeq);

@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
-import { pathForRoute } from '../../app/router';
+import { chatRoute, claudeSessionKey, pathForRoute } from '../../app/router';
 import type { Chat, WorkspaceConfig } from '../../lib/types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ModalLayer } from '../../components/ModalLayer';
@@ -12,13 +12,13 @@ import { useCapability } from '../../app/runtimeCapabilities';
 import { ChatWorkspaceChip } from './ChatWorkspaceChip';
 import { newChatLevel } from './chatLevels';
 import { chatTitle, claudeSources } from './chatDisplay';
+import { PaneHeader } from './PaneHeader';
 import type { Chats } from './useChats';
-import './chat-nav.css';
 
 const maxTitle = 80;
 
-/** The top bar of the Chat page: the chat's workspace in place of the workspace menu, its title, and what can be done to it. */
-export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenSession }: { /** Unset for a new chat. */ chatId?: string; /** Unset until the list is read. */ chat?: Chat; chats: Pick<Chats, 'rename' | 'link' | 'remove' | 'picked' | 'pick' | 'pickedLevel'>; workspaces: WorkspaceConfig[]; onDeleted: () => void; /** Opens the page of the Claude session that the chat continues. */ onOpenSession: (sessionId: string) => void }) {
+/** The header of a chat's pane: its title, what can be done to it, and its workspace. */
+export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenSession, tools, onClose }: { /** Unset for a new chat. */ chatId?: string; /** Unset until the list is read. */ chat?: Chat; chats: Pick<Chats, 'rename' | 'link' | 'remove' | 'picked' | 'pick' | 'pickedLevel'>; workspaces: WorkspaceConfig[]; onDeleted: () => void; /** Opens the Claude session that the chat continues. */ onOpenSession: (sessionId: string) => void; tools?: ReactNode; onClose?: () => void }) {
 	const [menu, setMenu] = useState(false);
 	const [dialog, setDialog] = useState<'rename' | 'delete'>();
 	const [busy, setBusy] = useState(false);
@@ -48,8 +48,7 @@ export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenS
 	};
 
 	return (
-		<div className="chat-head">
-			<ChatWorkspaceChip workspace={chatId ? chat?.workspace : picked} level={chatId ? chat?.level ?? 'read' : level} workspaces={workspaces} disabled={busy || Boolean(chatId && !chat)} onChange={link} />
+		<PaneHeader origin="ks" tools={tools} onClose={onClose}>
 			<div className="chat-head-text">
 				{/* The title of a chat is the button of its actions: one thing to read and to press. */}
 				{chat
@@ -63,9 +62,10 @@ export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenS
 					: <h1 title={title}>{title}</h1>}
 				{chat?.origin && <OriginLine origin={chat.origin} onOpen={onOpenSession} />}
 			</div>
+			<ChatWorkspaceChip workspace={chatId ? chat?.workspace : picked} level={chatId ? chat?.level ?? 'read' : level} workspaces={workspaces} disabled={busy || Boolean(chatId && !chat)} onChange={link} />
 			{chat && dialog === 'rename' && <RenameDialog title={chat.title} busy={busy} onCancel={() => setDialog(undefined)} onRename={(title) => void run(() => chats.rename(chat.id, title), 'The chat was not renamed')} />}
 			{chat && dialog === 'delete' && <ConfirmDialog danger title="Delete this chat?" message={`“${title}” and its text are removed. This cannot be undone.${chat.tasks?.length ? ' The requests it created stay on the board.' : ''}`} confirmLabel={busy ? 'Deleting…' : 'Delete'} busy={busy} onCancel={() => setDialog(undefined)} onConfirm={() => void run(async () => { await chats.remove(chat.id); onDeleted(); }, 'The chat was not deleted')} />}
-		</div>
+		</PaneHeader>
 	);
 }
 
@@ -75,7 +75,7 @@ function OriginLine({ origin, onOpen }: { origin: NonNullable<Chat['origin']>; o
 		event.preventDefault();
 		onOpen(origin.session);
 	};
-	return <p className="chat-origin"><a href={pathForRoute({ name: 'claude-session', sessionId: origin.session })} onClick={open}>Continued from a Claude session</a><span className="claude-source">{claudeSources[origin.source]}</span></p>;
+	return <p className="chat-origin"><a href={pathForRoute(chatRoute(claudeSessionKey(origin.session)))} onClick={open}>Continued from a Claude session</a><span className="claude-source">{claudeSources[origin.source]}</span></p>;
 }
 
 function RenameDialog({ title, busy, onCancel, onRename }: { title: string; busy: boolean; onCancel: () => void; onRename: (title: string) => void }) {

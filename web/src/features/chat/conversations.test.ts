@@ -12,7 +12,6 @@ describe('conversationList', () => {
 		const list = conversationList([chat('a', { updatedAt: at(3) }), chat('b', { updatedAt: at(1) })], [claudeSession('c', { updatedAt: at(4), source: 'cli' }), claudeSession('d', { updatedAt: at(2) })]);
 		expect(keys(list)).toEqual(['claude:c', 'a', 'claude:d', 'b']);
 		expect(list.map(({ origin }) => origin)).toEqual(['cli', 'ks', 'desktop', 'ks']);
-		expect(list.map(({ route }) => route)).toEqual([{ name: 'claude-session', sessionId: 'c' }, { name: 'chat', chatId: 'a' }, { name: 'claude-session', sessionId: 'd' }, { name: 'chat', chatId: 'b' }]);
 	});
 
 	it('calls a chat that continues a Claude session a conversation of Kode Stream', () => {
@@ -73,9 +72,15 @@ describe('conversationBands', () => {
 	});
 
 	it('holds the conversations of one workspace, or all of them', () => {
-		const list = conversationList([chat('a', { state: 'asking', workspace: { ...shop, linkedBy: 'person' } }), chat('b', { state: 'asking' })], [claudeSession('c', { workspace: shop, state: 'working' }), claudeSession('d', { state: 'working' })]);
-		expect(bands(list, { workspaceId: shop.id })).toEqual({ needsYou: ['a'], working: ['claude:c'], recent: [] });
-		expect(bands(list)).toEqual({ needsYou: ['a', 'b'], working: ['claude:c', 'claude:d'], recent: [] });
+		const list = conversationList([chat('a', { workspace: { ...shop, linkedBy: 'person' } }), chat('b')], [claudeSession('c', { workspace: shop, state: 'working' }), claudeSession('d', { state: 'working' })]);
+		expect(bands(list, { workspaceId: shop.id })).toEqual({ needsYou: [], working: ['claude:c'], recent: ['a'] });
+		expect(bands(list)).toEqual({ needsYou: [], working: ['claude:c', 'claude:d'], recent: ['a', 'b'] });
+	});
+
+	it('holds every chat that waits on the person, whatever the scope', () => {
+		const list = conversationList([chat('here', { state: 'asking', workspace: { ...shop, linkedBy: 'person' } }), chat('elsewhere', { state: 'asking', workspace: { id: 'w3', name: 'Billing', linkedBy: 'person' } }), chat('free', { tasks: [{ id: 't', gate: 'plan' }] })]);
+		expect(bands(list, { workspaceId: shop.id })).toEqual({ needsYou: ['here', 'elsewhere', 'free'], working: [], recent: [] });
+		expect(bands(list)).toEqual(bands(list, { workspaceId: shop.id }));
 	});
 });
 
@@ -90,10 +95,8 @@ describe('findConversations', () => {
 });
 
 describe('shownConversations', () => {
-	it('is the conversation of a route, and none on a new chat and on another page', () => {
-		expect(shownConversations({ name: 'chat', chatId: 'a' })).toEqual(['a']);
-		expect(shownConversations({ name: 'claude-session', sessionId: 's' })).toEqual(['claude:s']);
-		expect(shownConversations({ name: 'chat' })).toEqual([]);
+	it('is the conversation of every pane but a new chat, and none on another page', () => {
+		expect(shownConversations({ name: 'chat', panes: ['a', 'claude:s', 'new'] })).toEqual(['a', 'claude:s']);
 		expect(shownConversations({ name: 'conversations' })).toEqual([]);
 	});
 });

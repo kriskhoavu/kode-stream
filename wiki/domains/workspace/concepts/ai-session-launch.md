@@ -10,6 +10,7 @@ sourceRef: |
   PM-027 (plan retired) | Launch composer and layouts
   KS-012 (plan retired) | The image holds the engines it names
   KS-014 plan | A chat is the interactive session
+  KS-015 plan | One conversation, one place
 lastVerified: 2026-12-26
 ---
 
@@ -47,17 +48,19 @@ Settings, under **AI tools**, offers the available profiles of each provider's e
 <!-- chunkId: workspace-ai-session-launch-layout -->
 <!-- keywords: session window, floating, docked, minimized, changes tab -->
 
-[live] One window draws the embedded sessions and the chats, on every page, with a tab for each open one. A session or a chat started from a card or a plan opens there, and so does a conversation resumed from a card, a session list or a chat. Evidence: `web/src/features/ai-session/SessionWindow.tsx:37`, `web/src/features/ai-session/terminalSessions.ts:157`.
+[live] One window draws the embedded sessions and the chats, on every page, with a tab for each open one. A session or a chat started from a card or a plan opens there, and so does a conversation resumed from a card, a session list or a chat. Evidence: `web/src/features/ai-session/SessionWindow.tsx:38`, `web/src/features/ai-session/terminalSessions.ts:156`.
 
-[live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. The page, the drawer of a card and the drawer of a task without a plan stand beside the docked window, so the window covers none of them. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`, `web/src/App.tsx:141`.
+[live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. The page, the drawer of a card and the drawer of a task without a plan stand beside the docked window, so the window covers none of them. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`, `web/src/App.tsx:137`.
 
-[live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:16`, `web/src/features/ai-session/terminalSessions.ts:131`, `web/src/features/ai-session/sessionWindow.css:114`.
+[live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:16`, `web/src/features/ai-session/terminalSessions.ts:130`, `web/src/features/ai-session/sessionWindow.css:114`.
 
-[live] The window shows a session's **Terminal** or its **Changes**, which are what changed on the checkout since the session launched. The terminal stays connected under Changes. A chat has neither view: its tab is its conversation, and **Open as the Chat page** takes the place of maximize. See [[workspace-chat]]. Evidence: `web/src/features/ai-session/SessionWindow.tsx:119`.
+[live] The window shows a session's **Terminal** or its **Changes**, which are what changed on the checkout since the session launched. The terminal stays connected under Changes. A chat has neither view: its tab is its conversation, and **Open as the Chat page** takes the place of maximize. See [[workspace-chat]]. Evidence: `web/src/features/ai-session/SessionWindow.tsx:120`.
 
-[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. A terminal is drawn in one place. The window lets a session's tab go once a Canvas node has connected its terminal, and the process goes on. A collapsed node shows no terminal, so the window can hold its session. A Canvas node that leaves the page gives its running session to the window. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`, `web/src/features/ai-session/SessionTerminal.tsx:32`, `web/src/features/ai-session/SessionTerminal.tsx:35`, `web/src/features/ai-session/terminalSessions.ts:140`.
+[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. A terminal is drawn in one place. The window lets a session's tab go once a Canvas node has connected its terminal, and the process goes on. A collapsed node shows no terminal, so the window can hold its session. A Canvas node that leaves the page gives its running session to the window. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`, `web/src/features/ai-session/SessionTerminal.tsx:32`, `web/src/features/ai-session/SessionTerminal.tsx:35`, `web/src/features/ai-session/terminalSessions.ts:139`.
 
-[live] Closing a terminal's tab cancels its process, after a confirmation. Closing a chat's tab closes the view only, and the chat goes on. Minimizing stops neither. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:116`, `web/src/features/ai-session/terminalSessions.ts:110`.
+[live] A chat is drawn in one place too: in a pane of the Chat page or in the window. The window leaves out every chat that a pane shows. A click on such a chat's row gives its pane the focus, and the window does not open. On another page the window shows the chat again. Evidence: `web/src/features/ai-session/terminalSessions.ts:83`, `web/src/features/ai-session/terminalSessions.ts:103`, `web/src/App.tsx:295`. See [[workspace-chat]].
+
+[live] Closing a terminal's tab cancels its process, after a confirmation. Closing a chat's tab closes the view only, and the chat goes on. Minimizing stops neither. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:116`, `web/src/features/ai-session/terminalSessions.ts:109`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-session-launch-not-supported -->

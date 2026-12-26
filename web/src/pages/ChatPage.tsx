@@ -1,76 +1,83 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PanelRight, StickyNote } from 'lucide-react';
-import type { ItemView } from '../app/router';
-import { ChatConversation } from '../features/chat/ChatConversation';
-import { ChatStreamPanel } from '../features/chat/ChatStreamPanel';
-import type { TaskStream } from '../features/chat/TaskCard';
-import { streamOpenKey } from '../features/chat/ChatHeadlessBar';
-import { useChatNotes } from '../features/chat/useChatNotes';
+import { useEffect, useRef } from 'react';
+import { claudeSessionKey, claudeSessionOf, newChatKey, type ItemView } from '../app/router';
+import { ChatPane } from '../features/chat/ChatPane';
+import { firstDrawn, usePanePreview, type ChatPanes } from '../features/chat/chatPanes';
+import type { Conversation } from '../features/chat/conversations';
+import { OriginMark } from '../features/chat/OriginMark';
+import { SessionPane } from '../features/chat/SessionPane';
 import type { Chats } from '../features/chat/useChats';
-import { useChatStreamWidth } from '../features/chat/useChatStreamWidth';
-import { useChatView } from '../features/chat/useChatView';
-import { startPending } from '../features/harness/harnessState';
-import { hxStatuses, taskStatus } from '../features/harness/vocabulary';
-import type { WorkspaceConfig } from '../lib/types';
-import { readPreference, writePreference } from '../shared/preferences/store';
+import type { ClaudeSession, WorkspaceConfig } from '../lib/types';
 import '../features/chat/chat.css';
 
-// Below this width the panel covers the conversation, so it opens only when the person asks.
-const besideQuery = '(min-width: 901px)';
+const changeText = { focus: 'Already here', replace: 'Opens here, in place of this one', add: 'Opens beside' };
 
-/** One chat, or a new one that the server learns about with its first message. */
-export function ChatPage({ chatId, chats, workspaces, focusComposer, onCreated, onNew, onOpenItem }: {
-	chatId?: string;
+/**
+ * Up to three conversations side by side: chats, Claude sessions and one new chat. Each pane with a chat holds one stream
+ * of the server, so the page holds five at most: three panes, the chat of the session window and the harness's one feed.
+ */
+export function ChatPage({ panes, chats, sessions, conversations, workspaces, compose, onOpenItem }: {
+	panes: ChatPanes;
 	chats: Chats;
+	/** Unset until the list is read. */
+	sessions?: ClaudeSession[];
+	/** Names the panes on their tabs. Unset while the chats load. */
+	conversations?: Conversation[];
 	workspaces: WorkspaceConfig[];
-	focusComposer: boolean;
-	onCreated: (chatId: string) => void;
-	onNew: () => void;
+	/** The composer takes the keyboard when its pane opens. A phone would open its keyboard for that. */
+	compose: boolean;
 	onOpenItem: (itemId: string, view?: ItemView) => void;
 }) {
-	const view = useChatView({ chatId, chats, workspaces, onOpenItem, onCreated });
-	const { chat, conversation, chatTasks, own, places } = view;
-	// The Agent Stream panel shows the run of one request, or of the chat's card. It opens beside the conversation and the choice is kept.
-	const [stream, setStream] = useState<{ open: boolean; taskId?: string }>(() => ({
-		open: readPreference<boolean>(streamOpenKey, (value) => (typeof value === 'boolean' ? value : undefined), true) && (typeof window.matchMedia !== 'function' || window.matchMedia(besideQuery).matches)
-	}));
-	// The card's task has its run here too. While that run only starts, the panel shows it when the person asked for it.
-	const cardTask = chatTasks.work?.task;
-	const ran = useMemo(() => {
-		const tasks = own.some((task) => task.id === cardTask?.id) || !cardTask ? own : [...own, cardTask];
-		return tasks.filter((task) => task.runId || (task.id === cardTask?.id && task.id === stream.taskId && startPending(task)));
-	}, [cardTask, own, stream.taskId]);
-	// Without a choice, the panel shows the run that waits for the person, then one at work, then the newest.
-	const shown = ran.find((task) => task.id === stream.taskId) ?? ran.find((task) => task.needsYou) ?? ran.find((task) => task.state === 'running') ?? ran.at(-1);
-	// The panel is a board: the run stands on it, and the chat's notes go around it. A chat with neither opens it when
-	// the person asks.
-	const notes = useChatNotes(chatId);
-	const [asked, setAsked] = useState(false);
-	useEffect(() => setAsked(false), [chatId]);
-	const panelOpen = stream.open && Boolean(chatId) && (Boolean(shown) || notes.notes.length > 0 || asked);
-	const shownId = panelOpen ? shown?.id : undefined;
-	const showStream = useCallback((open: boolean, taskId?: string) => {
-		writePreference(streamOpenKey, open);
-		setStream((held) => ({ open, taskId: taskId ?? held.taskId }));
-		if (open) setAsked(true);
-	}, []);
-	const streamWidth = useChatStreamWidth(showStream);
-	const taskStream = useMemo<TaskStream>(() => ({ shownId, toggle: (taskId) => showStream(taskId !== shownId, taskId), show: (taskId) => showStream(true, taskId) }), [shownId, showStream]);
+	const { keys, focus, fit, request } = panes;
+	const page = useRef<HTMLDivElement>(null);
+	const first = useRef(0);
+	first.current = firstDrawn(first.current, { count: keys.length, focus, fit });
+	const drawn = keys.slice(first.current, first.current + fit);
+	const alone = keys.length === 1;
+	const change = usePanePreview(panes);
 
-	if (conversation.status === 'missing') return (
-		<div className="chat-page"><section className="chat-empty" role="alert"><h2>This chat does not exist</h2><p>It was deleted, or the link is wrong.</p><button type="button" className="primary" onClick={onNew}>New chat</button></section></div>
-	);
+	// The keyboard goes to the pane that a command gave the focus, and to the pane in focus when the page opens. The
+	// application focuses the page after a new route, so this comes after that.
+	const opened = useRef(false);
+	const asked = request?.id;
+	useEffect(() => {
+		if (opened.current && asked === undefined) return;
+		opened.current = true;
+		const timer = window.setTimeout(() => {
+			const pane = page.current?.querySelector<HTMLElement>('.chat-pane.is-focus');
+			const composer = compose || request?.compose ? pane?.querySelector<HTMLElement>('.chat-composer textarea') : undefined;
+			(composer ?? pane)?.focus();
+		}, 0);
+		return () => window.clearTimeout(timer);
+	}, [asked]);
+
+	const name = (key: string) => (key === newChatKey ? 'New chat' : conversations?.find((conversation) => conversation.key === key)?.title ?? (claudeSessionOf(key) === undefined ? 'Chat' : 'Claude session'));
+	const originOf = (key: string) => conversations?.find((conversation) => conversation.key === key)?.origin ?? (claudeSessionOf(key) === undefined ? 'ks' as const : undefined);
 	return (
-		<div className={`chat-page${chat?.origin ? ' has-claude-history' : ''}${panelOpen ? ' has-stream' : ''}`} ref={streamWidth.pageRef} style={streamWidth.style}>
-			<div className="chat-main">
-			{chatId && !panelOpen && <div className="chat-stream-bar hx">
-				<button type="button" className="secondary hx-small-button" aria-expanded="false" onClick={() => showStream(true)}>
-					{shown ? <i className={`hx-swatch hx-tone-${hxStatuses[taskStatus(shown)].tone}`} aria-hidden="true" /> : <StickyNote size={14} aria-hidden="true" />}{shown ? 'Agent Stream' : 'Notes'}{notes.notes.length > 0 && <>{' '}<b className="chat-stream-count" aria-label={notes.notes.length === 1 ? '1 note' : `${notes.notes.length} notes`}>{notes.notes.length}</b></>}<PanelRight size={14} aria-hidden="true" />
-				</button>
-			</div>}
-			<ChatConversation view={view} workspaces={workspaces} stream={taskStream} focus={focusComposer} />
+		<div className={drawn.length < keys.length ? 'chat-page has-tabs' : 'chat-page'} ref={page} data-panes={drawn.length}>
+			{drawn.length < keys.length && <nav className="chat-pane-tabs" aria-label="Panes">
+				{keys.map((key, at) => {
+					const origin = originOf(key);
+					return <button key={key} type="button" aria-current={at === focus ? 'true' : undefined} title={name(key)} onClick={() => panes.open(key)}><span className="conversation-pane" aria-hidden="true">{at + 1}</span>{origin && <OriginMark origin={origin} />}<span>{name(key)}</span></button>;
+				})}
+			</nav>}
+			<div className="chat-panes">
+				{drawn.map((key, index) => {
+					const at = first.current + index;
+					const inFocus = at === focus;
+					const preview = change && change.kind !== 'full' && change.kind !== 'add' && change.at === at ? change.kind : undefined;
+					const shared = { chats, onNew: () => { panes.open(newChatKey); }, onClose: alone ? undefined : () => panes.close(key) };
+					const session = claudeSessionOf(key);
+					return (
+						<section key={key} className={['chat-pane', inFocus ? 'is-focus' : '', alone ? 'is-alone' : '', preview ? `will-${preview}` : ''].filter(Boolean).join(' ')} tabIndex={-1} aria-label={alone ? name(key) : `Pane ${at + 1}, ${name(key)}`} aria-current={inFocus && !alone ? 'true' : undefined} onPointerDownCapture={() => panes.touch(key)} onFocusCapture={() => panes.touch(key)}>
+							{session !== undefined
+								? <SessionPane sessionId={session} session={sessions?.find(({ id }) => id === session)} {...shared} onContinued={(chatId) => panes.continued(key, chatId)} />
+								: <ChatPane chatId={key === newChatKey ? undefined : key} workspaces={workspaces} {...shared} alone={alone} inFocus={inFocus} showsRun={request?.key === key && request.run} onCreated={panes.created} onOpenItem={onOpenItem} onOpenSession={(sessionId) => { panes.open(claudeSessionKey(sessionId)); }} onDeleted={() => panes.drop(key)} />}
+							{preview && <span className="chat-pane-change" aria-hidden="true">{changeText[preview]}</span>}
+						</section>
+					);
+				})}
+				{change?.kind === 'add' && <div className="chat-pane-edge" aria-hidden="true"><span>{changeText.add}</span></div>}
 			</div>
-			{panelOpen && <ChatStreamPanel task={shown} tasks={ran} harness={chatTasks.harness} places={places} notes={notes} resize={streamWidth.resize} onPick={(taskId) => showStream(true, taskId)} onClose={() => showStream(false)} />}
 		</div>
 	);
 }

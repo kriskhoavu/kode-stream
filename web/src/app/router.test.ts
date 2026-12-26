@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canvasLocationFromSearch, canvasPath, knowledgeLocationFromSearch, knowledgePath, pathForRoute, routeDescriptors, routeFromLocation, routeFromPath } from './router';
+import { canvasLocationFromSearch, canvasPath, chatRoute, claudeSessionKey, claudeSessionOf, knowledgeLocationFromSearch, knowledgePath, pathForRoute, routeDescriptors, routeFromLocation, routeFromPath } from './router';
 
 describe('router', () => {
   it('parses item workspace routes', () => {
@@ -18,23 +18,45 @@ describe('router', () => {
 
   it('parses and builds a chat, a new chat and nothing deeper', () => {
     window.history.pushState(null, '', '/chat');
-    expect(routeFromLocation()).toEqual({ name: 'chat' });
+    expect(routeFromLocation()).toEqual({ name: 'chat', panes: ['new'] });
     window.history.pushState(null, '', '/chat/');
-    expect(routeFromLocation()).toEqual({ name: 'chat' });
+    expect(routeFromLocation()).toEqual({ name: 'chat', panes: ['new'] });
     window.history.pushState(null, '', '/chat/chat%201');
-    expect(routeFromLocation()).toEqual({ name: 'chat', chatId: 'chat 1' });
+    expect(routeFromLocation()).toEqual({ name: 'chat', panes: ['chat 1'] });
     window.history.pushState(null, '', '/chat/one/two');
     expect(routeFromLocation()).toEqual({ name: 'not-found', path: '/chat/one/two' });
-    expect(pathForRoute({ name: 'chat' })).toBe('/chat');
-    expect(pathForRoute({ name: 'chat', chatId: 'chat 1' })).toBe('/chat/chat%201');
+    expect(pathForRoute({ name: 'chat', panes: ['new'] })).toBe('/chat');
+    expect(pathForRoute({ name: 'chat', panes: ['chat 1'] })).toBe('/chat/chat%201');
     expect(routeDescriptors.chat.title).toBe('Chat · Kode Stream');
   });
 
-  it('parses and builds the page of a Claude session', () => {
-    expect(routeFromPath('/chat/claude/session%201')).toEqual({ name: 'claude-session', sessionId: 'session 1' });
+  it('parses and builds a Claude session as a pane of the Chat page', () => {
+    expect(routeFromPath('/chat/claude/session%201')).toEqual({ name: 'chat', panes: ['claude:session 1'] });
     expect(routeFromPath('/chat/claude/one/two')).toEqual({ name: 'not-found', path: '/chat/claude/one/two' });
-    expect(pathForRoute({ name: 'claude-session', sessionId: 'session 1' })).toBe('/chat/claude/session%201');
-    expect(routeDescriptors['claude-session'].title).toBe('Claude session · Kode Stream');
+    expect(pathForRoute(chatRoute(claudeSessionKey('session 1')))).toBe('/chat/claude/session%201');
+    expect(claudeSessionOf('claude:s')).toBe('s');
+    expect(claudeSessionOf('s')).toBeUndefined();
+  });
+
+  it('keeps every pane in the address, left to right, and reads each form back', () => {
+    const forms: [string[], string][] = [
+      [['a', 'b'], '/chat/a?beside=b'],
+      [['a', 'claude:s', 'new'], '/chat/a?beside=claude:s,new'],
+      [['claude:s', 'a'], '/chat/claude/s?beside=a'],
+      [['new', 'a', 'claude:s'], '/chat?beside=a,claude:s']
+    ];
+    for (const [panes, path] of forms) {
+      const url = new URL(pathForRoute({ name: 'chat', panes }), 'http://kode-stream');
+      expect(decodeURIComponent(url.pathname + url.search)).toBe(path);
+      expect(routeFromPath(url.pathname, url.search)).toEqual({ name: 'chat', panes });
+      expect(routeFromPath(path.split('?')[0], `?${path.split('?')[1]}`)).toEqual({ name: 'chat', panes });
+    }
+  });
+
+  it('shows a conversation once, and three panes at most', () => {
+    expect(routeFromPath('/chat/a', '?beside=a,b,,b,c,d')).toEqual({ name: 'chat', panes: ['a', 'b', 'c'] });
+    expect(chatRoute()).toEqual({ name: 'chat', panes: ['new'] });
+    expect(chatRoute('a', 'a', 'b', 'c', 'd')).toEqual({ name: 'chat', panes: ['a', 'b', 'c'] });
   });
 
   it('parses and builds All conversations, with the words of its filter', () => {

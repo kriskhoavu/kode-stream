@@ -36,7 +36,7 @@ KS-014.
 - The page shows one conversation. The route holds one chat id or one session id (`web/src/app/router.ts:15`,
   `:17`), and a second conversation means leaving the first. The session window shows a chat over another page, but
   it is one window with tabs, so it shows one chat at a time too.
-- The chat's title, workspace and actions are in the top bar (`web/src/App.tsx:152`), where they take the workspace
+- The chat's title, workspace and actions are in the top bar (`web/src/App.tsx:150`), where they take the workspace
   menu's place. One top bar cannot name three conversations.
 
 ## Decisions
@@ -76,7 +76,8 @@ The section is named **Conversations**. It holds three bands, and a band without
 A switch above the list has two values: the name of the workspace that the top bar's menu selects, and
 **Everywhere**. The first value lists the conversations of that workspace. **Everywhere** lists all of them, also the
 ones outside every workspace. The browser keeps the choice, and **Everywhere** is the value without a choice. With no
-workspace selected, the switch is not drawn.
+workspace selected, the switch is not drawn. **Needs you** holds every conversation that waits on the person, whatever
+the scope.
 
 On the Chat page the top bar shows the workspace menu, as on every other page. The chat's own workspace is in its
 pane's header.
@@ -122,10 +123,10 @@ one pane, a row of the nav shows the number of the pane that holds its conversat
 ### A pane has its own header
 
 The header holds the origin mark, the title, and for a chat the workspace chip with its level and the menu with
-**Rename** and **Delete**. These leave the top bar (`web/src/features/chat/ChatHeader.tsx:20`). A session's header
+**Rename** and **Delete**. These leave the top bar (`web/src/features/chat/ChatHeader.tsx:21`). A session's header
 holds what `ClaudeSessionHeader` shows today.
 
-A session's pane keeps today's line with its directory and size (`web/src/pages/ClaudeSessionPage.tsx:53`). Its
+A session's pane keeps today's line with its directory and size (`web/src/features/chat/SessionPane.tsx:57`). Its
 button is named **Continue here**. It makes the fork as today and puts the new chat in that pane.
 
 ### The URL holds the panes
@@ -143,7 +144,7 @@ router answers one route for the Chat page with its list of panes, and the route
 focus is not in the URL: a loaded page gives it to the first pane.
 
 A key that names nothing draws the pane's own "does not exist" message, as the page does today
-(`web/src/pages/ChatPage.tsx:60`).
+(`web/src/features/chat/ChatPane.tsx:83`).
 
 ### When the panes do not fit
 
@@ -153,13 +154,20 @@ them. A strip above them lists every pane as a tab, and a tab gives its pane the
 ### The Agent Stream panel follows the pane in focus
 
 With one pane, the panel stands beside the conversation as today. With more than one, it covers the pane in focus and
-opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:461`).
+opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:491`).
 
 ### One conversation, one place
 
 A chat is drawn in a pane or in the session window, never in both. The window's store learns every chat that a pane
 shows, where it learns one today (`web/src/features/ai-session/terminalSessions.ts:96`). A request to show such a
 chat in the window gives its pane the focus.
+
+### The page holds one stream of the harness
+
+Everything on the page that follows the harness reads one stream: each pane, the session window and a run's view
+(`web/src/features/harness/useHarnessEvents.ts:34`). The first reader opens it, and it closes when nothing on the page
+reads it. A browser gives one host six connections over HTTP/1.1, and an open stream holds one of them. With a harness
+stream for each chat, three panes and the window would hold eight, and no other request would get an answer.
 
 ### The list of Claude sessions is read while someone sees it
 
@@ -178,9 +186,10 @@ The interval is the idle one of the chats, 15 seconds (`web/src/features/chat/us
 
 ## Risks
 
-- **A chat's pane holds one event stream** (`web/src/features/chat/useConversation.ts:90`). A browser gives one host
-  six connections over HTTP/1.1. Three panes, the session window and a run's stream may reach that number. P2 counts
-  the streams before it builds the panes.
+- **The page can hold five event streams.** Each chat in a pane holds one (`web/src/features/chat/useConversation.ts:90`),
+  the chat of the session window holds one, and the harness holds one. A browser gives one host six connections over
+  HTTP/1.1, so one is left for every other request. Two browser tabs of Kode Stream share the six and can reach them
+  together. That holds without panes too: two chats and the harness's stream in each tab are enough.
 - **The list of Claude sessions is read more often.** Each read scans the transcript folders and asks the process
   table (`internal/ai/claude_sessions.go:58`). P1 measures one read on the owner's machine.
 - **The top bar changes on the Chat page.** A person who looks there for the chat's title finds the workspace menu.

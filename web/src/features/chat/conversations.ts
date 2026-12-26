@@ -1,5 +1,5 @@
 import type { Chat, ClaudeSession } from '../../lib/types';
-import type { Route } from '../../app/router';
+import { claudeSessionKey, newChatKey, type Route } from '../../app/router';
 import { chatTaskLine, chatTitle, chatWaits, chatWorks, claudeSessionSize, claudeSessionTitle } from './chatDisplay';
 
 export type ConversationOrigin = 'ks' | ClaudeSession['source'];
@@ -24,19 +24,14 @@ export interface Conversation {
 	updatedAt: string;
 	/** The listed session that started this one. */
 	parentKey?: string;
-	/** What a click opens. */
-	route: Route;
 }
 
 export const conversationOrigins: Record<ConversationOrigin, string> = { ks: 'Kode Stream', desktop: 'Claude Desktop', cli: 'Claude CLI' };
 export const conversationStates: Record<ConversationState, string> = { 'needs-you': 'Needs you', working: 'Working', open: 'Open' };
 
-export const claudeSessionKey = (sessionId: string) => `claude:${sessionId}`;
-
-/** The conversations that the page of a route shows. */
+/** The conversations that the panes of a route show, without a new chat. */
 export function shownConversations(route: Route): string[] {
-	if (route.name === 'chat') return route.chatId ? [route.chatId] : [];
-	return route.name === 'claude-session' ? [claudeSessionKey(route.sessionId)] : [];
+	return route.name === 'chat' ? route.panes.filter((key) => key !== newChatKey) : [];
 }
 
 /** One list of the chats and the Claude sessions, last active first. */
@@ -56,7 +51,7 @@ function fromChat(chat: Chat): Conversation {
 	return {
 		key: chat.id, origin: 'ks', title: chatTitle(chat), line: chatTaskLine(chat), workspace: chat.workspace,
 		state: chatWaits(chat) ? 'needs-you' : works ? 'working' : held ? 'open' : undefined, live: works || held,
-		size: `${chat.turns.toLocaleString('en')} ${chat.turns === 1 ? 'turn' : 'turns'}`, updatedAt: chat.updatedAt, route: { name: 'chat', chatId: chat.id }
+		size: `${chat.turns.toLocaleString('en')} ${chat.turns === 1 ? 'turn' : 'turns'}`, updatedAt: chat.updatedAt
 	};
 }
 
@@ -64,7 +59,7 @@ function fromSession(session: ClaudeSession, parentId?: string): Conversation {
 	return {
 		key: claudeSessionKey(session.id), origin: session.source, title: claudeSessionTitle(session), line: '', directory: session.directory, workspace: session.workspace,
 		state: session.state, live: session.state !== undefined, size: claudeSessionSize(session), updatedAt: session.updatedAt,
-		parentKey: parentId && claudeSessionKey(parentId), route: { name: 'claude-session', sessionId: session.id }
+		parentKey: parentId && claudeSessionKey(parentId)
 	};
 }
 
@@ -73,8 +68,8 @@ export interface ConversationBands { needsYou: Conversation[]; working: Conversa
 export const recentShown = 6;
 
 /**
- * The nav's three bands for a list that comes last active first. `workspaceId` leaves out what belongs elsewhere. A
- * conversation of `shown`, which the page shows, is always in the bands.
+ * The nav's three bands for a list that comes last active first. `workspaceId` leaves out what belongs elsewhere,
+ * except what waits on the person. A conversation of `shown`, which the page shows, is always in the bands.
  */
 export function conversationBands(list: Conversation[], { workspaceId, shown }: { workspaceId?: string; shown: string[] }): ConversationBands {
 	const bands: ConversationBands = { needsYou: [], working: [], recent: [] };
@@ -82,8 +77,8 @@ export function conversationBands(list: Conversation[], { workspaceId, shown }: 
 	for (const conversation of list) {
 		const onPage = shown.includes(conversation.key);
 		const inScope = !workspaceId || conversation.workspace?.id === workspaceId;
-		if (!inScope && !onPage) continue;
 		if (conversation.state === 'needs-you') bands.needsYou.push(conversation);
+		else if (!inScope && !onPage) continue;
 		else if (conversation.state === 'working') bands.working.push(conversation);
 		else {
 			// A session that another one started stands under that one on All conversations.

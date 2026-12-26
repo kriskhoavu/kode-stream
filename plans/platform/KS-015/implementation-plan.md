@@ -22,7 +22,7 @@ The phases run one after the other. P2 changes the rows that P1 draws.
 | Phase | Name             | Changes         | Status  | Verification                  |
 |-------|------------------|-----------------|---------|-------------------------------|
 | P1    | One list         | web, wiki       | Done    | `make verify`, a browser pass |
-| P2    | Panes            | web, wiki       | Pending | `make verify`, a browser pass |
+| P2    | Panes            | web, wiki       | Done    | `make verify`, a browser pass |
 | P3    | Wiki and runbook | wiki, `plans/`  | Pending | `make verify`                 |
 
 ## Terminology Lock
@@ -58,11 +58,11 @@ one conversation that the page shows.
       the scope switch, the bands and the line **All conversations** with its count. `ClaudeSessionsSection.tsx` and
       `HistoryGroup` go. `Match` and `useMinute` stay.
 - [x] The scope switch reads the selected workspace, which the nav receives already
-      (`web/src/app/AppNavigation.tsx:40`), and keeps its value with `writePreference`.
+      (`web/src/app/AppNavigation.tsx:41`), and keeps its value with `writePreference`.
 - [x] `useClaudeSessions`: `open` and `setOpen` go. The list is read while the nav is on the screen, or while a page
       that shows a Claude session or **All conversations** is open (`useClaudeSessions.ts:20`).
 - [x] The route `conversations` for `/chat/all`, with `q`. The router tests `all` before it reads a chat's id, as it
-      tests `claude` (`web/src/app/router.ts:60`).
+      tests `claude` (`web/src/app/router.ts:73`).
 - [x] `web/src/pages/ConversationsPage.tsx`, loaded when asked for: the groups, the columns, the three filters and
       the line about 14 days. `claudeSessionTree.ts` draws a session under the one that started it, and its last
       group is named **No workspace**.
@@ -92,32 +92,32 @@ The Chat page holds up to three panes, and the URL holds them.
 
 ### Deliverables
 
-- [ ] Count the long-lived connections that one chat's pane, the session window with one chat and one open run hold.
+- [x] Count the long-lived connections that one chat's pane, the session window with one chat and one open run hold.
       See the stop point.
-- [ ] The router: one route `chat` with its list of panes, for every URL form of the README. The route name
+- [x] The router: one route `chat` with its list of panes, for every URL form of the README. The route name
       `claude-session` goes. Its 5 uses and the 11 uses of `chat` take a helper that builds the route. A test covers
       each URL form in both directions.
-- [ ] `web/src/features/chat/chatPanes.ts`: the page's panes and its focus, from the route. It answers **Open**,
+- [x] `web/src/features/chat/chatPanes.ts`: the page's panes and its focus, from the route. It answers **Open**,
       **Open beside**, **Close**, how many panes fit and what a click on a conversation changes. The nav and
       **All conversations** call it, so the rules are in one place.
-- [ ] `ChatPage.tsx` draws the panes. Today's body becomes `ChatPane`, and the body of `ClaudeSessionPage.tsx`
+- [x] `ChatPage.tsx` draws the panes. Today's body becomes `ChatPane`, and the body of `ClaudeSessionPage.tsx`
       becomes `SessionPane`. Only the pane in focus takes the keyboard focus when the page loads.
-- [ ] `PaneHeader`: the origin mark, the title, the close button, and for a chat the workspace chip, the level and the
-      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:156`).
-- [ ] A row of the nav and of **All conversations**: the split icon, a click with `⌘` or `Ctrl`, the pane's number,
+- [x] `PaneHeader`: the origin mark, the title, the close button, and for a chat the workspace chip, the level and the
+      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:152`).
+- [x] A row of the nav and of **All conversations**: the split icon, a click with `⌘` or `Ctrl`, the pane's number,
       and the icon's off state with its reason.
-- [ ] The page shows what a click changes while the pointer is on a row. Nothing moves.
-- [ ] **New chat** with `⌘` or `Ctrl` opens beside. A page holds one pane with the key `new`, and the pane takes the
+- [x] The page shows what a click changes while the pointer is on a row. Nothing moves.
+- [x] **New chat** with `⌘` or `Ctrl` opens beside. A page holds one pane with the key `new`, and the pane takes the
       chat's id with its first message.
-- [ ] **Continue here** puts the new chat in the session's pane. To delete a chat closes its pane, or leaves a new
+- [x] **Continue here** puts the new chat in the session's pane. To delete a chat closes its pane, or leaves a new
       chat when it was the only pane.
-- [ ] The strip of tabs for a page whose panes do not fit.
-- [ ] The Agent Stream panel covers the pane in focus when the page has more than one pane.
-- [ ] `setChatPlace` takes every chat that a pane shows (`web/src/features/ai-session/terminalSessions.ts:96`,
-      `web/src/features/ai-session/SessionWindow.tsx:46`). `showChatWindow` gives such a chat's pane the focus.
-- [ ] Tests: the panes' rules, the header, the place rule of the window, and the Chat page with one, two and three
+- [x] The strip of tabs for a page whose panes do not fit.
+- [x] The Agent Stream panel covers the pane in focus when the page has more than one pane.
+- [x] `setChatPlace` takes every chat that a pane shows (`web/src/features/ai-session/terminalSessions.ts:96`,
+      `web/src/features/ai-session/SessionWindow.tsx:47`). `showChatWindow` gives such a chat's pane the focus.
+- [x] Tests: the panes' rules, the header, the place rule of the window, and the Chat page with one, two and three
       panes.
-- [ ] Wiki, in the same commit: **Reading A Claude Session**, **In The Session Window** and a new section for the
+- [x] Wiki, in the same commit: **Reading A Claude Session**, **In The Session Window** and a new section for the
       panes in `chat.md`, and the rule of one place in `ai-session-launch.md`.
 
 ### Stop Point

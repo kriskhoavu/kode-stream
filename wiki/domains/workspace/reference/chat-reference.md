@@ -193,13 +193,13 @@ Evidence: `internal/ai/claude_sessions.go:72`, `internal/ai/claude_transcript_sc
 
 [live] **Claude Desktop's records** are the files `local_<id>.json` under `Claude/claude-code-sessions` in the person's configuration directory, which is `~/Library/Application Support` on macOS. Kode Stream reads four fields of a record: `sessionId`, `cliSessionId`, which is the id of the transcript, `isArchived` and `spawnedFrom.sessionId`. It keeps what a record said until the file's size or time changes, and it writes nothing there. A session whose chain of parents comes back to itself has no parent. Evidence: `internal/ai/claude_desktop.go:14`, `internal/ai/claude_desktop.go:36`, `internal/ai/claude_desktop.go:88`, `internal/ai/claude_desktop.go:144`.
 
-[live] The browser reads the list only while someone sees it: while the left nav is on the screen and not collapsed, or while a session's page or **All conversations** is open. It then reads it every 15 seconds, and again when the window becomes visible. Evidence: `web/src/App.tsx:75`, `web/src/features/chat/useClaudeSessions.ts:20`, `web/src/features/chat/useClaudeSessions.ts:23`.
+[live] The browser reads the list only while someone sees it: while the left nav is on the screen and not collapsed, or while a pane shows a session or **All conversations** is open. It then reads it every 15 seconds, and again when the window becomes visible. Evidence: `web/src/App.tsx:73`, `web/src/features/chat/useClaudeSessions.ts:20`, `web/src/features/chat/useClaudeSessions.ts:23`.
 
 ## Stream Events
 <!-- chunkId: workspace-chat-reference-events -->
 <!-- keywords: sse, last-event-id, started, text, tool -->
 
-[live] One stream serves a page while the chat is open, over all its turns. Each event is `data:` with a JSON object that has a `type`. A keepalive goes out every 15 seconds, and the server ends a stream after 10 minutes, so the browser connects again. Evidence: `internal/server/api/chat_controller.go:314`, `internal/server/api/harness_sse.go:18`.
+[live] One stream serves a pane, or the session window, while it shows the chat, over all its turns. [[workspace-chat]] counts the streams that a page holds. Each event is `data:` with a JSON object that has a `type`. A keepalive goes out every 15 seconds, and the server ends a stream after 10 minutes, so the browser connects again. Evidence: `internal/server/api/chat_controller.go:314`, `internal/server/api/harness_sse.go:18`.
 
 | Type       | Holds                                                                                               |
 |------------|-----------------------------------------------------------------------------------------------------|
@@ -321,11 +321,11 @@ Evidence: `scripts/chat-engine-facts.sh:478`, `scripts/chat-engine-facts.sh:515`
 
 | Fact                                                                                                                                 | What rests on it                                                        | Check                              |
 |--------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|------------------------------------|
-| A fork from another directory has the session's history and leaves the session's transcript as it was                                | **Continue in Kode Stream**                                             | `scripts/chat-engine-facts.sh:618` |
+| A fork from another directory has the session's history and leaves the session's transcript as it was                                | **Continue here** in a session's pane                                   | `scripts/chat-engine-facts.sh:618` |
 | A later `--resume` from the fork's directory goes on with the fork                                                                   | Every later turn                                                        | `scripts/chat-engine-facts.sh:625` |
 | A fork has the caller's tools and permission mode                                                                                    | The chat's rights                                                       | `scripts/chat-engine-facts.sh:629` |
 | The fork's transcript holds the earlier turns, with their times                                                                      | The history after the first turn                                        | `scripts/chat-engine-facts.sh:633` |
-| A fork works in the middle of the session's turn                                                                                     | **Continue in Kode Stream** on a working session                        | `scripts/chat-engine-facts.sh:642` |
+| A fork works in the middle of the session's turn                                                                                     | **Continue here** in the pane of a working session                      | `scripts/chat-engine-facts.sh:642` |
 | Nothing refuses a second process on a held session, and the second process's turn is lost                                            | A chat never resumes in place                                           | `scripts/chat-engine-facts.sh:649` |
 | A second file with the session's id makes a resume and a fork from another directory fail, and the refused fork leaves no transcript | A chat never copies a transcript, and a refused fork can be tried again | `scripts/chat-engine-facts.sh:657` |
 | The registry has a file per live process, with the session's id and `busy` or `idle`                                                 | **Working** and **Open**                                                | `scripts/chat-engine-facts.sh:665` |

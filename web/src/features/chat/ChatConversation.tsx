@@ -19,7 +19,7 @@ import './chat.css';
 const historyMissingNotice: ReturnType<typeof chatNotice> = { tone: 'warning', text: 'Kode Stream no longer lists the Claude session that this chat continues, so its history cannot be shown. A message goes on from it as long as Claude Code still has it.' };
 
 /** A chat's text, its cards and its composer. The Chat page and the session window draw the same. */
-export function ChatConversation({ view, workspaces, stream, onOpenRun, focus }: { view: ChatView; workspaces: WorkspaceConfig[]; /** The panel that shows a task's run beside the conversation. */ stream?: TaskStream; /** Opens the place that has that panel, where this one has none. */ onOpenRun?: () => void; /** Take the focus when the chat opens. */ focus: boolean }) {
+export function ChatConversation({ view, workspaces, stream, onOpenRun }: { view: ChatView; workspaces: WorkspaceConfig[]; /** The panel that shows a task's run beside the conversation. */ stream?: TaskStream; /** Opens the place that has that panel, where this one has none. */ onOpenRun?: () => void }) {
 	const { chatId, chat, link, conversation, timeline, chatTasks, places, answering, busy, problem, answer } = view;
 	const undoLink = useRef(view.undoLink);
 	undoLink.current = view.undoLink;
@@ -43,13 +43,13 @@ export function ChatConversation({ view, workspaces, stream, onOpenRun, focus }:
 		{empty
 			? <section className="chat-empty"><AgentFace status="done" tone={providerTone('claude')} size="lg" /><h2>What do you want to work on?</h2>{link
 				? <p>This chat is linked to <strong>{link.name}</strong>. {chatLevel(view.level.value).does}</p>
-				: <p>Start with a thought. You need no workspace yet. When the agent recognises one, it links this chat, and you can undo that. You can also pick one at the top.</p>}</section>
+				: <p>Start with a thought. You need no workspace yet. When the agent recognises one, it links this chat, and you can undo that. You can also pick one in this pane's header.</p>}</section>
 			: <OpenFileContext.Provider value={view.openFile}><KeyLinksContext.Provider value={view.keyLinks}><TranscriptTurns className="chat-transcript" label="Conversation" turns={turns} placeholder={conversation.status === 'offline' ? undefined : 'Reading the conversation…'} live={live} assistantTone={providerTone('claude')} first={-conversation.older} inserts={inserts} onReachStart={conversation.loadOlder} endButton /></KeyLinksContext.Provider></OpenFileContext.Provider>}
 		<div className="chat-dock">
 			{conversation.status === 'offline' && <p className="chat-problem" role="status">The connection to the server is lost. The page tries again.</p>}
 			{problem && <p className="chat-problem is-error" role="alert"><strong>{problem.text}</strong>{problem.hint && ` ${problem.hint}`}</p>}
 			{view.card && <ChatHeadlessBar key={view.card.key} view={view} card={view.card} workspaces={workspaces} stream={stream} onOpenRun={onOpenRun} />}
-			{chat?.terminal ? <ChatTerminalNote chat={chat} terminal={chat.terminal} onError={view.failed} /> : <ChatComposer value={view.draft} onChange={view.write} onSend={() => void view.send()} onStop={() => void view.stop()} state={conversation.chat?.state} busy={busy} started={!empty} linked={Boolean(link)} level={view.level} terminal={view.terminal} focus={focus} />}
+			{chat?.terminal ? <ChatTerminalNote chat={chat} terminal={chat.terminal} onError={view.failed} /> : <ChatComposer value={view.draft} onChange={view.write} onSend={() => void view.send()} onStop={() => void view.stop()} state={conversation.chat?.state} busy={busy} started={!empty} linked={Boolean(link)} level={view.level} terminal={view.terminal} />}
 		</div>
 		{view.file && link && <ChatFileSheet workspace={link} path={view.file} onClose={view.closeFile} />}
 		<Announcer live={live} asking={conversation.chat?.state === 'asking'} stopped={conversation.stops.length} />

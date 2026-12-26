@@ -6,7 +6,7 @@ import type { WorkspaceConfig } from './lib/types';
 import { useAppState } from './app/useAppState';
 import { useLeftNavWidth } from './app/useLeftNavWidth';
 import { useNarrow } from './app/useNarrow';
-import { routeFromPath, type Route } from './app/router';
+import { chatRoute, claudeSessionOf, routeDescriptors, routeFromPath, type Route } from './app/router';
 import { api } from './shared/api';
 import { ActivityPanel } from './components/ReliabilityPanels';
 import { HeaderBackdrop, bandClasses } from './components/HeaderBackdrop';
@@ -20,10 +20,9 @@ import { ChatsContext } from './features/chat/chatSessions';
 import { readStringPreference, writePreference } from './shared/preferences/store';
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
 import { ToastProvider } from './components/Toasts';
-import { ChatHeader } from './features/chat/ChatHeader';
-import { ClaudeSessionHeader } from './features/chat/ClaudeSessionHeader';
 import { waitingChats } from './features/chat/chatDisplay';
-import { conversationList } from './features/chat/conversations';
+import { useChatPanes } from './features/chat/chatPanes';
+import { conversationList, shownConversations } from './features/chat/conversations';
 import { useChats } from './features/chat/useChats';
 import { useClaudeSessions } from './features/chat/useClaudeSessions';
 import { runItemId } from './features/workstream/runItem';
@@ -39,7 +38,6 @@ const KnowledgePage = lazy(() => import('./pages/KnowledgePage').then((module) =
 const CanvasPage = lazy(() => import('./pages/CanvasPage').then((module) => ({ default: module.CanvasPage })));
 const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })));
 const ConversationsPage = lazy(() => import('./pages/ConversationsPage').then((module) => ({ default: module.ConversationsPage })));
-const ClaudeSessionPage = lazy(() => import('./pages/ClaudeSessionPage').then((module) => ({ default: module.ClaudeSessionPage })));
 
 export function App() {
   const {
@@ -70,9 +68,9 @@ export function App() {
   const chatOn = runtimeContext.capabilities.chat !== false;
   const chats = useChats(chatOn);
   const waiting = waitingChats(chats.list);
-  // The chat that Continue just made takes the focus on a phone too, for as long as it stays open.
-  const [continuedChat, setContinuedChat] = useState<string>();
-  const claudeSessions = useClaudeSessions(chatOn, (narrow ? drawerOpen : !leftNavCollapsed) || route.name === 'claude-session' || route.name === 'conversations');
+  const panes = useChatPanes({ route, navigate, replace, pageId: routeDescriptors.chat.mainId });
+  const showsSession = route.name === 'chat' && route.panes.some((key) => claudeSessionOf(key) !== undefined);
+  const claudeSessions = useClaudeSessions(chatOn, (narrow ? drawerOpen : !leftNavCollapsed) || showsSession || route.name === 'conversations');
   const conversations = useMemo(() => chats.list && conversationList(chats.list, claudeSessions), [chats.list, claudeSessions]);
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
@@ -118,8 +116,8 @@ export function App() {
     setDrawerOpen(false);
     navigate(next);
   };
-  useEffect(() => setDrawerOpen(false), [route, narrow]);
-  useEffect(() => setContinuedChat((chatId) => (route.name === 'chat' && route.chatId === chatId ? chatId : undefined)), [route]);
+  // A row of a conversation that has a pane moves the focus only, and the route stays.
+  useEffect(() => setDrawerOpen(false), [route, narrow, panes.request]);
   useEffect(() => {
     if (!drawer) return;
     document.querySelector<HTMLElement>('#left-nav .left-nav-toggle')?.focus();
@@ -131,10 +129,8 @@ export function App() {
   useEffect(() => applyTheme(appSettings.theme), [appSettings.theme]);
 
   const onChat = route.name === 'chat' && chatOn;
-  const onClaudeSession = route.name === 'claude-session' && chatOn;
-  const claudeSession = onClaudeSession ? claudeSessions?.find((session) => session.id === route.sessionId) : undefined;
   const onConversations = route.name === 'conversations' && chatOn;
-  const band = bandClasses(route.name === 'claude-session' ? 'chat' : route.name, bandOf(appSettings.theme));
+  const band = bandClasses(route.name, bandOf(appSettings.theme));
   // The drawer of a narrow window has its own width.
   const navResizable = !narrow;
   // The page stands beside a docked window, so the window covers none of it.
@@ -147,13 +143,13 @@ export function App() {
     <ToastProvider>
     <div className={shellClasses} ref={leftNav.shellRef} style={shellStyle}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
-      <LeftNav route={route} navigate={navigateFromNav} activeWorkspace={activeRepo} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} conversations={chatOn ? { list: conversations, waiting } : undefined} />
+      <LeftNav route={route} navigate={navigateFromNav} activeWorkspace={activeRepo} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} conversations={chatOn ? { list: conversations, waiting, panes } : undefined} />
       {navResizable && <button className="panel-resize-handle left-nav-resize-handle" type="button" aria-label="Resize the navigation" title="Drag to resize. Double-click for the usual width." onPointerDown={leftNav.startResize} onDoubleClick={leftNav.reset}><GripVertical size={16} /></button>}
       {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
-      <header className={onChat || onClaudeSession ? 'topbar is-chat' : 'topbar'} inert={drawer}>
+      <header className="topbar" inert={drawer}>
         {narrow && <button ref={menuButtonRef} className="icon-button topbar-icon nav-menu-button" type="button" aria-label={waiting > 0 ? `Open the navigation, ${waiting} ${waiting === 1 ? 'chat waits' : 'chats wait'} on you` : 'Open the navigation'} aria-controls="left-nav" aria-expanded={drawer} onClick={() => setDrawerOpen(true)}><Menu size={20} />{waiting > 0 && <span className="chat-menu-count" aria-hidden="true">{waiting}</span>}</button>}
-        {onChat ? <ChatHeader key={route.chatId ?? ''} chatId={route.chatId} chat={chats.list?.find((chat) => chat.id === route.chatId)} chats={chats} workspaces={workspaces} onDeleted={() => replace({ name: 'chat' })} onOpenSession={(sessionId) => navigate({ name: 'claude-session', sessionId })} /> : onClaudeSession ? <ClaudeSessionHeader session={claudeSession} /> : <div className="workspace-switcher" ref={workspaceMenuRef}>
+        <div className="workspace-switcher" ref={workspaceMenuRef}>
           <button className="workspace-title" type="button" onClick={() => {
             setProfileMenuOpen(false);
             setActivityOpen(false);
@@ -168,7 +164,7 @@ export function App() {
             setWorkspaceMenuOpen(false);
             navigate({ name: 'workspaces' });
           }} />}
-        </div>}
+        </div>
         <div className="topbar-actions">
           {runtimeContext.remoteAccess?.on && <span className="remote-access-badge" role="status" title={runtimeContext.remote ? 'You reach this server through remote access.' : `Remote access is on at ${runtimeContext.remoteAccess.url ?? 'this machine'}.`}>{runtimeContext.remote ? 'Remote session' : 'Remote access on'}</span>}
           <button className="search-trigger" type="button" onClick={() => {
@@ -279,25 +275,24 @@ export function App() {
             onWorkspacesChanged={async () => { await refreshAppStateOnly(); }}
             onOpenWorkspaces={() => navigate({ name: 'workspaces' })}
             chats={chats.list}
-            onOpenChat={(chatId) => navigate({ name: 'chat', chatId })}
+            onOpenChat={(chatId) => navigate(chatRoute(chatId))}
           />
         </Suspense>}
-        {route.name === 'item' && <Suspense fallback={<section className="empty-state">Loading item...</section>}><ItemWorkspacePage key={route.itemId} itemId={route.itemId} view={route.view} onViewChange={(view) => navigate({ name: 'item', itemId: route.itemId, view })} refreshKey={contentRefreshKey} workspaces={workspaces} onOpenChat={(chatId) => navigate({ name: 'chat', chatId })} onBack={() => navigate({ name: 'workstream' })} onContentChanged={async () => { await refreshAppStateOnly(); }} /></Suspense>}
+        {route.name === 'item' && <Suspense fallback={<section className="empty-state">Loading item...</section>}><ItemWorkspacePage key={route.itemId} itemId={route.itemId} view={route.view} onViewChange={(view) => navigate({ name: 'item', itemId: route.itemId, view })} refreshKey={contentRefreshKey} workspaces={workspaces} onOpenChat={(chatId) => navigate(chatRoute(chatId))} onBack={() => navigate({ name: 'workstream' })} onContentChanged={async () => { await refreshAppStateOnly(); }} /></Suspense>}
         {route.name === 'workspaces' && <Suspense fallback={<section className="empty-state">Loading workspaces...</section>}><WorkspacesPage workspaces={workspaces} runtimeContext={runtimeContext} onChanged={async () => { await refreshAppData(); }} /></Suspense>}
         {route.name === 'settings' && <Suspense fallback={<section className="empty-state">Loading settings...</section>}><SettingsPage settings={appSettings} onChange={setAppSettings} /></Suspense>}
         {route.name === 'knowledge' && <Suspense fallback={<section className="empty-state">Loading Knowledge...</section>}><KnowledgePage workspaces={workspaces} activeWorkspace={activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'knowledge', location })} /></Suspense>}
 		{route.name === 'canvas' && <Suspense fallback={<section className="empty-state">Loading Agent Space...</section>}><CanvasPage workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'canvas', location })} onOpenItem={(itemId) => navigate({ name: 'item', itemId })} onOpenOnCard={(itemId, sessionId) => navigate({ name: 'workstream', focusedItemId: itemId, focusedSessionId: sessionId })} onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })} onOpenWorkspaces={() => navigate({ name: 'workspaces' })} /></Suspense>}
-        {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage key={route.chatId ?? ''} chatId={route.chatId} chats={chats} workspaces={workspaces} focusComposer={!narrow || (route.chatId !== undefined && route.chatId === continuedChat)} onCreated={(chatId) => replace({ name: 'chat', chatId })} onNew={() => navigate({ name: 'chat' })} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} /></Suspense>}
-        {onClaudeSession && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ClaudeSessionPage key={route.sessionId} sessionId={route.sessionId} session={claudeSession} chats={chats} onContinued={(chatId) => { setContinuedChat(chatId); navigate({ name: 'chat', chatId }); }} onNew={() => navigate({ name: 'chat' })} /></Suspense>}
-        {onConversations && <Suspense fallback={<section className="empty-state">Loading conversations...</section>}><ConversationsPage conversations={conversations} location={route} onOpen={navigate} /></Suspense>}
-        {(route.name === 'chat' || route.name === 'claude-session' || route.name === 'conversations') && !chatOn && (dataStatus === 'loading'
+        {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage panes={panes} chats={chats} sessions={claudeSessions} conversations={conversations} workspaces={workspaces} compose={!narrow} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} /></Suspense>}
+        {onConversations && <Suspense fallback={<section className="empty-state">Loading conversations...</section>}><ConversationsPage conversations={conversations} location={route} panes={panes} /></Suspense>}
+        {(route.name === 'chat' || route.name === 'conversations') && !chatOn && (dataStatus === 'loading'
           ? <section className="empty-state">Loading Chat...</section>
           : <section className="empty-state" role="alert"><h1>Chat is off</h1><p>This server does not serve chats.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>)}
         {route.name === 'harness-run' && <section className="empty-state" role="status">Opening this run…</section>}
         {route.name === 'not-found' && <section className="empty-state" role="alert"><h1>Page not found</h1><p>This link is not a Kode Stream route.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>}
       </main>
 
-		<SessionWindow workspaces={workspaces} chat={chatOn ? { chats, pageChatId: onChat ? route.chatId : undefined, onOpenPage: (chatId) => navigate({ name: 'chat', chatId }), onOpenItem: (itemId, view) => navigate({ name: 'item', itemId, view }) } : undefined} />
+		<SessionWindow workspaces={workspaces} chat={chatOn ? { chats, pageChats: shownConversations(route).filter((key) => claudeSessionOf(key) === undefined), onOpenPage: (chatId, run) => { panes.open(chatId, { run }); }, onOpenItem: (itemId, view) => navigate({ name: 'item', itemId, view }) } : undefined} />
     </div>
     </ToastProvider>
     </ChatsContext.Provider>

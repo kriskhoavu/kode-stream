@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Bot, Square } from 'lucide-react';
 import type { ChatLevel, ChatState } from '../../lib/types';
 import { ChatLevelPicker } from './ChatLevelPicker';
@@ -8,7 +8,7 @@ import { ChatMenu } from './ChatMenu';
 const maxHeight = 180;
 
 /** Enter sends and Shift+Enter starts a line. While the agent answers, the button stops it and the text can still be written. */
-export function ChatComposer({ value, onChange, onSend, onStop, state = 'idle', busy, started, linked, level, terminal, focus }: {
+export function ChatComposer({ value, onChange, onSend, onStop, state = 'idle', busy, started, linked, level, terminal }: {
 	value: string;
 	onChange: (value: string) => void;
 	onSend: () => void;
@@ -25,8 +25,6 @@ export function ChatComposer({ value, onChange, onSend, onStop, state = 'idle', 
 	level: { value: ChatLevel; refusal: (level: ChatLevel) => string | undefined; set: (level: ChatLevel) => void };
 	/** Goes on with the conversation in a terminal, and why it cannot now. Unset where that is never offered. */
 	terminal?: { refusal?: string; open: () => void };
-	/** Take the focus when the chat opens. */
-	focus: boolean;
 }) {
 	const input = useRef<HTMLTextAreaElement>(null);
 	const answering = chatAnswers({ state });
@@ -38,12 +36,6 @@ export function ChatComposer({ value, onChange, onSend, onStop, state = 'idle', 
 		element.style.height = 'auto';
 		element.style.height = `${Math.min(maxHeight, element.scrollHeight)}px`;
 	}, [value]);
-	useEffect(() => {
-		if (!focus) return;
-		// The application focuses the page after a route change, so the composer takes the focus after that.
-		const timer = window.setTimeout(() => input.current?.focus(), 0);
-		return () => window.clearTimeout(timer);
-	}, [focus]);
 
 	const submit = (event: FormEvent) => { event.preventDefault(); if (ready) onSend(); };
 	const onKeyDown = (event: KeyboardEvent) => {

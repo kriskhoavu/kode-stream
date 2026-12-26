@@ -1,4 +1,5 @@
 import type { Chat, ChatEvent, ChatQuestion, ClaudeSession } from '../../lib/types';
+import type { ChatPanes } from './chatPanes';
 
 export function chat(id: string, change: Partial<Chat> = {}): Chat {
 	return {
@@ -18,6 +19,11 @@ export function question(id: string, change: Partial<ChatQuestion> = {}): ChatQu
 
 export function claudeSession(id: string, change: Partial<ClaudeSession> = {}): ClaudeSession {
 	return { id, title: `Session ${id}`, source: 'desktop', directory: `/work/${id}`, messages: 2, updatedAt: '2026-01-01T00:00:00.000Z', ...change };
+}
+
+/** Panes that a test holds still, with the first one in focus and room for three. */
+export function panesOf(keys: string[], change: Partial<ChatPanes> = {}): ChatPanes {
+	return { keys, focus: 0, fit: 3, onPage: true, open: () => true, touch: () => undefined, close: () => undefined, drop: () => undefined, created: () => undefined, continued: () => undefined, ...change };
 }
 
 /** The browser's stream, driven by a test. */

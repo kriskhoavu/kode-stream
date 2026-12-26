@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openRuntimeContext, RuntimeContextProvider } from '../app/runtimeCapabilities';
 import { closeWindowSession, useSessionWindow } from '../features/ai-session/terminalSessions';
 import type { Chats } from '../features/chat/useChats';
-import { chat, FakeEventSource } from '../features/chat/testData';
+import { chat, FakeEventSource, panesOf } from '../features/chat/testData';
 import type { Chat } from '../lib/types';
 import { api, ApiError } from '../shared/api';
 import { ChatPage } from './ChatPage';
@@ -13,7 +13,7 @@ const session = { id: 'embedded-1', itemId: 'p1', itemIdentifier: 'KS-1', worksp
 let chats: Chats;
 
 function Held() { return <output data-testid="held">{useSessionWindow().sessions.map(({ record }) => record.id).join()}</output>; }
-const page = (ai = true) => <RuntimeContextProvider value={{ ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, ai } }}><ChatPage chatId="a" chats={chats} workspaces={[]} focusComposer={false} onCreated={vi.fn()} onNew={vi.fn()} onOpenItem={vi.fn()} /><Held /></RuntimeContextProvider>;
+const page = (ai = true) => <RuntimeContextProvider value={{ ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, ai } }}><ChatPage panes={panesOf(['a'])} chats={chats} workspaces={[]} compose={false} onOpenItem={vi.fn()} /><Held /></RuntimeContextProvider>;
 const stream = async (...events: Parameters<FakeEventSource['send']>) => act(async () => FakeEventSource.latest().send(...events));
 const menu = () => fireEvent.click(screen.getByRole('button', { name: 'More for this chat' }));
 
