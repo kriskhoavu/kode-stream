@@ -163,15 +163,27 @@ export function pipelineModel(detail: HarnessRunDetail, now = Date.now()): Pipel
 		current: false, kind: 'handoff', who: 'Hand-off'
 	};
 
+	// A run that started from a finished plan has no Planner until its check sends the plan back.
+	const planReady = detail.run.adoptedPlan === true && !detail.agentRuns.some((agentRun) => agentRun.role === 'planner');
+	const planCard = agentCard('plan', 'plan', plan, detail.agentRuns, ['planner'], true, 'first step');
+	const planApproval = stageOf('plan_approval');
+	const planApprovalCard = approvalCard('approval', 'approval', planApproval, approvalOf('plan'), planReady ? 'only if the plan changes' : 'after Plan check', now);
+	if (planReady) {
+		planCard.status = 'skipped';
+		planCard.meta = ['not needed'];
+		planCard.rounds = undefined;
+	}
+	if (planApproval?.state === 'skipped') planApprovalCard.meta = ['not needed'];
+
 	const groups: StepGroup[] = [
 		{ id: 'start', label: 'Start', cards: [startCard] },
 		{ id: 'plan', label: roundLabel('Plan', plan), cards: [
-			agentCard('plan', 'plan', plan, detail.agentRuns, ['planner'], true, 'first step'),
+			planCard,
 			agentCard('plan_check', 'plan_check', plan, detail.agentRuns, ['plan_reviewer'], false, 'after Plan')
 		] },
-		{ id: 'approval', label: 'You', cards: [approvalCard('approval', 'approval', stageOf('plan_approval'), approvalOf('plan'), 'after Plan check', now)] },
+		{ id: 'approval', label: 'You', cards: [planApprovalCard] },
 		{ id: 'build', label: roundLabel('Build', implement), cards: [
-			agentCard('build', 'build', implement, detail.agentRuns, ['coder'], true, 'after your approval'),
+			agentCard('build', 'build', implement, detail.agentRuns, ['coder'], true, planReady ? 'after Plan check' : 'after your approval'),
 			agentCard('code_check', 'code_check', implement, detail.agentRuns, ['code_reviewer'], false, 'after Build')
 		] },
 		{ id: 'test', label: 'Test', cards: [testCard, fixCard] },

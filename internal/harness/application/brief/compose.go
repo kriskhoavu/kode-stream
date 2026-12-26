@@ -46,10 +46,14 @@ func writeContext(b *strings.Builder, input Input) {
 		fmt.Fprintf(b, "This is round %d of %d.\n", input.Round, max(input.MaxRounds, input.Round))
 	}
 	if input.PlanPath != "" {
-		fmt.Fprintf(b, "The approved plan is in `%s`. Read it first.\n", input.PlanPath)
+		plan := "approved plan"
+		if input.Role == domain.RolePlanner || input.Role == domain.RolePlanReviewer {
+			plan = "plan"
+		}
+		fmt.Fprintf(b, "The %s is in `%s`. Read it first.\n", plan, input.PlanPath)
 	}
 	if input.Difficulty != "" {
-		fmt.Fprintf(b, "The planner rated the work %s.\n", input.Difficulty)
+		fmt.Fprintf(b, "The work is rated %s.\n", input.Difficulty)
 	}
 	b.WriteString("\nThe issue as its source wrote it:\n\n")
 	b.WriteString(Data(fmt.Sprintf("Key: %s\nTitle: %s\nURL: %s\n\n%s", input.Task.Key, input.Task.Title, input.Task.URL, input.Task.Body)))

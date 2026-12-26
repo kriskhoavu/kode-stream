@@ -41,7 +41,9 @@ type Run struct {
 	// StartBranch is the branch the worktree started from when a plan for the key was there. Empty means the baseline.
 	StartBranch string `json:"startBranch,omitempty"`
 	// ContinuedPlan is the plan folder the run continues in place.
-	ContinuedPlan   string     `json:"continuedPlan,omitempty"`
+	ContinuedPlan string `json:"continuedPlan,omitempty"`
+	// AdoptedPlan is set when the run started from a finished plan. Its first agent is the plan check.
+	AdoptedPlan     bool       `json:"adoptedPlan,omitempty"`
 	FailureReason   string     `json:"failureReason,omitempty"`
 	WorktreeRemoved bool       `json:"worktreeRemoved,omitempty"`
 	Revision        int64      `json:"revision"`
@@ -70,6 +72,8 @@ const (
 	StagePassed           StageState = "passed"
 	StageFailed           StageState = "failed"
 	StageCancelled        StageState = "cancelled"
+	// StageSkipped is a stage the run did not need.
+	StageSkipped StageState = "skipped"
 )
 
 type Verdict string

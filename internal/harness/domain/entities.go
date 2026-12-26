@@ -65,6 +65,16 @@ const (
 
 const MaxTaskBodyBytes = 16 << 10
 
+// TaskPlan is the finished plan a start was given. The plan check reads it first, and no Planner writes another.
+type TaskPlan struct {
+	// Path is the plan's folder in the repository.
+	Path string `json:"path"`
+	// Commit holds the plan. The run's worktree is cut from it.
+	Commit string `json:"commit"`
+	// Branch is the branch that showed the plan at the start.
+	Branch string `json:"branch,omitempty"`
+}
+
 type Task struct {
 	ID               string    `json:"id"`
 	WorkspaceID      string    `json:"workspaceId"`
@@ -83,7 +93,8 @@ type Task struct {
 	// RequestID is the digest of the idempotency key a request was created with.
 	RequestID string `json:"requestId,omitempty"`
 	// Channel is where a request came from. A task that a source lists has none.
-	Channel Channel `json:"channel,omitempty"`
+	Channel Channel   `json:"channel,omitempty"`
+	Plan    *TaskPlan `json:"plan,omitempty"`
 	// ResetAt is set while the task waits after a reset, until its next run.
 	ResetAt          *time.Time `json:"resetAt,omitempty"`
 	Note             string     `json:"note,omitempty"`

@@ -76,6 +76,16 @@ func (g *GitAdapter) RevParseContext(ctx context.Context, repoPath, ref string) 
 	return strings.TrimSpace(out), nil
 }
 
+// HasFolderContext says whether the revision's tree has the folder.
+func (g *GitAdapter) HasFolderContext(ctx context.Context, repoPath, ref, folder string) bool {
+	clean, err := cleanGitTreePath(folder)
+	if err != nil || clean == "" {
+		return false
+	}
+	kind, err := g.runLong(ctx, repoPath, worktreeTimeout, "cat-file", "-t", ref+":"+clean)
+	return err == nil && strings.TrimSpace(kind) == "tree"
+}
+
 func (g *GitAdapter) FetchRemoteContext(ctx context.Context, repoPath, remote string) error {
 	_, err := g.runLong(ctx, repoPath, worktreeTimeout, "fetch", "--prune", remote)
 	return err

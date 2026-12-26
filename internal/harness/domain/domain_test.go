@@ -37,6 +37,18 @@ func TestTaskStateMachineRefusesReopeningTerminalStates(t *testing.T) {
 	}
 }
 
+func TestASkippedStageIsFinishedAndNeverRan(t *testing.T) {
+	if err := CheckStage(StagePending, StageSkipped); err != nil {
+		t.Fatal(err)
+	}
+	if CheckStage(StageRunning, StageSkipped) == nil || CheckStage(StageSkipped, StageRunning) == nil {
+		t.Fatal("a stage that ran became skipped, or a skipped stage ran")
+	}
+	if !StageTerminal(StageSkipped) {
+		t.Fatal("a skipped stage is not finished")
+	}
+}
+
 func TestStageSequenceSkipsReviewUnlessRequired(t *testing.T) {
 	if got := NextStage(StageQA, false); got != StageDraftPR {
 		t.Fatalf("after qa = %s", got)

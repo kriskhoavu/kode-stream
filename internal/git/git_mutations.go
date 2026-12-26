@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -44,19 +45,73 @@ func (g *GitAdapter) Commit(workspacePath, message string, paths []string) error
 	return g.CommitContext(context.Background(), workspacePath, message, paths)
 }
 
+// CommitContext commits the given paths and leaves every other staged file staged.
 func (g *GitAdapter) CommitContext(ctx context.Context, workspacePath, message string, paths []string) error {
 	if len(paths) == 0 {
 		return fmt.Errorf("at least one path is required")
+	}
+	merging := g.mergeOpen(ctx, workspacePath)
+	if merging {
+		if err := g.onlyStaged(ctx, workspacePath, paths); err != nil {
+			return err
+		}
 	}
 	args := append([]string{"add", "--"}, paths...)
 	if _, err := g.runContextLimited(ctx, workspacePath, 1<<20, args...); err != nil {
 		return err
 	}
-	_, err := g.runContextLimited(ctx, workspacePath, 1<<20, "commit", "-m", message)
+	commit := []string{"commit", "-m", message}
+	// Git takes no paths while a merge or a cherry-pick is open: that commit is the whole index.
+	if !merging {
+		commit = append(append(commit, "--"), g.withRenameSources(ctx, workspacePath, paths)...)
+	}
+	_, err := g.runContextLimited(ctx, workspacePath, 1<<20, commit...)
 	if err != nil {
 		return partialOperationError{err: err, recovery: "Selected paths were staged but the commit did not complete; inspect the Git index before retrying."}
 	}
 	return nil
+}
+
+// withRenameSources adds the old path of each given file that is a staged rename, so both halves of the rename land in
+// one commit.
+func (g *GitAdapter) withRenameSources(ctx context.Context, workspacePath string, paths []string) []string {
+	status, err := g.StatusContext(ctx, "", workspacePath)
+	if err != nil {
+		return paths
+	}
+	out := append([]string{}, paths...)
+	for _, change := range status.Changes {
+		if change.Status == models.GitChangeRenamed && change.OldPath != "" && slices.Contains(paths, change.Path) {
+			out = append(out, change.OldPath)
+		}
+	}
+	return out
+}
+
+// onlyStaged refuses paths that leave another staged file out, because the commit of an open merge would take it too.
+func (g *GitAdapter) onlyStaged(ctx context.Context, workspacePath string, paths []string) error {
+	status, err := g.StatusContext(ctx, "", workspacePath)
+	if err != nil {
+		return err
+	}
+	for _, change := range status.Changes {
+		given := slices.ContainsFunc(paths, func(path string) bool {
+			return change.Path == path || strings.HasPrefix(change.Path, strings.TrimSuffix(path, "/")+"/")
+		})
+		if change.Staged && !given {
+			return fmt.Errorf("a merge is open, and its commit takes every staged file, also %s. Finish the merge first", change.Path)
+		}
+	}
+	return nil
+}
+
+func (g *GitAdapter) mergeOpen(ctx context.Context, workspacePath string) bool {
+	for _, head := range []string{"MERGE_HEAD", "CHERRY_PICK_HEAD"} {
+		if _, err := g.runContextLimited(ctx, workspacePath, 1<<16, "rev-parse", "--verify", "--quiet", head); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (g *GitAdapter) RevertPaths(workspacePath string, paths []string) error {

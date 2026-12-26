@@ -180,7 +180,7 @@ func TestARequestFromAChatStartsOnlyWhenAPersonStartsIt(t *testing.T) {
 	if key := startable(); key != "" {
 		t.Fatalf("%s starts on its own after a reset", key)
 	}
-	if _, err := service.StartTask(ctx, chat.ID, reset.Revision, "start", requestActor, ""); err != nil {
+	if _, err := service.StartTask(ctx, chat.ID, StartTaskInput{ExpectedRevision: reset.Revision, IdempotencyKey: "start"}, requestActor, ""); err != nil {
 		t.Fatal(err)
 	}
 	if key := startable(); key != chat.Source.Key {

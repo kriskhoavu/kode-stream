@@ -111,6 +111,14 @@ func (a *Adapter) Create(ctx context.Context, workspace models.WorkspaceConfig, 
 	return ports.Worktree{Path: path, Branch: branch, BaseCommit: base, StartPoint: start}, nil
 }
 
+func (a *Adapter) HoldingCommit(ctx context.Context, workspace models.WorkspaceConfig, commit, folder string) (string, bool) {
+	full, err := a.Git.RevParseContext(ctx, workspace.Path, commit)
+	if err != nil || !a.Git.HasFolderContext(ctx, workspace.Path, full, folder) {
+		return "", false
+	}
+	return full, true
+}
+
 func (a *Adapter) Remove(ctx context.Context, workspace models.WorkspaceConfig, path, branch string) error {
 	if err := a.inside(path); err != nil {
 		return err

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -256,9 +257,46 @@ func (st *step) buildChoices() []string {
 	return out
 }
 
+// plannerRan says whether a Planner was ever queued for the run.
+func plannerRan(ctx context.Context, repository domain.Repository, runID string) bool {
+	agentRuns, err := repository.ListAgentRuns(ctx, domain.AgentRunFilter{RunID: runID, Limit: 1000})
+	// A plan that cannot be proven untouched waits for the person.
+	return err != nil || slices.ContainsFunc(agentRuns, byPlanner)
+}
+
+func byPlanner(agentRun domain.AgentRun) bool { return agentRun.Role == domain.RolePlanner }
+
+// untouched says that the run still has the finished plan it started from: no Planner wrote in it.
+func (st *step) untouched() bool {
+	return st.run.AdoptedPlan && !slices.ContainsFunc(st.agentRuns, byPlanner) && !plannerRan(st.ctx, st.tx, st.run.ID)
+}
+
+// planRole is the first agent of a plan stage. An untouched adopted plan goes to its check, unless the stage carries
+// a change to make.
+func (st *step) planRole(stage domain.Stage) domain.Role {
+	if blocking, _ := brief.Blocking(stage.Findings); blocking == 0 && st.untouched() {
+		return domain.RolePlanReviewer
+	}
+	return domain.RolePlanner
+}
+
+// skipPlanApproval records that the plan needs no approval: a person started the run from it, and its check passed it
+// unchanged.
+func (st *step) skipPlanApproval() {
+	stage := domain.NewStage(st.run.ID, domain.StagePlanApproval, st.stage.Ordinal+1)
+	stage.State, stage.FinishedAt = domain.StageSkipped, &st.now
+	st.newStages = append(st.newStages, stage)
+	st.event(domain.EventStageFinished, stage.ID, map[string]any{"kind": stage.Kind, "state": stage.State})
+}
+
 func (st *step) pass() {
 	st.close()
 	next := domain.NextStage(st.stage.Kind, st.settings.For(st.run.WorkspaceID).RequireReview)
+	ordinal := st.stage.Ordinal + 1
+	if st.stage.Kind == domain.StagePlan && st.untouched() {
+		st.skipPlanApproval()
+		next, ordinal = domain.StageImplement, ordinal+1
+	}
 	if st.stage.Kind == domain.StageQA && st.stage.Reviewed {
 		next = domain.StageDraftPR
 	}
@@ -266,7 +304,7 @@ func (st *step) pass() {
 		st.finishRun()
 		return
 	}
-	stage := domain.NewStage(st.run.ID, next, st.stage.Ordinal+1)
+	stage := domain.NewStage(st.run.ID, next, ordinal)
 	st.enter(&stage)
 	st.newStages = append(st.newStages, stage)
 }
@@ -282,9 +320,9 @@ func (st *step) enter(stage *domain.Stage) {
 	switch stage.Kind {
 	case domain.StagePlan, domain.StageImplement:
 		stage.State, stage.Round, stage.StartedAt = domain.StageRunning, 1, &st.now
-		role := domain.RolePlanner
-		if stage.Kind == domain.StageImplement {
-			role = domain.RoleCoder
+		role := domain.RoleCoder
+		if stage.Kind == domain.StagePlan {
+			role = st.planRole(*stage)
 		}
 		agentRun := st.s.newAgentRun(st.run, *stage, role, st.settings, false)
 		stage.Engine, stage.Model = agentRun.Engine, agentRun.Model
@@ -293,6 +331,8 @@ func (st *step) enter(stage *domain.Stage) {
 		stage.State, stage.StartedAt = domain.StageAwaitingApproval, &st.now
 		summary := "The plan passed review."
 		if report := st.lastReport(domain.RolePlanner); report != nil && report.Summary != "" {
+			summary = report.Summary
+		} else if report := st.lastReport(domain.RolePlanReviewer); st.run.AdoptedPlan && report != nil && report.Summary != "" {
 			summary = report.Summary
 		}
 		st.request(domain.GatePlan, *stage, summary)
@@ -377,6 +417,9 @@ func (st *step) advance(agentRun domain.AgentRun) {
 
 func (st *step) review(agentRun domain.AgentRun) {
 	report := agentRun.Report
+	if agentRun.Role == domain.RolePlanReviewer && report.Difficulty != "" && st.untouched() {
+		st.run.Difficulty = report.Difficulty
+	}
 	blocking, advisory := brief.Blocking(report.Findings)
 	round := st.round(st.stage.Round)
 	for _, finding := range report.Findings {

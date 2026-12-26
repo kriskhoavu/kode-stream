@@ -69,7 +69,7 @@ func (s *Service) CreateRequest(ctx context.Context, input CreateRequestInput, a
 		task.Body = ""
 		return task, created, nil
 	}
-	task, err = s.StartTask(ctx, task.ID, task.Revision, idempotencyKey, actor, channel)
+	task, err = s.StartTask(ctx, task.ID, StartTaskInput{ExpectedRevision: task.Revision, IdempotencyKey: idempotencyKey}, actor, channel)
 	return task, created, err
 }
 

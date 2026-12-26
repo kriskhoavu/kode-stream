@@ -5,7 +5,9 @@ import type { HarnessController } from '../harness/useHarness';
 import { plainError } from '../harness/useHarness';
 import { agentRoleLabels, workerLabel } from '../harness/vocabulary';
 import { ModalLayer } from '../../components/ModalLayer';
-import { Bot, Clock3, GitBranch, Play, UserCheck } from 'lucide-react';
+import { useCapability } from '../../app/runtimeCapabilities';
+import { PlanProblem, useReadyPlan } from './useReadyPlan';
+import { Bot, Clock3, FileCheck2, GitBranch, Play, UserCheck } from 'lucide-react';
 import './runWithHarness.css';
 
 // The run's steps in order: an agent's step names its role and model, a person's step what they decide.
@@ -26,8 +28,14 @@ export function harnessBranchFor(key: string): string {
 	return `harness/${slug || 'task'}-…`;
 }
 
+// The folder of the key's plan on the checkout. A plan on another branch stays with the server, which finds it there.
+function planOnCheckout(item: ItemSummary | undefined, key: string): string | undefined {
+	return item && item.sourceMode !== 'snapshot' && item.identifier?.trim().toLowerCase() === key.toLowerCase() && item.itemPath || undefined;
+}
+
 // RunWithHarnessDialog says how a headless run goes before one starts. It hands a card over as a new task, or with
-// `task` starts one that is already in the Task Queue.
+// `task` starts one that is already in the Task Queue. A key with a plan on the checkout starts from that plan: the
+// dialog commits the plan's folder first, when a file of it is not committed.
 export function RunWithHarnessDialog({ item, task: queued, workspace, harness, onClose, onStarted }: ({ item: ItemSummary; task?: HarnessTask } | { item?: undefined; task: HarnessTask }) & {
 	workspace?: WorkspaceConfig;
 	harness: HarnessController;
@@ -49,29 +57,41 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 	}, [harness.client]);
 	const key = (queued ? queued.source.key : item?.identifier ?? '').trim();
 	const title = queued?.title ?? item?.title ?? '';
+	const gitAllowed = useCapability('git');
+	const planPath = planOnCheckout(item, key);
+	const ready = useReadyPlan(item?.workspaceId ?? '', gitAllowed ? planPath : undefined);
+	const [planMessage, setPlanMessage] = useState<string | undefined>();
+	const message = planMessage ?? `${key}: Plan ${title}`;
+	const uncommitted = ready.plan?.changes ?? [];
+	const conflicted = uncommitted.some((change) => change.conflict);
+	// Without a plan on the checkout, a queued task still starts from the plan it holds.
+	const startsFrom = planPath ? ready.plan : queued?.plan;
+	const adopts = Boolean(planPath || queued?.plan);
+	const planBlocks = Boolean(planPath) && (!ready.plan || conflicted || (uncommitted.length > 0 && !message.trim()));
 	const asks = askQuestions ?? queued?.askQuestions ?? settings?.askQuestions ?? true;
 	const submit = async () => {
 		setBusy(true);
 		setError('');
 		try {
+			const plan = planPath ? await ready.commitPlan(message.trim()) : undefined;
 			if (queued) {
 				if (settings && asks !== (queued.askQuestions ?? settings.askQuestions)) await harness.setQuestions(queued, asks);
-				await harness.start(queued);
+				await harness.start(queued, plan);
 				onStarted(queued);
 				return;
 			}
 			if (!item) return;
-			const task = await harness.createTask({ workspaceId: item.workspaceId, key, title: item.title, body: item.description ?? '', startNow });
+			const task = await harness.createTask({ workspaceId: item.workspaceId, key, title: item.title, body: item.description ?? '', startNow, plan });
 			if (settings && asks !== settings.askQuestions) await harness.setQuestions(task, asks);
 			onStarted(task);
 		} catch (caught) {
-			setError(plainError(caught, queued ? 'Headless could not start this task.' : 'Headless could not take this card.'));
+			setError(caught instanceof PlanProblem ? caught.message : plainError(caught, queued ? 'Headless could not start this task.' : 'Headless could not take this card.'));
 			setBusy(false);
 		}
 	};
 	const baseline = workspace?.baselineBranch || 'the baseline';
 	const personStep = (step: 'plan' | 'handoff') => step === 'plan'
-		? { title: 'You approve the plan', note: 'Always, before any code is written.' }
+		? { title: 'You approve the plan', note: adopts ? 'Only if the check sends the plan back.' : 'Always, before any code is written.' }
 		: settings?.requireReview === false
 			? { title: 'The draft pull request opens', note: 'Without asking, once the code passes its check.' }
 			: { title: 'You try it, then hand it off', note: 'In a session of your own. You can send it back.' };
@@ -96,6 +116,9 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 										const { title, note } = personStep(step.person);
 										return <li key={index} className="rwh-step rwh-step-person"><span className="rwh-dot" aria-hidden="true"><UserCheck size={13} /></span><span className="rwh-step-text"><strong>{title}</strong><small>{note}</small></span></li>;
 									}
+									if (step.role === 'planner' && adopts) {
+										return <li key={index} className="rwh-step rwh-step-skipped"><span className="rwh-dot" aria-hidden="true" /><span className="rwh-step-text"><strong>{step.does}</strong><small>Skipped · the plan is ready</small></span></li>;
+									}
 									const policy = settings?.modelPolicy[step.role];
 									return (
 										<li key={index} className="rwh-step">
@@ -113,8 +136,26 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 							<section className="rwh-card" aria-label="Branch">
 								<h3 className="rwh-label">Branch</h3>
 								<p className="rwh-branch"><GitBranch size={14} aria-hidden="true" /><code>{harnessBranchFor(key)}</code></p>
-								<small>From <code>{baseline}</code>. Headless never pushes to it.</small>
+								{!adopts
+									? <small>From <code>{baseline}</code>. Headless never pushes to it.</small>
+									: startsFrom
+										? <small>From <code>{startsFrom.branch || 'a detached checkout'}</code> at <code>{startsFrom.commit.slice(0, 7)}</code>{uncommitted.length > 0 && ', after Start commits the plan'}. Headless never pushes to it.</small>
+										: <small>From the commit that holds the plan.</small>}
 							</section>
+							{adopts && <section className="rwh-card" aria-label="Plan">
+								<h3 className="rwh-label">Plan</h3>
+								<p className="rwh-branch"><FileCheck2 size={14} aria-hidden="true" /><code>{planPath ?? queued?.plan?.path}</code></p>
+								{planPath && !gitAllowed && <small>Git is off on this server, so Headless cannot start from this plan here. Commit <code>{planPath}</code> on your own machine.</small>}
+								{planPath && gitAllowed && !ready.plan && !ready.problem && <small>Reading the plan from Git…</small>}
+								{ready.problem && <small role="alert">{ready.problem}</small>}
+								{uncommitted.length > 0 && <>
+									<small>{conflicted ? 'A file of the plan has a conflict. Resolve it first.' : `Not committed yet. ${startNow || queued ? 'Start' : 'Queueing'} commits this folder alone:`}</small>
+									<ul className="rwh-files" aria-label="Plan files not committed">
+										{uncommitted.map((change) => <li key={`${change.status}-${change.path}`}><span>{change.status}</span><code title={change.path}>{planPath && change.path.startsWith(`${planPath}/`) ? change.path.slice(planPath.length + 1) : change.path}</code></li>)}
+									</ul>
+									<label className="rwh-message"><span>Commit message</span><input type="text" value={message} maxLength={200} onChange={(event) => setPlanMessage(event.target.value)} /></label>
+								</>}
+							</section>}
 							<label className="rwh-card rwh-switch">
 								<span className="rwh-switch-text"><strong>Questions</strong><small>The agents may stop and ask me when they cannot decide alone</small></span>
 								<input type="checkbox" role="switch" checked={asks} onChange={(event) => setAskQuestions(event.target.checked)} />
@@ -124,7 +165,7 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 								<label className={startNow ? 'rwh-choice on' : 'rwh-choice'}>
 									<input type="radio" name="run-when" checked={startNow} onChange={() => setStartNow(true)} />
 									<Play size={15} aria-hidden="true" />
-									<span><strong>Start now</strong><small>The next free Planner takes it</small></span>
+									<span><strong>Start now</strong><small>The next free {agentRoleLabels[adopts ? 'plan_reviewer' : 'planner']} takes it</small></span>
 								</label>
 								<label className={!startNow ? 'rwh-choice on' : 'rwh-choice'}>
 									<input type="radio" name="run-when" checked={!startNow} onChange={() => setStartNow(false)} />
@@ -139,7 +180,7 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 						<small className="hx-muted">Models and approvals are set for every task in Settings, Headless.</small>
 						<span className="rwh-actions">
 							<button className="ghost" type="button" onClick={onClose}>Cancel</button>
-							<button className="primary" type="submit" disabled={busy || !key}><Bot size={15} aria-hidden="true" /> {busy ? (queued ? 'Starting…' : 'Handing over…') : queued || startNow ? 'Run headless' : 'Add to the Task Queue'}</button>
+							<button className="primary" type="submit" disabled={busy || !key || planBlocks}><Bot size={15} aria-hidden="true" /> {busy ? (queued ? 'Starting…' : 'Handing over…') : queued || startNow ? 'Run headless' : 'Add to the Task Queue'}</button>
 						</span>
 					</footer>
 				</form>

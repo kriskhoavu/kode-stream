@@ -47,6 +47,37 @@ describe('pipeline model', () => {
 		expect(plan?.cards[0].status).toBe('working');
 	});
 
+	it('skips Plan for a run from a ready plan, and works on it again when the check sends it back', async () => {
+		const run = await detail('run-pm-02');
+		const planStage = run.stages.find((stage) => stage.kind === 'plan');
+		const check = run.agentRuns.find((agentRun) => agentRun.role === 'plan_reviewer');
+		const planner = run.agentRuns.find((agentRun) => agentRun.role === 'planner');
+		if (!planStage || !check || !planner) throw new Error('fixture has no plan stage');
+		run.run.adoptedPlan = true;
+		run.stages = [{ ...planStage, state: 'running', round: 1 }];
+		run.approvals = [];
+		run.agentRuns = [{ ...check, round: 1, state: 'running' }];
+		const cards = (model: ReturnType<typeof pipelineModel>) => Object.fromEntries(model.groups.flatMap((group) => group.cards).map((card) => [card.id, card]));
+
+		let shown = cards(pipelineModel(run));
+		expect(shown.plan).toMatchObject({ status: 'skipped', meta: ['not needed'] });
+		expect(shown.plan.rounds).toBeUndefined();
+		expect(shown.plan_check).toMatchObject({ status: 'working', current: true });
+		expect(shown.approval).toMatchObject({ status: 'not_started', meta: ['only if the plan changes'] });
+		expect(shown.build.meta).toEqual(['after Plan check']);
+
+		const sentBack = { ...run, stages: [{ ...planStage, state: 'running' as const, round: 2 }], agentRuns: [{ ...check, round: 1, state: 'succeeded' as const, verdict: 'changes_requested' as const, blocking: 1 }, { ...planner, round: 2, state: 'running' as const }] };
+		shown = cards(pipelineModel(sentBack));
+		expect(shown.plan).toMatchObject({ status: 'working', current: true });
+		expect(shown.approval.meta).toEqual(['after Plan check']);
+
+		run.stages = [{ ...planStage, state: 'passed', round: 1 }, { ...planStage, id: 'stg-approval', kind: 'plan_approval', ordinal: 1, maxRounds: 1, round: 0, state: 'skipped' }];
+		run.agentRuns = [{ ...check, round: 1, state: 'succeeded', verdict: 'approve' }];
+		shown = cards(pipelineModel(run));
+		expect(shown.plan.status).toBe('skipped');
+		expect(shown.approval).toMatchObject({ status: 'skipped', meta: ['not needed'] });
+	});
+
 	it('groups the ledger by stage and names each round', async () => {
 		const groups = ledgerGroups(await detail('run-pm-02'));
 		expect(groups.map((group) => group.title)).toEqual(['Plan', 'Build']);

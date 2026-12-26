@@ -36,6 +36,9 @@ export interface HarnessTaskSource {
 /** One task read by id carries its untrusted text. A list never does. */
 export interface HarnessTaskDetail extends HarnessTask { body?: string }
 
+/** The finished plan a start was given: its folder, the commit that holds it and the branch that showed it. */
+export interface HarnessTaskPlan { path: string; commit: string; branch?: string }
+
 export interface HarnessTask {
   id: string;
   workspaceId: string;
@@ -51,6 +54,8 @@ export interface HarnessTask {
   startRequested?: boolean;
   /** Where the task was asked for, when a person asked for it. */
   channel?: HarnessChannel;
+  /** Its next run starts from this plan, and no Planner writes another. */
+  plan?: HarnessTaskPlan;
   /** A reset took its runs away, and none has started since. */
   resetAt?: string;
   /** Null or absent follows the workspace, then the settings. */
@@ -69,7 +74,7 @@ export interface HarnessTask {
   updatedAt?: string;
 }
 
-export interface HarnessCreateTaskInput { workspaceId: string; key: string; title: string; body?: string; url?: string; startNow?: boolean; idempotencyKey: string }
+export interface HarnessCreateTaskInput { workspaceId: string; key: string; title: string; body?: string; url?: string; startNow?: boolean; plan?: HarnessTaskPlan; idempotencyKey: string }
 
 export interface HarnessRunFile { path: string; status: 'added' | 'modified' | 'deleted'; content: string; truncated?: boolean }
 export interface HarnessRunFileDiff { path: string; diff: string; truncated: boolean; from: 'worktree' | 'branch' | '' }
@@ -147,6 +152,8 @@ export interface HarnessRun {
   totals: HarnessTotals;
   prUrl?: string;
   remoteBranch?: string;
+  /** The run started from a finished plan, so its first agent is the plan check. */
+  adoptedPlan?: boolean;
   startedAt: string;
   finishedAt?: string;
   revision: number;

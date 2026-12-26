@@ -386,7 +386,7 @@ Evidence: `internal/ai/ai_chat_settings.go:9`, `internal/ai/ai_chat_settings.go:
 
 [live] At start, a chat that still says `answering` becomes `interrupted`. A chat that was `asking` says `answering` in the store. Evidence: `internal/chat/service.go:86`.
 
-[live] At a stop signal, the server closes its HTTP connections, then the chats (up to 10 seconds), the harness (up to 10 seconds), the interactive sessions and the store. Closing the chats ends their processes and marks them `interrupted`. Evidence: `internal/server/server.go:431`, `internal/server/server.go:347`, `internal/chat/service.go:126`.
+[live] At a stop signal, the server closes its HTTP connections, then the chats (up to 10 seconds), the harness (up to 10 seconds), the interactive sessions and the store. Closing the chats ends their processes and marks them `interrupted`. Evidence: `internal/server/server.go:435`, `internal/server/server.go:351`, `internal/chat/service.go:126`.
 
 [live] Ending a turn signals its process group and kills it after 5 seconds. Evidence: `internal/cliprocess/cliprocess.go:15`, `internal/cliprocess/cliprocess.go:49`.
 
@@ -409,7 +409,7 @@ Evidence: `internal/chat/service.go:248`, `internal/chat/service.go:311`, `inter
 <!-- chunkId: workspace-chat-reference-gates -->
 <!-- keywords: start route, decide route, dashboard channel, approval, gate card -->
 
-[live] The chat page has no route of its own for a task. **Start** on a task card calls `POST /api/harness/tasks/{id}/start`, and a gate card calls `POST /api/harness/approvals/{id}/decide`. The harness records both as the person on channel `dashboard`, as it does for the board. See [[platform-harness-reference]]. Evidence: `internal/server/api/harness_task_handlers.go:116`, `internal/server/api/harness_run_handlers.go:40`.
+[live] The chat page has no route of its own for a task. **Start** on a task card calls `POST /api/harness/tasks/{id}/start`, and a gate card calls `POST /api/harness/approvals/{id}/decide`. The harness records both as the person on channel `dashboard`, as it does for the board. See [[platform-harness-reference]]. Evidence: `internal/server/api/harness_task_handlers.go:130`, `internal/server/api/harness_run_handlers.go:40`.
 
 ## Not supported
 <!-- chunkId: workspace-chat-reference-not-supported -->

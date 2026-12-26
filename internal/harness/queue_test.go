@@ -91,11 +91,11 @@ func TestPinPriorityDismissAndStartChangeTheQueue(t *testing.T) {
 	}
 
 	high, _, _ := repository.FindTaskBySource(ctx, "", domain.SourceJira, "PM-2")
-	started, err := service.StartTask(ctx, high.ID, high.Revision, "start-key", domain.Actor{ActorID: "local", DisplayName: "Local user"}, domain.ChannelDashboard)
+	started, err := service.StartTask(ctx, high.ID, StartTaskInput{ExpectedRevision: high.Revision, IdempotencyKey: "start-key"}, domain.Actor{ActorID: "local", DisplayName: "Local user"}, domain.ChannelDashboard)
 	if err != nil || !started.StartRequested {
 		t.Fatalf("started = %#v err=%v", started, err)
 	}
-	replay, err := service.StartTask(ctx, high.ID, 0, "start-key", domain.Actor{}, domain.ChannelDashboard)
+	replay, err := service.StartTask(ctx, high.ID, StartTaskInput{IdempotencyKey: "start-key"}, domain.Actor{}, domain.ChannelDashboard)
 	if err != nil || replay.Revision != started.Revision {
 		t.Fatalf("replay = %#v err=%v", replay, err)
 	}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { ApiError } from '../../shared/api';
 import { newIdempotencyKey } from '../../shared/api/idempotency';
-import type { HarnessApproval, HarnessCreateTaskInput, HarnessDecision, HarnessRoleId, HarnessTask, HarnessRun } from '../../lib/types';
+import type { HarnessApproval, HarnessCreateTaskInput, HarnessDecision, HarnessRoleId, HarnessTask, HarnessTaskPlan, HarnessRun } from '../../lib/types';
 import type { HarnessClient } from './harnessClient';
 import { harnessReducer, initialHarnessState, startOfDay } from './harnessState';
 import type { HarnessAction, HarnessState } from './harnessState';
@@ -16,7 +16,7 @@ export interface HarnessController {
 	reject: (approval: HarnessApproval, reason: string, decision?: 'reject' | 'replan') => Promise<void>;
 	pin: (task: HarnessTask, pinned: boolean) => Promise<void>;
 	setPriority: (task: HarnessTask, input: { priorityOverride?: number; before?: string }) => Promise<void>;
-	start: (task: HarnessTask) => Promise<void>;
+	start: (task: HarnessTask, plan?: HarnessTaskPlan) => Promise<void>;
 	createTask: (input: Omit<HarnessCreateTaskInput, 'idempotencyKey'>) => Promise<HarnessTask>;
 	removeTask: (task: HarnessTask) => Promise<void>;
 	resetTask: (task: HarnessTask) => Promise<void>;
@@ -95,7 +95,7 @@ export function useHarness(client: HarnessClient, enabled = true): HarnessContro
 
 	const pin = useCallback((task: HarnessTask, pinned: boolean) => saveTask(() => client.pin(task, pinned)), [client, saveTask]);
 	const setPriority = useCallback((task: HarnessTask, input: { priorityOverride?: number; before?: string }) => saveTask(() => client.setPriority(task, input)), [client, saveTask]);
-	const start = useCallback((task: HarnessTask) => saveTask(() => client.start(task, newIdempotencyKey())), [client, saveTask]);
+	const start = useCallback((task: HarnessTask, plan?: HarnessTaskPlan) => saveTask(() => client.start(task, newIdempotencyKey(), plan)), [client, saveTask]);
 	const setQuestions = useCallback((task: HarnessTask, askQuestions: boolean | null) => saveTask(() => client.setQuestions(task, askQuestions)), [client, saveTask]);
 	const createTask = useCallback(async (input: Omit<HarnessCreateTaskInput, 'idempotencyKey'>) => {
 		if (!client.createTask) throw new Error('Headless cannot take a card here.');
@@ -149,7 +149,7 @@ export function useHarness(client: HarnessClient, enabled = true): HarnessContro
 export function plainError(error: unknown, fallback: string): string {
 	if (error instanceof ApiError) {
 		if (error.status === 503) return error.recoveryHint ? `${error.message} ${error.recoveryHint}` : error.message;
-		if (error.status === 409) return 'Someone changed this first. The page now shows the latest.';
+		if (error.status === 409 && error.code !== 'plan_not_committed') return 'Someone changed this first. The page now shows the latest.';
 		return error.message || fallback;
 	}
 	return fallback;

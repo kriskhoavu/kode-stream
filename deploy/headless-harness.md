@@ -139,8 +139,8 @@ workspaces:
 This `coder` needs an image whose `ENGINES` names `codex`.
 
 `autoStart: true` starts each task the sources find. `askQuestions: false` lets a run go on with nobody to answer: an
-agent takes the best option itself, and its choices show at plan approval and at Review. A person still approves the
-plan.
+agent takes the best option itself, and its choices show at plan approval and at Review. A person still approves a
+plan that the Planner wrote.
 
 ## Adding A Repository
 

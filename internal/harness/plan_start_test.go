@@ -21,6 +21,11 @@ func (f fakePlans) PlanOnBranch(context.Context, string, string) (ports.PlanOnBr
 	return f.plan, f.found, nil
 }
 
+// PlanAt shows the plan at its own folder.
+func (f fakePlans) PlanAt(_ context.Context, _, _, path string) (string, bool, error) {
+	return f.plan.Branch, f.plan.Path != "" && f.plan.Path == path, nil
+}
+
 // commitPlanBranch commits a plan for PM-7 on feature/PM-7 and returns to main.
 func commitPlanBranch(t *testing.T, repo string) string {
 	t.Helper()

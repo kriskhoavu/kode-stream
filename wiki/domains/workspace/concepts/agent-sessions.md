@@ -41,7 +41,7 @@ A harness agent is never a session record, and an interactive session is never p
 <!-- chunkId: workspace-agent-sessions-harness -->
 <!-- keywords: planner, checker, builder, worktree, headless -->
 
-[live] The harness starts one harness session per round: a Planner writes the plan, a Checker reviews it, a Builder writes the code, and a Checker reviews the change. Each runs headless in the run's worktree, so it never touches the person's checkout. A person steers the run by answering questions and deciding at its gates. Evidence: `internal/harness/adapters/engine/claudecode/claudecode.go:56`, `internal/harness/adapters/engine/codex/codex.go:61`, `internal/harness/adapters/engine/opencode/opencode.go:60`. See [[platform-harness]].
+[live] The harness starts one harness session per round: a Planner writes the plan, a Checker reviews it (a run from a ready plan starts there), a Builder writes the code, and a Checker reviews the change. Each runs headless in the run's worktree, so it never touches the person's checkout. A person steers the run by answering questions and deciding at its gates. Evidence: `internal/harness/adapters/engine/claudecode/claudecode.go:56`, `internal/harness/adapters/engine/codex/codex.go:61`, `internal/harness/adapters/engine/opencode/opencode.go:60`. See [[platform-harness]].
 
 ## Chats
 <!-- chunkId: workspace-agent-sessions-chat -->

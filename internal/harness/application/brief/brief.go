@@ -34,15 +34,17 @@ type Input struct {
 	PlanPath      string
 	StartBranch   string
 	ContinuedPlan string
-	Subtasks      []string
-	Findings      []domain.Finding
-	Requests      []domain.Finding
-	Answers       []domain.Answer
-	Scope         []string
-	GateCommands  []string
-	LogTail       string
-	Reminder      bool
-	ReadyCheck    bool
+	// AdoptedPlan is set for the plan check of a finished plan that no Planner touched.
+	AdoptedPlan  bool
+	Subtasks     []string
+	Findings     []domain.Finding
+	Requests     []domain.Finding
+	Answers      []domain.Answer
+	Scope        []string
+	GateCommands []string
+	LogTail      string
+	Reminder     bool
+	ReadyCheck   bool
 	// DecideAlone is set when nobody answers questions during the run: the agent takes the best option and records it.
 	DecideAlone bool
 	Procedure   Procedure
@@ -92,7 +94,7 @@ func goal(input Input) string {
 		}
 		return "Write an implementation plan for the issue below. Follow the repository's existing plan folders: find one under `plans/` and use its shape, by default `plans/platform/" + input.Task.Key + "/` with a `plan.yaml`, a `README.md` and an `implementation-plan.md` listing phases, each with its files, one verification command and a commit subject. Do not implement anything.\n"
 	case domain.RolePlanReviewer:
-		return "Review the plan in `" + nonEmpty(input.PlanPath, "plans/") + "` for the issue below. Approve it only if a developer could implement it from the plan alone, every phase has one verification command, and nothing in it crosses a boundary the repository's AGENTS.md or CLAUDE.md sets.\n"
+		return "Review the plan in `" + nonEmpty(input.PlanPath, "plans/") + "` for the issue below. Approve it only if a developer could implement it from the plan alone, every phase has one verification command, and nothing in it crosses a boundary the repository's AGENTS.md or CLAUDE.md sets.\n" + adoptedGoal(input)
 	case domain.RoleCoder:
 		return "Implement the approved plan for the issue below, phase by phase, and make its verification commands pass.\n"
 	case domain.RoleCodeReviewer:
@@ -102,6 +104,13 @@ func goal(input Input) string {
 		return "The verification commands failed after the build. Find the cause and fix it with the smallest change that makes them pass.\n"
 	}
 	return ""
+}
+
+func adoptedGoal(input Input) string {
+	if !input.AdoptedPlan {
+		return ""
+	}
+	return "A person or an earlier session wrote this plan. If you approve it, the build starts from it with no other approval.\n"
 }
 
 func readiness(input Input) string {
@@ -159,6 +168,9 @@ func deliverable(input Input) string {
 	case domain.RolePlanner:
 		return common + "- `planPath`: the plan folder you wrote\n- `difficulty`: `low`, `medium` or `high`\n- `subtasks`: one line per phase\n"
 	case domain.RolePlanReviewer, domain.RoleCodeReviewer:
+		if input.AdoptedPlan {
+			common = strings.Replace(common, "- `summary`: what you did,", "- `summary`: what the plan does, for the person who reads it on the run,", 1) + "- `difficulty`: how hard the plan is to build, `low`, `medium` or `high`\n"
+		}
 		return common + "- `verdict`: `approve` or `changes_requested`\n- `findings`: each `{severity: blocking|advisory, title, path, line, detail}`; detail at most 800 characters\n"
 	case domain.RoleCoder, domain.RoleQAFixer:
 		return common + "- `filesChanged`: every path you changed\n- `gate`: `{command, passed}` for the verification you ran\n- `planDrift`: anything you did that the plan did not say, as one text, or empty\n"

@@ -42,6 +42,8 @@ function stubBoard(options: { enabled?: boolean } = {}) {
 		if (url.startsWith('/api/workspaces/ws/claude-transcripts')) return Promise.resolve(response([]));
 		if (url === '/api/saved-filters') return Promise.resolve(response([]));
 		if (url === '/api/workspaces/ws/git/branches') return Promise.resolve(response({ workspaceId: 'ws', current: 'main', branches: ['main'] }));
+		if (url === '/api/workspaces/ws/git/status') return Promise.resolve(response({ workspaceId: 'ws', branch: 'main', ahead: 0, behind: 0, dirty: false, conflicted: false, changes: [] }));
+		if (url === '/api/workspaces/ws/git/activity?limit=1') return Promise.resolve(response([{ commit: 'c0ffee1', committedAt: '2026-10-03T00:00:00Z', author: 'A', message: 'PM-2: Plan', paths: [] }]));
 		return Promise.resolve(response({}));
 	});
 	vi.stubGlobal('fetch', fetchMock);
@@ -328,10 +330,11 @@ describe('WorkstreamPage runs a card with Headless', () => {
 		const quietCard = (await screen.findByText('Quiet card')).closest('.plan-card')!;
 		fireEvent.click(within(quietCard as HTMLElement).getByRole('button', { name: 'Run headless' }));
 		const dialog = await screen.findByRole('dialog', { name: 'Run PM-2 headless' });
+		await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Run headless' })).toBeEnabled());
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Run headless' }));
 		await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url) === '/api/harness/tasks' && init?.method === 'POST')).toBe(true));
 		const body = JSON.parse(String(fetchMock.mock.calls.find(([url, init]) => String(url) === '/api/harness/tasks' && init?.method === 'POST')?.[1]?.body));
-		expect(body).toMatchObject({ workspaceId: 'ws', key: 'PM-2', title: 'Quiet card', startNow: true });
+		expect(body).toMatchObject({ workspaceId: 'ws', key: 'PM-2', title: 'Quiet card', startNow: true, plan: { path: 'plans/platform/PM-2', commit: 'c0ffee1' } });
 		expect(typeof body.idempotencyKey).toBe('string');
 	});
 });

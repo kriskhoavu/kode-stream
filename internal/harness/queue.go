@@ -3,7 +3,9 @@ package harness
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
+	"regexp"
 	"strings"
 
 	"kode-stream/internal/harness/application/queue"
@@ -183,8 +185,16 @@ func (s *Service) SetTaskQuestions(ctx context.Context, id string, ask *bool, ex
 	})
 }
 
-func (s *Service) StartTask(ctx context.Context, id string, expectedRevision int64, idempotencyKey string, actor domain.Actor, channel domain.Channel) (domain.Task, error) {
-	idempotencyKey = strings.TrimSpace(idempotencyKey)
+type StartTaskInput struct {
+	ExpectedRevision int64
+	IdempotencyKey   string
+	// Plan is the finished plan the run starts from. Without one the task keeps the plan it holds.
+	Plan *domain.TaskPlan
+}
+
+// StartTask checks the plan it is given before it takes the start.
+func (s *Service) StartTask(ctx context.Context, id string, input StartTaskInput, actor domain.Actor, channel domain.Channel) (domain.Task, error) {
+	idempotencyKey := strings.TrimSpace(input.IdempotencyKey)
 	if len(idempotencyKey) > 200 {
 		return domain.Task{}, domain.Invalid("idempotencyKey is longer than 200 characters")
 	}
@@ -200,6 +210,16 @@ func (s *Service) StartTask(ctx context.Context, id string, expectedRevision int
 			return task, err
 		}
 	}
+	var plan *domain.TaskPlan
+	if input.Plan != nil {
+		task, err := s.repository.GetTask(ctx, id)
+		if err != nil {
+			return domain.Task{}, err
+		}
+		if plan, err = s.checkPlan(ctx, task.WorkspaceID, task.Source.Key, *input.Plan); err != nil {
+			return domain.Task{}, err
+		}
+	}
 	if channel == "" {
 		channel = domain.ChannelDashboard
 	}
@@ -210,17 +230,28 @@ func (s *Service) StartTask(ctx context.Context, id string, expectedRevision int
 		if err != nil {
 			return err
 		}
-		if task.Revision != expectedRevision {
+		if task.Revision != input.ExpectedRevision {
 			return domain.ErrStateMoved
 		}
 		if !domain.TaskStartable(task.State) {
 			return domain.IllegalTransitionError{Entity: "task", From: string(task.State), To: "started"}
 		}
-		if task.StartRequested && task.State != domain.TaskCancelled {
+		requested := task.StartRequested && task.State != domain.TaskCancelled
+		if requested && plan == nil {
 			saved = task
 			return nil
 		}
 		expect := domain.Expect{State: string(task.State), Revision: task.Revision}
+		if plan != nil {
+			task.Plan = plan
+		}
+		if requested {
+			task.UpdatedAt = s.now()
+			if saved, err = tx.SaveTask(ctx, task, expect); err != nil {
+				return err
+			}
+			return record(planHeld(saved, actor))
+		}
 		task.StartRequested = true
 		if task.State == domain.TaskDiscovered || task.State == domain.TaskCancelled {
 			task.State = domain.TaskRanked
@@ -239,7 +270,7 @@ func (s *Service) StartTask(ctx context.Context, id string, expectedRevision int
 		if err := record(domain.Event{Kind: domain.EventApprovalDecided, TaskID: task.ID, ApprovalID: approval.ID, Actor: actorOrNil(actor), Payload: payload(map[string]any{"gate": approval.Gate, "decision": "approve", "channel": channel})}); err != nil {
 			return err
 		}
-		return record(domain.Event{Kind: domain.EventTaskUpdated, TaskID: task.ID, Actor: actorOrNil(actor), Payload: payload(map[string]any{"state": saved.State, "startRequested": true})})
+		return record(domain.Event{Kind: domain.EventTaskUpdated, TaskID: task.ID, Actor: actorOrNil(actor), Payload: payload(map[string]any{"state": saved.State, "startRequested": true, "plan": saved.Plan})})
 	})
 	if err != nil {
 		return domain.Task{}, err
@@ -247,6 +278,43 @@ func (s *Service) StartTask(ctx context.Context, id string, expectedRevision int
 	saved.Body = ""
 	s.wakeWork()
 	return saved, nil
+}
+
+func planHeld(task domain.Task, actor domain.Actor) domain.Event {
+	return domain.Event{Kind: domain.EventTaskUpdated, TaskID: task.ID, Actor: actorOrNil(actor), Payload: payload(map[string]any{"state": task.State, "plan": task.Plan})}
+}
+
+var commitName = regexp.MustCompile(`^[0-9a-fA-F]{7,64}$`)
+
+// checkPlan refuses a plan that is no plan folder of the key, or a commit that does not hold it. It answers with the
+// commit's full name and the branch that shows the plan.
+func (s *Service) checkPlan(ctx context.Context, workspaceID, key string, plan domain.TaskPlan) (*domain.TaskPlan, error) {
+	folder := strings.TrimSuffix(strings.TrimSpace(plan.Path), "/")
+	notFound := domain.PlanError{Kind: domain.ErrPlanNotFound, Message: fmt.Sprintf("%q is not a plan folder of %s.", folder, key)}
+	if s.plans == nil || s.workspaces == nil || s.worktrees == nil || folder == "" {
+		return nil, notFound
+	}
+	workspace, found, err := s.workspaces.Get(workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, notFound
+	}
+	branch, found, err := s.plans.PlanAt(ctx, workspaceID, key, folder)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, notFound
+	}
+	commit := strings.TrimSpace(plan.Commit)
+	if commitName.MatchString(commit) {
+		if full, held := s.worktrees.HoldingCommit(ctx, workspace, commit, folder); held {
+			return &domain.TaskPlan{Path: folder, Commit: full, Branch: branch}, nil
+		}
+	}
+	return nil, domain.PlanError{Kind: domain.ErrPlanNotCommitted, Message: fmt.Sprintf("Commit %q does not hold %s. Commit the plan, then start again.", commit, folder)}
 }
 
 func (s *Service) PollNow(ctx context.Context, workspaceID string) ([]SourceHealth, error) {
@@ -364,6 +432,8 @@ type CreateTaskInput struct {
 	URL            string
 	StartNow       bool
 	IdempotencyKey string
+	// Plan is the finished plan the task's run starts from.
+	Plan *domain.TaskPlan
 }
 
 func (s *Service) CreateTask(ctx context.Context, input CreateTaskInput, actor domain.Actor, channel domain.Channel) (domain.Task, error) {
@@ -390,6 +460,12 @@ func (s *Service) CreateTask(ctx context.Context, input CreateTaskInput, actor d
 	if err != nil {
 		return domain.Task{}, err
 	}
+	var plan *domain.TaskPlan
+	if input.Plan != nil && (!found || domain.TaskStartable(existing.State) && existing.WorkspaceID == workspaceID) {
+		if plan, err = s.checkPlan(ctx, workspaceID, key, *input.Plan); err != nil {
+			return domain.Task{}, err
+		}
+	}
 	var task domain.Task
 	switch {
 	case found && domain.TaskTerminal(existing.State):
@@ -404,7 +480,7 @@ func (s *Service) CreateTask(ctx context.Context, input CreateTaskInput, actor d
 		task = domain.Task{
 			ID: domain.NewID("tsk"), WorkspaceID: workspaceID, Source: domain.Source{Kind: domain.SourceJira, Key: boundedText(key, 256), URL: boundedText(strings.TrimSpace(input.URL), 2048), Labels: []string{}},
 			Title: title, Body: boundedText(input.Body, domain.MaxTaskBodyBytes), State: domain.TaskRanked, ScoreReasons: []string{}, DependsOn: []string{},
-			DiscoveredAt: now, UpdatedAt: now,
+			Plan: plan, DiscoveredAt: now, UpdatedAt: now,
 		}
 		s.rescore(settings, &task)
 		if err := s.repository.InsertTask(ctx, task); err != nil {
@@ -412,9 +488,18 @@ func (s *Service) CreateTask(ctx context.Context, input CreateTaskInput, actor d
 		}
 		s.emit(ctx, domain.Event{Kind: domain.EventTaskDiscovered, TaskID: task.ID, Actor: actorOrNil(actor), Payload: payload(map[string]any{"state": task.State, "sourceKey": task.Source.Key, "title": task.Title, "from": "card"})})
 	}
-	if !input.StartNow || (task.StartRequested && task.State != domain.TaskCancelled) || !domain.TaskStartable(task.State) {
+	switch {
+	case !domain.TaskStartable(task.State), plan == nil && (!input.StartNow || task.StartRequested && task.State != domain.TaskCancelled):
+		task.Body = ""
+		return task, nil
+	case input.StartNow:
+		return s.StartTask(ctx, task.ID, StartTaskInput{ExpectedRevision: task.Revision, IdempotencyKey: input.IdempotencyKey, Plan: plan}, actor, channel)
+	case !found:
 		task.Body = ""
 		return task, nil
 	}
-	return s.StartTask(ctx, task.ID, task.Revision, input.IdempotencyKey, actor, channel)
+	return s.updateTask(ctx, task.ID, task.Revision, func(task *domain.Task) error {
+		task.Plan = plan
+		return nil
+	}, func(task domain.Task) []domain.Event { return []domain.Event{planHeld(task, actor)} })
 }

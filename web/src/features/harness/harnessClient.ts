@@ -14,7 +14,7 @@ import type {
 	HarnessSettings,
 	HarnessSourcePoll,
 	HarnessStatus,
-	HarnessTask, HarnessTranscript,
+	HarnessTask, HarnessTaskPlan, HarnessTranscript,
 	SafeSessionRecord,
 	SessionChanges
 } from '../../lib/types';
@@ -52,7 +52,7 @@ export interface HarnessClient {
 	pin(task: HarnessTask, pinned: boolean): Promise<HarnessTask>;
 	setPriority(task: HarnessTask, input: { priorityOverride?: number; before?: string }): Promise<HarnessTask>;
 	setQuestions(task: HarnessTask, askQuestions: boolean | null): Promise<HarnessTask>;
-	start(task: HarnessTask, idempotencyKey: string): Promise<HarnessTask>;
+	start(task: HarnessTask, idempotencyKey: string, plan?: HarnessTaskPlan): Promise<HarnessTask>;
 	createTask?(input: HarnessCreateTaskInput): Promise<HarnessTask>;
 	removeTask?(task: HarnessTask): Promise<HarnessTask>;
 	resetTask?(task: HarnessTask): Promise<HarnessTask>;
@@ -86,7 +86,7 @@ export const apiHarnessClient: HarnessClient = {
 	reject: (approval, key, reason, decision) => api.rejectHarnessGate(approval, key, reason, decision),
 	pin: (task, pinned) => api.pinHarnessTask(task, pinned),
 	setPriority: (task, input) => api.setHarnessPriority(task, input),
-	start: (task, idempotencyKey) => api.startHarnessTask(task, idempotencyKey),
+	start: (task, idempotencyKey, plan) => api.startHarnessTask(task, idempotencyKey, plan),
 	createTask: (input) => api.createHarnessTask(input),
 	removeTask: (task) => api.removeHarnessTask(task),
 	resetTask: (task) => api.resetHarnessTask(task),

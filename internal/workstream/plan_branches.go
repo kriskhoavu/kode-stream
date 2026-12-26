@@ -315,6 +315,22 @@ func planKey(item models.ItemSummary) string {
 	return strings.ToLower(item.ItemPath)
 }
 
+// PlanAt says whether the folder is a plan of the key that the board shows, on the checkout or on a branch, and names
+// the branch that shows it.
+func (s *Service) PlanAt(ctx context.Context, workspaceID, key, path string) (string, bool, error) {
+	result, err := s.LoadCheckoutContext(ctx, workspaceID, false)
+	if err != nil {
+		return "", false, err
+	}
+	want := strings.ToLower(strings.TrimSpace(key))
+	for _, item := range result.Items {
+		if want != "" && planKey(item) == want && item.ItemPath == path {
+			return item.Branch, true, nil
+		}
+	}
+	return "", false, nil
+}
+
 // BranchPlan is a key's plan on a branch other than the checkout.
 type BranchPlan struct {
 	// Branch names the branch as the board shows it: "feature/X" or "origin/feature/X".

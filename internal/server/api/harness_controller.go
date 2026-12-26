@@ -33,6 +33,10 @@ func writeHarnessError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "conflict", "recoveryHint": "Reload to see the latest state, then try again."})
 	case harness.IsDeclared(err):
 		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "declared", "recoveryHint": "Change the workspaces file and restart Kode Stream."})
+	case errors.Is(err, domain.ErrPlanNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error(), "code": "plan_not_found", "recoveryHint": "Open the key's plan on the checkout, then start again."})
+	case errors.Is(err, domain.ErrPlanNotCommitted):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "plan_not_committed", "recoveryHint": "Commit the plan folder, then start again."})
 	case harness.IsAlreadyDecided(err):
 		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "already_decided"})
 	case harness.IsInvalid(err):

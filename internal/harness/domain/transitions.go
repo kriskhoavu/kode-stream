@@ -10,7 +10,19 @@ var (
 	ErrStateMoved     = errors.New("harness record changed since it was loaded")
 	ErrAlreadyDecided = errors.New("approval was already decided")
 	ErrDuplicate      = errors.New("harness record already exists")
+	// A start names a plan that is no plan folder of its key, or a commit that does not hold the plan.
+	ErrPlanNotFound     = errors.New("no such plan")
+	ErrPlanNotCommitted = errors.New("the plan is not committed")
 )
+
+// PlanError says why a start's plan was refused. Kind is ErrPlanNotFound or ErrPlanNotCommitted.
+type PlanError struct {
+	Kind    error
+	Message string
+}
+
+func (e PlanError) Error() string { return e.Message }
+func (e PlanError) Unwrap() error { return e.Kind }
 
 type InvalidError struct{ Message string }
 
@@ -46,7 +58,7 @@ var runTransitions = map[RunState][]RunState{
 }
 
 var stageTransitions = map[StageState][]StageState{
-	StagePending:          {StageRunning, StageAwaitingApproval, StageCancelled, StageFailed},
+	StagePending:          {StageRunning, StageAwaitingApproval, StageSkipped, StageCancelled, StageFailed},
 	StageRunning:          {StageRunning, StagePassed, StageAwaitingApproval, StageRetryWait, StageFailed, StageCancelled, StagePending},
 	StageAwaitingApproval: {StagePassed, StageFailed, StageCancelled, StageRunning},
 	StageRetryWait:        {StagePending, StageFailed, StageCancelled},
@@ -100,7 +112,7 @@ func RunTerminal(state RunState) bool {
 }
 
 func StageTerminal(state StageState) bool {
-	return state == StagePassed || state == StageFailed || state == StageCancelled
+	return state == StagePassed || state == StageFailed || state == StageCancelled || state == StageSkipped
 }
 
 func AgentTerminal(state AgentRunState) bool {

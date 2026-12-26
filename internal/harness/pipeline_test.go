@@ -387,7 +387,7 @@ func TestACancelledTaskStaysOpenAndStartsAgainWithANewRun(t *testing.T) {
 	if err != nil || len(queue) != 1 || queue[0].ID != task.ID {
 		t.Fatalf("queue = %#v err=%v", queue, err)
 	}
-	started, err := fixture.service.StartTask(ctx, task.ID, task.Revision, "start-again", domain.Actor{DisplayName: "Anna"}, "")
+	started, err := fixture.service.StartTask(ctx, task.ID, StartTaskInput{ExpectedRevision: task.Revision, IdempotencyKey: "start-again"}, domain.Actor{DisplayName: "Anna"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}

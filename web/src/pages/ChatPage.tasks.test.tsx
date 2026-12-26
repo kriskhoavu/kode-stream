@@ -71,7 +71,7 @@ describe('a request in the conversation', () => {
 		expect(order.indexOf(card.closest('li')!)).toBe(2);
 		expect(start).not.toHaveBeenCalled();
 		await act(async () => { fireEvent.click(within(card).getByRole('button', { name: 'Start' })); });
-		expect(start).toHaveBeenCalledWith(expect.objectContaining({ id: 't3' }), expect.any(String));
+		expect(start).toHaveBeenCalledWith(expect.objectContaining({ id: 't3' }), expect.any(String), undefined);
 		expect(within(card).queryByRole('button', { name: 'Start' })).not.toBeInTheDocument();
 		expect(within(card).getByText('The run is starting.')).toBeInTheDocument();
 	});

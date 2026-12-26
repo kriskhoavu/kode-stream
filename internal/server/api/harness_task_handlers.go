@@ -103,9 +103,23 @@ func (a *harnessController) resetTask(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, harness.DashboardTasks([]domain.Task{task})[0])
 }
 
+// harnessPlanRequest names the finished plan a run starts from: its folder and the commit that holds it.
+type harnessPlanRequest struct {
+	Path   string `json:"path"`
+	Commit string `json:"commit"`
+}
+
+func (p *harnessPlanRequest) plan() *domain.TaskPlan {
+	if p == nil {
+		return nil
+	}
+	return &domain.TaskPlan{Path: p.Path, Commit: p.Commit}
+}
+
 type harnessStartRequest struct {
-	ExpectedRevision int64  `json:"expectedRevision"`
-	IdempotencyKey   string `json:"idempotencyKey"`
+	ExpectedRevision int64               `json:"expectedRevision"`
+	IdempotencyKey   string              `json:"idempotencyKey"`
+	Plan             *harnessPlanRequest `json:"plan"`
 }
 
 func (a *harnessController) startTask(w http.ResponseWriter, r *http.Request) {
@@ -113,7 +127,7 @@ func (a *harnessController) startTask(w http.ResponseWriter, r *http.Request) {
 	if !decodeLimitedJSON(w, r, &request, maxHarnessBodyBytes, true) {
 		return
 	}
-	task, err := a.harness.StartTask(r.Context(), r.PathValue("id"), request.ExpectedRevision, request.IdempotencyKey, harnessActor(r), domain.ChannelDashboard)
+	task, err := a.harness.StartTask(r.Context(), r.PathValue("id"), harness.StartTaskInput{ExpectedRevision: request.ExpectedRevision, IdempotencyKey: request.IdempotencyKey, Plan: request.Plan.plan()}, harnessActor(r), domain.ChannelDashboard)
 	if err != nil {
 		writeHarnessError(w, err)
 		return
@@ -122,13 +136,14 @@ func (a *harnessController) startTask(w http.ResponseWriter, r *http.Request) {
 }
 
 type harnessCreateTaskRequest struct {
-	WorkspaceID    string `json:"workspaceId"`
-	Key            string `json:"key"`
-	Title          string `json:"title"`
-	Body           string `json:"body"`
-	URL            string `json:"url"`
-	StartNow       *bool  `json:"startNow"`
-	IdempotencyKey string `json:"idempotencyKey"`
+	WorkspaceID    string              `json:"workspaceId"`
+	Key            string              `json:"key"`
+	Title          string              `json:"title"`
+	Body           string              `json:"body"`
+	URL            string              `json:"url"`
+	StartNow       *bool               `json:"startNow"`
+	IdempotencyKey string              `json:"idempotencyKey"`
+	Plan           *harnessPlanRequest `json:"plan"`
 }
 
 func (a *harnessController) createTask(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +156,7 @@ func (a *harnessController) createTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	startNow := request.StartNow == nil || *request.StartNow
-	task, err := a.harness.CreateTask(r.Context(), harness.CreateTaskInput{WorkspaceID: request.WorkspaceID, Key: request.Key, Title: request.Title, Body: request.Body, URL: request.URL, StartNow: startNow, IdempotencyKey: request.IdempotencyKey}, harnessActor(r), domain.ChannelDashboard)
+	task, err := a.harness.CreateTask(r.Context(), harness.CreateTaskInput{WorkspaceID: request.WorkspaceID, Key: request.Key, Title: request.Title, Body: request.Body, URL: request.URL, StartNow: startNow, IdempotencyKey: request.IdempotencyKey, Plan: request.Plan.plan()}, harnessActor(r), domain.ChannelDashboard)
 	if err != nil {
 		writeHarnessError(w, err)
 		return

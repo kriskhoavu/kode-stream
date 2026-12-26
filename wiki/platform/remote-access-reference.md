@@ -60,7 +60,7 @@ Each gate fails closed, in this order. A refused request gets 403. At gate 4 it 
 
 [live] Start runs a preflight through the Tailscale CLI, and remote access stays off when the client is older than 1.104.4, when the backend is not running, when MagicDNS or HTTPS certificates are off, when Funnel is on for any port, or when port 443 of the machine's name already has a handler. Evidence: `internal/remote/tailscale/tailscale.go:19`, `internal/remote/tailscale/tailscale.go:252`.
 
-[live] When remote access does not start, the local listener still serves. The reason reaches the server's output, the audit event `remote.listener.closed` and Settings › Remote access, and a restart opens remote access again. A machine without the Tailscale CLI starts the same way. Evidence: `internal/server/server.go:395`, `internal/server/server.go:409`.
+[live] When remote access does not start, the local listener still serves. The reason reaches the server's output, the audit event `remote.listener.closed` and Settings › Remote access, and a restart opens remote access again. A machine without the Tailscale CLI starts the same way. Evidence: `internal/server/server.go:399`, `internal/server/server.go:413`.
 
 [live] The server runs `tailscale serve --https=443 http://127.0.0.1:<remote port>` in the foreground as a guarded child, so the handler ends with the server. Evidence: `internal/remote/tailscale/tailscale.go:303`, `internal/remote/tailscale/serve.go:35`.
 

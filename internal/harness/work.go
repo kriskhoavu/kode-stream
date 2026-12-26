@@ -155,17 +155,22 @@ func (s *Service) startRun(ctx context.Context, settings domain.Settings, task d
 		return fmt.Errorf("workspace %s is not registered", task.WorkspaceID)
 	}
 	runID := domain.NewID("run")
-	from, continued := s.planStart(ctx, task)
+	from, plan := s.planStart(ctx, task)
+	adopted := task.Plan != nil
 	worktree, err := s.worktrees.Create(ctx, workspace, runID, branchFor(task.Source.Key, runID), from)
 	if err != nil {
 		s.noteTask(ctx, task, "Could not prepare a worktree: "+boundedText(err.Error(), 400))
 		return err
 	}
 	now := s.now()
-	run := domain.Run{ID: runID, TaskID: task.ID, WorkspaceID: task.WorkspaceID, SourceKey: task.Source.Key, Title: task.Title, Branch: worktree.Branch, WorktreePath: worktree.Path, BaseCommit: worktree.BaseCommit, StartBranch: from.Name, ContinuedPlan: continued, State: domain.RunRunning, StartedAt: now}
+	run := domain.Run{ID: runID, TaskID: task.ID, WorkspaceID: task.WorkspaceID, SourceKey: task.Source.Key, Title: task.Title, Branch: worktree.Branch, WorktreePath: worktree.Path, BaseCommit: worktree.BaseCommit, StartBranch: from.Name, ContinuedPlan: plan, AdoptedPlan: adopted, State: domain.RunRunning, StartedAt: now}
+	role := domain.RolePlanner
+	if adopted {
+		run.PlanPath, role = plan, domain.RolePlanReviewer
+	}
 	stage := domain.NewStage(runID, domain.StagePlan, 0)
 	stage.State, stage.Round, stage.StartedAt = domain.StageRunning, 1, &now
-	agentRun := s.newAgentRun(run, stage, domain.RolePlanner, settings, false)
+	agentRun := s.newAgentRun(run, stage, role, settings, false)
 	stage.Engine, stage.Model = agentRun.Engine, agentRun.Model
 	run.CurrentStageID, run.CurrentStageKind = stage.ID, stage.Kind
 	err = s.atomic(ctx, func(tx domain.Repository, record func(domain.Event) error) error {
@@ -191,7 +196,7 @@ func (s *Service) startRun(ctx context.Context, settings domain.Settings, task d
 		if err := tx.InsertAgentRun(ctx, agentRun); err != nil {
 			return err
 		}
-		if err := record(domain.Event{Kind: domain.EventRunStarted, TaskID: task.ID, RunID: runID, Payload: payload(map[string]any{"branch": run.Branch, "startBranch": run.StartBranch, "sourceKey": run.SourceKey, "title": run.Title})}); err != nil {
+		if err := record(domain.Event{Kind: domain.EventRunStarted, TaskID: task.ID, RunID: runID, Payload: payload(map[string]any{"branch": run.Branch, "startBranch": run.StartBranch, "adoptedPlan": run.AdoptedPlan, "sourceKey": run.SourceKey, "title": run.Title})}); err != nil {
 			return err
 		}
 		return record(domain.Event{Kind: domain.EventStageStarted, TaskID: task.ID, RunID: runID, StageID: stage.ID, Payload: payload(map[string]any{"kind": stage.Kind, "round": stage.Round})})
@@ -207,9 +212,17 @@ func (s *Service) startRun(ctx context.Context, settings domain.Settings, task d
 	return nil
 }
 
-// planStart starts a run from the branch that holds the key's plan, when that is not the checkout, and names the plan
-// to continue. A plan that cannot be located leaves the run on the baseline.
+// planStart starts a run from the commit of the plan its task holds. Without one it starts from the branch that holds
+// the key's plan, when that is not the checkout. It names the plan to continue. A plan that cannot be located leaves
+// the run on the baseline.
 func (s *Service) planStart(ctx context.Context, task domain.Task) (ports.StartPoint, string) {
+	if plan := task.Plan; plan != nil {
+		name := plan.Branch
+		if name == "" {
+			name = boundedText(plan.Commit, 12)
+		}
+		return ports.StartPoint{Name: name, Commit: plan.Commit}, plan.Path
+	}
 	if s.plans == nil || strings.TrimSpace(task.Source.Key) == "" {
 		return ports.StartPoint{}, ""
 	}
@@ -352,6 +365,7 @@ func (s *Service) briefInput(ctx context.Context, run domain.Run, stage domain.S
 	if task.Source.Reporter != nil {
 		input.Task.Reporter = task.Source.Reporter.Name
 	}
+	input.AdoptedPlan = run.AdoptedPlan && agentRun.Role == domain.RolePlanReviewer && !plannerRan(ctx, s.repository, run.ID)
 	input.ReadyCheck = agentRun.Role == domain.RolePlanner && readinessOpen(settings, task, stage)
 	input.DecideAlone = !settings.QuestionGate(task)
 	if workspaceSettings, ok := settings.Workspace(run.WorkspaceID); ok {

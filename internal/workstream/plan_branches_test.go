@@ -304,6 +304,26 @@ func TestPlanOnBranchFindsAKeysPlanOffTheCheckoutOnly(t *testing.T) {
 	}
 }
 
+func TestPlanAtTakesOnlyAPlanFolderOfTheKey(t *testing.T) {
+	f := newPlanBranchFixture(t)
+	commitPlanOnBranch(t, f.clone, "feature/PM-050-x", "PM-050", "Branch plan", "2026-01-01T00:00:00Z")
+	for _, test := range []struct {
+		key, path, branch string
+		found             bool
+	}{
+		{"pm-001", "plans/platform/PM-001", "main", true},
+		{"PM-050", "plans/platform/PM-050", "feature/PM-050-x", true},
+		{"PM-050", "plans/platform/PM-001", "", false},
+		{"PM-001", "plans/platform", "", false},
+		{"", "plans/platform/PM-001", "", false},
+	} {
+		branch, found, err := f.service.PlanAt(context.Background(), f.workspace.ID, test.key, test.path)
+		if err != nil || found != test.found || branch != test.branch {
+			t.Fatalf("PlanAt(%q, %q) = %q, %v, %v", test.key, test.path, branch, found, err)
+		}
+	}
+}
+
 func TestPlanOnBranchSeesAPlanPushedSinceTheLastRefresh(t *testing.T) {
 	f := newPlanBranchFixture(t)
 	if _, err := f.service.LoadCheckout(f.workspace.ID, false); err != nil {

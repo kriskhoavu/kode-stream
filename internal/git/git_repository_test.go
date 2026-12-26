@@ -498,3 +498,73 @@ func TestStatusContextStopsProbingFetchTimeWhenCancelled(t *testing.T) {
 		t.Fatalf("cancelled context still probed the fetch time: %v", got)
 	}
 }
+
+func gitOutput(t *testing.T, root string, args ...string) string {
+	t.Helper()
+	output, err := exec.Command("git", append([]string{"-C", root}, args...)...).Output()
+	if err != nil {
+		t.Fatalf("git %s: %v", strings.Join(args, " "), err)
+	}
+	return strings.TrimSpace(string(output))
+}
+
+func TestCommitTakesOnlyThePathsItWasGiven(t *testing.T) {
+	root := newGitRepo(t)
+	writeGitFile(t, root, "plans/PM-1/README.md", "seed\n")
+	writeGitFile(t, root, "plans/PM-1/old.md", "a file long enough for git to see its rename\n")
+	writeGitFile(t, root, "src/app.go", "package app\n")
+	gitCommit(t, root, "seed")
+	adapter := New()
+
+	writeGitFile(t, root, "plans/PM-1/README.md", "ready\n")
+	writeGitFile(t, root, "plans/PM-1/new/design.md", "design\n")
+	writeGitFile(t, root, "src/app.go", "package app // staged\n")
+	gitRun(t, root, "add", "src/app.go")
+	if err := adapter.Commit(root, "PM-1: Plan", []string{"plans/PM-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := gitOutput(t, root, "show", "--name-only", "--format=%s", "HEAD"); got != "PM-1: Plan\n\nplans/PM-1/README.md\nplans/PM-1/new/design.md" {
+		t.Fatalf("commit = %q", got)
+	}
+	if got := gitOutput(t, root, "diff", "--cached", "--name-only"); got != "src/app.go" {
+		t.Fatalf("staged after the commit = %q", got)
+	}
+
+	// Both halves of a staged rename land together, though the caller names the new path only.
+	gitRun(t, root, "mv", "plans/PM-1/old.md", "plans/PM-1/renamed.md")
+	if err := adapter.Commit(root, "rename", []string{"plans/PM-1/renamed.md"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := gitOutput(t, root, "diff", "--cached", "--name-only"); got != "src/app.go" {
+		t.Fatalf("staged after the rename = %q", got)
+	}
+}
+
+func TestCommitFinishesAMergeAndRefusesAnotherStagedFile(t *testing.T) {
+	root := newGitRepo(t)
+	writeGitFile(t, root, "plans/a.md", "seed\n")
+	gitCommit(t, root, "seed")
+	gitRun(t, root, "checkout", "-q", "-b", "other")
+	writeGitFile(t, root, "plans/a.md", "theirs\n")
+	gitCommit(t, root, "theirs")
+	gitRun(t, root, "checkout", "-q", "main")
+	writeGitFile(t, root, "plans/a.md", "ours\n")
+	gitCommit(t, root, "ours")
+	if err := exec.Command("git", "-C", root, "merge", "other").Run(); err == nil {
+		t.Fatal("the merge has no conflict")
+	}
+	writeGitFile(t, root, "plans/a.md", "both\n")
+	writeGitFile(t, root, "src/app.go", "package app\n")
+	gitRun(t, root, "add", "src/app.go")
+	head := gitOutput(t, root, "rev-parse", "HEAD")
+	if err := New().Commit(root, "merge", []string{"plans/a.md"}); err == nil || !strings.Contains(err.Error(), "src/app.go") || gitOutput(t, root, "rev-parse", "HEAD") != head {
+		t.Fatalf("a merge took a file it was not given: %v", err)
+	}
+	gitRun(t, root, "rm", "-q", "--cached", "src/app.go")
+	if err := New().Commit(root, "merge", []string{"plans/a.md"}); err != nil {
+		t.Fatal(err)
+	}
+	if parents := strings.Fields(gitOutput(t, root, "rev-list", "--parents", "-n", "1", "HEAD")); len(parents) != 3 {
+		t.Fatalf("parents = %v", parents)
+	}
+}

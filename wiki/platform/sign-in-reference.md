@@ -39,11 +39,11 @@ Four settings describe a server. `KS_AUTH_MODE` says whether people sign in. `KS
 
 [live] At start, a server with sign-in needs `KS_PUBLIC_URL`, `KS_COOKIE_SECRET`, `KS_TRUSTED_PROXY_CIDRS`, `KS_PROXY_SIGNATURE_KEY`, `KS_ADMIN_USERS` and `KS_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:297`, `internal/system/runtime_config.go:335`.
 
-[live] At start, a server with sign-in also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:296`.
+[live] At start, a server with sign-in also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:300`.
 
 [live] The image sets `KS_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings. `KS_AUTH_MODE=none` runs it without sign-in. Evidence: `deploy/docker/image/kode-stream/Dockerfile:55`.
 
-[live] The image also sets `KS_ENGINES`, the engines whose CLI it holds. An operator does not set it. An unknown engine in it fails start, and so does a hosted workspace's role on an engine it does not name. Evidence: `deploy/docker/image/kode-stream/Dockerfile:54`, `internal/system/runtime_config.go:181`, `internal/server/server.go:300`. See [[platform-application-reference]].
+[live] The image also sets `KS_ENGINES`, the engines whose CLI it holds. An operator does not set it. An unknown engine in it fails start, and so does a hosted workspace's role on an engine it does not name. Evidence: `deploy/docker/image/kode-stream/Dockerfile:54`, `internal/system/runtime_config.go:181`, `internal/server/server.go:304`. See [[platform-application-reference]].
 
 ## Authentication Boundary
 <!-- chunkId: platform-sign-in-reference-authentication-boundary -->
@@ -103,9 +103,9 @@ Every child still runs as the server's user in the server's container. It reads 
 <!-- chunkId: platform-sign-in-reference-hosted-workspaces -->
 <!-- keywords: ks_workspaces_file, ks_allowed_remotes, allowed remotes, add workspace, jira integration, hosted, clone, registry -->
 
-[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:285`, `internal/workspace/hosted/sync.go:112`.
+[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:289`, `internal/workspace/hosted/sync.go:112`.
 
-[live] `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, beside the workspaces file. An entry is the HTTP or HTTPS URL of a host, an owner, a Bitbucket Data Center project or one repository, and it holds every repository below it at a whole path part. The server refuses any other remote, an entry it cannot parse stops start, and an empty list adds nothing. Evidence: `internal/workspace/hosted/allowed.go:30`, `internal/workspace/hosted/allowed.go:54`, `internal/server/server.go:290`.
+[live] `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, beside the workspaces file. An entry is the HTTP or HTTPS URL of a host, an owner, a Bitbucket Data Center project or one repository, and it holds every repository below it at a whole path part. The server refuses any other remote, an entry it cannot parse stops start, and an empty list adds nothing. Evidence: `internal/workspace/hosted/allowed.go:30`, `internal/workspace/hosted/allowed.go:54`, `internal/server/server.go:294`.
 
 [live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:180`, `internal/workspace/hosted/manager.go:91`, `internal/workspace/hosted/manager.go:141`, `internal/workspace/hosted/manager.go:212`.
 

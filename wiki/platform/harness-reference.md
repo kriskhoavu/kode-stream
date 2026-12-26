@@ -19,7 +19,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: platform-harness-reference-package -->
 <!-- keywords: internal/harness, removable, adapters, ports -->
 
-[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file, the Canvas and the chat import only its `domain` and `profiles` packages, and the chat imports `domain` alone. Evidence: `internal/server/server.go:260`, `internal/storage/storage.go:47`, `internal/canvas/agent_nodes.go:9`, `internal/chat/ports.go:7`.
+[live] The harness is the `internal/harness` tree. Only the composition root, the HTTP transport and the SQL storage import its service. The CLI, the hosted workspaces, the settings file, the Canvas and the chat import only its `domain` and `profiles` packages, and the chat imports `domain` alone. Evidence: `internal/server/server.go:264`, `internal/storage/storage.go:47`, `internal/canvas/agent_nodes.go:9`, `internal/chat/ports.go:7`.
 
 Adapters depend on ports and the domain. Application packages hold the pure parts: ranking, briefs and reports, scouting, the event feed and webhook payloads. Stage logic lives in the `harness` package, because each step needs the repository, the feed and the settings in one transaction.
 
@@ -30,6 +30,8 @@ Adapters depend on ports and the domain. Application packages hold the pure part
 [live] Migration 12 adds the core harness tables. Migrations 13, 14, 16, 17 and 18 add the review stage, the cost basis, tasks per workspace, `harness_sequences` and an agent run's profile. Evidence: `internal/storage/storage_migrations.go:230`.
 
 [live] Every change is one conditional update on ID, state and revision. Zero rows means another writer won, and the API returns 409. Evidence: `internal/storage/sql_harness_repository.go:88`.
+
+[live] A task may hold a ready plan: `plan`, with its `path`, its full `commit` and the `branch` that shows it. A reset and a cancel keep it. A run that starts from it has `adoptedPlan: true` and its `planPath` from the start. Evidence: `internal/harness/domain/entities.go:69`, `internal/harness/domain/run.go:46`, `internal/harness/work.go:166`.
 
 [live] A role loop claims the oldest queued agent run of its roles in a transaction that takes the store's write lock when it begins, under a lease it extends every 30 seconds. An expired lease interrupts the agent run and requeues it while attempts remain. Start-up interrupts every running agent run. Evidence: `internal/storage/sql_harness_agent_runs.go:98`, `internal/harness/lifecycle.go:13`.
 
@@ -52,9 +54,9 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - A request ends in a draft pull request when its workspace has a GitHub or Bitbucket repository, because the workspace chooses the provider, not the task. Evidence: `internal/harness/stages.go:159`.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 
-[live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:186`.
+[live] A task its source stops listing goes stale after three successful polls. A done or dismissed task never reopens. A cancelled task stays open, and `POST /api/harness/tasks/{id}/start` queues a new run for it. Evidence: `internal/harness/application/scout/poller.go:18`, `internal/harness/queue.go:196`.
 
-[live] `POST /api/harness/queue/clear` deletes every task no run has touched (discovered, ranked, stale or dismissed) in one workspace or all, and records `task.removed`. The next poll adds back what a source still returns. Evidence: `internal/harness/task_lifecycle.go:157`.
+[live] `POST /api/harness/queue/clear` deletes every task no run has touched (discovered, ranked, stale or dismissed) in one workspace or all, and records `task.removed`. The next poll adds back what a source still returns. Evidence: `internal/harness/task_lifecycle.go:158`.
 
 ## Settings API
 <!-- chunkId: platform-harness-reference-settings -->
@@ -72,9 +74,9 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 <!-- chunkId: platform-harness-reference-stages -->
 <!-- keywords: review rounds, question gate, clarify gate, draft pr -->
 
-[live] Question gate: a producer report that is `blocked` or lists `open` questions stops its round at a `question` gate. The card and **Needs you** show the questions. The answer sends the same role out again with questions and answer in its brief. A rejection cancels the run. The gate is on unless settings, workspace or task turn it off, and the task wins. Evidence: `internal/harness/pipeline.go:197`, `internal/harness/domain/settings.go:317`.
+[live] Question gate: a producer report that is `blocked` or lists `open` questions stops its round at a `question` gate. The card and **Needs you** show the questions. The answer sends the same role out again with questions and answer in its brief. A rejection cancels the run. The gate is on unless settings, workspace or task turn it off, and the task wins. Evidence: `internal/harness/pipeline.go:198`, `internal/harness/domain/settings.go:317`.
 
-[live] With the question gate off, `askQuestions: false`, no gate asks anyone. Evidence: `internal/harness/application/brief/brief.go:83`, `internal/harness/pipeline.go:146`, `internal/harness/clarify.go:12`.
+[live] With the question gate off, `askQuestions: false`, no gate asks anyone. Evidence: `internal/harness/application/brief/brief.go:85`, `internal/harness/pipeline.go:147`, `internal/harness/clarify.go:12`.
 
 - A producing role's brief says that nobody answers, to take the best-fitting option, and to list each choice with its reason in `open`. A reviewer's brief is the same with the gate on or off.
 - `open` then holds choices, and they stop nothing. The plan approval's context carries the planner's as `choices`. The Review approval carries the last builder's, then the last fixer's, without repeats. `questions` stays empty.
@@ -91,13 +93,20 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - After three replies the check closes, and further questions use the `question` gate.
 - A clarify gate is not listed under **Needs you**.
 
-[live] Plan and build each run up to three producer and reviewer rounds. Requested changes carry into the next brief. The last round blocks the run with a resume approval. A failed agent run retries within three attempts. A missing report gets one reminder. Evidence: `internal/harness/pipeline.go:402`, `internal/harness/pipeline.go:133`.
+[live] A plan stage starts at the Planner. In a run with `adoptedPlan` that has had no Planner, it starts at the plan checker, unless the stage carries a blocking finding. Evidence: `internal/harness/pipeline.go:276`, `internal/harness/work.go:149`.
+
+- That checker's report also gives `difficulty`, which the run takes, and a `summary` of the plan. A later plan approval shows the Planner's summary, else the checker's.
+- When it approves, the `plan_approval` stage is stored with state `skipped`, a finished state, and the run enters `implement`. No approval is opened. Evidence: `internal/harness/pipeline.go:285`, `internal/harness/domain/transitions.go:115`.
+- When it requests changes, the next round starts at the Planner, and the plan approval opens as in any run.
+- The Agent Stream shows Plan as skipped while such a run has no Planner. Evidence: `web/src/features/harness/pipeline.ts:167`.
+
+[live] Plan and build each run up to three producer and reviewer rounds. Requested changes carry into the next brief. The last round blocks the run with a resume approval. A failed agent run retries within three attempts. A missing report gets one reminder. Evidence: `internal/harness/pipeline.go:445`, `internal/harness/pipeline.go:134`.
 
 [live] After each builder and tester run, the harness reverts paths outside scope and runs the verification commands. A failure sends the builder back with the end of the log. Evidence: `internal/harness/build.go:59`, `internal/harness/build.go:217`.
 
 [live] QA runs the verification and the runtime smoke check twice. Both must pass, with at most two tester rounds. The draft PR stage pushes `harness/<key>-<run>` as `feature/<key>-<run>`, which matches hooks such as `feature/[A-Z0-9]+-\d+-.+`, and opens a draft pull request on GitHub or Bitbucket, retrying a minute apart. Evidence: `internal/harness/stages.go:73`, `internal/harness/adapters/worktree/gitworktree/gitworktree.go:21`.
 
-[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:301`, `internal/harness/pipeline.go:261`, `internal/harness/approvals.go:49`.
+[live] Review follows QA while `requireReview` is on. Its `review` gate takes `approve` (hand off), `reject` (back to Build) or `replan` (back to Plan). The last two need a reason. Evidence: `internal/harness/approvals.go:301`, `internal/harness/pipeline.go:294`, `internal/harness/approvals.go:49`.
 
 - Every decision first commits uncommitted worktree changes as `Apply the review of …`.
 - A hand-off goes straight to the draft PR when the commit is the one QA last verified (`lastGate.head`). Otherwise a QA stage marked `reviewed` runs first.
@@ -152,7 +161,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 
 | Where a role names an engine that does not count | What happens                                                                               | Evidence                             |
 |--------------------------------------------------|--------------------------------------------------------------------------------------------|--------------------------------------|
-| The workspaces file, at start                    | The server does not start                                                                  | `internal/server/server.go:300`      |
+| The workspaces file, at start | The server does not start | `internal/server/server.go:304` |
 | `kode-stream workspaces check`                   | The check fails                                                                            | `cmd/kode-stream/main.go:106`        |
 | A save of the settings that moves a role there   | The save is refused                                                                        | `internal/harness/harness.go:271`    |
 | Settings that had the role there before          | The role stays, so the other settings can be saved. Its runs wait, and the status says why | `internal/harness/credentials.go:42` |
@@ -186,6 +195,15 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 | `GET /api/workspaces/{id}/jira/issues/{key}`         | The task's Ticket tab. `?refresh=1` refetches. A task stores only status, priority, assignee and labels                                      |
 
 Changes, diff and plan read the worktree while it exists, else the `harness/*` branch, else the pushed `feature/*` branch, and say which. Evidence: `internal/harness/task_lifecycle.go:31`, `internal/harness/run_inspection.go:70`, `internal/server/api/harness_sse.go:24`, `internal/harness/reads.go:83`, `internal/jira/jira_service.go:109`.
+
+[live] `POST /api/harness/tasks` and `POST /api/harness/tasks/{id}/start` take an optional `plan` with `path` and `commit`. The server checks it before it queues the task, and adds the branch itself. The path must be a plan folder of the task's key that the board shows, on the checkout or on another branch. The commit, 7 to 64 hexadecimal characters, must hold that folder. A start without `plan` keeps the one the task holds, and a start with one replaces it, also on a queued task. Evidence: `internal/server/api/harness_task_handlers.go:107`, `internal/harness/queue.go:291`, `internal/workstream/plan_branches.go:320`.
+
+| Code                 | Status | Meaning                                             |
+|----------------------|--------|-----------------------------------------------------|
+| `plan_not_found`     | 404    | The path is not a plan folder of the task's key     |
+| `plan_not_committed` | 409    | The commit is unknown, or it does not hold the plan |
+
+Evidence: `internal/server/api/harness_controller.go:36`.
 
 ## Not supported
 <!-- chunkId: platform-harness-reference-not-supported -->

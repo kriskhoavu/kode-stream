@@ -578,8 +578,9 @@ export function createFixtureClient(options: { tickMs?: number; arrivalMs?: numb
 			emit({ type: 'task.updated', task: current } as Omit<HarnessEvent, 'seq' | 'at'>);
 			return clone(current);
 		}),
-		start: (task) => delay(() => {
+		start: (task, _key, plan) => delay(() => {
 			const current = store.tasks.get(task.id) as HarnessTask;
+			if (plan) current.plan = plan;
 			current.startRequested = true;
 			if (current.state === 'cancelled' || current.state === 'discovered') { current.state = 'ranked'; current.note = undefined; }
 			current.revision += 1;

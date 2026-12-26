@@ -246,6 +246,10 @@ func (l planLocator) PlanOnBranch(ctx context.Context, workspaceID, key string) 
 	return ports.PlanOnBranch{Branch: plan.Branch, Commit: plan.Commit, Path: plan.Path}, found, err
 }
 
+func (l planLocator) PlanAt(ctx context.Context, workspaceID, key, path string) (string, bool, error) {
+	return l.workstream.PlanAt(ctx, workspaceID, key, path)
+}
+
 func newHarnessService(w harnessWiring) (*harness.Service, error) {
 	harnessConfig := harness.ResolveConfig(environ.Get, w.paths.Dir, w.runtime.SignIn())
 	budget, err := harness.DailyBudget(environ.Get)
