@@ -23,6 +23,8 @@
 .chat-pane-tabs button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-pane-tabs button:hover { color: var(--text); }
 .chat-pane-tabs button[aria-current] { border-color: var(--accent); color: var(--text); }
+/* The row under the pointer has this pane, which only its tab shows. */
+.chat-pane-tabs button.will-focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); }
 
 .chat-panes { position: relative; flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 
@@ -42,9 +44,10 @@
 
 .chat-pane-body {
 	/* The board holds a run's steps and the notes beside them. It takes the width a person dragged it to, or its usual
-	   width, and never the room that the conversation needs. */
+	   width, and never the room that the conversation needs. The pane is the measure, so the left nav and a docked
+	   session window count. */
 	--chat-stream-usual: clamp(400px, 42vw, 580px);
-	--chat-stream-width: max(360px, min(var(--chat-stream-asked, var(--chat-stream-usual)), calc(100vw - var(--left-nav-width, 272px) - 380px)));
+	--chat-stream-width: max(360px, min(var(--chat-stream-asked, var(--chat-stream-usual)), calc(100cqi - 380px)));
 	position: relative;
 	flex: 1;
 	min-width: 0;

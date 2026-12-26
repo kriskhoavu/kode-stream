@@ -138,6 +138,11 @@ describe('the panes of the Chat page', () => {
 		expect(drawn()).toEqual(['Pane 1, Chat a', 'Pane 2, Chat b']);
 		const tabs = within(screen.getByRole('navigation', { name: 'Panes' }));
 		expect(tabs.getAllByRole('button').map((tab) => tab.title)).toEqual(['Chat a', 'Chat b', 'Cart work']);
+		// The pane of this row has no room, so its tab says where a click goes.
+		fireEvent.pointerEnter(row('Cart work').parentElement!);
+		expect(tabs.getByRole('button', { name: /Cart work/ })).toHaveClass('will-focus');
+		fireEvent.pointerLeave(row('Cart work').parentElement!);
+		expect(tabs.getByRole('button', { name: /Cart work/ })).not.toHaveClass('will-focus');
 		await click(tabs.getByRole('button', { name: /Cart work/ }));
 		expect(drawn()).toEqual(['Pane 2, Chat b', 'Pane 3, Cart work']);
 		expect(tabs.getByRole('button', { current: true })).toHaveAttribute('title', 'Cart work');

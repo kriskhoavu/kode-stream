@@ -57,7 +57,7 @@ export function ChatPage({ panes, chats, sessions, conversations, workspaces, co
 			{drawn.length < keys.length && <nav className="chat-pane-tabs" aria-label="Panes">
 				{keys.map((key, at) => {
 					const origin = originOf(key);
-					return <button key={key} type="button" aria-current={at === focus ? 'true' : undefined} title={name(key)} onClick={() => panes.open(key)}><span className="conversation-pane" aria-hidden="true">{at + 1}</span>{origin && <OriginMark origin={origin} />}<span>{name(key)}</span></button>;
+					return <button key={key} type="button" className={change?.kind === 'focus' && change.at === at ? 'will-focus' : undefined} aria-current={at === focus ? 'true' : undefined} title={name(key)} onClick={() => panes.open(key)}><span className="conversation-pane" aria-hidden="true">{at + 1}</span>{origin && <OriginMark origin={origin} />}<span>{name(key)}</span></button>;
 				})}
 			</nav>}
 			<div className="chat-panes">

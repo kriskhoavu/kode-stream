@@ -34,7 +34,7 @@ describe('the page All conversations', () => {
 		page();
 		expect(groups()).toEqual(['Docs1', 'Shop2', 'No workspace2']);
 		expect(titles()).toEqual(['Release page', 'Voucher codes', 'Cart work', 'An idea', 'Garden notes']);
-		expect(screen.getByText(/did not change in the last 14 days is not listed/)).toBeInTheDocument();
+		expect(screen.getByText(/the 50 whose files changed last, in the last 14 days/)).toBeInTheDocument();
 	});
 
 	it('shows where each one started, its state, its size and its age', () => {

@@ -103,7 +103,7 @@ The Chat page holds up to three panes, and the URL holds them.
 - [x] `ChatPage.tsx` draws the panes. Today's body becomes `ChatPane`, and the body of `ClaudeSessionPage.tsx`
       becomes `SessionPane`. Only the pane in focus takes the keyboard focus when the page loads.
 - [x] `PaneHeader`: the origin mark, the title, the close button, and for a chat the workspace chip, the level and the
-      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:152`).
+      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:154`).
 - [x] A row of the nav and of **All conversations**: the split icon, a click with `⌘` or `Ctrl`, the pane's number,
       and the icon's off state with its reason.
 - [x] The page shows what a click changes while the pointer is on a row. Nothing moves.

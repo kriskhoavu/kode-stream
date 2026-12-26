@@ -106,6 +106,17 @@ describe('useChatPanes', () => {
 		expect(page.now()).toMatchObject({ keys: ['c', 'b'], focus: 0, request: { key: 'c', compose: true } });
 	});
 
+	it('gives the new chat its id while another page is on the screen, and leaves the address', () => {
+		const page = panes({ name: 'chat', panes: ['a', 'new'] });
+		page.do((now) => now.touch('new'));
+		page.go({ name: 'workstream' });
+		page.do((now) => now.created('b'));
+		expect(page.now()).toMatchObject({ keys: ['a', 'b'], focus: 1, onPage: false });
+		expect(page.replaced).toEqual([]);
+		page.do((now) => now.open('a'));
+		expect(page.visited.at(-1)).toEqual({ name: 'chat', panes: ['a', 'b'] });
+	});
+
 	it('keeps the panes while another page is on the screen, and opens a row in them', () => {
 		const page = panes({ name: 'chat', panes: ['a', 'b'] });
 		page.go({ name: 'conversations' });

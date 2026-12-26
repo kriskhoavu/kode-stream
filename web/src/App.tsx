@@ -6,7 +6,7 @@ import type { WorkspaceConfig } from './lib/types';
 import { useAppState } from './app/useAppState';
 import { useLeftNavWidth } from './app/useLeftNavWidth';
 import { useNarrow } from './app/useNarrow';
-import { chatRoute, claudeSessionOf, routeDescriptors, routeFromPath, type Route } from './app/router';
+import { claudeSessionOf, routeDescriptors, routeFromPath, type Route } from './app/router';
 import { api } from './shared/api';
 import { ActivityPanel } from './components/ReliabilityPanels';
 import { HeaderBackdrop, bandClasses } from './components/HeaderBackdrop';
@@ -69,6 +69,8 @@ export function App() {
   const chats = useChats(chatOn);
   const waiting = waitingChats(chats.list);
   const panes = useChatPanes({ route, navigate, replace, pageId: routeDescriptors.chat.mainId });
+  // A chat opens from a card as from a row: in the pane in focus, beside the panes that the page has.
+  const openChat = (chatId: string) => { panes.open(chatId); };
   const showsSession = route.name === 'chat' && route.panes.some((key) => claudeSessionOf(key) !== undefined);
   const claudeSessions = useClaudeSessions(chatOn, (narrow ? drawerOpen : !leftNavCollapsed) || showsSession || route.name === 'conversations');
   const conversations = useMemo(() => chats.list && conversationList(chats.list, claudeSessions), [chats.list, claudeSessions]);
@@ -275,10 +277,10 @@ export function App() {
             onWorkspacesChanged={async () => { await refreshAppStateOnly(); }}
             onOpenWorkspaces={() => navigate({ name: 'workspaces' })}
             chats={chats.list}
-            onOpenChat={(chatId) => navigate(chatRoute(chatId))}
+            onOpenChat={openChat}
           />
         </Suspense>}
-        {route.name === 'item' && <Suspense fallback={<section className="empty-state">Loading item...</section>}><ItemWorkspacePage key={route.itemId} itemId={route.itemId} view={route.view} onViewChange={(view) => navigate({ name: 'item', itemId: route.itemId, view })} refreshKey={contentRefreshKey} workspaces={workspaces} onOpenChat={(chatId) => navigate(chatRoute(chatId))} onBack={() => navigate({ name: 'workstream' })} onContentChanged={async () => { await refreshAppStateOnly(); }} /></Suspense>}
+        {route.name === 'item' && <Suspense fallback={<section className="empty-state">Loading item...</section>}><ItemWorkspacePage key={route.itemId} itemId={route.itemId} view={route.view} onViewChange={(view) => navigate({ name: 'item', itemId: route.itemId, view })} refreshKey={contentRefreshKey} workspaces={workspaces} onOpenChat={openChat} onBack={() => navigate({ name: 'workstream' })} onContentChanged={async () => { await refreshAppStateOnly(); }} /></Suspense>}
         {route.name === 'workspaces' && <Suspense fallback={<section className="empty-state">Loading workspaces...</section>}><WorkspacesPage workspaces={workspaces} runtimeContext={runtimeContext} onChanged={async () => { await refreshAppData(); }} /></Suspense>}
         {route.name === 'settings' && <Suspense fallback={<section className="empty-state">Loading settings...</section>}><SettingsPage settings={appSettings} onChange={setAppSettings} /></Suspense>}
         {route.name === 'knowledge' && <Suspense fallback={<section className="empty-state">Loading Knowledge...</section>}><KnowledgePage workspaces={workspaces} activeWorkspace={activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'knowledge', location })} /></Suspense>}

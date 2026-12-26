@@ -36,7 +36,7 @@ KS-014.
 - The page shows one conversation. The route holds one chat id or one session id (`web/src/app/router.ts:15`,
   `:17`), and a second conversation means leaving the first. The session window shows a chat over another page, but
   it is one window with tabs, so it shows one chat at a time too.
-- The chat's title, workspace and actions are in the top bar (`web/src/App.tsx:150`), where they take the workspace
+- The chat's title, workspace and actions are in the top bar (`web/src/App.tsx:152`), where they take the workspace
   menu's place. One top bar cannot name three conversations.
 
 ## Decisions
@@ -157,7 +157,7 @@ them. A strip above them lists every pane as a tab, and a tab gives its pane the
 ### The Agent Stream panel follows the pane in focus
 
 With one pane, the panel stands beside the conversation as today. With more than one, it covers the pane in focus and
-opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:491`).
+opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:494`).
 
 ### One conversation, one place
 
@@ -200,7 +200,7 @@ page **All conversations** is open. The interval is the idle one of the chats, 1
 - **The top bar changes on the Chat page.** A person who looks there for the chat's title finds the workspace menu.
   The pane's header is directly under it.
 - **Two counts can differ.** The nav counts the chats and the listed sessions: at most 50, whose files changed in the
-  last 14 days. The page names the 14 days.
+  last 14 days. The page names both limits.
 
 ## Glossary
 

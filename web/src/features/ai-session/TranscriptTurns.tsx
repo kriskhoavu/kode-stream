@@ -76,9 +76,14 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 		shown.current = first;
 		if (count > 0 && element.scrollTop <= olderSlack) onReachStart?.();
 	}, [count, turns, inserts]);
+	// The list's box as the observer last saw it. Unset until it has seen one.
+	const box = useRef<{ width: number; height: number }>(undefined);
 	// An answer grows once more when its Markdown is ready, and the list shrinks when something below it grows.
 	const keepEnd = useCallback(() => {
-		if (list.current && following.current) list.current.scrollTop = list.current.scrollHeight;
+		const element = list.current;
+		if (!element) return;
+		box.current = { width: element.clientWidth, height: element.clientHeight };
+		if (following.current) element.scrollTop = element.scrollHeight;
 	}, []);
 	useEffect(() => {
 		if (!list.current || typeof ResizeObserver === 'undefined') return;
@@ -89,6 +94,9 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 	const onScroll = () => {
 		const element = list.current;
 		if (!element) return;
+		// A scroll event can come while the window or a pane beside changes the list's box, before the observer says so.
+		// The person did not scroll then, so a conversation at its end stays there.
+		if (following.current && box.current && (element.clientWidth !== box.current.width || element.clientHeight !== box.current.height)) { keepEnd(); return; }
 		following.current = element.scrollHeight - element.scrollTop - element.clientHeight <= followSlack;
 		setAway(!following.current);
 		if (following.current) { seen.current = count; setUnread(0); }

@@ -106,8 +106,8 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 		sent();
 		chats.pick(undefined);
 		chats.pickLevel(undefined);
-		// The person may have gone to another page while the first message was on its way.
-		if (mounted.current) onCreated?.(created.id);
+		// The person may have gone to another page while the first message was on its way. The pane takes the id there too.
+		onCreated?.(created.id);
 	});
 	const stop = () => attempt(async () => { if (chatId) chats.put(await api.stopChat(chatId)); });
 	const openTerminal = () => attempt(async () => {

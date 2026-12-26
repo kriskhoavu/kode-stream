@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenFileContext, workspacePath } from './openFile';
 import type { ClaudeTurn } from '../../lib/types';
@@ -62,6 +62,31 @@ describe('TranscriptTurns', () => {
 	it('puts an insert before the turn at its position, counted from the first', () => {
 		render(<TranscriptTurns label="Chat" first={-1} turns={[{ role: 'user', text: 'Old' }, { role: 'user', text: 'Hello' }, { role: 'assistant', text: 'Hi' }]} inserts={[{ id: 'stop', at: 0, node: <li>A line</li> }, { id: 'end', at: 99, node: <li>The end</li> }]} />);
 		expect(within(screen.getByRole('list', { name: 'Chat' })).getAllByRole('listitem').map((item) => item.querySelector('p')?.textContent ?? item.textContent)).toEqual(['Old', 'A line', 'Hello', 'Hi', 'The end']);
+	});
+
+	it('stays at its end when a scroll event finds another box, and leaves it when the person scrolls up', () => {
+		let resized = () => {};
+		vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback; } observe() {} disconnect() {} });
+		try {
+			render(<TranscriptTurns label="Chat" turns={turns} endButton />);
+			const list = screen.getByRole('list', { name: 'Chat' });
+			const size = { width: 600, height: 200, scroll: 1000 };
+			Object.defineProperties(list, { clientWidth: { get: () => size.width }, clientHeight: { get: () => size.height }, scrollHeight: { get: () => size.scroll } });
+			act(() => resized());
+			expect(list.scrollTop).toBe(1000);
+			// The window gets narrower: the text is taller, and the event comes before the observer.
+			size.width = 400;
+			size.scroll = 1600;
+			fireEvent.scroll(list);
+			expect(list.scrollTop).toBe(1600);
+			expect(screen.queryByRole('button', { name: 'Go to the end' })).not.toBeInTheDocument();
+			// The same box: the person scrolled.
+			list.scrollTop = 300;
+			fireEvent.scroll(list);
+			expect(screen.getByRole('button', { name: 'Go to the end' })).toBeInTheDocument();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('asks for older turns near the start, and offers the end when the person scrolled up', () => {

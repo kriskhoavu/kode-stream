@@ -78,7 +78,7 @@ export function ConversationsPage({ conversations, location, panes }: {
 		<section className="conversations-page">
 			<header className="conversations-page-head">
 				<h1>All conversations</h1>
-				<p>Your chats and your Claude sessions, by workspace. A Claude session whose file did not change in the last 14 days is not listed.</p>
+				<p>Your chats and your Claude sessions, by workspace. Of your Claude sessions, the page lists the 50 whose files changed last, in the last 14 days.</p>
 				<p>A click opens a conversation in the pane in focus. The icon at the end of a line, or a click with ⌘ or Ctrl, opens it beside.</p>
 			</header>
 			<div className="conversations-page-filters">

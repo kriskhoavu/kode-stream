@@ -49,7 +49,7 @@ Each chip is its own button, and never previews or drags the card. A live sessio
 <!-- chunkId: workspace-card-agent-sessions-keep-alive -->
 <!-- keywords: session window, last viewer, fresh grant, reload, reconnect -->
 
-[live] Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. The session window is that viewer. It stays on every page, so closing the drawer, opening another card or leaving the page stops nothing. A Canvas node is the viewer of the terminal it draws. After a reload, the window reconnects the live sessions its browser tab held, each with a fresh grant. Evidence: `internal/ai/ai_terminal_repository.go:99`, `web/src/App.tsx:295`, `web/src/features/ai-session/terminalSessions.ts:233`. [[workspace-ai-session-launch]] says when the window and a Canvas node change places.
+[live] Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. The session window is that viewer. It stays on every page, so closing the drawer, opening another card or leaving the page stops nothing. A Canvas node is the viewer of the terminal it draws. After a reload, the window reconnects the live sessions its browser tab held, each with a fresh grant. Evidence: `internal/ai/ai_terminal_repository.go:99`, `web/src/App.tsx:297`, `web/src/features/ai-session/terminalSessions.ts:233`. [[workspace-ai-session-launch]] says when the window and a Canvas node change places.
 
 [live] A session that a person closed or cancelled leaves the card at once. Evidence: `web/src/features/workstream/useItemSessions.ts:56`.
 
@@ -95,7 +95,7 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 <!-- chunkId: workspace-card-agent-sessions-known-conflicts -->
 <!-- keywords: session window, drawer close, process cancel, interactive resume -->
 
-- "Closing the drawer stops the agent." It does not. The terminal is in the session window, which stays. Evidence: `web/src/App.tsx:295`.
+- "Closing the drawer stops the agent." It does not. The terminal is in the session window, which stays. Evidence: `web/src/App.tsx:297`.
 - "**Continue here** on a card forks the conversation, as the button with that name in the pane of a Claude session does." It does not. On a card it is a person's own interactive terminal, so the conversation goes on in place. The process gets `--resume` without `--fork-session`. Evidence: `internal/ai/ai_embedded_service.go:198`.
 
 ## Related pages

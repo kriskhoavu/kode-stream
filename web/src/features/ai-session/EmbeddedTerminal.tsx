@@ -123,7 +123,6 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 	</section>;
 }
 
-/** A terminal's title and state, with the window's controls. Compact, it only hides the terminal. */
 /** The header of the session window: what the session is, and the window's buttons. A chat has the Chat page in place of a maximized window. */
 export function TerminalHeader({ titleId, icon, title, subtitle, status, mode, compact = false, controlsRef, onStartMove, onToggleDockMode, onToggleMinimize, onToggleMaximize, onOpenPage, onClose }: TerminalWindowControls & { titleId?: string; /** In place of the terminal's. */ icon?: ReactNode; title: string; subtitle: string; status: string; compact?: boolean; controlsRef?: Ref<HTMLButtonElement>; onOpenPage?: () => void; onClose?: () => void }) {
 	const startMove = (event: ReactPointerEvent<HTMLElement>) => {

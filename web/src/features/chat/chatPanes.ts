@@ -107,9 +107,13 @@ export function useChatPanes({ route, navigate, replace, pageId }: { route: Rout
 	const change = useCallback((from: string, to: string, go: (route: Route) => void, compose?: boolean) => {
 		const { keys: panes, focus: at, onPage: there } = now.current;
 		const place = panes.indexOf(from);
-		if (!there || place < 0) return;
+		if (place < 0) return;
+		const next = panes.map((held) => (held === from ? to : held));
+		// Another page is on the screen: the panes it comes back to hold the change, and the address stays.
+		if (!there) last.current = next;
 		if (place === at) give(to, at, { compose });
-		go(chatRoute(...panes.map((held) => (held === from ? to : held))));
+		else if (!there) setHeld((current) => ({ ...current }));
+		if (there) go(chatRoute(...next));
 	}, [give]);
 	const created = useCallback((chatId: string) => change(newChatKey, chatId, replace), [change, replace]);
 	const continued = useCallback((sessionKey: string, chatId: string) => change(sessionKey, chatId, navigate, true), [change, navigate]);

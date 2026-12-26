@@ -49,7 +49,7 @@ Supply at run time:
 <!-- chunkId: e2e-testing-workspace-conversations-panes-all -->
 <!-- keywords: filters, no workspace, nested session, 14 days, groups -->
 
-1. Assert the field **Search titles** holds the words, and the page says that a session whose file did not change in the last 14 days is not listed.
+1. Assert the field **Search titles** holds the words, and the page says that it lists the 50 Claude sessions whose files changed last, in the last 14 days.
 2. Empty the field. Assert the address is `/chat/all`, W1 and W2 each have a group, and **No workspace** is the last group with C and S.
 3. Choose **CLI** or **Desktop**, as S's origin is. Assert only sessions of that origin show. Choose **All**.
 4. Choose **Live**. Assert each row left is **Needs you**, **Working** or **Open**, or the page says "No conversation matches these filters." Choose **Any state**.
