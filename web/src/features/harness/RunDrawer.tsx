@@ -18,7 +18,7 @@ import { SourceBadge } from './SourceBadge';
 import { RunPlanPanel } from './RunPlanPanel';
 import { pipelineModel, prLabel, runStatus } from './pipeline';
 import { useNow } from './useNow';
-import { sourceLabels, taskStatus } from './vocabulary';
+import { agentRoleLabels, sourceLabels, taskStatus } from './vocabulary';
 import { workspaceSetting } from './workspaceSetting';
 import { LiveTab } from './LiveTab';
 import { TicketTab, NoRun, FindingsByRound, ChangesTab, latestAgentRun } from './runTabs';
@@ -142,10 +142,10 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 					{onStart && canStartTask(task) && (!run || task.state === 'cancelled') && (
 						<section className="hx-drawer-start" aria-label="Start this task">
 							{startPending(task)
-								? <p><b>Starting soon.</b> The next free Planner takes it, usually within a minute.</p>
+								? <p><b>Starting soon.</b> The next free {agentRoleLabels[task.plan ? 'plan_reviewer' : 'planner']} takes it, usually within a minute.</p>
 								: task.state === 'cancelled'
-									? <p><b>Stopped.</b> {task.note ? <>{task.note} </> : ''}Start again begins a new run from a fresh plan. The stopped run stays in its history.</p>
-									: <p>{waits.length ? <>Starting now skips the wait for <b>{waits.join(', ')}</b>. </> : ''}The Planner writes a plan first, and you approve it before any code is written.</p>}
+									? <p><b>Stopped.</b> {task.note ? <>{task.note} </> : ''}Start again begins a new run from {task.plan ? 'its ready plan' : 'a fresh plan'}. The stopped run stays in its history.</p>
+									: <p>{waits.length ? <>Starting now skips the wait for <b>{waits.join(', ')}</b>. </> : ''}{task.plan ? 'The plan is ready, so the run begins at the plan check. You approve the plan only if the check sends it back.' : 'The Planner writes a plan first, and you approve it before any code is written.'}</p>}
 							<button type="button" className="primary hx-small-button" disabled={startPending(task)} onClick={() => onStart(task)}><Play size={14} aria-hidden="true" />{startPending(task) ? 'Starting…' : task.state === 'cancelled' ? 'Start again' : 'Start'}</button>
 						</section>
 					)}

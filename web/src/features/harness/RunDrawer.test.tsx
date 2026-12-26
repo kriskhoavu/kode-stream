@@ -131,6 +131,20 @@ describe('RunDrawer', () => {
 		expect(screen.getByText('Starting soon.')).toBeInTheDocument();
 	});
 
+	it('says that a task with a ready plan begins at the plan check', async () => {
+		const { client, state } = await setup('task-pm-04');
+		const planned = { ...state.tasks['task-pm-04'], plan: { path: 'plans/platform/PM-04', commit: 'a'.repeat(40) } };
+		const drawer = (change: Partial<typeof planned>) => <Harnessed state={harnessReducer(state, { type: 'task.saved', task: { ...planned, ...change } })} client={client} taskId="task-pm-04" queue={[]} onStart={vi.fn()} />;
+		const { rerender } = render(drawer({}));
+		const region = screen.getByRole('region', { name: 'Start this task' });
+		expect(region).toHaveTextContent('the run begins at the plan check');
+		expect(region).not.toHaveTextContent('The Planner writes a plan first');
+		rerender(drawer({ startRequested: true }));
+		expect(region).toHaveTextContent('The next free Checker takes it');
+		rerender(drawer({ state: 'cancelled' }));
+		expect(region).toHaveTextContent('Start again begins a new run from its ready plan.');
+	});
+
 	it('offers Start again on a stopped task, whose spent start request no longer counts', async () => {
 		const base = await setup('task-pm-02', 'run-pm-02');
 		const state = harnessReducer(base.state, { type: 'task.saved', task: { ...base.state.tasks['task-pm-02'], state: 'cancelled', startRequested: true, note: 'Stopped by Anna: wrong approach.' } });
