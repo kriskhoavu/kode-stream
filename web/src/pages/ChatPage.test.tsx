@@ -105,7 +105,7 @@ describe('ChatPage', () => {
 		fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message' }), { key: 'Enter' });
 		await waitFor(() => expect(onCreated).toHaveBeenCalledWith('made'));
 		expect(send).toHaveBeenCalledWith('made', 'Hello');
-		expect(chats.drafts.get('')).toBe('');
+		expect(chats.drafts.has('')).toBe(false);
 	});
 
 	it('removes the empty chat of a refused first message and keeps the text', async () => {

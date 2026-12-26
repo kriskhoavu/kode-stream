@@ -79,7 +79,11 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 		wasTerminal.current = terminal;
 	}, [readAgain, terminal]);
 
-	const write = (text: string) => { chats.drafts.set(chatId ?? '', text); setDraft(text); };
+	const write = (text: string) => {
+		if (text) chats.drafts.set(chatId ?? '', text);
+		else chats.drafts.delete(chatId ?? '');
+		setDraft(text);
+	};
 	// The person may type on while the message is on its way.
 	const sent = () => { if ((chats.drafts.get(chatId ?? '') ?? '') === draft) write(''); };
 	const failed = (error: unknown) => setProblem({ text: error instanceof Error ? error.message : 'The request failed.', hint: error instanceof ApiError ? error.recoveryHint : undefined });

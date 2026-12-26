@@ -50,7 +50,7 @@ lastVerified: 2026-12-26
 
 [live] A chat has a **level**, which says what it may do. The four levels are **Read only**, **Ask before edits**, **Edit** and **Plan**. A chat without a workspace is **Read only**: it has no shell and no file write. Above **Read only**, the agent works on the checkout. A chat at **Read only** or **Plan** changes a workspace only through a **request**, which a person starts. No level gives the agent a web tool or a terminal, but a command that the person allowed can use the network. Evidence: `internal/chat/level.go:17`, `internal/chat/adapters/claudecode/claudecode.go:34`, `internal/chat/tasks.go:32`.
 
-[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A chat that starts on a card is named by the card instead, with its key and title. A person can rename the chat: the title in the header of its pane is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:56`, `web/src/features/chat/useChatView.ts:97`, `internal/chat/chat.go:118`, `internal/storage/sqlite_chat_repository.go:82`.
+[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A chat that starts on a card is named by the card instead, with its key and title. A person can rename the chat: the title in the header of its pane is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:56`, `web/src/features/chat/useChatView.ts:101`, `internal/chat/chat.go:118`, `internal/storage/sqlite_chat_repository.go:82`.
 
 A chat is one of the three kinds of session that [[workspace-agent-sessions]] names.
 
@@ -157,7 +157,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] The address holds the panes, left to right: the first one as the path, and the others in `beside`. A key there is a chat's id, `claude:<session id>` or `new`. [[workspace-chat-reference]] lists the forms. Evidence: `web/src/app/router.ts:118`, `web/src/app/router.ts:42`.
 
-[live] A row, a closed pane and **Continue here** each add a step to the browser's history, so Back brings the earlier panes. A new chat takes its id in its pane with the first message, also while another page is on the screen, and a deleted chat leaves its pane. Neither adds a step. When the last pane goes, a new chat takes its place. Evidence: `web/src/features/chat/chatPanes.ts:87`, `web/src/features/chat/chatPanes.ts:99`, `web/src/features/chat/chatPanes.ts:105`, `web/src/features/chat/chatPanes.ts:106`, `web/src/features/chat/chatPanes.ts:113`, `web/src/features/chat/chatPanes.ts:118`, `web/src/features/chat/chatPanes.ts:119`, `web/src/features/chat/useChatView.ts:110`.
+[live] A row, a closed pane and **Continue here** each add a step to the browser's history, so Back brings the earlier panes. A new chat takes its id in its pane with the first message, also while another page is on the screen, and a deleted chat leaves its pane. Neither adds a step. When the last pane goes, a new chat takes its place. Evidence: `web/src/features/chat/chatPanes.ts:87`, `web/src/features/chat/chatPanes.ts:99`, `web/src/features/chat/chatPanes.ts:105`, `web/src/features/chat/chatPanes.ts:106`, `web/src/features/chat/chatPanes.ts:113`, `web/src/features/chat/chatPanes.ts:118`, `web/src/features/chat/chatPanes.ts:119`, `web/src/features/chat/useChatView.ts:114`.
 
 [live] While another page is open, the application remembers the panes, and a click on a row there opens the conversation among them. A reload of another page forgets them. Evidence: `web/src/features/chat/chatPanes.ts:66`, `web/src/features/chat/chatPanes.ts:81`.
 
@@ -179,9 +179,9 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-terminal -->
 <!-- keywords: open in terminal, claude resume, locked composer, one writer, not on checkout -->
 
-[live] **Open in terminal**, in the composer's menu, goes on with the conversation in an embedded terminal. The terminal runs `claude --resume <id>` on the checkout and opens in the session window. Evidence: `web/src/features/chat/ChatMenu.tsx:21`, `web/src/features/chat/useChatView.ts:113`, `internal/ai/ai_chat_sessions.go:139`, `internal/ai/ai_embedded_service.go:198`.
+[live] **Open in terminal**, in the composer's menu, goes on with the conversation in an embedded terminal. The terminal runs `claude --resume <id>` on the checkout and opens in the session window. Evidence: `web/src/features/chat/ChatMenu.tsx:21`, `web/src/features/chat/useChatView.ts:117`, `internal/ai/ai_chat_sessions.go:139`, `internal/ai/ai_embedded_service.go:198`.
 
-[live] The menu offers it between turns, for a conversation that runs on the checkout. A chat that only ever read runs in its own directory, so the menu says to choose a higher level and send a message first. A server without the capability `ai` has no such menu. Evidence: `web/src/features/chat/useChatView.ts:21`, `web/src/features/chat/useChatView.ts:143`, `internal/chat/sessions.go:127`.
+[live] The menu offers it between turns, for a conversation that runs on the checkout. A chat that only ever read runs in its own directory, so the menu says to choose a higher level and send a message first. A server without the capability `ai` has no such menu. Evidence: `web/src/features/chat/useChatView.ts:21`, `web/src/features/chat/useChatView.ts:147`, `internal/chat/sessions.go:127`.
 
 [live] One of the two writes at a time. While the terminal lives, the chat shows its conversation and no composer, names the terminal and says where its window is. The server refuses a message, a second terminal and a delete of the chat. When the terminal ends, the composer comes back and the page reads the conversation again, with what the terminal wrote. Evidence: `web/src/features/chat/ChatTerminalNote.tsx:11`, `internal/chat/sessions.go:74`, `web/src/features/chat/useChatView.ts:78`.
 
@@ -208,7 +208,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 - **The agent** links a chat without a workspace when the conversation is clearly about one. It cannot change or remove a link. A line in the conversation says what it linked, with **Undo**. Evidence: `internal/storage/sqlite_chat_repository.go:113`, `web/src/features/chat/timeline.tsx:54`.
 - **The person** links, moves or unlinks a chat at any time, from the button in the header of its pane. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:53`.
 
-[live] The person can pick the workspace of a new chat before the first message. The page then creates the chat with that workspace and its level, and sends the message. Evidence: `web/src/features/chat/useChatView.ts:104`, `web/src/features/chat/ChatHeader.tsx:65`.
+[live] The person can pick the workspace of a new chat before the first message. The page then creates the chat with that workspace and its level, and sends the message. Evidence: `web/src/features/chat/useChatView.ts:108`, `web/src/features/chat/ChatHeader.tsx:65`.
 
 [live] The plan and wiki tools read a new link at once. The files follow with the next message, because the running process started without the directory. A change that takes the workspace of a running turn away stops that turn. Evidence: `internal/chat/tools.go:324`, `internal/chat/link.go:111`.
 
@@ -238,7 +238,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] The page reads the card's plan again when an answer starts or ends and when the terminal closes, so a plan that the chat wrote shows at once. Evidence: `web/src/features/chat/useCardItem.ts:23`.
 
-[live] The chat notes the task that the person started or queued there. The task then has a card in the conversation, as a request has, and the agent can read it. The harness starts the run, and the note starts nothing. Evidence: `internal/chat/tasks.go:145`, `web/src/features/chat/useChatView.ts:120`.
+[live] The chat notes the task that the person started or queued there. The task then has a card in the conversation, as a request has, and the agent can read it. The harness starts the run, and the note starts nothing. Evidence: `internal/chat/tasks.go:145`, `web/src/features/chat/useChatView.ts:124`.
 
 [live] After the start, the Agent Stream panel opens on the run. A card whose key has a run shows that run in every chat of the card, also a run that the board started. The bar then says that the run is starting, waits behind another run, works, needs the person, waits for the reporter, has finished, has stopped or did not pass. It offers **Show the run** and no second start. A run that a person stopped can start again. Evidence: `web/src/features/chat/ChatHeadlessBar.tsx:21`, `web/src/features/chat/useChatTasks.ts:53`, `web/src/features/chat/ChatPane.tsx:46`.
 
