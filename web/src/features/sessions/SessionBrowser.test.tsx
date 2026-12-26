@@ -6,9 +6,16 @@ import { writePreference } from '../../shared/preferences/store';
 import { SessionBrowser } from './SessionBrowser';
 import { openEmbeddedSession, showSessionWindow } from '../ai-session/terminalSessions';
 
-vi.mock('./TerminalSessionDetail', () => ({
-	TerminalSessionDetail: ({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: unknown) => void }) => <div data-testid="mock-transcript" data-session={row.transcript.sessionId}><button type="button" onClick={() => onResumed?.({ session: { id: 'resumed-1' } })}>Continue here</button></div>
-}));
+vi.mock('./TerminalSessionDetail', async () => {
+	const { useState } = await import('react');
+	return {
+		TerminalSessionDetail: ({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: unknown) => void }) => {
+			// What the detail holds, such as a refused resume, lives as long as this.
+			const [first] = useState(row.transcript.sessionId);
+			return <div data-testid="mock-transcript" data-session={row.transcript.sessionId} data-first={first}><button type="button" onClick={() => onResumed?.({ session: { id: 'resumed-1' } })}>Continue here</button></div>;
+		}
+	};
+});
 vi.mock('../ai-session/terminalSessions', async (original) => ({
 	...await original<typeof import('../ai-session/terminalSessions')>(),
 	openEmbeddedSession: vi.fn(),
@@ -153,6 +160,17 @@ describe('SessionBrowser', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Continue here' }));
 		await waitFor(() => expect(onTerminalResumed).toHaveBeenCalledOnce());
 		expect(openEmbeddedSession).toHaveBeenCalledWith({ session: { id: 'resumed-1' } });
+	});
+
+	it('draws the detail of another terminal conversation anew, so nothing of the first one stays', () => {
+		const terminal = (sessionId: string, planTitle: string): TerminalSessionRow => ({ transcript: { sessionId, branch: 'main', startedAt: '', lastActiveAt: new Date().toISOString(), messages: 4, itemIds: [] }, workspaceId: 'workspace-1', planTitle });
+		render(<SessionBrowser rows={[]} terminals={[terminal('conv-1', 'Plan A'), terminal('conv-2', 'Plan B')]} harness={[]} grouping="plan" persistKey="test-anew" onStop={vi.fn()} onReload={vi.fn()} />);
+		openGroups();
+		fireEvent.click(screen.getByRole('button', { name: /^Plan A, in your terminal/ }));
+		expect(screen.getByTestId('mock-transcript')).toHaveAttribute('data-first', 'conv-1');
+		fireEvent.click(screen.getByRole('button', { name: /^Plan B, in your terminal/ }));
+		expect(screen.getByTestId('mock-transcript')).toHaveAttribute('data-session', 'conv-2');
+		expect(screen.getByTestId('mock-transcript')).toHaveAttribute('data-first', 'conv-2');
 	});
 
 	it('confirms before stopping a live session from the detail pane', async () => {

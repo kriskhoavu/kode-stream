@@ -232,7 +232,7 @@ export function SessionBrowser({ rows, terminals, harness, renderHarnessDetail, 
 	const detail = <div className="session-browser-detail">
 			{planFlow && (selected?.kind === 'interactive' || selected?.kind === 'terminal') && planFlow}
 			{selected?.kind === 'interactive' && <SessionDetail key={selected.id} row={selected.row} tagged={mixed} brief={hideGroupTitles} onStop={onStop} onOpenOnBoard={onOpenOnBoard} onOpenOnCard={onOpenOnCard} />}
-			{selected?.kind === 'terminal' && <TerminalSessionDetail row={selected.terminal} brief={hideGroupTitles} onResumed={onTerminalResumed ? (result) => { openEmbeddedSession(result); void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
+			{selected?.kind === 'terminal' && <TerminalSessionDetail key={selected.terminal.transcript.sessionId} row={selected.terminal} brief={hideGroupTitles} onResumed={onTerminalResumed ? (result) => { openEmbeddedSession(result); void Promise.resolve(onTerminalResumed(result)).then(() => select(result.session.id)); } : undefined} />}
 			{selected?.kind === 'harness' && renderHarnessDetail?.(selected.harness)}
 			{!selected && <p className="session-browser-detail-empty">{mixed ? 'Select a session to see its facts or its conversation.' : 'Select a session to see its facts.'}</p>}
 		</div>;

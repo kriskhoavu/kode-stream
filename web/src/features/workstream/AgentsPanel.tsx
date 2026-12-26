@@ -130,7 +130,7 @@ export function AgentPane({ focus, itemId, workspaceId, agents, loaded = false, 
 	};
 	switch (focus?.kind) {
 		case 'session': return <EndedSessionPane key={focus.id} record={agents?.ended.find((candidate) => candidate.id === focus.id)} itemId={itemId} missing={loaded && !agents?.live.some((candidate) => candidate.id === focus.id)} close={close} onBack={onBack} onResumed={resumed} />;
-		case 'transcript': return <TranscriptPane conversation={focus.id} transcript={agents?.transcripts.find((candidate) => candidate.sessionId === focus.id)} itemId={itemId} workspaceId={workspaceId} close={close} onResumed={resumed} />;
+		case 'transcript': return <TranscriptPane key={focus.id} conversation={focus.id} transcript={agents?.transcripts.find((candidate) => candidate.sessionId === focus.id)} itemId={itemId} workspaceId={workspaceId} close={close} onResumed={resumed} />;
 		case 'harness': return <HarnessConversationPane agentRunId={focus.id} harness={harness} close={close} />;
 		case 'harness-plan': return <section className="agent-pane agent-pane-harness hx" aria-label="The headless run's plan">
 			<header className="agent-pane-header"><span className="agent-pane-title"><Bot size={14} aria-hidden="true" /><strong>Headless</strong><span>The plan, not merged yet</span></span>{close}</header>
