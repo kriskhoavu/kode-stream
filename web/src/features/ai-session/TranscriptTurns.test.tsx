@@ -89,6 +89,35 @@ describe('TranscriptTurns', () => {
 		}
 	});
 
+	it('keeps the place of a person who scrolled up while its window is minimized, and asks for nothing older meanwhile', () => {
+		let resized = () => {};
+		vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback; } observe() {} disconnect() {} });
+		try {
+			const onReachStart = vi.fn();
+			const { rerender } = render(<TranscriptTurns label="Chat" turns={turns} onReachStart={onReachStart} />);
+			const list = screen.getByRole('list', { name: 'Chat' });
+			const size = { width: 600, height: 200, scroll: 1000 };
+			Object.defineProperties(list, { clientWidth: { get: () => size.width }, clientHeight: { get: () => size.height }, scrollHeight: { get: () => size.scroll } });
+			act(() => resized());
+			list.scrollTop = 400;
+			fireEvent.scroll(list);
+			onReachStart.mockClear();
+			// A list that is not drawn has no box and no place.
+			Object.assign(size, { width: 0, height: 0, scroll: 0 });
+			list.scrollTop = 0;
+			act(() => resized());
+			rerender(<TranscriptTurns label="Chat" turns={[...turns, { role: 'user', text: 'More' }, { role: 'assistant', text: 'Done' }]} onReachStart={onReachStart} />);
+			expect(onReachStart).not.toHaveBeenCalled();
+			Object.assign(size, { width: 600, height: 200, scroll: 1200 });
+			act(() => resized());
+			expect(list.scrollTop).toBe(400);
+			expect(screen.getByRole('button', { name: '2 new messages' })).toBeInTheDocument();
+			expect(onReachStart).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('asks for older turns near the start, and offers the end when the person scrolled up', () => {
 		const onReachStart = vi.fn();
 		render(<TranscriptTurns label="Chat" turns={turns} onReachStart={onReachStart} endButton />);

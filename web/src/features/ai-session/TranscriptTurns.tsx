@@ -56,6 +56,14 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 	const count = rows?.length ?? 0;
 	const lastBlock = rows?.map((row) => 'work' in row).lastIndexOf(true);
 
+	// The list's box as the observer last saw it. Unset until it has seen one. A minimized window has none: its height is 0.
+	const box = useRef<{ width: number; height: number }>(undefined);
+	const hidden = () => box.current?.height === 0;
+	// Where the person left the list. A list without a box reads 0 for its place, and not every browser gives it back.
+	const place = useRef(0);
+	const reachStart = useRef(onReachStart);
+	reachStart.current = onReachStart;
+
 	// Older turns push the text down. Measure before they are in the page, to scroll by exactly as much after.
 	const measured = useRef<{ top: number; height: number }>(undefined);
 	if (first < shown.current && list.current) measured.current = { top: list.current.scrollTop, height: list.current.scrollHeight };
@@ -74,16 +82,23 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 		} else if (count > seen.current) setUnread(count - seen.current);
 		measured.current = undefined;
 		shown.current = first;
-		if (count > 0 && element.scrollTop <= olderSlack) onReachStart?.();
+		// Without a box every place reads as the start, so older turns wait until the person sees the list.
+		if (count > 0 && !hidden() && element.scrollTop <= olderSlack) onReachStart?.();
 	}, [count, turns, inserts]);
-	// The list's box as the observer last saw it. Unset until it has seen one.
-	const box = useRef<{ width: number; height: number }>(undefined);
-	// An answer grows once more when its Markdown is ready, and the list shrinks when something below it grows.
+	// An answer grows once more when its Markdown is ready.
+	const drawn = useCallback(() => {
+		if (list.current && following.current) list.current.scrollTop = list.current.scrollHeight;
+	}, []);
+	// The list shrinks when something below it grows, and it has no box while its window is minimized.
 	const keepEnd = useCallback(() => {
 		const element = list.current;
 		if (!element) return;
+		const back = hidden();
 		box.current = { width: element.clientWidth, height: element.clientHeight };
+		if (hidden()) return;
 		if (following.current) element.scrollTop = element.scrollHeight;
+		else if (back) element.scrollTop = place.current;
+		if (back && element.scrollTop <= olderSlack) reachStart.current?.();
 	}, []);
 	useEffect(() => {
 		if (!list.current || typeof ResizeObserver === 'undefined') return;
@@ -95,8 +110,10 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 		const element = list.current;
 		if (!element) return;
 		// A scroll event can come while the window or a pane beside changes the list's box, before the observer says so.
-		// The person did not scroll then, so a conversation at its end stays there.
-		if (following.current && box.current && (element.clientWidth !== box.current.width || element.clientHeight !== box.current.height)) { keepEnd(); return; }
+		// The person did not scroll then, so a conversation at its end stays there, and a list that comes or goes keeps its place.
+		const changed = box.current && (element.clientWidth !== box.current.width || element.clientHeight !== box.current.height);
+		if (changed && (following.current || hidden() || element.clientHeight === 0)) { keepEnd(); return; }
+		place.current = element.scrollTop;
 		following.current = element.scrollHeight - element.scrollTop - element.clientHeight <= followSlack;
 		setAway(!following.current);
 		if (following.current) { seen.current = count; setUnread(0); }
@@ -146,7 +163,7 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 									</div>
 								</details>
 							)}
-							{block.turn && <TurnText text={block.turn.text} onDrawn={keepEnd} />}
+							{block.turn && <TurnText text={block.turn.text} onDrawn={drawn} />}
 							<FileChips work={block.work} />
 						</div>
 					</li>
