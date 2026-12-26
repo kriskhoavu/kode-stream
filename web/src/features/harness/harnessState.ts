@@ -7,10 +7,14 @@ import type {
 	HarnessRun,
 	HarnessRunDetail,
 	HarnessStage,
+	HarnessStageState,
 	HarnessStatus,
 	HarnessTask
 } from '../../lib/types';
 import { channelLabels, stageKindLabels } from './vocabulary';
+
+// How a stage ended, as a screen reader hears it. Any other end is a stop.
+const stageEndWords: Partial<Record<HarnessStageState, string>> = { passed: 'finished', failed: "didn't pass", skipped: 'skipped' };
 
 export type HarnessConnection = 'connecting' | 'live' | 'reconnecting' | 'polling' | 'offline';
 
@@ -149,7 +153,7 @@ function applyEvent(state: HarnessState, event: HarnessEvent): HarnessState {
 			next = upsertStage(next, event.stage);
 			if (event.type === 'stage.finished') {
 				const run = next.runs[event.stage.runId];
-				const word = event.stage.state === 'passed' ? 'finished' : event.stage.state === 'failed' ? "didn't pass" : 'stopped';
+				const word = stageEndWords[event.stage.state] ?? 'stopped';
 				next = announce(next, `${run ? taskKey(next, run.taskId) : 'A task'}: ${stageKindLabels[event.stage.kind]} ${word}`, false);
 			}
 			return next;

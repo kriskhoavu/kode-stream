@@ -58,6 +58,11 @@ describe('harness reducer', () => {
 		expect(state.announcement).toMatchObject({ text: 'A: Build finished', assertive: false });
 	});
 
+	it.each([['skipped', 'A: Plan skipped'], ['failed', "A: Plan didn't pass"], ['cancelled', 'A: Plan stopped']] as const)('announces a stage that ends as %s in its own word', (end, text) => {
+		const state = harnessReducer(loaded(), { type: 'event', event: { seq: 11, at: '', type: 'stage.finished', stage: stage('run-2', 'plan', { state: end }) } });
+		expect(state.announcement).toMatchObject({ text, assertive: false });
+	});
+
 	it('reconciles an optimistic decision with the decided event and names the channel', () => {
 		let state = harnessReducer(loaded(), { type: 'decision.sent', approvalId: 'ap-1', decision: 'approve' });
 		expect(decisionLine(state.approvals['ap-1'], state.decisions['ap-1'])).toBe('Sending…');
