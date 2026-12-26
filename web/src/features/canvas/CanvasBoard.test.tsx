@@ -5,6 +5,8 @@ import { api } from '../../shared/api';
 import type { CanvasNode, CanvasProjection, EmbeddedAISessionResult } from '../../lib/types';
 import { CanvasBoard } from './CanvasBoard';
 import { SessionTerminal } from '../ai-session/SessionTerminal';
+import { SessionWindow } from '../ai-session/SessionWindow';
+import { closeWindowSession } from '../ai-session/terminalSessions';
 
 const fitView = vi.fn();
 const setViewport = vi.fn();
@@ -13,7 +15,7 @@ vi.mock('../../shared/api', async () => {
 	const actual = await vi.importActual<typeof import('../../shared/api')>('../../shared/api');
 	return { ...actual, api: { ...actual.api, embeddedAISession: vi.fn(), embeddedAISessionGrant: vi.fn(), cancelEmbeddedAISession: vi.fn() } };
 });
-vi.mock('../ai-session/EmbeddedTerminal', () => ({ EmbeddedTerminal: ({ initial, visible, onClose }: { initial: EmbeddedAISessionResult; visible: boolean; onClose: () => void }) => <section data-testid={`canvas-terminal-${initial.session.id}`} data-visible={String(visible)}><button type="button" onClick={onClose}>Hide terminal</button><input aria-label="Terminal prompt" /></section> }));
+vi.mock('../ai-session/EmbeddedTerminal', () => ({ TerminalHeader: () => null, EmbeddedTerminal: ({ initial, visible, onClose }: { initial: EmbeddedAISessionResult; visible: boolean; onClose: () => void }) => <section data-testid={`canvas-terminal-${initial.session.id}`} data-visible={String(visible)}><button type="button" onClick={onClose}>Hide terminal</button><input aria-label="Terminal prompt" /></section> }));
 vi.mock('@xyflow/react', async () => {
 	const React = await import('react');
 	const FlowContext = React.createContext(false);
@@ -380,6 +382,51 @@ function focusLayoutProjection(): CanvasProjection {
 		]
 	};
 }
+
+describe('CanvasBoard sessions and the window', () => {
+	const expanded = () => {
+		const projection = baseProjection();
+		projection.nodes[2] = { ...projection.nodes[2], collapsed: false };
+		return projection;
+	};
+	const serve = () => {
+		vi.mocked(api.embeddedAISession).mockResolvedValue({ id: 'session-1', itemId: 'item-1', workspaceId: 'workspace-1', provider: 'codex', intent: 'card_context', state: 'running', startedAt: '' });
+		vi.mocked(api.embeddedAISessionGrant).mockResolvedValue({ sessionId: 'session-1', token: 'grant', expiresAt: '' });
+	};
+	beforeEach(() => {
+		vi.clearAllMocks();
+		// A board that an earlier test left gave its sessions to the window too.
+		act(() => { for (const id of ['session-1', 'session-2', 'session-3']) closeWindowSession(id); });
+	});
+
+	it('gives a session its node holds to the window when the person leaves the Canvas', async () => {
+		serve();
+		render(<SessionWindow workspaces={[]} />);
+		const board = renderBoard(expanded());
+		await screen.findByTestId('canvas-terminal-session-1');
+		expect(screen.queryByRole('region', { name: 'Session window' })).not.toBeInTheDocument();
+		board.unmount();
+		expect(await screen.findByRole('region', { name: 'Session window' })).toContainElement(await screen.findByTestId('canvas-terminal-session-1'));
+		expect(api.embeddedAISessionGrant).toHaveBeenCalledTimes(2);
+	});
+
+	it('gives the window neither a session it never connected nor one that ended', async () => {
+		serve();
+		render(<SessionWindow workspaces={[]} />);
+		renderBoard(baseProjection()).unmount();
+		expect(screen.queryByRole('region', { name: 'Session window' })).not.toBeInTheDocument();
+
+		vi.spyOn(window, 'confirm').mockReturnValue(true);
+		vi.mocked(api.cancelEmbeddedAISession).mockResolvedValue({ id: 'session-1', itemId: 'item-1', workspaceId: 'workspace-1', provider: 'codex', intent: 'card_context', state: 'cancelled', startedAt: '' });
+		const onReload = vi.fn();
+		const board = renderBoard(expanded(), { onReload });
+		await screen.findByTestId('canvas-terminal-session-1');
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel process' }));
+		await waitFor(() => expect(onReload).toHaveBeenCalled());
+		board.unmount();
+		expect(screen.queryByRole('region', { name: 'Session window' })).not.toBeInTheDocument();
+	});
+});
 
 describe('CanvasBoard toolbar', () => {
 	it('leaves the view switch to the page and puts Node type before Focus', () => {

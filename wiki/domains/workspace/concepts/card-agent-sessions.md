@@ -39,7 +39,7 @@ Each chip is its own button, and never previews or drags the card. A live sessio
 <!-- chunkId: workspace-card-agent-sessions-keep-alive -->
 <!-- keywords: session window, last viewer, fresh grant, reload, reconnect -->
 
-[live] Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. The session window is that viewer. It stays on every page, so closing the drawer, opening another card or leaving the page stops nothing. After a reload, the window reconnects the live sessions its browser tab held, each with a fresh grant. Evidence: `internal/ai/ai_terminal_repository.go:99`, `web/src/App.tsx:289`, `web/src/features/ai-session/terminalSessions.ts:151`.
+[live] Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. The session window is that viewer. It stays on every page, so closing the drawer, opening another card or leaving the page stops nothing. A Canvas node draws its own terminal and is its viewer. When the node leaves the page, the window takes over its session, so leaving the Canvas stops nothing. After a reload, the window reconnects the live sessions its browser tab held, each with a fresh grant. Evidence: `internal/ai/ai_terminal_repository.go:99`, `web/src/App.tsx:289`, `web/src/features/ai-session/terminalSessions.ts:158`, `web/src/features/ai-session/SessionTerminal.tsx:31`.
 
 [live] Closing a session's terminal in the window stops its process, after a confirmation. A closed or cancelled session leaves the card at once. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:107`, `web/src/features/workstream/useItemSessions.ts:56`.
 

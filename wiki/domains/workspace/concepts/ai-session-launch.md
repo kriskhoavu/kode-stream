@@ -44,15 +44,15 @@ Settings, under **AI tools**, offers the available profiles of each provider's e
 <!-- chunkId: workspace-ai-session-launch-layout -->
 <!-- keywords: session window, floating, docked, maximize, minimize, changes tab, one terminal -->
 
-[live] One window draws the embedded sessions, on every page, with a tab for each open session. A session started from a card or a plan opens there, and so does a conversation resumed from a card or a session list. Evidence: `web/src/features/ai-session/SessionWindow.tsx:22`, `web/src/features/ai-session/terminalSessions.ts:82`.
+[live] One window draws the embedded sessions, on every page, with a tab for each open session. A session started from a card or a plan opens there, and so does a conversation resumed from a card or a session list. Evidence: `web/src/features/ai-session/SessionWindow.tsx:22`, `web/src/features/ai-session/terminalSessions.ts:89`.
 
-[live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. A card's drawer stands beside the docked window. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`.
+[live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. The drawer of a card, and of a task without a plan, stands beside the docked window. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`.
 
 [live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:19`, `web/src/features/ai-session/terminalSessions.ts:75`, `web/src/features/ai-session/sessionWindow.css`.
 
 [live] The window shows a session's **Terminal** or its **Changes**, which are what changed on the checkout since the session launched. The terminal stays connected under Changes. Evidence: `web/src/features/ai-session/SessionWindow.tsx:97`.
 
-[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`.
+[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. A Canvas node that leaves the page gives its running session to the window. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`, `web/src/features/ai-session/terminalSessions.ts:82`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-session-launch-not-supported -->

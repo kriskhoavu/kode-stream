@@ -5,6 +5,7 @@ import type { HarnessRunTab } from '../../app/router';
 import type { HarnessTask } from '../../lib/types';
 import { RunDrawer } from './RunDrawer';
 import { createFixtureClient } from './fixture';
+import { closeWindowSession, openEmbeddedSession, setWindowMode } from '../ai-session/terminalSessions';
 import { compareTasks, harnessReducer, initialHarnessState } from './harnessState';
 import type { HarnessState } from './harnessState';
 
@@ -23,6 +24,26 @@ function Harnessed({ state, client, taskId, queue, onMove = vi.fn(), onClose = v
 }
 
 describe('RunDrawer', () => {
+	it('stands beside a window docked on the right, and leaves Escape in the window to the agent', async () => {
+		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+		const { client, state } = await setup('task-pm-02');
+		const onClose = vi.fn();
+		render(<><Harnessed state={state} client={client} taskId="task-pm-02" queue={[]} onClose={onClose} /><div className="embedded-terminal-shell"><section role="dialog" aria-modal="true" aria-label="Codex terminal" className="embedded-terminal-panel"><input aria-label="Terminal prompt" /></section></div></>);
+		const drawer = screen.getByRole('complementary', { name: 'Add login form' });
+		expect(drawer.style.getPropertyValue('--drawer-right')).toBe('0px');
+		act(() => {
+			openEmbeddedSession({ session: { id: 'one', itemId: 'item-1', workspaceId: 'ws-1', provider: 'codex', intent: 'card_context', state: 'running', startedAt: '' }, grant: { sessionId: 'one', token: 'grant', expiresAt: '' } });
+			setWindowMode('side_panel');
+		});
+		expect(drawer.style.getPropertyValue('--drawer-right')).toBe('420px');
+		fireEvent.keyDown(screen.getByLabelText('Terminal prompt'), { key: 'Escape' });
+		expect(onClose).not.toHaveBeenCalled();
+		fireEvent.keyDown(drawer, { key: 'Escape' });
+		expect(onClose).toHaveBeenCalledTimes(1);
+		act(() => closeWindowSession('one'));
+		expect(drawer.style.getPropertyValue('--drawer-right')).toBe('0px');
+	});
+
 	it('opens on the task with its stages, and moves between tabs with the arrow keys', async () => {
 		const { client, state } = await setup('task-pm-02', 'run-pm-02');
 		render(<Harnessed state={state} client={client} taskId="task-pm-02" queue={[]} />);

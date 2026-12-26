@@ -4,11 +4,11 @@ import { api } from '../../shared/api';
 import type { EmbeddedAISessionResult, EmbeddedAISessionState, SafeSessionRecord } from '../../lib/types';
 import { EmbeddedTerminal } from './EmbeddedTerminal';
 import { SessionLifecycle } from './SessionLifecycle';
-import { notifyEmbeddedSessionEnded } from './terminalSessions';
+import { keepSessionInWindow, notifyEmbeddedSessionEnded } from './terminalSessions';
 
 // A canvas node and a headless run hold this terminal: a session a person starts from a card is in the window instead.
 // The canvas needs the `nodrag nopan nowheel` classes and the pointer guards.
-export function SessionTerminal({ record, visible, onClose = () => {}, onReload, classPrefix = 'canvas-session-terminal', ariaLabel }: { record: SafeSessionRecord; visible: boolean; onClose?: () => void; onReload: () => Promise<unknown> | void; classPrefix?: string; ariaLabel?: string }) {
+export function SessionTerminal({ record, visible, keepAlive = false, onClose = () => {}, onReload, classPrefix = 'canvas-session-terminal', ariaLabel }: { record: SafeSessionRecord; visible: boolean; /** The window takes a session that still runs when this terminal leaves the page. */ keepAlive?: boolean; onClose?: () => void; onReload: () => Promise<unknown> | void; classPrefix?: string; ariaLabel?: string }) {
 	const [result, setResult] = useState<EmbeddedAISessionResult>();
 	const [attaching, setAttaching] = useState(false);
 	const [error, setError] = useState('');
@@ -23,6 +23,12 @@ export function SessionTerminal({ record, visible, onClose = () => {}, onReload,
 		mounted.current = true;
 		return () => { mounted.current = false; };
 	}, []);
+
+	// Kode Stream cancels a process shortly after its last viewer leaves, and this terminal may be the only one.
+	const attached = result && record.live && (result.session.state === 'starting' || result.session.state === 'running');
+	const kept = useRef<SafeSessionRecord>(undefined);
+	kept.current = keepAlive && attached ? record : undefined;
+	useEffect(() => () => { if (kept.current) keepSessionInWindow(kept.current); }, []);
 
 	// A new record attaches from scratch instead of keeping the old terminal state.
 	useEffect(() => {

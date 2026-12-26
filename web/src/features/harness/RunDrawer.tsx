@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Pin, PinOff, Play, X } from 'lucide-react';
 import { useResizableDrawer } from '../../components/useResizableDrawer';
+import { useDockedWindowWidth } from '../ai-session/terminalSessions';
 import { StopRunButton, canStopRun } from './StopRunButton';
 import { RemoveTaskButton } from './RemoveTaskButton';
 import { ResetTaskButton, canResetTask } from './ResetTaskButton';
@@ -61,7 +62,7 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 	const headingRef = useRef<HTMLHeadingElement | null>(null);
 	const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 	const now = useNow(30_000);
-	const { style: drawerStyle, startResize } = useResizableDrawer({ initial: 560 });
+	const { style: drawerStyle, startResize } = useResizableDrawer({ initial: 560, right: useDockedWindowWidth() });
 	const version = run ? `${run.revision}:${run.state}:${run.currentStageId}:${run.totals.costUsd}` : '';
 
 	useEffect(() => {
@@ -72,7 +73,10 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		headingRef.current?.focus();
 		const onKey = (event: globalThis.KeyboardEvent) => {
-			if (event.key === 'Escape' && !document.querySelector('[role="dialog"][aria-modal="true"]')) onClose();
+			if (event.key !== 'Escape') return;
+			// Escape in the session window belongs to the agent. The window may stand beside the drawer, so its terminal is no dialog over it.
+			if (event.target instanceof Element && event.target.closest('.embedded-terminal-shell')) return;
+			if (!document.querySelector('[role="dialog"][aria-modal="true"]:not(.embedded-terminal-panel)')) onClose();
 		};
 		window.addEventListener('keydown', onKey);
 		return () => {

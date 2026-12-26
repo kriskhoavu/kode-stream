@@ -78,6 +78,13 @@ export function showSessionWindow(record: SafeSessionRecord) {
 	if (!held || held.error) void connectSession(record.id);
 }
 
+/** Takes over a live session whose own view leaves the page. A session the window holds stays as it is. */
+export function keepSessionInWindow(record: SafeSessionRecord) {
+	if (heldSession(record.id)) return;
+	hold({ record }, false);
+	void connectSession(record.id);
+}
+
 /** Opens a session that has just started. Its result carries a grant, so the window connects at once. */
 export function openEmbeddedSession(result: EmbeddedAISessionResult) {
 	hold({ record: result.record ?? recordOf(result), result }, false);
