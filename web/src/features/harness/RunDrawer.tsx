@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Pin, PinOff, Play, X } from 'lucide-react';
 import { useResizableDrawer } from '../../components/useResizableDrawer';
@@ -6,7 +6,7 @@ import { useDockedWindowWidth } from '../ai-session/terminalSessions';
 import { StopRunButton, canStopRun } from './StopRunButton';
 import { RemoveTaskButton } from './RemoveTaskButton';
 import { ResetTaskButton, canResetTask } from './ResetTaskButton';
-import type { HarnessApproval, HarnessRun, HarnessTask } from '../../lib/types';
+import type { HarnessApproval, HarnessRun, HarnessSettings, HarnessTask } from '../../lib/types';
 import type { HarnessRunTab } from '../../app/router';
 import type { HarnessClient } from './harnessClient';
 import type { HarnessState } from './harnessState';
@@ -19,6 +19,7 @@ import { RunPlanPanel } from './RunPlanPanel';
 import { pipelineModel, prLabel, runStatus } from './pipeline';
 import { useNow } from './useNow';
 import { sourceLabels, taskStatus } from './vocabulary';
+import { workspaceSetting } from './workspaceSetting';
 import { LiveTab } from './LiveTab';
 import { TicketTab, NoRun, FindingsByRound, ChangesTab, latestAgentRun } from './runTabs';
 
@@ -32,7 +33,7 @@ const tabs: { id: HarnessRunTab; label: string }[] = [
 	{ id: 'links', label: 'Links' }
 ];
 
-export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTabChange, onClose, onOpenDetails, onCancel, onOpenAgentSpace, loadRun, onApprove, onReject, onPin, onMove, onStart, onReset, onRemove, onSetQuestions, askDefault = true }: {
+export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTabChange, onClose, onOpenDetails, onCancel, onOpenAgentSpace, loadRun, onApprove, onReject, onPin, onMove, onStart, onReset, onRemove, onSetQuestions }: {
 	state: HarnessState;
 	client: HarnessClient;
 	taskId: string;
@@ -53,7 +54,6 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 	onReset?: (task: HarnessTask) => Promise<void>;
 	onRemove?: (task: HarnessTask) => Promise<void>;
 	onSetQuestions?: (task: HarnessTask, askQuestions: boolean | null) => void;
-	askDefault?: boolean;
 }) {
 	const task = state.tasks[taskId];
 	const runId = task?.runId;
@@ -68,6 +68,15 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 	useEffect(() => {
 		if (runId) void loadRun(runId);
 	}, [loadRun, runId, version]);
+
+	const [settings, setSettings] = useState<HarnessSettings | undefined>();
+	useEffect(() => {
+		const controller = new AbortController();
+		client.settings(controller.signal)
+			.then((loaded) => { if (!controller.signal.aborted) setSettings(loaded); })
+			.catch(() => undefined);
+		return () => controller.abort();
+	}, [client]);
 
 	useEffect(() => {
 		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -87,6 +96,7 @@ export function RunDrawer({ state, client, taskId, tab, agentRunId, queue, onTab
 	}, [taskId]);
 
 	if (!task) return null;
+	const askDefault = workspaceSetting(settings, task.workspaceId, 'askQuestions') ?? state.status?.askQuestions ?? true;
 	const waits = waitsFor(task, state.tasks);
 	const status = task.waitingFor ? 'reporter' : run ? runStatus(run) : taskStatus(task, waits);
 	const waiting = Object.values(state.approvals).filter((approval) => approval.taskId === task.id && (approval.state === 'requested' || state.decisions[approval.id]));

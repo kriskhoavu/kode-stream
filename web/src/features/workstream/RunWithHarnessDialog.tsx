@@ -4,6 +4,7 @@ import { useModalDialog } from '../../components/overlay';
 import type { HarnessController } from '../harness/useHarness';
 import { plainError } from '../harness/useHarness';
 import { agentRoleLabels, workerLabel } from '../harness/vocabulary';
+import { workspaceSetting } from '../harness/workspaceSetting';
 import { ModalLayer } from '../../components/ModalLayer';
 import { useCapability } from '../../app/runtimeCapabilities';
 import { PlanProblem, planOnCheckout, useReadyPlan } from './useReadyPlan';
@@ -65,8 +66,7 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 	const planBlocks = Boolean(planPath) && (!ready.plan || conflicted || (uncommitted.length > 0 && !message.trim()));
 	// As the server decides it when the run starts: the task's own choice, then the workspace's, then the one for every task.
 	const workspaceId = queued?.workspaceId ?? item?.workspaceId;
-	const own = settings?.workspaces.find((candidate) => candidate.workspaceId === workspaceId);
-	const asks = askQuestions ?? queued?.askQuestions ?? own?.askQuestions ?? settings?.askQuestions ?? true;
+	const asks = askQuestions ?? queued?.askQuestions ?? workspaceSetting(settings, workspaceId, 'askQuestions') ?? true;
 	const submit = async () => {
 		setBusy(true);
 		setError('');
@@ -88,7 +88,7 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 	const baseline = workspace?.baselineBranch || 'the baseline';
 	const personStep = (step: 'plan' | 'handoff') => step === 'plan'
 		? { title: 'You approve the plan', note: adopts ? 'Only if the check sends the plan back.' : 'Always, before any code is written.' }
-		: settings?.requireReview === false
+		: workspaceSetting(settings, workspaceId, 'requireReview') === false
 			? { title: 'The draft pull request opens', note: 'Without asking, once the code passes its check.' }
 			: { title: 'You try it, then hand it off', note: 'In a session of your own. You can send it back.' };
 	return (

@@ -103,6 +103,26 @@ describe('RunWithHarnessDialog', () => {
 		expect(await shows({ item }, { askQuestions: false, workspaces: [workspace('ws', null), workspace('other', true)] })).toBe(false);
 	});
 
+	it('says how the run ends by the workspace’s own review setting, then by the one for every task', async () => {
+		const workspace = (workspaceId: string, requireReview?: boolean | null) => ({ workspaceId, requireReview, verificationCommands: [], scope: [], models: {}, procedure: {} });
+		const ends = async (props: { item: ItemSummary } | { task: HarnessTask }, patch: Partial<HarnessSettings>) => {
+			const harness = controller();
+			vi.mocked(harness.client.settings).mockResolvedValue({ ...settings, ...patch });
+			render(<RunWithHarnessDialog {...props} harness={harness} onClose={vi.fn()} onStarted={vi.fn()} />);
+			await screen.findByText((_, element) => element?.tagName === 'LI' && (element.textContent?.startsWith('Writes the planPlanner · ') ?? false));
+			const last = within(screen.getByRole('region', { name: 'How the run goes' })).getAllByRole('listitem').at(-1)?.querySelector('strong')?.textContent;
+			cleanup();
+			return last;
+		};
+		const tries = 'You try it, then hand it off';
+		const opens = 'The draft pull request opens';
+		expect(await ends({ item }, { workspaces: [workspace('ws', false)] })).toBe(opens);
+		expect(await ends({ item }, { requireReview: false, workspaces: [workspace('ws', true)] })).toBe(tries);
+		expect(await ends({ task: task('PM-7') }, { workspaces: [workspace('ws', false)] })).toBe(opens);
+		// A workspace without its own value, and another workspace's, leave the setting for every task.
+		expect(await ends({ item }, { requireReview: false, workspaces: [workspace('ws', null), workspace('other', true)] })).toBe(opens);
+	});
+
 	it('starts a task that is already queued, and offers no queueing', async () => {
 		const harness = controller();
 		const onStarted = vi.fn();

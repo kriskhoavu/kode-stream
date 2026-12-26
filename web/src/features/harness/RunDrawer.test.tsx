@@ -175,15 +175,34 @@ describe('RunDrawer', () => {
 
 	it('lets a task decide on its own whether an agent may stop and ask', async () => {
 		const { client, state } = await setup('task-pm-04');
+		const loaded = await client.settings();
+		client.settings = async () => ({ ...loaded, askQuestions: false });
 		const onSetQuestions = vi.fn();
-		render(<RunDrawer state={state} client={client} taskId="task-pm-04" tab="ticket" queue={[]} onTabChange={vi.fn()} onClose={vi.fn()} loadRun={vi.fn().mockResolvedValue(undefined)} onApprove={vi.fn()} onReject={vi.fn()} onPin={vi.fn()} onMove={vi.fn()} onSetQuestions={onSetQuestions} askDefault={false} />);
+		render(<RunDrawer state={state} client={client} taskId="task-pm-04" tab="ticket" queue={[]} onTabChange={vi.fn()} onClose={vi.fn()} loadRun={vi.fn().mockResolvedValue(undefined)} onApprove={vi.fn()} onReject={vi.fn()} onPin={vi.fn()} onMove={vi.fn()} onSetQuestions={onSetQuestions} />);
 		const select = screen.getByRole('combobox', { name: 'May an agent stop and ask on this task' });
 		expect(select).toHaveValue('default');
-		expect(screen.getByText('An agent decides alone and its open questions show on the plan approval.')).toBeInTheDocument();
+		expect(await screen.findByText('An agent decides alone and its open questions show on the plan approval.')).toBeInTheDocument();
 		fireEvent.change(select, { target: { value: 'yes' } });
 		expect(onSetQuestions).toHaveBeenCalledWith(expect.objectContaining({ id: 'task-pm-04' }), true);
 		fireEvent.change(select, { target: { value: 'default' } });
 		expect(onSetQuestions).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'task-pm-04' }), null);
+	});
+
+	it('shows the workspace’s own Questions setting, before the one for every task', async () => {
+		const { client, state } = await setup('task-pm-04');
+		const loaded = await client.settings();
+		const [workspace] = loaded.workspaces;
+		const shows = async (everyTask: boolean, own: boolean | null, expected: 'yes' | 'no', workspaceId = state.tasks['task-pm-04'].workspaceId) => {
+			client.settings = async () => ({ ...loaded, askQuestions: everyTask, workspaces: [{ ...workspace, workspaceId, askQuestions: own }] });
+			render(<RunDrawer state={state} client={client} taskId="task-pm-04" tab="ticket" queue={[]} onTabChange={vi.fn()} onClose={vi.fn()} loadRun={vi.fn().mockResolvedValue(undefined)} onApprove={vi.fn()} onReject={vi.fn()} onPin={vi.fn()} onMove={vi.fn()} onSetQuestions={vi.fn()} />);
+			expect(await screen.findByRole('option', { name: `Same as the workspace (${expected})` })).toBeInTheDocument();
+			expect(await screen.findByText(expected === 'yes' ? /^An agent that cannot decide alone/ : /^An agent decides alone/)).toBeInTheDocument();
+			cleanup();
+		};
+		await shows(true, false, 'no');
+		await shows(false, null, 'no');
+		await shows(false, true, 'no', 'another-workspace');
+		await shows(false, true, 'yes');
 	});
 
 	it('hides Start on a task that already has a run', async () => {
