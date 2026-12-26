@@ -1,0 +1,209 @@
+# KS-014: A chat that works, in one window
+
+## Overview
+
+A chat becomes the way a person works with Claude Code on a checkout. It may edit files, and Claude Code's permission
+questions come back to the page as buttons. A session shows live in one window, and every other place shows a row
+that points to it. A headless run is started, never talked to, and a run that starts from a ready plan starts at the
+plan check.
+
+```text
+today                                              after KS-014
+chat         headless turn, reads only      ──▶    chat       the person steers it, level by level:
+interactive  a terminal, three places              read only | ask before edits | edit | plan
+headless     a run, always from the Planner ──▶    terminal   the same conversation, or Codex and OpenCode
+                                                   headless   a run, from the Planner or from a ready plan
+
+one session: drawer pane + dock + Live row  ──▶    one window (floating, docked, minimized) + rows
+```
+
+The mockup is `prototypes/ks-interactive-chat.html` in the workspace root, outside this repository.
+
+## Motivating Gap
+
+- A chat reads and never edits. Its turn runs with `--permission-mode dontAsk` and three read tools
+  (`internal/chat/adapters/claudecode/claudecode.go:24`, `:49`), in `<data dir>/chats/<id>` and not on the checkout
+  (`internal/server/chat.go:92`). A person who has talked a plan through in a chat must open a terminal to write it.
+- An interactive session needs a terminal for no technical reason. Claude Code takes messages on standard input with
+  `--input-format stream-json` and sends a permission question to its host with `--permission-prompts host`. The
+  facts script already holds a process open this way (`scripts/chat-engine-facts.sh:130`). No check covers the
+  permission question yet.
+- A chat cannot see an interactive session, and a session cannot be read as a chat. The Claude sessions list leaves
+  out every conversation with a session record (`internal/ai/claude_sessions.go:144`).
+- One session shows in up to three places on the Workstream page: the drawer's pane, which takes the document's
+  place (`web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:274`), the dock
+  (`web/src/features/ai-session/EmbeddedTerminalDock.tsx:140`) and the Live row
+  (`web/src/features/workstream/AgentsPanel.tsx:90`). The server sends a terminal's output to every subscriber
+  (`internal/ai/ai_terminal_repository.go:384`), so two of them can be live at once. **Pop out to dock** exists only
+  because there are two holders.
+- The dock keeps its mode, place and width in component state (`EmbeddedTerminalDock.tsx:28`), so a reload loses
+  them. Docked, it covers the drawer.
+- A run always starts at the Planner (`internal/harness/work.go:166`). A plan on the checkout is not found at all:
+  `PlanOnBranch` skips checkout plans (`internal/workstream/plan_branches.go:347`), so the run starts from the
+  baseline without the plan. The plan check takes its plan path, the difficulty and the approval summary only from
+  the Planner's report (`internal/harness/pipeline.go:364`, `:367`).
+- The one commit on a checkout stages the chosen paths and then commits the whole index
+  (`internal/git/git_mutations.go:51`), so a file staged before goes with it.
+
+## Decisions
+
+### A chat is the interactive session
+
+A chat has a **level**, and the level is the only thing that separates today's chat from a working session.
+
+| Level            | Claude Code               | What the person sees                         |
+|------------------|---------------------------|----------------------------------------------|
+| Read only        | `dontAsk`, the read tools | Today's chat                                 |
+| Ask before edits | `manual`, the default set | A card for each edit and each command        |
+| Edit             | `acceptEdits`             | A card for each command, none for file edits |
+| Plan             | `plan`                    | The agent proposes, and changes nothing      |
+
+- A new chat on a workspace opens at **Ask before edits**. A chat without a workspace is **Read only**: it has no
+  checkout to change.
+- `bypassPermissions` is never offered.
+- The person changes the level between turns, in the composer. A turn runs at the level it started with.
+- The chat tools stay at every level: workspaces, items, the wiki, a request and a task.
+
+### A chat may edit where a terminal may start
+
+The level above **Read only** needs the `ai` capability, the one that gates an embedded session's start
+(`internal/server/api/gin_routes.go:181`), and a workspace that is not hosted.
+
+- A server with sign-in has `chat`, `ai` and `terminal` off for every role (`internal/system/runtime_config.go:50`),
+  so nothing changes there.
+- A hosted workspace cannot be linked to a chat today (`internal/chat/link.go:118`). That stays.
+- A paired remote browser is the owner (`internal/server/api/gin_routes.go:66`). It reaches the `ai` and `chat`
+  families today, so it may raise a chat's level and answer a question. This is the one place where the reach of
+  remote access grows: a paired browser already starts a terminal, and now it also works without one.
+
+### One process for each turn, open until the turn ends
+
+A turn stays one process, as today (`internal/chat/turn.go:23`). What changes is its input: the turn's standard input
+stays open, the server writes the message as one `stream-json` line, answers each permission question on the same
+pipe, and closes it after the `result` line.
+
+- No process lives between turns. The reservation, the stop, the tool token and the per-turn MCP file keep their
+  lifetimes. A later turn resumes the conversation and reads it from the prompt cache (fact 22 of the facts script).
+- A turn that waits for an answer is in a new state, `asking`. Its thirty-minute limit (`internal/chat/service.go:23`)
+  does not run while it waits, and it holds none of the `TurnsTogether` slots: the limit is for work, not for
+  waiting. A question unanswered after thirty minutes is answered **Deny**, and the turn goes on.
+- A server that stops marks an asking chat `interrupted`, as it does an answering one.
+
+P0 proves the question and its answer on the installed Claude Code before any of this is built. If the host does not
+get the question in `-p` mode, the fallback is `--permission-prompt-tool`, served by the chat tools' own MCP server
+(`internal/chat/chattools/chattools.go:28`): the tool call waits for the person's answer.
+
+### A chat that may edit runs on the checkout
+
+Its process starts in the checkout, as a terminal's does. That makes the conversation resumable in a terminal in
+place, and loads the checkout's own `CLAUDE.md` and project settings.
+
+- The working directory is fixed by the chat's first turn, because Claude Code keeps a conversation with the folder
+  it started in.
+- A chat that started outside the checkout and is raised above **Read only** forks once into the checkout, with the
+  arguments **Continue in Kode Stream** uses today (`internal/chat/adapters/claudecode/claudecode.go:67`).
+- The Claude sessions list already leaves out a `-p` conversation by its entry point
+  (`internal/ai/claude_sessions.go:148`), so a chat on the checkout does not show there.
+
+### A chat on a card has a session record
+
+A chat started from a card holds the card's key. It writes a session record with that plan reference
+(`internal/ai/session_record.go:20`), so the card's chip, the Agents tab, Agent Space and Crew count it with the
+lists they already read. Its row is live while the chat answers or asks.
+
+### Chat and terminal are two views of one conversation
+
+- **Open in terminal** starts `claude --resume <conversation>` as an embedded session on the checkout
+  (`internal/ai/ai_embedded_service.go:180`). It is offered only between turns.
+- While that session is live, the chat shows the conversation and no composer: a second process on a held
+  conversation loses its turn (fact 13). The chat's next turn is possible when the terminal has ended.
+- Codex and OpenCode stay terminals. Kode Stream reads no conversation of theirs.
+
+### One session, one window
+
+A live interactive session, chat or terminal, is drawn in one place: the **window**, which is today's dock.
+
+- The window is floating, docked on the right or minimized. Its mode, place and width persist in the browser.
+- Docked, it stands beside the card's drawer and does not cover it.
+- For a chat, the fourth mode is the Chat page: **Open as the Chat page** replaces maximize. On the Chat page the
+  chat is the page, and the window does not show it. A terminal keeps maximize.
+- The drawer's pane, the item page's Agents tab and Agent Space's Sessions show a live session as a **row**: its
+  name, what it does now, **Needs you** when it asks, and where its window is. A click shows the window. None of
+  them draws the terminal or the conversation of a live session.
+- An ended session keeps its transcript where it is read today.
+- **Changes** moves into the window, beside the conversation.
+- Closing a chat's window closes the view. Closing a terminal's window stops its process, after the confirmation
+  it asks for today.
+- On a narrow screen a row opens the Chat page, and a terminal opens maximized, as today.
+
+### Headless is started, never talked to
+
+- The chat's agent may write a request, as today. It never starts one (`internal/harness/work.go:108`).
+- **Run headless** is on the card's Agents tab and in a chat that holds a card's key. It opens the dialog both
+  places use today (`web/src/features/workstream/RunWithHarnessDialog.tsx:53`). It is off while a turn runs.
+- A run that the person starts from a chat is written to the chat's timeline as a created task, so the Agent Stream
+  beside the chat finds it the way it finds a request's run (`web/src/features/chat/useChatTasks.ts:26`).
+
+### A ready plan starts at the plan check
+
+A start names a plan when the key has one on the checkout: its path and the commit that holds it.
+
+- The run's worktree is cut from that commit. The dialog names the branch and the commit before the person starts.
+- The plan check is the run's first agent. Its brief asks for the difficulty and the summary the approval shows,
+  which only the Planner's report gives today.
+- The Planner works only when the check asks for changes, by the path a refused plan takes today
+  (`internal/harness/pipeline.go:406`).
+- A plan that the check passes unchanged needs no approval: the person started the run on that plan. A plan the
+  Planner changed waits at the approval, as today.
+- The Agent Stream draws **Plan** as skipped, with the words it uses for a step that was not needed
+  (`web/src/features/harness/AgentStream.tsx:279`).
+- A key without a plan, and a request, start at the Planner as today.
+
+### The plan is committed before the run starts
+
+A run cannot see a file that is only in the working tree. The dialog says so, lists the plan's uncommitted files and
+commits them when the person starts: the plan folder alone, with a message the person may change.
+
+- The commit names its paths, so nothing staged before goes with it. That corrects `CommitContext` for its one
+  caller too.
+- It needs the `git` capability. Without it the dialog says what to commit and does not start.
+
+## Non-Goals
+
+- A chat on Codex or OpenCode.
+- A terminal in a canvas node, and the session a person opens at a run's Review step. Both keep their embedded
+  terminal.
+- A process that lives between turns.
+- A chat that edits on a server with sign-in or in a hosted workspace.
+- A headless run that takes a message while it works.
+- A change to requests, to the gates after the plan, or to who may start a run.
+
+## Risks
+
+- **The permission protocol is read from the help text, not proven.** P0 is the gate, and the fallback is named
+  above.
+- **A chat that edits the checkout while a person edits it.** This is the terminal's risk today. **Changes** shows
+  what moved since the chat's first turn.
+- **A run cut from the checkout's commit carries that branch's other commits** into its draft pull request. The
+  dialog names the branch and the commit. A plan already in the baseline starts from the baseline.
+- **The checkout's project settings load in a chat.** Its hooks run, as they do in a terminal. A chat at
+  **Read only** keeps today's folder and loads none.
+- **Remote access gains a way to edit without a terminal.** It is the owner's paired browser, and it reaches the
+  terminal already.
+
+## Glossary
+
+- **Chat**: a conversation with Claude Code that the person steers turn by turn. Never "headless chat".
+- **Level**: what a chat may do without asking: read only, ask before edits, edit or plan.
+- **Question**: a permission request of Claude Code that waits for the person.
+- **Window**: the one place a live session is drawn outside the Chat page. Never "dock" in the interface.
+- **Row**: a session's line in a list, which points to its window.
+- **Ready plan**: a plan on the checkout that a start names by path and commit.
+
+## Documents
+
+- `implementation-plan.md`: the phases, their deliverables and the stop points.
+- `wiki/domains/workspace/concepts/chat.md` and `reference/chat-reference.md`: the chat pages this ticket rewrites.
+- `wiki/domains/workspace/concepts/card-agent-sessions.md`, `ai-session-launch.md` and `agent-sessions.md`: the
+  session pages.
+- `wiki/platform/harness.md` and `harness-reference.md`: the start rules and the step order.
