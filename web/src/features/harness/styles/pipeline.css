@@ -1,43 +1,5 @@
 /* ── Pipeline ───────────────────────────────────────────────────────────── */
 
-.hx-run {
-	display: flex;
-	flex-direction: column;
-	gap: 24px;
-	/* The stepper scrolls sideways, so the page takes the whole width a wide screen offers. */
-	max-width: none;
-}
-
-.hx-run-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 14px;
-}
-
-.hx-run-head-spacer {
-	flex: 1;
-}
-
-.hx-eyebrow {
-	color: var(--muted);
-	font-size: 11px;
-	font-weight: 700;
-	letter-spacing: .08em;
-	text-transform: uppercase;
-}
-
-.hx-run-picker select {
-	min-width: 320px;
-	max-width: 100%;
-	border: 1px solid var(--line);
-	border-radius: calc(8px * var(--radius-scale));
-	background: var(--surface);
-	color: var(--text);
-	padding: 8px 12px;
-	font-weight: 600;
-}
-
 .hx-stop-button {
 	color: var(--danger);
 	border-color: color-mix(in srgb, var(--danger) 40%, transparent);
@@ -85,14 +47,6 @@
 .hx-swatch.outline {
 	background: transparent;
 	border: 1px dashed var(--hx-tone);
-}
-
-.hx-run-split {
-	display: grid;
-	/* The ledger is numbers; the Checker's words need the room. */
-	grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr);
-	gap: 18px;
-	align-items: start;
 }
 
 .hx-ledger th.num,
@@ -299,22 +253,7 @@
 	color: var(--hx-done);
 }
 
-.hx-panel-links {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	padding-top: 6px;
-	border-top: 1px solid var(--line);
-}
-
 @media (max-width: 900px) {
-	.hx-run-split {
-		grid-template-columns: 1fr;
-	}
-	.hx-run-picker select {
-		min-width: 0;
-		width: 100%;
-	}
 	.hx-legend-hint {
 		margin-left: 0;
 	}

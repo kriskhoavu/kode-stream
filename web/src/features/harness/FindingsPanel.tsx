@@ -61,7 +61,7 @@ function FindingItem({ finding, open = false }: { finding: HarnessFinding; open?
 	);
 }
 
-export function FindingsPanel({ agentRuns, children }: { agentRuns: HarnessAgentRun[]; children?: React.ReactNode }) {
+export function FindingsPanel({ agentRuns }: { agentRuns: HarnessAgentRun[] }) {
 	const review = featuredReview(agentRuns);
 	const where = review ? `${review.role === 'plan_reviewer' ? 'plan' : 'code'}, round ${review.round}` : '';
 	const fixes = review ? earlierFixes(agentRuns, review) : '';
@@ -70,7 +70,6 @@ export function FindingsPanel({ agentRuns, children }: { agentRuns: HarnessAgent
 			<h2 className="hx-section-title" id="hx-findings-title">What the {review ? agentRoleLabels[review.role] : 'Checker'} said {where && <small>· {where}</small>}</h2>
 			{fixes && <p className="hx-muted">{fixes}</p>}
 			{review ? <FindingsList findings={review.findings ?? []} /> : <p className="hx-muted">The Checker has not reviewed anything in this run yet.</p>}
-			{children && <div className="hx-panel-links">{children}</div>}
 		</section>
 	);
 }
