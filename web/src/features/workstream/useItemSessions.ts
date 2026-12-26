@@ -21,6 +21,9 @@ export function transcriptActive(transcript: ClaudeTranscript, now = Date.now())
 
 export function useItemSessions(workspaceId: string | undefined, branch: string) {
 	const [byItem, setByItem] = useState<Map<string, ItemAgents>>(() => new Map());
+	// The branch that `byItem` was read for. A read that failed leaves it as it was.
+	const [readFor, setReadFor] = useState('');
+	const wanted = workspaceId ? `${workspaceId}:${branch}` : '';
 	const previousRef = useRef<Map<string, ItemAgents>>(new Map());
 	const transcriptsAvailableRef = useRef(true);
 	const generationRef = useRef(0);
@@ -45,7 +48,8 @@ export function useItemSessions(workspaceId: string | undefined, branch: string)
 		const next = groupByItem(settled, Array.isArray(transcripts) ? transcripts : [], previousRef.current);
 		previousRef.current = next;
 		setByItem(next);
-	}, [branch, workspaceId]);
+		setReadFor(wanted);
+	}, [branch, wanted, workspaceId]);
 
 	useEffect(() => {
 		transcriptsAvailableRef.current = true;
@@ -80,7 +84,7 @@ export function useItemSessions(workspaceId: string | undefined, branch: string)
 		};
 	}, [load]);
 
-	return { byItem, reload: load };
+	return { byItem, /** The sessions of this branch are read, so one that is not here does not exist. */ loaded: wanted !== '' && readFor === wanted, reload: load };
 }
 
 function withoutLive(byItem: Map<string, ItemAgents>, sessionId: string): Map<string, ItemAgents> {

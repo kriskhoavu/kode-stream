@@ -120,7 +120,7 @@ function AgentRow({ selected, chip, title, meta, onClick }: { selected: boolean;
 	</button></li>;
 }
 
-export function AgentPane({ focus, itemId, workspaceId, agents, harness, onBack, onReload }: { focus?: AgentFocus; itemId: string; workspaceId?: string; agents?: ItemAgents; harness?: AgentPaneHarness; onBack: () => void; onReload: () => Promise<unknown> | void }) {
+export function AgentPane({ focus, itemId, workspaceId, agents, loaded = false, harness, onBack, onReload }: { focus?: AgentFocus; itemId: string; workspaceId?: string; agents?: ItemAgents; /** The sessions are read, so one that is not in `agents` does not exist. */ loaded?: boolean; harness?: AgentPaneHarness; onBack: () => void; onReload: () => Promise<unknown> | void }) {
 	const close = <button type="button" className="icon-button" aria-label="Close agent" title="Show the document" onClick={onBack}><X size={16} /></button>;
 	// A resumed conversation is live again, so it opens in the window and the document comes back.
 	const resumed = (result: EmbeddedAISessionResult) => {
@@ -129,7 +129,7 @@ export function AgentPane({ focus, itemId, workspaceId, agents, harness, onBack,
 		onBack();
 	};
 	switch (focus?.kind) {
-		case 'session': return <EndedSessionPane key={focus.id} record={agents?.ended.find((candidate) => candidate.id === focus.id)} itemId={itemId} close={close} onResumed={resumed} />;
+		case 'session': return <EndedSessionPane key={focus.id} record={agents?.ended.find((candidate) => candidate.id === focus.id)} itemId={itemId} missing={loaded && !agents?.live.some((candidate) => candidate.id === focus.id)} close={close} onBack={onBack} onResumed={resumed} />;
 		case 'transcript': return <TranscriptPane conversation={focus.id} transcript={agents?.transcripts.find((candidate) => candidate.sessionId === focus.id)} itemId={itemId} workspaceId={workspaceId} close={close} onResumed={resumed} />;
 		case 'harness': return <HarnessConversationPane agentRunId={focus.id} harness={harness} close={close} />;
 		case 'harness-plan': return <section className="agent-pane agent-pane-harness hx" aria-label="The headless run's plan">
@@ -140,13 +140,15 @@ export function AgentPane({ focus, itemId, workspaceId, agents, harness, onBack,
 	}
 }
 
-function EndedSessionPane({ record, itemId, close, onResumed }: { record?: SafeSessionRecord; itemId: string; close: React.ReactNode; onResumed: (result: EmbeddedAISessionResult) => void }) {
+function EndedSessionPane({ record, missing, itemId, close, onBack, onResumed }: { record?: SafeSessionRecord; /** Without a record: this card has no such session. */ missing: boolean; itemId: string; close: React.ReactNode; onBack: () => void; onResumed: (result: EmbeddedAISessionResult) => void }) {
 	const [error, setError] = useState('');
 	const [resuming, setResuming] = useState(false);
 	if (!record) {
 		return <section className="agent-pane" aria-label="Agent">
 			<header className="agent-pane-header"><span className="agent-pane-title" />{close}</header>
-			<p className="agent-pane-placeholder" role="status">Loading session…</p>
+			{missing
+				? <div className="agent-pane-placeholder" role="alert"><p>This card has no such session. Its record was removed, or the link is wrong.</p><button type="button" className="secondary" onClick={onBack}>Show the document</button></div>
+				: <p className="agent-pane-placeholder" role="status">Loading session…</p>}
 		</section>;
 	}
 	const conversation = claudeConversationOf(record);

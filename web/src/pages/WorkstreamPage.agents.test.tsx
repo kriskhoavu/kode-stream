@@ -225,6 +225,21 @@ describe('WorkstreamPage card agents', () => {
 		expect(within(drawer).getByText('Document')).toBeInTheDocument();
 		expect(screen.queryByRole('region', { name: 'Session window' })).not.toBeInTheDocument();
 	});
+
+	it('says that a linked session does not exist once the sessions are read, and leads back to the document', async () => {
+		const fetchMock = stubBoard([record('ended-1', 'codex', false)]);
+		const answer = fetchMock.getMockImplementation()!;
+		let read = () => {};
+		fetchMock.mockImplementation((input, init) => (String(input).startsWith('/api/ai/session-records') ? new Promise((resolve) => { read = () => resolve(response([record('ended-1', 'codex', false)])); }) : answer(input, init)));
+		render(<WorkstreamPage workspace={workspace} refreshKey={0} focusedItemId="p1" focusedSessionId="gone" onOpenPlan={() => undefined} onWorkspacesChanged={() => undefined} />);
+		const drawer = await screen.findByLabelText('Item preview');
+		expect(await within(drawer).findByText('Loading session…')).toBeInTheDocument();
+		await act(async () => read());
+		expect(within(drawer).getByRole('alert')).toHaveTextContent('This card has no such session.');
+		expect(within(drawer).queryByText('Loading session…')).not.toBeInTheDocument();
+		fireEvent.click(within(drawer).getByRole('button', { name: 'Show the document' }));
+		expect(within(drawer).getByText('Document')).toBeInTheDocument();
+	});
 });
 
 function branchResult(items: ItemSummary[]): WorkstreamBranchLoadResult {

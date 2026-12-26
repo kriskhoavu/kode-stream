@@ -26,7 +26,7 @@ import { type DrawerTab, type DrawerSideTab, type DrawerFileOption } from './dra
 import { useCapability } from '../../../app/runtimeCapabilities';
 import { SlidingGroup } from '../../../components/SlidingMarker';
 
-export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, agentFocus, onAgentFocus, onAgentsChanged, work, harness, onRunWithHarness, onClose, onOpenFull, onOpenRun, onChanged }: { itemId: string; refreshKey: number; workspaceId?: string; agents?: ItemAgents; agentFocus?: AgentFocus; onAgentFocus: (focus: AgentFocus | undefined) => void; onAgentsChanged: () => Promise<unknown> | void; work?: CardWork; harness: HarnessController; onRunWithHarness?: () => void; onClose: () => void; onOpenFull: () => void; onOpenRun: () => void; onChanged: () => void | Promise<void> }) {
+export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, agentsLoaded, agentFocus, onAgentFocus, onAgentsChanged, work, harness, onRunWithHarness, onClose, onOpenFull, onOpenRun, onChanged }: { itemId: string; refreshKey: number; workspaceId?: string; agents?: ItemAgents; agentsLoaded: boolean; agentFocus?: AgentFocus; onAgentFocus: (focus: AgentFocus | undefined) => void; onAgentsChanged: () => Promise<unknown> | void; work?: CardWork; harness: HarnessController; onRunWithHarness?: () => void; onClose: () => void; onOpenFull: () => void; onOpenRun: () => void; onChanged: () => void | Promise<void> }) {
   const canWrite = useCapability('write');
   const [agentsMode, setAgentsMode] = useState<AgentsMode>('run');
   const harnessRun = work?.run ? <HarnessRunTab work={work} harness={harness} onOpenConversation={(id) => onAgentFocus({ kind: 'harness', id })} onOpenPlan={(id) => onAgentFocus({ kind: 'harness-plan', id })} onOpenFull={onOpenRun} onTakeOver={() => void takeOverByHand(work, harness).then(({ agentRunId }) => { if (agentRunId) { onAgentFocus({ kind: 'harness', id: agentRunId }); } else { onAgentFocus({ kind: 'agents' }); } })} /> : undefined;
@@ -287,7 +287,7 @@ export function PlanPreviewDrawer({ itemId, refreshKey, workspaceId, agents, age
         <div className={['plan-drawer-body', paneOpen || sideTab === 'agents' ? 'agents-open' : '', workItemCollapsed ? 'work-item-collapsed' : ''].filter(Boolean).join(' ')}>
           {paneOpen ? (
           <section className="drawer-main drawer-agent-main">
-            <AgentPane focus={agentFocus} itemId={itemId} workspaceId={workspaceId ?? plan?.workspaceId} agents={agents} harness={paneHarness} onBack={() => onAgentFocus(undefined)} onReload={onAgentsChanged} />
+            <AgentPane focus={agentFocus} itemId={itemId} workspaceId={workspaceId ?? plan?.workspaceId} agents={agents} loaded={agentsLoaded} harness={paneHarness} onBack={() => onAgentFocus(undefined)} onReload={onAgentsChanged} />
           </section>
           ) : (
           <section className="drawer-main">

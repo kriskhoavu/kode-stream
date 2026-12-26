@@ -74,7 +74,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   const [pendingItemIds, setPendingItemIds] = useState<Set<string>>(() => new Set());
   const [createdItemId, setCreatedItemId] = useState('');
   const { gitStatus: workspaceGitStatus, currentBranch: workspaceBranchCurrent, branches: workspaceBranchList } = useWorkspaceGitInfo(workspace?.id);
-  const { byItem: itemAgents, reload: reloadItemAgents } = useItemSessions(workspace?.id, selectedBranch);
+  const { byItem: itemAgents, loaded: agentsLoaded, reload: reloadItemAgents } = useItemSessions(workspace?.id, selectedBranch);
   const harness = useBoardHarness();
   const chatOfTask = useMemo(() => new Map((chats ?? []).flatMap((chat) => (chat.tasks ?? []).map((task) => [task.id, chat] as const))), [chats]);
   const harnessOn = Boolean(harness.state.loaded && harness.state.status?.enabled);
@@ -487,6 +487,7 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
           refreshKey={refreshKey + boardRefreshes}
           workspaceId={workspace?.id}
           agents={itemAgents.get(drawerPlanId)}
+          agentsLoaded={agentsLoaded}
           agentFocus={drawerAgent}
           onAgentFocus={setDrawerAgent}
           onAgentsChanged={reloadItemAgents}
