@@ -9,7 +9,7 @@ import { noRoomForPane, usePointedRow, wantsBeside, type ChatPanes } from '../fe
 import { OriginMark } from '../features/chat/OriginMark';
 import { chatAge, claudeSources } from '../features/chat/chatDisplay';
 import { conversationTree } from '../features/chat/claudeSessionTree';
-import { conversationOrigins, conversationStates, findConversations, type Conversation, type ConversationOrigin } from '../features/chat/conversations';
+import { chatsUnread, conversationOrigins, conversationStates, findConversations, type Conversation, type ConversationOrigin } from '../features/chat/conversations';
 import '../features/chat/chat-nav.css';
 
 type StateFilter = 'any' | 'live' | 'needs-you';
@@ -20,9 +20,11 @@ const originFilters: { id: ConversationOrigin | 'all'; label: string }[] = [
 const stateFilters: { id: StateFilter; label: string }[] = [{ id: 'any', label: 'Any state' }, { id: 'live', label: 'Live' }, { id: 'needs-you', label: conversationStates['needs-you'] }];
 
 /** Every conversation, by workspace, with filters for the title, the origin and the state. */
-export function ConversationsPage({ conversations, location, panes }: {
+export function ConversationsPage({ conversations, problem, location, panes }: {
 	/** Last active first. Unset while the chats load. */
 	conversations?: Conversation[];
+	/** Why the chats did not load. */
+	problem?: string;
 	/** The page's route. A new one brings its own words. */
 	location: Extract<Route, { name: 'conversations' }>;
 	/** The panes that the Chat page has, which a row opens in. */
@@ -92,7 +94,7 @@ export function ConversationsPage({ conversations, location, panes }: {
 			</div>
 			<div role="status">{(refused || (full && panes.keys.length > 1)) && <p className="conversations-page-full">{noRoomForPane}</p>}</div>
 			{!conversations
-				? <p className="empty-state">Reading the conversations…</p>
+				? problem ? <p className="empty-state" role="alert">{chatsUnread(problem)}</p> : <p className="empty-state">Reading the conversations…</p>
 				: found.length === 0
 					? <p className="empty-state" role="status">{filtered ? 'No conversation matches these filters.' : 'No conversation yet.'}</p>
 					: <table>

@@ -20,7 +20,7 @@ export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle,
   /** Set on a narrow window. */
   drawer?: { open: boolean; onClose: () => void };
   /** Unset without the chat capability. */
-  conversations?: { list?: Conversation[]; /** How many chats wait on the person. */ waiting: number; panes: ChatPanes };
+  conversations?: { list?: Conversation[]; /** Why there is no list yet. */ problem?: string; /** How many chats wait on the person. */ waiting: number; panes: ChatPanes };
 }) {
   const label = drawer ? 'Close the navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation';
   return (
@@ -38,7 +38,7 @@ export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle,
         <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspace?.id } })} icon={<Bot size={18} />} label="Agent Space" />
         <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={18} />} label="Knowledge" />
       </div>
-      {conversations && <ConversationNav conversations={conversations.list} waiting={conversations.waiting} workspace={activeWorkspace} route={route} navigate={navigate} panes={conversations.panes} collapsed={collapsed} />}
+      {conversations && <ConversationNav conversations={conversations.list} problem={conversations.problem} waiting={conversations.waiting} workspace={activeWorkspace} route={route} navigate={navigate} panes={conversations.panes} collapsed={collapsed} />}
       <button className="add-repository-button" type="button" onClick={() => navigate({ name: 'workspaces' })} aria-label="Manage workspaces" title="Manage workspaces">
         <Settings size={16} />
         <span>Manage Workspaces</span>

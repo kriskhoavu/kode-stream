@@ -12,6 +12,8 @@ export const idlePollMs = 15_000;
 export interface Chats {
 	/** The person's chats, last active first. Unset until the first read. */
 	list?: Chat[];
+	/** Why there is no list yet. The next read may bring it. */
+	problem?: string;
 	refresh: () => void;
 	/** Puts one chat in the list, as an answer or a stream just reported it. */
 	put: (chat: Chat) => void;
@@ -34,6 +36,7 @@ const lastActiveFirst = (a: Chat, b: Chat) => Date.parse(b.updatedAt) - Date.par
 /** The list of chats for the left nav and the page. No stream covers every chat, so it is polled, faster while one answers or its task's run works. */
 export function useChats(enabled: boolean): Chats {
 	const [list, setList] = useState<Chat[]>();
+	const [problem, setProblem] = useState<string>();
 	const [picked, pick] = useState<string>();
 	const [pickedLevel, pickLevel] = useState<ChatLevel>();
 	const version = useRef(0);
@@ -42,7 +45,11 @@ export function useChats(enabled: boolean): Chats {
 	const refresh = useCallback(() => {
 		const asked = ++version.current;
 		// A list that was asked for before the last change would undo it.
-		void api.chats().then((chats) => { if (asked === version.current) setList((held) => (JSON.stringify(held) === JSON.stringify(chats) ? held : chats)); }).catch(() => undefined);
+		void api.chats().then((chats) => {
+			if (asked !== version.current) return;
+			setProblem(undefined);
+			setList((held) => (JSON.stringify(held) === JSON.stringify(chats) ? held : chats));
+		}).catch((error) => { if (asked === version.current) setProblem(error instanceof Error && error.message ? error.message : 'The server did not answer.'); });
 	}, []);
 	const change = useCallback((next: (chats: Chat[]) => Chat[]) => {
 		version.current++;
@@ -66,5 +73,5 @@ export function useChats(enabled: boolean): Chats {
 	usePoll(enabled, refresh, working ? workingPollMs : idlePollMs);
 	useEffect(() => { if (enabled) return onHarnessMoved(refresh); }, [enabled, refresh]);
 
-	return useMemo(() => ({ list: enabled ? list : undefined, refresh, put, rename, link, remove, picked, pick, pickedLevel, pickLevel, drafts }), [drafts, enabled, link, list, picked, pickedLevel, put, refresh, remove, rename]);
+	return useMemo(() => ({ list: enabled ? list : undefined, problem: enabled && !list ? problem : undefined, refresh, put, rename, link, remove, picked, pick, pickedLevel, pickLevel, drafts }), [drafts, enabled, link, list, picked, pickedLevel, problem, put, refresh, remove, rename]);
 }

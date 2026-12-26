@@ -143,4 +143,10 @@ describe('the page All conversations', () => {
 		page({ own: [], theirs: [] });
 		expect(screen.getByText('No conversation yet.')).toBeInTheDocument();
 	});
+
+	it('says why the list did not load', () => {
+		render(<ConversationsPage problem="The database is locked." location={{ name: 'conversations' }} panes={panesOf([])} />);
+		expect(screen.getByRole('alert')).toHaveTextContent('The conversations did not load: The database is locked. Kode Stream tries again every few seconds.');
+		expect(screen.queryByText('Reading the conversations…')).not.toBeInTheDocument();
+	});
 });

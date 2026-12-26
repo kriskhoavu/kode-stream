@@ -3,7 +3,7 @@ import { Hand, MessageSquare, Plus } from 'lucide-react';
 import { newChatKey, type Route } from '../../app/router';
 import { readStringPreference, writePreference } from '../../shared/preferences/store';
 import { noRoomForPane, usePanePreview, usePointedRow, wantsBeside, type ChatPanes } from './chatPanes';
-import { conversationBands, conversationStates, findConversations, shownConversations, type Conversation } from './conversations';
+import { chatsUnread, conversationBands, conversationStates, findConversations, shownConversations, type Conversation } from './conversations';
 import { ConversationRow, useMinute } from './ConversationRow';
 import { FindField } from './FindField';
 import './chat-nav.css';
@@ -13,9 +13,11 @@ const scopeKey = 'conversationScope';
 type Scope = 'workspace' | 'everywhere';
 
 /** The left nav's Conversations: New chat, the find field, the scope, the three bands and All conversations. Collapsed, it is two buttons. */
-export function ConversationNav({ conversations, waiting = 0, workspace, route, navigate, panes, collapsed }: {
+export function ConversationNav({ conversations, problem, waiting = 0, workspace, route, navigate, panes, collapsed }: {
 	/** Last active first. Unset while the chats load. */
 	conversations?: Conversation[];
+	/** Why the chats did not load. */
+	problem?: string;
 	/** How many chats wait on the person. */
 	waiting?: number;
 	/** The workspace that the top bar's menu selects. */
@@ -79,6 +81,7 @@ export function ConversationNav({ conversations, waiting = 0, workspace, route, 
 				<button type="button" aria-pressed={scope === 'workspace'} title={workspace.name} onClick={() => choose('workspace')}>{workspace.name}</button>
 				<button type="button" aria-pressed={scope === 'everywhere'} onClick={() => choose('everywhere')}>Everywhere</button>
 			</div>}
+			{!conversations && problem && <p className="conversations-empty" role="alert">{chatsUnread(problem)}</p>}
 			{conversations && <div className="conversations-list">
 				{asked
 					? found.length > 0 ? rows(found.slice(0, foundShown)) : <p className="conversations-empty">{`No conversation matches “${query.trim()}”.`}</p>

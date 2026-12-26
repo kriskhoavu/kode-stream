@@ -145,7 +145,7 @@ export function App() {
     <ToastProvider>
     <div className={shellClasses} ref={leftNav.shellRef} style={shellStyle}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
-      <LeftNav route={route} navigate={navigateFromNav} activeWorkspace={activeRepo} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} conversations={chatOn ? { list: conversations, waiting, panes } : undefined} />
+      <LeftNav route={route} navigate={navigateFromNav} activeWorkspace={activeRepo} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} conversations={chatOn ? { list: conversations, problem: chats.problem, waiting, panes } : undefined} />
       {navResizable && <button className="panel-resize-handle left-nav-resize-handle" type="button" aria-label="Resize the navigation" title="Drag to resize. Double-click for the usual width." onPointerDown={leftNav.startResize} onDoubleClick={leftNav.reset}><GripVertical size={16} /></button>}
       {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
@@ -286,7 +286,7 @@ export function App() {
         {route.name === 'knowledge' && <Suspense fallback={<section className="empty-state">Loading Knowledge...</section>}><KnowledgePage workspaces={workspaces} activeWorkspace={activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'knowledge', location })} /></Suspense>}
 		{route.name === 'canvas' && <Suspense fallback={<section className="empty-state">Loading Agent Space...</section>}><CanvasPage workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo} location={route.location} onLocationChange={(location) => navigate({ name: 'canvas', location })} onOpenItem={(itemId) => navigate({ name: 'item', itemId })} onOpenOnCard={(itemId, sessionId) => navigate({ name: 'workstream', focusedItemId: itemId, focusedSessionId: sessionId })} onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })} onOpenWorkspaces={() => navigate({ name: 'workspaces' })} /></Suspense>}
         {onChat && <Suspense fallback={<section className="empty-state">Loading Chat...</section>}><ChatPage panes={panes} chats={chats} sessions={claudeSessions} conversations={conversations} workspaces={workspaces} compose={!narrow} onOpenItem={(itemId, view) => navigate({ name: 'item', itemId, view })} /></Suspense>}
-        {onConversations && <Suspense fallback={<section className="empty-state">Loading conversations...</section>}><ConversationsPage conversations={conversations} location={route} panes={panes} /></Suspense>}
+        {onConversations && <Suspense fallback={<section className="empty-state">Loading conversations...</section>}><ConversationsPage conversations={conversations} problem={chats.problem} location={route} panes={panes} /></Suspense>}
         {(route.name === 'chat' || route.name === 'conversations') && !chatOn && (dataStatus === 'loading'
           ? <section className="empty-state">Loading Chat...</section>
           : <section className="empty-state" role="alert"><h1>Chat is off</h1><p>This server does not serve chats.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>)}

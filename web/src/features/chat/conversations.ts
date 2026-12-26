@@ -29,6 +29,11 @@ export interface Conversation {
 export const conversationOrigins: Record<ConversationOrigin, string> = { ks: 'Kode Stream', desktop: 'Claude Desktop', cli: 'Claude CLI' };
 export const conversationStates: Record<ConversationState, string> = { 'needs-you': 'Needs you', working: 'Working', open: 'Open' };
 
+/** What a list says in place of its rows while the chats cannot be read. The poll of `useChats` reads them again. */
+export function chatsUnread(problem: string): string {
+	return `The conversations did not load: ${problem.replace(/[.\s]+$/, '')}. Kode Stream tries again every few seconds.`;
+}
+
 /** The conversations that the panes of a route show, without a new chat. */
 export function shownConversations(route: Route): string[] {
 	return route.name === 'chat' ? route.panes.filter((key) => key !== newChatKey) : [];
