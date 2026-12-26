@@ -9,7 +9,7 @@ sourceRef: |
   PM-042 (plan retired) | User experience
   PM-042 (plan retired) | Canvas and Sessions UI
   PM-042 (plan retired) | Delivery
-lastVerified: 2026-12-22
+lastVerified: 2026-12-26
 ---
 
 ## Focused Canvas

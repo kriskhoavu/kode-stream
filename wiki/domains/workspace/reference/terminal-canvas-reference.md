@@ -76,7 +76,7 @@ Server-stored sections, custom edges and durable verification history. A plan on
 
 ## Known conflicts
 <!-- chunkId: workspace-terminal-canvas-reference-known-conflicts -->
-<!-- keywords: deferred persistence, record cap -->
+<!-- keywords: deferred persistence, record cap, canvas save -->
 
 - "Canvas keeps its layouts in files." It does not. The store holds Canvas layouts and session records. Evidence: `internal/storage/storage.go:92`, `internal/storage/storage.go:93`.
 - "Safe records are capped at 500 per workspace." No such cap exists in the code.

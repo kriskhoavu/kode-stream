@@ -21,7 +21,7 @@ lastVerified: 2026-12-22
 
 ## Themes And Modes
 <!-- chunkId: workspace-appearance-themes-and-modes -->
-<!-- keywords: theme, mode, plain, lattice, neon, aurora, lantern-river, dark mode -->
+<!-- keywords: theme, mode, lattice, lantern-river, dark mode -->
 
 [live] A theme is one identity in two modes. Settings → Appearance → **Theme** offers `plain`, `lattice` (default), `neon`, `aurora` and `lantern-river`. The theme sets every colour, the corner radius, the heading and label fonts, the focus glow, the canvas texture and the header band. The topbar switch chooses light or dark in every theme. Both choices are browser-local and change presentation only. Evidence: `web/src/app/theme.ts`, `web/src/pages/SettingsPage.tsx`.
 
@@ -53,7 +53,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-appearance-agent-faces -->
 <!-- keywords: agent faces, plain status, crew, agents list -->
 
-[live] Agent Space, the Agents list and conversations show each agent as a small face whose expression is its state. **Agent faces** in Settings → Appearance is on by default. Off, the shell carries `plain-agent-status` and only the status badges show. The choice is browser-local. Evidence: `web/src/features/settings/appSettings.ts:14`, `web/src/components/agent-face.css`. See [[workspace-agent-sessions]].
+[live] Agent Space, the Agents list and conversations show each agent as a small face whose expression is its state. **Agent faces** in Settings → Appearance is on by default. Off, the shell carries `plain-agent-status` and only the status badges show. The choice is browser-local. Evidence: `web/src/features/settings/appSettings.ts:15`, `web/src/components/agent-face.css:119`. See [[workspace-agent-sessions]].
 
 ## Lattice Behavior
 <!-- chunkId: workspace-appearance-lattice-behavior -->

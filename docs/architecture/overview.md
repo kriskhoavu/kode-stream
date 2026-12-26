@@ -192,7 +192,7 @@ Answer a chat message
   -> read the chat's link and level, start one headless Claude Code process: in the chat's own directory when it only
      reads, else in the checkout
   -> stream its text and tool calls to the open pages; the chat tools call back over loopback
-  -> hold a permission question open for the person, and write the answer to the process
+  -> hold a question open for the person, and write the answer to the process
   -> save the state and the usage; the text stays in Claude Code's transcript
 ```
 

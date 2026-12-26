@@ -11,7 +11,8 @@ sourceRef: |
   KS-009 | One store
   KS-011 (plan retired) | What the store keeps
   KS-012 (plan retired) | What the store keeps
-lastVerified: 2026-12-24
+  KS-014 plan | A chat is the interactive session
+lastVerified: 2026-12-26
 ---
 
 ## The Store
@@ -39,7 +40,7 @@ The data directory resolves in this order: `KS_DATA_DIR`, then `bootstrap.yaml` 
 
 [live] The workspace, item, audit, navigation, AI settings, Canvas, session-record, harness and chat repositories all use the store. The knowledge index is a derived file, `knowledge-index.yaml`. Evidence: `internal/storage/storage.go:76`, `internal/storage/storage.go:94`, `internal/storage/storage.go:97`.
 
-[live] Three tables hold the chats. `chats` holds one row per chat, `chat_events` one row per link, unlink and task that the chat created or noted, and `chat_notes` one row per note that a person keeps beside a chat. The title is the one text of a conversation that the store keeps. It is the first line of the first message, or the card's key and title for a chat that starts on a card, until a person renames the chat. A note is the person's own text. The messages and the answers stay in Claude Code's transcript, and the store holds its path. [[workspace-chat-reference]] lists the columns. Evidence: `internal/storage/storage_migrations.go:281`, `internal/storage/storage_migrations.go:288`, `internal/chat/chat.go:117`, `internal/ai/ai_chat_sessions.go:209`.
+[live] Three tables hold the chats. `chats` holds one row per chat, `chat_events` one row per link, unlink and task that the chat created or noted, and `chat_notes` one row per note that a person keeps beside a chat. The title is the one text of a conversation that the store keeps. It is the first line of the first message, or the card's key and title for a chat that starts on a card, until a person renames the chat. A note is the person's own text. The messages and the answers stay in Claude Code's transcript, and the store holds its path. [[workspace-chat-reference]] lists the columns. Evidence: `internal/storage/storage_migrations.go:281`, `internal/storage/storage_migrations.go:288`, `internal/chat/chat.go:118`, `internal/ai/ai_chat_sessions.go:209`.
 
 [live] Migration 20 adds two columns to `chats`: `origin_conversation`, the id of the Claude session that a chat continues, and `origin_source`, `desktop` or `cli`. Both are empty for a chat that started as a chat. The chat takes the session's title as its own. The store holds nothing else of a Claude session, and nothing at all of one that no chat continues. Evidence: `internal/storage/storage_migrations.go:262`, `internal/storage/storage_migrations.go:291`, `internal/chat/claude_sessions.go:103`.
 
@@ -53,7 +54,7 @@ Repository source and Git history never enter the store. Canvas storage holds la
 
 ## Backup And Restore
 <!-- chunkId: platform-storage-reference-backup-restore -->
-<!-- keywords: sqlite dump, restore check -->
+<!-- keywords: backup, sqlite dump, restore check -->
 
 - Backup: stop Kode Stream and copy `kode-stream.db`, or run `sqlite3 kode-stream.db .dump > kode-stream.sql`.
 - A backup of the store holds no message of a chat. The transcripts are in Claude Code's own directory. It holds each chat's title and notes.
@@ -64,13 +65,13 @@ Repository source and Git history never enter the store. Canvas storage holds la
 <!-- chunkId: platform-storage-reference-not-supported -->
 <!-- keywords: other database, postgresql, message text, session text -->
 
-[live] SQLite is the only store, and no setting chooses another. The store keeps no message of a chat and no text of a Claude session, but the title. It keeps a chat's notes. Evidence: `internal/storage/storage.go:64`, `internal/chat/chat.go:96`.
+[live] SQLite is the only store, and no setting chooses another. The store keeps no message of a chat and no text of a Claude session, but the title. It keeps a chat's notes. Evidence: `internal/storage/storage.go:64`, `internal/chat/chat.go:97`.
 
 ## Known conflicts
 <!-- chunkId: platform-storage-reference-known-conflicts -->
 <!-- keywords: transcript location, session list, backup scope -->
 
-- "The list of Claude sessions comes from the store." The server reads it from Claude Code's files at each request. Evidence: `internal/ai/claude_sessions.go:35`.
+- "The list of Claude sessions comes from the store." The server reads it from Claude Code's files at each request. Evidence: `internal/ai/claude_sessions.go:36`.
 - "A backup of the store holds the chats." It holds their rows. The text is in Claude Code's transcripts.
 
 ## Related pages

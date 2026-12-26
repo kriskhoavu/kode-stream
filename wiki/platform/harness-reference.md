@@ -12,7 +12,9 @@ sourceRef: |
   PM-044 (plan retired) | Model policy
   KS-011 (plan retired) | A chat reads. Changes go through tasks
   KS-012 (plan retired) | The image holds the engines it names
-lastVerified: 2026-12-22
+  KS-014 plan | Headless is started, never talked to
+  KS-014 plan | A ready plan starts at the plan check
+lastVerified: 2026-12-26
 ---
 
 ## Package And Ownership
@@ -50,7 +52,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - A local task belongs to its workspace, so two workspaces may each hold task `T-1`. A tracker ticket is one task across every workspace that finds it. Evidence: `internal/harness/application/scout/poller.go:142`.
 - A workspace with a local folder hands off by pushing its branch to origin. It opens no pull request.
 - A request is not a source. Its task has kind `request`, which no scout polls, so no poll updates it or marks it stale. Its text is the task's body, and the digest of the caller's idempotency key is its request id. Its `channel` is `webex` or `chat`. `harness_sequences` holds each workspace's next request number. Evidence: `internal/harness/requests.go:76`, `internal/storage/sql_harness_tasks.go:71`.
-- A request of channel `chat` starts only when a person asks for it. `autoStart` skips it. Evidence: `internal/harness/work.go:107`.
+- A request of channel `chat` starts only when a person asks for it. `autoStart` skips it. Evidence: `internal/harness/work.go:108`.
 - A request ends in a draft pull request when its workspace has a GitHub or Bitbucket repository, because the workspace chooses the provider, not the task. Evidence: `internal/harness/stages.go:159`.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 
@@ -161,7 +163,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 
 | Where a role names an engine that does not count | What happens                                                                               | Evidence                             |
 |--------------------------------------------------|--------------------------------------------------------------------------------------------|--------------------------------------|
-| The workspaces file, at start | The server does not start | `internal/server/server.go:304` |
+| The workspaces file, at start                    | The server does not start                                                                  | `internal/server/server.go:304`      |
 | `kode-stream workspaces check`                   | The check fails                                                                            | `cmd/kode-stream/main.go:106`        |
 | A save of the settings that moves a role there   | The save is refused                                                                        | `internal/harness/harness.go:271`    |
 | Settings that had the role there before          | The role stays, so the other settings can be saved. Its runs wait, and the status says why | `internal/harness/credentials.go:42` |
@@ -217,6 +219,6 @@ Evidence: `internal/server/api/harness_controller.go:36`.
 <!-- chunkId: platform-harness-reference-known-conflicts -->
 <!-- keywords: existing role, lost cli, locked settings -->
 
-- "The server refuses every role on an engine the image lacks." In the settings it refuses only a move to such an engine. A role that was there before stays, and its runs wait. Evidence: `internal/harness/harness.go:269`.
+- "The server refuses every role on an engine the image lacks." In the settings it refuses only a move to such an engine. A role that was there before stays, and its runs wait. Evidence: `internal/harness/harness.go:271`.
 
 The feature itself is [[platform-harness]].

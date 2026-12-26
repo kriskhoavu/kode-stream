@@ -6,7 +6,7 @@ topics: plan branches, checkout, branch switch, read-only
 summary: How to read a plan that is on another branch, and how to make that branch the checkout through a guarded switch.
 sourceRef: |
   PM-038 (plan retired) | Review and checkout scenarios
-lastVerified: never
+lastVerified: 2026-12-26
 ---
 
 ## Read A Plan On Another Branch
@@ -29,9 +29,7 @@ lastVerified: never
 <!-- chunkId: workspace-other-branch-workflows-activate -->
 <!-- keywords: switch workspace, dirty tree, stash, move changes -->
 
-[open] Does the code still match this section? It is plan-derived and not yet checked.
-
-Use the **Checkout** branch picker. If the working tree has changes, choose **Move changes and switch**, or enter a stash message and choose **Stash and switch**. Workstream, Canvas, Knowledge and item routes then refresh from the new checkout. Kode Stream never resets, cleans or discards files.
+[live] Use the **Checkout** branch picker. If the working tree has changes, choose **Move changes and switch**, or enter a stash message and choose **Stash and switch**. The page that holds the picker then loads the new checkout. A switch never resets, cleans or discards files. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:66`, `internal/git/git_service.go:341`.
 
 ## Not supported
 <!-- chunkId: workspace-other-branch-workflows-not-supported -->

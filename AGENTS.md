@@ -15,7 +15,7 @@ making implementation changes.
   `profiles` packages. Behavior is on [the harness page](wiki/platform/harness.md).
 - It also owns the chat in `internal/chat/`: a conversation with Claude Code, one headless process per turn. A chat
   has a level, which only a person sets. At `read`, the default, it changes a workspace only through a harness request,
-  which a person starts. At `ask` and `edit` it works on the checkout, and the person answers its permission questions.
+  which a person starts. At `ask` and `edit` it works on the checkout, and the person answers its questions.
   At `plan` it changes nothing. Never give a chat a tool that raises its level, starts a task or decides a gate, and
   never offer `bypassPermissions`. Of the harness, `internal/chat` imports only the `domain`
   package. Behavior is on [the chat page](wiki/domains/workspace/concepts/chat.md).

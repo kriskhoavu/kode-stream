@@ -35,11 +35,11 @@ In an image that holds Codex, its sandbox needs unprivileged user namespaces, wh
 
 Three things say which CLIs the image holds:
 
-| Thing        | Where                                      | What it says                                                        |
-|--------------|--------------------------------------------|---------------------------------------------------------------------|
-| The manifest | `deploy/docker/image/kode-stream/engines`  | Each CLI the image can hold: engine id, command, package, version   |
-| `ENGINES`    | A build argument, by default `claudecode`  | The engine ids to install, separated by commas                      |
-| `KS_ENGINES` | A variable the image sets to the same list | The engines that count. Do not set it: the image knows its CLIs     |
+| Thing        | Where                                      | What it says                                                      |
+|--------------|--------------------------------------------|-------------------------------------------------------------------|
+| The manifest | `deploy/docker/image/kode-stream/engines`  | Each CLI the image can hold: engine id, command, package, version |
+| `ENGINES`    | A build argument, by default `claudecode`  | The engine ids to install, separated by commas                    |
+| `KS_ENGINES` | A variable the image sets to the same list | The engines that count. Do not set it: the image knows its CLIs   |
 
 An engine id is `claudecode`, `codex` or `opencode`. The build fails on an id outside the manifest and installs nothing.
 OpenCode is not in the manifest.

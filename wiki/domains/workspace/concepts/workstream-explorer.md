@@ -24,7 +24,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-workstream-explorer-one-surface -->
 <!-- keywords: board, status column, item workspace, drag -->
 
-[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:97`.
+[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:98`.
 
 Cards group by workflow status. Dragging a card between columns does the same as the explicit status control.
 
@@ -62,7 +62,7 @@ It picks a safe view for Markdown, structured text, images, HTML and source. Lar
 
 [live] A drag all the way in collapses a side panel, as its collapse button does, and a drag out opens it again. The panel collapses when the pointer passes the half between its collapsed width and its narrowest width. A collapsed panel keeps the width that it had. This holds for the left nav, the files panel and the inspector of the explorer and of an item's page, and the Workbench beside the Canvas. Evidence: `web/src/components/usePanelResize.ts:33`, `web/src/app/useLeftNavWidth.ts:20`, `web/src/features/workstream-explorer/useExplorerPanels.ts:30`, `web/src/features/canvas/CanvasWorkbench.tsx:172`.
 
-[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:108`, `web/src/App.tsx:151`.
+[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:109`, `web/src/App.tsx:147`.
 
 ## Not supported
 <!-- chunkId: workspace-workstream-explorer-not-supported -->

@@ -7,6 +7,7 @@ summary: Reference for Claude conversation discovery, transcript tails, resume, 
 sourceRef: |
   PM-043 (plan retired) | Implementation Plan
   KS-012 (plan retired) | Kode Stream never writes to a Claude session
+  KS-014 plan | A chat is the interactive session
 lastVerified: 2026-12-26
 ---
 
@@ -72,7 +73,7 @@ Evidence: `internal/server/chat_sessions.go:11`.
 
 [live] The Canvas draws the 12 latest terminal conversations of the branch and the 12 latest headless runs of the workspace in one row below every other node. Each node is `ephemeral: true` and is never placed, so it cannot be moved, collapsed or removed. It leaves the Canvas when its source drops it. Evidence: `internal/canvas/agent_nodes.go:72`.
 
-[live] An `agent_works_on` connection joins a conversation to the first plan on the Canvas that it names, and a headless run to the plan whose identifier is the run's ticket key. Selecting a conversation shows its latest turns and **Continue here**. Selecting a headless run offers **Open run**. Evidence: `internal/canvas/agent_nodes.go:122`, `web/src/features/canvas/CanvasWorkbench.tsx`.
+[live] An `agent_works_on` connection joins a conversation to the first plan on the Canvas that it names, and a headless run to the plan whose identifier is the run's ticket key. Selecting a conversation shows its latest turns and **Continue here**. Selecting a headless run offers **Open run**. Evidence: `internal/canvas/agent_nodes.go:122`, `web/src/features/canvas/CanvasWorkbench.tsx:192`, `web/src/features/canvas/CanvasWorkbench.tsx:208`.
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-reference-not-supported -->

@@ -8,7 +8,7 @@ sourceRef: |
   PM-013 (plan retired) | Historical materialization contract
   PM-038 (plan retired) | Backend contracts
   PM-038 (plan retired) | Frontend contracts
-lastVerified: never
+lastVerified: 2026-12-26
 ---
 
 ## Context Matrix
@@ -44,22 +44,18 @@ lastVerified: never
 <!-- chunkId: workspace-branch-context-reference-synchronization -->
 <!-- keywords: mutation lock, index reuse, focus invalidation, request identity -->
 
-[open] Does the code still match this section? Only the first rule is checked.
-
 - [live] The checkout loader reuses a stored scan only when the commit, the source configuration hash and the working-tree hash match. Evidence: `internal/workstream/workstream_service.go:140`.
-- Canvas calls the loader before it resolves the default layout.
-- Knowledge records the branch and commit behind its index and rebuilds when either changes.
-- The frontend reloads branch inventory on focus or visibility return.
-- One workspace mutation lock serializes a checkout switch and the checkout's loads, with their plan-branch scans.
-- The file tree and preview of a plan on another branch are keyed by item ID and commit. The commit is in each request URL, so request deduplication never crosses commits.
+- [live] Canvas calls the loader before it resolves the default layout. Evidence: `internal/server/api/canvas.go:37`, `internal/server/api/canvas.go:46`.
+- [live] Knowledge records the branch and commit behind its index and rebuilds when either changes. Evidence: `internal/knowledge/knowledge_service.go:277`, `internal/knowledge/knowledge_service.go:344`.
+- [live] The frontend reloads the branch inventory when the window gets the focus or becomes visible. Evidence: `web/src/features/workstream-explorer/useWorkspaceBranches.ts:75`.
+- [live] One workspace mutation lock serializes a checkout switch and the checkout's loads, with their plan-branch scans. Evidence: `internal/git/git_service.go:346`, `internal/workstream/workstream_service.go:63`.
+- [live] The file tree and preview of a plan on another branch are keyed by item ID and commit. Each request names the commit, so request deduplication never crosses commits. Evidence: `web/src/features/item-workspace/snapshotExplorerSource.ts:7`.
 
 ## Mutation Audit Semantics
 <!-- chunkId: workspace-branch-context-reference-mutation-audit -->
 <!-- keywords: snapshot mutation, blocked status, workspace history -->
 
-[open] Does the code still match this section? It is plan-derived and not yet checked.
-
-A rejected snapshot file, metadata or status change is audited with workspace, item and path context from the raw index. It records `blocked`, not `failed`, and keeps the original error.
+[live] A rejected snapshot file, metadata or status change is audited with workspace, item and path context from the index. It records `blocked`, not `failed`, and keeps the original error. Evidence: `internal/server/api/git_controller.go:159`, `internal/server/api/item_controller.go:220`.
 
 ## Conflict Codes
 <!-- chunkId: workspace-branch-context-reference-conflicts -->
@@ -73,7 +69,7 @@ A rejected snapshot file, metadata or status change is audited with workspace, i
 | Snapshot file read names a stale commit       | 409    | `snapshot_commit_moved`  | `internal/server/api/item_controller.go:51`       |
 | Canvas branch differs from checkout           | 409    | `canvas_branch_mismatch` | `internal/server/api/canvas.go:43`                |
 
-`lastSelectedBranch` is still serialized but is never read or written for navigation.
+[live] The store still keeps `lastSelectedBranch`, and no page navigates by it. Evidence: `internal/storage/sqlite_workspace_repository.go:278`.
 
 ## Safety Invariants
 <!-- chunkId: workspace-branch-context-reference-safety -->

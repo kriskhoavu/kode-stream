@@ -7,16 +7,18 @@ summary: Kode Stream uses the Git checkout for every operational page and reads 
 sourceRef: |
   PM-013 (plan retired) | Superseded snapshot materialization
   PM-038 (plan retired) | Checkout-first branch context
-lastVerified: never
+lastVerified: 2026-12-26
 ---
 
 ## One Operational Context
 <!-- chunkId: workspace-branch-context-operational-context -->
 <!-- keywords: checkout, working tree, pages, refresh -->
 
-[open] Does the code still match this section? It is plan-derived and not yet checked.
+[live] The current Git checkout is the only operational context. Workstream, Item Workspace, Canvas, Knowledge, editing, a terminal's launch and verification all read the checkout from Git. A load or a Canvas that names another branch is refused. Evidence: `internal/workstream/workstream_service.go:79`, `internal/server/api/canvas.go:37`, `internal/knowledge/knowledge_service.go:277`.
 
-The current Git checkout is the only operational context. Workstream, Item Workspace, Canvas, Knowledge, editing, terminal launch and verification all read the checkout from Git. They never trust a remembered branch or a route parameter. A focus or visibility refresh picks up Git changes made outside Kode Stream. The Workstream's **Refresh** fetches the remote and indexes the checkout in one request. A thin bar under the toolbar shows while it runs, and the button stays off until it ends.
+[live] When the window gets the focus or becomes visible, the pages pick up Git changes made outside Kode Stream. Evidence: `web/src/app/useAppState.ts:107`, `web/src/features/workstream-explorer/useWorkspaceBranches.ts:75`.
+
+[live] The Workstream's **Refresh** fetches the remote and indexes the checkout in one request. A thin bar under the toolbar shows while it runs, and the button stays off until it ends. Evidence: `internal/workstream/workstream_service.go:53`, `web/src/pages/WorkstreamPage.tsx:351`, `web/src/pages/WorkstreamPage.tsx:359`.
 
 ## Plans On Other Branches
 <!-- chunkId: workspace-branch-context-other-branches -->

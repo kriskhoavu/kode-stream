@@ -7,7 +7,7 @@ summary: A workspace can read Jira issue context and use it to seed a local Work
 sourceRef: |
   PM-019 (plan retired) | Read-only Jira integration
   PM-025 (plan retired) | Jira-first Workstream
-lastVerified: 2026-12-19
+lastVerified: 2026-12-26
 ---
 
 # Jira-First Workstream Intake

@@ -45,7 +45,7 @@ On a server nobody signs in to, a handler around the whole mux checks every requ
 
 [live] `http.CrossOriginProtection` guards every write, with no bypass pattern and no trusted origin. Evidence: `internal/server/api/origin.go:56`.
 
-[live] One read rule covers every `/api/` GET, event stream and WebSocket: `Sec-Fetch-Site`, when present, is `same-origin` or `none`, and `Origin`, when present, is the listener's own origin. A WebSocket must carry `Origin`. Evidence: `internal/server/api/origin.go:157`, `internal/server/api/origin.go:195`.
+[live] One read rule covers every `/api/` GET, event stream and WebSocket: `Sec-Fetch-Site`, when present, is `same-origin` or `none`, and `Origin`, when present, is the listener's own origin. A WebSocket must carry `Origin`. Evidence: `internal/server/api/origin.go:159`, `internal/server/api/origin.go:195`.
 
 [live] Every response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, a `Content-Security-Policy` with `frame-ancestors 'none'`, and `Cross-Origin-Opener-Policy: same-origin`. An `/api/` response carries `Cache-Control: no-store`. The remote listener adds `Strict-Transport-Security`. No response carries a CORS header. Evidence: `internal/server/api/origin.go:91`.
 
@@ -61,7 +61,7 @@ Domain errors carry stable codes that the API maps to HTTP statuses: `validation
 <!-- chunkId: platform-api-transport-reference-not-supported -->
 <!-- keywords: second router, implicit policy, unprotected owner -->
 
-[live] A second API router, and a new protected owner without an explicit policy. Evidence: `internal/server/api/gin_routes.go:163`.
+[live] A second API router, and a new protected owner without an explicit policy. Evidence: `internal/server/api/gin_routes.go:165`.
 
 ## Known conflicts
 <!-- chunkId: platform-api-transport-reference-known-conflicts -->

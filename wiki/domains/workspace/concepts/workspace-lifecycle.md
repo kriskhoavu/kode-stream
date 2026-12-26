@@ -20,7 +20,7 @@ lastVerified: 2026-12-22
 
 ## Ways A Workspace Enters The Application
 <!-- chunkId: workspace-lifecycle-registration -->
-<!-- keywords: local path, remote clone, registry import, managed root, add workspace, hosted, allowed remotes -->
+<!-- keywords: add workspace, local path, remote clone, registry import, allowed remotes -->
 
 [live] A workspace is registered from an existing local path, cloned from a Git URL into a managed root, or imported from another Kode Stream registry file. Evidence: `internal/workspace/workspace_lifecycle_service.go:46`, `internal/workspace/workspace_import_service.go:26`.
 
@@ -30,7 +30,7 @@ Registering, importing and removing a workspace need the `workspace_registration
 
 A managed clone records its origin and managed root, so removal can tell Kode Stream's clone from a user's checkout. Import starts with a preview of candidates, duplicates and invalid records. A person then picks which to register.
 
-[live] Removing a workspace keeps the chats that were linked to it. They go to No Workspace. Evidence: `internal/storage/sqlite_workspace_repository.go:219`, `internal/storage/sqlite_chat_repository.go:208`. See [[workspace-chat]].
+[live] Removing a workspace keeps the chats that were linked to it. They go to No Workspace. Evidence: `internal/storage/sqlite_workspace_repository.go:220`, `internal/storage/sqlite_chat_repository.go:210`. See [[workspace-chat]].
 
 ## Source Structure Becomes Workspace Policy
 <!-- chunkId: workspace-lifecycle-source-structure -->

@@ -113,7 +113,7 @@ A pairing starts only at the machine, in Settings › Remote access on the local
 
 A paired browser is the owner. It can do what the owner does at the machine.
 
-[live] A remote request holds the capabilities of a local request on the server, so `KS_DISABLE` decides for both. Evidence: `internal/server/api/auth.go:52`.
+[live] A remote request holds the capabilities of a local request on the server, so `KS_DISABLE` decides for both. Evidence: `internal/server/api/auth.go:54`.
 
 [live] Every route family declares a remote decision, and registration stops the server on a route without one. Evidence: `internal/server/api/gin_routes.go:45`, `internal/server/api/gin_routes.go:69`.
 

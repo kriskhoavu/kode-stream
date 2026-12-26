@@ -55,7 +55,7 @@ A chat has a **level**, and the level is the only thing that separates today's c
 | Read only        | `dontAsk`, the read tools                         | Today's chat                                                            |
 | Ask before edits | `manual`, the read tools, `Edit`, `Write`, `Bash` | A card for each edit, and for each command that needs one               |
 | Edit             | `acceptEdits`, the same tools                     | A card for a command that needs one and for a file outside the checkout |
-| Plan             | `plan`, the read tools, `ExitPlanMode`            | The agent proposes, and changes nothing                                 |
+| Plan             | `plan`, the read tools                            | The agent proposes, and changes nothing                                 |
 
 - A new chat on a workspace opens at **Ask before edits**. A chat without a workspace is **Read only**: it has no
   checkout to change.
