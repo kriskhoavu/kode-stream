@@ -68,7 +68,7 @@ export function ChatPage({ panes, chats, sessions, conversations, workspaces, co
 					const shared = { chats, onNew: () => { panes.open(newChatKey); }, onClose: alone ? undefined : () => panes.close(key) };
 					const session = claudeSessionOf(key);
 					return (
-						<section key={key} className={['chat-pane', inFocus ? 'is-focus' : '', alone ? 'is-alone' : '', preview ? `will-${preview}` : ''].filter(Boolean).join(' ')} tabIndex={-1} aria-label={alone ? name(key) : `Pane ${at + 1}, ${name(key)}`} aria-current={inFocus && !alone ? 'true' : undefined} onPointerDownCapture={() => panes.touch(key)} onFocusCapture={() => panes.touch(key)}>
+						<section key={key} className={['chat-pane', inFocus ? 'is-focus' : '', alone ? 'is-alone' : '', preview ? `will-${preview}` : ''].filter(Boolean).join(' ')} tabIndex={-1} aria-label={alone ? name(key) : `Pane ${at + 1}, ${name(key)}`} aria-current={inFocus && !alone ? 'true' : undefined} style={{ counterReset: `chat-pane ${at + 1}` }} onPointerDownCapture={() => panes.touch(key)} onFocusCapture={() => panes.touch(key)}>
 							{session !== undefined
 								? <SessionPane sessionId={session} session={sessions?.find(({ id }) => id === session)} {...shared} onContinued={(chatId) => panes.continued(key, chatId)} />
 								: <ChatPane chatId={key === newChatKey ? undefined : key} workspaces={workspaces} {...shared} alone={alone} inFocus={inFocus} showsRun={request?.key === key && request.run} onCreated={panes.created} onOpenItem={onOpenItem} onOpenSession={(sessionId) => { panes.open(claudeSessionKey(sessionId)); }} onDeleted={() => panes.drop(key)} />}

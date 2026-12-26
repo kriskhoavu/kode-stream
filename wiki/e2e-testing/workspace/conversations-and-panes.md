@@ -62,12 +62,12 @@ Supply at run time:
 
 1. Set the browser window to 1,600 px and open A alone. Assert its header has no **Close this pane**.
 2. Point at B's row in the left nav and do not click. Assert the pane of A says "Opens here, in place of this one", and nothing moves.
-3. Point at the split icon of B's row. Assert the right edge of the page says "Opens beside". Click the icon. Assert B stands at the right of A with the accent line on its header, and the address ends with `?beside=` and B's id.
+3. Point at the split icon of B's row. Assert the right edge of the page says "Opens beside". Click the icon. Assert B stands at the right of A with a filled pane number in its header, and the address ends with `?beside=` and B's id.
 4. Click S's row with ⌘ or Ctrl. Assert three panes show, S has the focus, and the three rows of the left nav have the numbers 1, 2 and 3 and no split icon.
 5. Assert the pane of S has no composer, and its line has the source, the directory, the number of messages and **Continue here**.
 6. Point at the split icon of C's row. Assert it is off and says "No room for another pane. Close one first." Click C's row with ⌘ or Ctrl. Assert no pane changes, and the left nav shows the same line.
-7. Point at A's row. Assert the pane of A says "Already here". Click the row. Assert A gets the accent line, no pane is added, and the address stays.
-8. Click in the text of B. Assert the accent line moves to B. Reload the page. Assert the same three panes show, and the first one has the focus.
+7. Point at A's row. Assert the pane of A says "Already here". Click the row. Assert A gets the filled pane number, no pane is added, and the address stays.
+8. Click in the text of B. Assert the filled pane number moves to B. Reload the page. Assert the same three panes show, and the first one has the focus.
 9. In the browser's list of requests, assert one open stream `/api/chat/sessions/<id>/events` for A and one for B, one `/api/harness/events`, and none for S. The page reads the harness because A is on a card.
 10. Choose **Close this pane** on S. Assert A and B stay, and S is still in the list. Go back in the browser. Assert S has its pane again.
 11. Open **Workstream**, then click C's row. Assert the Chat page has three panes, and C is in the pane that had the focus. Go back twice. Assert the panes A, B and S show.

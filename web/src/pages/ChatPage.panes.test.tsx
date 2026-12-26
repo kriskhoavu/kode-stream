@@ -145,6 +145,8 @@ describe('the panes of the Chat page', () => {
 		expect(tabs.getByRole('button', { name: /Cart work/ })).not.toHaveClass('will-focus');
 		await click(tabs.getByRole('button', { name: /Cart work/ }));
 		expect(drawn()).toEqual(['Pane 2, Chat b', 'Pane 3, Cart work']);
+		// A header shows the number of its pane, which is not its place among the panes drawn.
+		expect([...document.querySelectorAll<HTMLElement>('.chat-pane')].map((drawnPane) => drawnPane.style.counterReset)).toEqual(['chat-pane 2', 'chat-pane 3']);
 		expect(tabs.getByRole('button', { current: true })).toHaveAttribute('title', 'Cart work');
 		// A pane that is not drawn reads nothing.
 		expect(streams().filter((url) => url.includes('/api/chat/'))).toEqual(['/api/chat/sessions/b/events']);

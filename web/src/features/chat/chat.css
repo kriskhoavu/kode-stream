@@ -31,7 +31,13 @@
 /* A pane's own width decides its layout, not the page's. */
 .chat-pane { container: chat-pane / inline-size; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: 0; box-shadow: none; }
 .chat-pane + .chat-pane { border-left: 1px solid var(--line-strong); }
-.chat-pane.is-focus:not(.is-alone) > .chat-head { box-shadow: inset 0 2px 0 var(--accent); }
+/* Every pane has the same line on top, the only pane too. */
+.chat-pane > .chat-head { box-shadow: inset 0 2px 0 var(--accent); }
+/* With more than one pane, a header starts with the pane's number, as the pane's row in the nav shows it. The number is
+   filled for the pane in focus and hollow for the others, whose titles also step back. */
+.chat-pane:not(.is-alone) > .chat-head::before { content: counter(chat-pane); flex: none; min-width: 18px; box-sizing: border-box; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: calc(4px * var(--radius-scale)); color: var(--muted); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.chat-pane.is-focus:not(.is-alone) > .chat-head::before { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.chat-pane:not(.is-focus, .is-alone) > .chat-head h1 { color: var(--muted); }
 
 /* What a click on the row under the pointer changes. It lies over the panes, so nothing moves. */
 .chat-pane:is(.will-replace, .will-focus)::after { content: ''; position: absolute; inset: 0; z-index: 4; border: 2px dashed var(--accent); pointer-events: none; }
