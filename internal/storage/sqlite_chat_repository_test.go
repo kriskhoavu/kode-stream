@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -133,5 +134,79 @@ func TestARemovedWorkspaceLeavesItsChatsInNoWorkspace(t *testing.T) {
 	}
 	if err := workspaces.Delete("one"); err == nil {
 		t.Fatal("a workspace that is gone was removed again")
+	}
+}
+
+func TestAChatKeepsItsLevelAndWhatThePersonAllowed(t *testing.T) {
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "existing.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx, now := context.Background(), time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	migrations := sqliteMigrations()
+	if _, err := ensureMigrations(ctx, db, migrations[:22]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO chats (id, owner_id, title, engine, state, created_at, updated_at) VALUES ('before', 'ann', 'Older', 'claudecode', 'idle', '', '')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ensureMigrations(ctx, db, migrations); err != nil {
+		t.Fatal(err)
+	}
+	chats := &SQLiteChatRepository{db: db}
+	get := func(id string) chat.Chat {
+		t.Helper()
+		found, err := chats.Get(ctx, "ann", id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	if older := get("before"); older.Level != chat.LevelRead || older.ItemKey != "" || older.WorkDir != "" || older.AllowedTools != nil {
+		t.Fatalf("a chat from before the migration = %+v", older)
+	}
+	if err := chats.Create(ctx, chat.Chat{ID: "a", Owner: "ann", Level: chat.LevelAsk, ItemKey: "KS-1", State: chat.StateIdle, CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := chats.Link(ctx, "ann", "a", chat.LinkChange{WorkspaceID: "docs", Actor: chat.ActorPerson, At: now}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range []string{"Edit", "NotebookEdit", "Edit"} {
+		if err := chats.AllowTool(ctx, "ann", "a", tool); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := chats.StartTurn(ctx, "ann", "a", chat.TurnStart{Conversation: "c", TranscriptPath: "/t", WorkDir: "/work/docs", At: now}); err != nil {
+		t.Fatal(err)
+	}
+	if kept := get("a"); kept.Level != chat.LevelAsk || kept.ItemKey != "KS-1" || kept.WorkDir != "/work/docs" || !slices.Equal(kept.AllowedTools, []string{"Edit", "NotebookEdit"}) {
+		t.Fatalf("chat = %+v", kept)
+	}
+	if err := chats.SetLevel(ctx, "ann", "a", chat.LevelEdit); err != nil {
+		t.Fatal(err)
+	}
+	if set := get("a"); set.Level != chat.LevelEdit || set.AllowedTools != nil || set.ItemKey != "KS-1" {
+		t.Fatalf("chat = %+v", set)
+	}
+	for name, err := range map[string]error{"level": chats.SetLevel(ctx, "ben", "a", chat.LevelRead), "allow": chats.AllowTool(ctx, "ben", "a", "Edit")} {
+		if !errors.Is(err, chat.ErrNotFound) {
+			t.Errorf("%s by another person: %v", name, err)
+		}
+	}
+
+	// What was given for a workspace goes with it, also when the workspace itself goes.
+	if err := chats.AllowTool(ctx, "ann", "a", "Edit"); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(unlinkChats(tx, "docs", now), tx.Commit()); err != nil {
+		t.Fatal(err)
+	}
+	if left := get("a"); left.Workspace != nil || left.Level != chat.LevelRead || left.AllowedTools != nil || left.ItemKey != "" || left.WorkDir != "/work/docs" {
+		t.Fatalf("chat = %+v", left)
 	}
 }

@@ -19,7 +19,8 @@ type Repository interface {
 	StartTurn(ctx context.Context, owner, id string, start TurnStart) error
 	EndTurn(ctx context.Context, owner, id string, end TurnEnd) error
 	// Link sets or removes the chat's link and records one event with it. It returns that event and the workspace the chat
-	// had before. A change that changes nothing returns no event. The agent's change on a linked chat answers ErrLinked.
+	// had before. A chat that leaves a workspace leaves its level, its allowed tools and its item key there. A change that
+	// changes nothing returns no event. The agent's change on a linked chat answers ErrLinked.
 	Link(ctx context.Context, owner, id string, change LinkChange) (*TimelineEvent, string, error)
 	// Timeline lists the chat's events, the oldest first.
 	Timeline(ctx context.Context, owner, id string) ([]TimelineEvent, error)
@@ -39,6 +40,10 @@ type Repository interface {
 	Interrupt(ctx context.Context) (int, error)
 	// TranscriptPaths lists the transcript of every chat.
 	TranscriptPaths(ctx context.Context) ([]string, error)
+	// SetLevel sets what the chat may do, and forgets the tools that the person allowed for the whole chat.
+	SetLevel(ctx context.Context, owner, id string, level Level) error
+	// AllowTool keeps a tool that the person allowed for the whole chat.
+	AllowTool(ctx context.Context, owner, id, tool string) error
 }
 
 type TurnStart struct {
@@ -46,6 +51,7 @@ type TurnStart struct {
 	Title          string
 	Conversation   string
 	TranscriptPath string
+	WorkDir        string
 	At             time.Time
 }
 
@@ -69,13 +75,21 @@ type Engine interface {
 // Invocation is what one turn passes to the engine.
 type Invocation struct {
 	Settings EngineSettings
-	// Dir is the chat's own directory. The engine files the conversation under it.
-	Dir          string
+	// Dir is the chat's own directory.
+	Dir string
+	// WorkDir is the checkout that the turn runs in. Empty runs it in Dir. See Directory.
+	WorkDir string
+	Level   Level
+	// AllowedTools holds what the person allowed for the whole chat, as Question.Allowance named it.
+	AllowedTools []string
+	// Ask opens a question to the person and returns the function that waits for the answer. The engine calls Ask in the
+	// order of its events. The wait ends without an answer when its context does.
+	Ask          func(Question) func(context.Context) Answer
 	Conversation string
 	// Resume continues Conversation. Otherwise the turn starts it.
 	Resume bool
-	// ForkOf is the Claude session whose history Conversation starts with. It is empty on a turn that resumes. The engine
-	// reads that session and never adds to it.
+	// ForkOf is the conversation whose history Conversation starts with: a Claude session, or the chat's own conversation
+	// from another directory. It is empty on a turn that resumes. The engine reads that conversation and never adds to it.
 	ForkOf  string
 	Brief   string
 	Message string
@@ -83,6 +97,14 @@ type Invocation struct {
 	Workspace string
 	// Tools is nil when the engine cannot reach the chat tools.
 	Tools *ToolServer
+}
+
+// Directory is where the process runs. The engine files the conversation under it.
+func (i Invocation) Directory() string {
+	if i.WorkDir != "" {
+		return i.WorkDir
+	}
+	return i.Dir
 }
 
 type Result struct {

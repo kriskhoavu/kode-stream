@@ -14,7 +14,7 @@ lastVerified: 2026-12-23
 <!-- chunkId: workspace-card-agent-sessions-reference-discovery -->
 <!-- keywords: claude config dir, project directory, fourteen days, fifty files -->
 
-[live] `GET /api/workspaces/{id}/claude-transcripts?branch=` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`, then `projects/<workspace path with each non-alphanumeric character as ->`. It keeps UUID-named transcripts changed in the last 14 days, at most 50, whose recorded working directory is the workspace path. Evidence: `internal/ai/claude_transcripts.go:23`, `internal/ai/claude_transcripts.go:135`.
+[live] `GET /api/workspaces/{id}/claude-transcripts?branch=` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`, then `projects/<workspace path with each non-alphanumeric character as ->`. It keeps UUID-named transcripts changed in the last 14 days, at most 50, whose recorded working directory is the workspace path. Evidence: `internal/ai/claude_transcripts.go:24`, `internal/ai/claude_transcripts.go:136`.
 
 Each result carries the conversation ID, branch, first and last activity, the count of text turns, and the branch's items it mentions as a whole token: the item path, or its identifier when that contains a digit. Only prompts, replies and tool-call inputs count. Conversations named by a session record are left out. Scans are cached per file until its size or modification time changes. Evidence: `internal/ai/claude_transcript_scan.go:27`, `internal/ai/claude_transcript_scan.go:105`.
 
@@ -22,7 +22,7 @@ Each result carries the conversation ID, branch, first and last activity, the co
 <!-- chunkId: workspace-card-agent-sessions-reference-tail -->
 <!-- keywords: last turns, uuid check, sign-in 404, not stored -->
 
-[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 on a server with sign-in. Evidence: `internal/ai/claude_transcripts.go:205`, `internal/server/api/ai_controller.go:138`.
+[live] `GET /api/workspaces/{id}/claude-transcripts/{sessionId}/tail?limit=` returns at most 50 text turns, each cut at 4,000 characters. A non-UUID ID returns `invalid_claude_session`. A conversation outside the workspace's directory returns 404. Transcripts are read on request and never stored. Both routes return 404 on a server with sign-in. Evidence: `internal/ai/claude_transcripts.go:209`, `internal/server/api/ai_controller.go:138`.
 
 ## Resume
 <!-- chunkId: workspace-card-agent-sessions-reference-resume -->
@@ -30,7 +30,7 @@ Each result carries the conversation ID, branch, first and last activity, the co
 
 [live] `POST /api/items/{id}/ai-sessions/embedded` with `resumeClaudeSessionId` runs `claude --resume <id>` through the same branch, revision and idempotency guards as a new launch. The record has intent `resume` and ID `embedded-<conversation>-<suffix>`. An unknown conversation returns `claude_session_not_found` (404). Evidence: `internal/ai/ai_embedded_service.go:153`.
 
-[live] The resume passes no `--fork-session`, so the terminal goes on in the person's own conversation and writes to its transcript. The record names the conversation, so the conversation leaves the lists of the person's own. Evidence: `internal/ai/ai_embedded_service.go:186`, `internal/ai/claude_transcripts.go:265`.
+[live] The resume passes no `--fork-session`, so the terminal goes on in the person's own conversation and writes to its transcript. The record names the conversation, so the conversation leaves the lists of the person's own. Evidence: `internal/ai/ai_embedded_service.go:186`, `internal/ai/claude_transcripts.go:286`.
 
 [live] A new embedded Claude launch passes `--session-id <uuid>` and is recorded as `embedded-<uuid>`. Evidence: `internal/ai/ai_embedded_service.go:16`.
 
@@ -65,7 +65,7 @@ Transcripts older than 14 days, more than 50 transcripts, transcript storage and
 <!-- keywords: tool output mention, item linking, injected context -->
 
 - "A plan path in a tool's output links the conversation to the plan." It does not. Only prompts, replies and tool-call inputs count.
-- "`resumeClaudeSessionId` forks the conversation." It does not. Only a chat's first turn forks. See [[workspace-chat-reference]]. Evidence: `internal/ai/ai_embedded_service.go:186`, `internal/chat/adapters/claudecode/claudecode.go:67`.
+- "`resumeClaudeSessionId` forks the conversation." It does not. Only a chat's first turn forks. See [[workspace-chat-reference]]. Evidence: `internal/ai/ai_embedded_service.go:186`, `internal/chat/adapters/claudecode/claudecode.go:97`.
 
 ## Related pages
 

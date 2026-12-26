@@ -14,8 +14,10 @@ making implementation changes.
   `internal/server/api` and `internal/storage` import its service. Other packages import only its `domain` and
   `profiles` packages. Behavior is on [the harness page](wiki/platform/harness.md).
 - It also owns the chat in `internal/chat/`: a conversation with Claude Code, one headless process per turn. A chat
-  reads the workspace it is linked to and changes it only through a harness request, which a person starts. Never give a
-  chat a tool that writes, starts a task or decides a gate. Of the harness, `internal/chat` imports only the `domain`
+  has a level, which only a person sets. At `read`, the default, it changes a workspace only through a harness request,
+  which a person starts. At `ask` and `edit` it works on the checkout, and the person answers its permission questions.
+  At `plan` it changes nothing. Never give a chat a tool that raises its level, starts a task or decides a gate, and
+  never offer `bypassPermissions`. Of the harness, `internal/chat` imports only the `domain`
   package. Behavior is on [the chat page](wiki/domains/workspace/concepts/chat.md).
 - The Chat page lists **Claude sessions**, the person's own Claude Code conversations. Their files are for reading
   only. A chat never resumes a Claude session without `--fork-session`, never copies its transcript, and never sends a

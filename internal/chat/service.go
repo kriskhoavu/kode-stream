@@ -19,7 +19,7 @@ import (
 const (
 	// PageLimit is the number of entries one page of a chat holds at most.
 	PageLimit = 50
-	// turnTimeout ends a turn that never ends by itself.
+	// turnTimeout ends a turn that never ends by itself. The time that it waits for the person does not count.
 	turnTimeout = 30 * time.Minute
 	// transcriptRefresh is how often the transcripts get a new date.
 	transcriptRefresh = 24 * time.Hour
@@ -42,7 +42,9 @@ type Dependencies struct {
 	Settings func() (EngineSettings, error)
 	// Root holds one directory per chat.
 	Root string
-	Now  func() time.Time
+	// MayEdit says that a chat may work on the checkout of its workspace: the server's AI capability is on.
+	MayEdit bool
+	Now     func() time.Time
 }
 
 type Service struct {
@@ -56,7 +58,10 @@ type Service struct {
 	toolsURL    string
 	settings    func() (EngineSettings, error)
 	root        string
+	mayEdit     bool
 	now         func() time.Time
+
+	turnTimeout, questionTimeout time.Duration
 
 	// linking orders a change of a link and the start of a turn.
 	linking sync.Mutex
@@ -75,7 +80,7 @@ func New(deps Dependencies) *Service {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{repository: deps.Repository, engine: deps.Engine, transcripts: deps.Transcripts, workspaces: deps.Workspaces, library: deps.Library, claude: deps.ClaudeSessions, tasks: deps.Tasks, toolsURL: deps.ToolsURL, settings: deps.Settings, root: deps.Root, now: now, turns: map[string]*liveTurn{}, started: make(chan struct{}), stop: func() {}}
+	return &Service{repository: deps.Repository, engine: deps.Engine, transcripts: deps.Transcripts, workspaces: deps.Workspaces, library: deps.Library, claude: deps.ClaudeSessions, tasks: deps.Tasks, toolsURL: deps.ToolsURL, settings: deps.Settings, root: deps.Root, mayEdit: deps.MayEdit, now: now, turnTimeout: turnTimeout, questionTimeout: questionTimeout, turns: map[string]*liveTurn{}, started: make(chan struct{}), stop: func() {}}
 }
 
 // Start marks the turns that the last stop of the server cut, and keeps the transcripts from the engine's clean-up.
@@ -141,14 +146,32 @@ func (s *Service) Close(wait time.Duration) {
 	}
 }
 
-func (s *Service) Create(ctx context.Context, owner string) (Chat, error) {
-	chat := s.newChat(owner)
-	return chat, s.repository.Create(ctx, chat)
+func (s *Service) Create(ctx context.Context, owner string, asked NewChat) (Chat, error) {
+	asked, err := asked.check()
+	if err != nil {
+		return Chat{}, err
+	}
+	return s.create(ctx, owner, asked, "", nil)
 }
 
-func (s *Service) newChat(owner string) Chat {
+// create stores a chat with its link. A chat that cannot get all it asked for is not created.
+func (s *Service) create(ctx context.Context, owner string, asked NewChat, title string, origin *Origin) (Chat, error) {
+	if asked.Level.AboveRead() {
+		if err := s.checkCheckout(ctx, asked.WorkspaceID); err != nil {
+			return Chat{}, err
+		}
+	}
 	now := s.now().UTC()
-	return Chat{ID: uuid.NewString(), Owner: owner, Engine: s.engine.ID(), State: StateIdle, CreatedAt: now, UpdatedAt: now}
+	chat := Chat{ID: uuid.NewString(), Owner: owner, Title: title, Engine: s.engine.ID(), State: StateIdle, Level: asked.Level, ItemKey: asked.ItemKey, Origin: origin, CreatedAt: now, UpdatedAt: now}
+	if err := s.repository.Create(ctx, chat); err != nil {
+		return Chat{}, err
+	}
+	if asked.WorkspaceID != "" {
+		if _, err := s.link(ctx, owner, chat.ID, asked.WorkspaceID, ActorPerson); err != nil {
+			return Chat{}, errors.Join(err, s.repository.Delete(context.WithoutCancel(ctx), owner, chat.ID))
+		}
+	}
+	return s.Get(ctx, owner, chat.ID)
 }
 
 func (s *Service) List(ctx context.Context, owner string) ([]Chat, error) {
@@ -161,7 +184,7 @@ func (s *Service) List(ctx context.Context, owner string) ([]Chat, error) {
 		return nil, err
 	}
 	for i := range chats {
-		chats[i] = withLink(withTranscript(chats[i]), known)
+		chats[i] = s.withQuestion(s.withLevel(withLink(withTranscript(chats[i]), known)))
 	}
 	return chats, s.withTasks(ctx, owner, chats)
 }
@@ -178,7 +201,7 @@ func (s *Service) Get(ctx context.Context, owner, id string) (Chat, error) {
 		}
 		chat = withLink(chat, known)
 	}
-	chats := []Chat{withTranscript(chat)}
+	chats := []Chat{s.withQuestion(s.withLevel(withTranscript(chat)))}
 	err = s.withTasks(ctx, owner, chats)
 	return chats[0], err
 }
@@ -199,23 +222,25 @@ func (s *Service) Turns(ctx context.Context, owner, id string, before, limit int
 	if err != nil {
 		return empty, err
 	}
-	if chat.TranscriptPath == "" {
-		return empty, nil
-	}
+	path := chat.TranscriptPath
 	if turn != nil {
-		if earlier, begun := turn.earlierEntries(); begun {
+		if earlier, history, begun := turn.earlierEntries(); begun {
 			if earlier == 0 {
 				return empty, nil
 			}
+			path = history
 			if before <= 0 || before > earlier {
 				before = earlier
 			}
 		}
 	}
+	if path == "" {
+		return empty, nil
+	}
 	if limit <= 0 || limit > PageLimit {
 		limit = PageLimit
 	}
-	return s.transcripts.Page(chat.TranscriptPath, before, limit)
+	return s.transcripts.Page(path, before, limit)
 }
 
 // Delete ends the running turn, then removes the chat's text, its directory and its rows. The rows go last, so a
@@ -233,7 +258,7 @@ func (s *Service) Delete(ctx context.Context, owner, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := removeTranscript(chat); err != nil {
+	if err := errors.Join(removeTranscript(chat), s.removeOwnTranscripts(chat)); err != nil {
 		return fmt.Errorf("the chat's transcript was not removed: %w", err)
 	}
 	if err := os.RemoveAll(s.directory(id)); err != nil {
@@ -263,8 +288,9 @@ func (s *Service) holdForDelete(ctx context.Context, id string) (*liveTurn, erro
 	}
 }
 
-// The engine names a transcript's folder after the directory of the conversation. That directory is the chat's own, so
-// the folder holds this chat only: its transcripts and what the engine files beside them.
+// The engine names a transcript's folder after the directory of the conversation. The folder of the chat's own directory
+// holds this chat only: its transcripts and what the engine files beside them. The folder of a checkout holds every
+// conversation of the checkout, so there only the chat's own file goes, with the folder that has its name.
 func removeTranscript(chat Chat) error {
 	if chat.TranscriptPath == "" {
 		return nil
@@ -274,6 +300,24 @@ func removeTranscript(chat Chat) error {
 	}
 	if err := os.Remove(chat.TranscriptPath); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
+	}
+	if beside, ok := strings.CutSuffix(chat.TranscriptPath, ".jsonl"); ok && filepath.Base(beside) == chat.Conversation {
+		return os.RemoveAll(beside)
+	}
+	return nil
+}
+
+// removeOwnTranscripts removes what a chat on a checkout left under its own directory before it went there.
+func (s *Service) removeOwnTranscripts(chat Chat) error {
+	if chat.WorkDir == "" {
+		return nil
+	}
+	path, err := s.transcripts.Path(realPath(s.directory(chat.ID)), chat.Conversation)
+	if err != nil {
+		return err
+	}
+	if folder := filepath.Dir(path); strings.HasSuffix(filepath.Base(folder), chat.ID) {
+		return os.RemoveAll(folder)
 	}
 	return nil
 }

@@ -126,7 +126,7 @@ func NewServer(port int) (*Server, error) {
 	searchService := appsearch.New(idx)
 	navigationStore := state.Navigation
 	sessionManager := ai.NewTerminalManager(ai.Config{})
-	aiSessionService := ai.New(state.AISettings).ConfigureLaunch(reg, idx, auditStore, os.TempDir()).ConfigureEmbedded(sessionManager).ConfigureSessionRecords(state.SessionRecords, git).ReadHome(!runtimeConfig.SignIn()).ConfigureEngines(runtimeConfig.HeldEngines)
+	aiSessionService := ai.New(state.AISettings).ConfigureLaunch(reg, idx, auditStore, os.TempDir()).ConfigureEmbedded(sessionManager).ConfigureSessionRecords(state.SessionRecords, git).ReadHome(!runtimeConfig.SignIn()).ConfigureEngines(runtimeConfig.HeldEngines).LeaveOutChats(state.Chats.TranscriptPaths)
 	if profileSet != nil {
 		aiSessionService.ConfigureProfiles(profileSet)
 	}
@@ -156,7 +156,7 @@ func NewServer(port int) (*Server, error) {
 	var claudeSessions chat.ClaudeSessions
 	if !runtimeConfig.SignIn() {
 		worktrees := harness.ResolveConfig(environ.Get, paths.Dir, runtimeConfig.SignIn()).WorktreeRoot
-		claudeSessions = newChatClaudeSessions(state.SessionRecords, paths, worktrees)
+		claudeSessions = newChatClaudeSessions(state.SessionRecords, state.Chats.TranscriptPaths, paths, worktrees)
 	}
 	chatService, err := newChatService(chatWiring{
 		paths:    paths,
@@ -166,6 +166,7 @@ func NewServer(port int) (*Server, error) {
 		claude:   claudeSessions,
 		tasks:    tasksOfChats,
 		toolsURL: chatToolsURL(runtimeConfig.BindAddress, port),
+		mayEdit:  runtimeConfig.Capabilities(models.RoleAdmin)[models.CapabilityAI],
 	})
 	if err != nil {
 		return nil, err

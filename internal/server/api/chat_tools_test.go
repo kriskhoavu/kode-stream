@@ -48,7 +48,7 @@ func TestAChatToolAnswersOnlyARunningTurnOnThisComputer(t *testing.T) {
 	service := chat.New(chat.Dependencies{Repository: storagetest.OpenIn(t, dir, nil).Chats, Engine: engine, Transcripts: noTranscripts{dir}, Root: filepath.Join(dir, "chats"), Workspaces: oneWorkspace{}, ToolsURL: "http://127.0.0.1:1",
 		Settings: func() (chat.EngineSettings, error) { return chat.EngineSettings{TurnsTogether: 1}, nil }})
 	t.Cleanup(func() { service.Close(5 * time.Second) })
-	created, err := service.Create(context.Background(), "local")
+	created, err := service.Create(context.Background(), "local", chat.NewChat{})
 	if err != nil {
 		t.Fatal(err)
 	}

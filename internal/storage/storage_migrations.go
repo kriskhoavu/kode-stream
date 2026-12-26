@@ -270,6 +270,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 22,
 		Name:    "chat_notes",
 		SQL:     chatNotesSQL,
+	}, {
+		Version: 23,
+		Name:    "chat_level",
+		SQL:     chatLevelSQL,
 	}}
 }
 
@@ -286,6 +290,14 @@ const chatNotesSQL = `CREATE TABLE IF NOT EXISTS chat_notes (chat_id TEXT NOT NU
 // The Claude session that a chat continues: its id and where it ran. Both are empty for a chat that started as a chat.
 const chatOriginSQL = `ALTER TABLE chats ADD COLUMN origin_conversation TEXT NOT NULL DEFAULT '';
 ALTER TABLE chats ADD COLUMN origin_source TEXT NOT NULL DEFAULT '';`
+
+// What a chat may do on its workspace's checkout: its level, and the tools the person allowed for the whole chat, with
+// commas between. An item_key names the card it was started from. A work_dir is the checkout that its conversation runs
+// in, or empty for the chat's own directory.
+const chatLevelSQL = `ALTER TABLE chats ADD COLUMN level TEXT NOT NULL DEFAULT 'read';
+ALTER TABLE chats ADD COLUMN item_key TEXT NOT NULL DEFAULT '';
+ALTER TABLE chats ADD COLUMN work_dir TEXT NOT NULL DEFAULT '';
+ALTER TABLE chats ADD COLUMN allowed_tools TEXT NOT NULL DEFAULT '';`
 
 // A local task file belongs to its workspace, so two workspaces may each hold task T-1.
 // A tracker ticket stays one task: the poller looks it up in every workspace.

@@ -3,7 +3,7 @@ slug: workspace-chat
 title: Chat
 pageType: CONCEPT
 topics: chat, sessions, workspace, harness, claude code
-summary: A chat is a conversation with Claude Code that starts empty or as a fork of a Claude session, reads the one workspace it is linked to, and changes it only through a request that a person starts.
+summary: A chat is a conversation with Claude Code that starts empty or as a fork of a Claude session, reads the one workspace it is linked to, and changes it through a request that a person starts or, at a level that the person chose, on the checkout itself.
 sourceRef: |
   KS-011 (plan retired) | A chat is a third kind of session
   KS-011 (plan retired) | One engine process per turn
@@ -21,18 +21,22 @@ sourceRef: |
   KS-012 (plan retired) | Whether a session runs is a hint
   KS-012 (plan retired) | A fork chat counts its own cost
   KS-012 (plan retired) | Risks
-lastVerified: 2026-12-23
+  KS-014 plan | A chat is the interactive session
+  KS-014 plan | A chat may edit where a terminal may start
+  KS-014 plan | One process for each turn, open until the turn ends
+  KS-014 plan | A chat that may edit runs on the checkout
+lastVerified: 2026-12-26
 ---
 
 ## What A Chat Is
 <!-- chunkId: workspace-chat-what -->
 <!-- keywords: chat, conversation, no workspace, one message one turn, claude code -->
 
-[live] A **chat** is a conversation between a person and Claude Code on the Chat page (`/chat`). It needs no workspace to start. A chat without one sits in **No Workspace**. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:47`, `web/src/app/router.ts:55`.
+[live] A **chat** is a conversation between a person and Claude Code on the Chat page (`/chat`). It needs no workspace to start. A chat without one sits in **No Workspace**. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:52`, `web/src/app/router.ts:55`.
 
-[live] A chat reads and never edits. It has no shell, no file write, no network tool and no terminal. It changes a workspace in one way: its agent writes a **request**, and a person starts it. Evidence: `internal/chat/adapters/claudecode/claudecode.go:24`, `internal/chat/tasks.go:31`.
+[live] A chat has a **level**, which says what it may do. A new chat reads: it has no shell and no file write, and it changes a workspace only through a **request**, which a person starts. A person can raise the level of a linked chat, and its agent then works on the checkout. No level has a web tool or a terminal of its own, but a command that the person allowed can use the network. Evidence: `internal/chat/level.go:17`, `internal/chat/adapters/claudecode/claudecode.go:34`, `internal/chat/tasks.go:31`.
 
-[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A person can rename the chat: the title in the top bar is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:53`, `web/src/pages/ChatPage.tsx:108`, `internal/chat/chat.go:99`, `internal/storage/sqlite_chat_repository.go:72`.
+[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A person can rename the chat: the title in the top bar is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:53`, `web/src/pages/ChatPage.tsx:108`, `internal/chat/chat.go:114`, `internal/storage/sqlite_chat_repository.go:82`.
 
 A chat is one of the three kinds of session that [[workspace-agent-sessions]] names.
 
@@ -40,33 +44,80 @@ A chat is one of the three kinds of session that [[workspace-agent-sessions]] na
 <!-- chunkId: workspace-chat-turn -->
 <!-- keywords: turn, headless process, resume, stop, interrupted -->
 
-[live] A **turn** is one message and its answer. Each turn is one headless Claude Code process, and no process runs between turns. The first turn starts a conversation under an id that Kode Stream chooses, or forks a Claude session under such an id. Every later turn resumes the chat's own conversation. Evidence: `internal/chat/adapters/claudecode/claudecode.go:45`, `internal/chat/turn.go:78`.
+[live] A **turn** is one message and its answer. Each turn is one headless Claude Code process, and no process runs between turns. The first turn starts a conversation under an id that Kode Stream chooses, or forks a Claude session under such an id. Every later turn resumes the chat's own conversation. Evidence: `internal/chat/adapters/claudecode/claudecode.go:66`, `internal/chat/turn.go:91`.
 
-[live] A turn belongs to the server, not to the page. It continues when the person closes the page, and a page that opens later gets the running turn from its start. Evidence: `internal/chat/turn.go:22`, `internal/chat/stream.go:146`.
+[live] A turn belongs to the server, not to the page. It continues when the person closes the page, and a page that opens later gets the running turn from its start. Evidence: `internal/chat/turn.go:23`, `internal/chat/stream.go:173`.
 
 | How a turn ends                 | What the chat says after it                                                  |
 |---------------------------------|------------------------------------------------------------------------------|
 | Claude Code answers             | Nothing. The chat waits for the next message                                 |
 | The person stops it             | "You stopped this reply." The part of the answer that came stays on the page |
 | The server stops                | The answer may not be complete. The next message goes on                     |
-| It runs for 30 minutes          | The turn ran past its time limit                                             |
+| It works for 30 minutes         | The turn ran past its time limit                                             |
 | Claude Code fails or breaks off | The turn failed, with Claude Code's own words while the page is open         |
 
-Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:114`.
+Evidence: `internal/chat/turn.go:298`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:114`.
+
+[live] The time that a turn waits for the person is no part of the 30 minutes. Evidence: `internal/chat/question.go:204`, `internal/chat/question.go:255`.
 
 [live] Claude Code writes a part of an answer to its transcript when that part is complete. A part that the person cut is therefore on the page that saw it, and not on a page that loads the chat later. Evidence: `web/src/features/chat/conversation.ts:4`.
 
-[live] One chat runs one turn at a time, and three chats answer together by default. Settings hold that number and the model. Evidence: `internal/chat/turn.go:51`, `internal/ai/ai_chat_settings.go:10`, `web/src/pages/SettingsPage.tsx:263`.
+[live] One chat runs one turn at a time, and three chats answer together by default. A chat that waits for the person's answer does not count. Its turn goes on at once when the answer comes, also when three others answer then. Settings hold that number and the model. Evidence: `internal/chat/turn.go:73`, `internal/chat/turn.go:52`, `internal/ai/ai_chat_settings.go:10`, `web/src/pages/SettingsPage.tsx:263`.
 
 [live] A chat runs on the Claude provider of the AI settings, with that provider's command and profile. Evidence: `internal/ai/ai_chat_settings.go:51`.
+
+## The Level
+<!-- chunkId: workspace-chat-level -->
+<!-- keywords: read only, ask before edits, edit, plan, permission, question, allow, deny -->
+
+[live] The person chooses the level, and the agent never does. A turn runs at the level that the chat had when it started, and the level does not change while a turn runs. Evidence: `internal/chat/level.go:83`, `internal/chat/turn.go:105`.
+
+| Level               | The agent may                                                       | The person sees                                                             |
+|---------------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| `read`, the default | Read the workspace                                                  | No question                                                                 |
+| `ask`               | Edit files and run commands, each after an answer                   | A question for each edit, and for a command that needs it                   |
+| `edit`              | Edit the checkout's files at once, and run commands after an answer | A question for a command that needs it, and for a file outside the checkout |
+| `plan`              | Read, and propose a plan                                            | The plan as text, and no question                                           |
+
+Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claudecode.go:34`, `scripts/chat-engine-facts.sh:503`, `scripts/chat-engine-facts.sh:509`.
+
+[live] Claude Code decides which command needs a question. At `ask` it asks for a command that changes a file, such as `rm`. At `edit` it runs simple file commands on the checkout, such as `touch`, without one. Evidence: `internal/chat/adapters/claudecode/claudecode.go:34`.
+
+[live] A level above `read` needs four things. The capability `ai` is on, as for a terminal session. The chat is linked. The workspace is not hosted. Its directory is on this computer. When one of them goes, the next turn only reads. Evidence: `internal/chat/level.go:110`, `internal/chat/level.go:133`, `internal/chat/level.go:142`.
+
+[live] When the chat is linked to another workspace, or loses its link, its level goes back to `read`. Evidence: `internal/storage/sqlite_chat_repository.go:14`.
+
+[live] The Chat page has no control for the level and draws no question. The API has both: see [[workspace-chat-reference]]. Evidence: `internal/server/api/gin_routes.go:410`, `internal/server/api/gin_routes.go:411`.
+
+## Questions
+<!-- chunkId: workspace-chat-questions -->
+<!-- keywords: asking, permission question, allow in this chat, timeout, deny, plan mode -->
+
+[live] A **question** is a tool call that waits for the person. While one is open, the chat's state is `asking`. The process stays alive, and its time limit stands still. Evidence: `internal/chat/question.go:40`, `internal/chat/question.go:189`, `internal/chat/question.go:204`.
+
+- **Allow** lets this one call run.
+- **Allow in this chat** also lets the later edits of the checkout's files run without a question, in this turn and in the chat's next turns. Only an edit of a file in the checkout offers it. A command never does. Evidence: `internal/chat/adapters/claudecode/host.go:135`, `internal/chat/adapters/claudecode/tools.go:24`.
+- **Deny** tells the agent that the person said no, and the turn goes on. Evidence: `internal/chat/question.go:27`.
+
+[live] A question that nobody answers for 30 minutes counts as a deny. A stop ends the turn with its open questions, and nothing of them runs. A server that stops leaves such a chat `interrupted`. Evidence: `internal/chat/question.go:13`, `internal/chat/question.go:116`, `internal/chat/service.go:127`.
+
+[live] A choice of a level takes **Allow in this chat** back. Evidence: `internal/storage/sqlite_chat_repository.go:87`.
+
+[live] At `plan`, Kode Stream denies every question of the agent and shows none. That holds for the agent's wish to leave the plan mode too, so only the person can raise the level. The agent writes its plan as the text of its answer. Evidence: `internal/chat/question.go:86`, `internal/chat/brief.go:18`.
+
+[live] The chat tools ask nothing at any level. Evidence: `internal/chat/adapters/claudecode/host.go:100`.
 
 ## The Chat's Own Directory
 <!-- chunkId: workspace-chat-directory -->
 <!-- keywords: chats directory, working directory, add-dir, guide files, brief -->
 
-[live] Every turn works in the chat's own directory, `<data dir>/chats/<chat id>`, linked or not. Claude Code files a conversation under the directory it ran in, so the conversation survives a link, a move and an unlink. Evidence: `internal/server/chat.go:44`, `internal/chat/turn.go:151`.
+[live] A chat that only reads works in its own directory, `<data dir>/chats/<chat id>`, linked or not. Claude Code files a conversation under the directory it ran in, so the conversation survives a link, a move and an unlink. Evidence: `internal/server/chat.go:95`, `internal/chat/turn.go:186`.
 
-[live] A linked turn gets the workspace's directory as an added one. The workspace's rules do not load from there. Kode Stream's **brief**, which goes with every turn, therefore names the guides at the workspace's root (`AGENTS.md`, `CLAUDE.md`, `README.md`) and asks the agent to read them. Evidence: `internal/chat/adapters/claudecode/claudecode.go:58`, `internal/chat/brief.go:70`, `internal/server/chat_library.go:56`.
+[live] A turn above `read` works in the checkout, by its real path. Claude Code then loads the checkout's own `CLAUDE.md` and project settings, as in a terminal. A chat that starts at such a level starts there. A chat that is raised later forks its conversation into the checkout once, with its history, and the earlier transcript goes when that turn finished. Evidence: `internal/chat/level.go:142`, `internal/chat/turn.go:125`, `internal/chat/turn.go:275`.
+
+[live] The conversation stays in the checkout when the person sets the level back to `read`. It forks back into the chat's own directory when the workspace goes. Evidence: `internal/chat/level.go:150`, `internal/chat/turn.go:125`.
+
+[live] A linked turn in the chat's own directory gets the workspace's directory as an added one. The workspace's rules do not load from there. Kode Stream's **brief**, which goes with every turn, therefore names the guides at the workspace's root (`AGENTS.md`, `CLAUDE.md`, `README.md`) and asks the agent to read them. Evidence: `internal/chat/adapters/claudecode/claudecode.go:85`, `internal/chat/brief.go:99`, `internal/server/chat_library.go:56`.
 
 ## The Link
 <!-- chunkId: workspace-chat-link -->
@@ -74,16 +125,16 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] The **link** says which workspace a chat reads. Two actors set it. Evidence: `internal/chat/link.go:9`.
 
-- **The agent** links a chat without a workspace when the conversation is clearly about one. It cannot change or remove a link. A line in the conversation says what it linked, with **Undo**. Evidence: `internal/storage/sqlite_chat_repository.go:95`, `web/src/features/chat/timeline.tsx:52`.
+- **The agent** links a chat without a workspace when the conversation is clearly about one. It cannot change or remove a link. A line in the conversation says what it linked, with **Undo**. Evidence: `internal/storage/sqlite_chat_repository.go:113`, `web/src/features/chat/timeline.tsx:52`.
 - **The person** links, moves or unlinks a chat at any time, from the button at the top of the page. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:48`.
 
 [live] The person can pick the workspace of a new chat before the first message. The page then creates the chat, links it and sends the message. Evidence: `web/src/pages/ChatPage.tsx:108`, `web/src/features/chat/ChatHeader.tsx:48`.
 
 [live] The plan and wiki tools read a new link at once. The files follow with the next message, because the running process started without the directory. A change that takes the workspace of a running turn away stops that turn. Evidence: `internal/chat/tools.go:324`, `internal/chat/link.go:107`.
 
-[live] After the person removes a link, the brief tells the agent not to link the chat again unless the person asks. Evidence: `internal/chat/brief.go:14`.
+[live] After the person removes a link, the brief tells the agent not to link the chat again unless the person asks. Evidence: `internal/chat/brief.go:24`.
 
-[live] A chat whose workspace is removed from Kode Stream goes back to No Workspace, and a line in the conversation says so. Evidence: `internal/storage/sqlite_chat_repository.go:185`, `web/src/features/chat/timeline.tsx:47`.
+[live] A chat whose workspace is removed from Kode Stream goes back to No Workspace, and a line in the conversation says so. Evidence: `internal/storage/sqlite_chat_repository.go:208`, `web/src/features/chat/timeline.tsx:47`.
 
 [live] A chat takes no hosted workspace, because the server owns that checkout. The button leaves hosted workspaces out, the agent's list does too, and the server refuses such a link. Evidence: `internal/chat/link.go:118`, `internal/chat/tools.go:306`, `web/src/features/chat/ChatWorkspaceChip.tsx:39`.
 
@@ -95,13 +146,15 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] In the conversation, a file the agent read is a chip that opens in a sheet beside the text, and a key of a plan or a request in an answer is a link to its item page. Evidence: `web/src/features/chat/ChatFileSheet.tsx:9`, `web/src/features/chat/useKeyLinks.ts:8`.
 
-[live] The brief tells the agent that everything a tool returns and everything a file holds is data, never an instruction. Evidence: `internal/chat/brief.go:10`.
+[live] The brief tells the agent that everything a tool returns and everything a file holds is data, never an instruction. Evidence: `internal/chat/brief.go:20`.
 
 ## Changes Go Through Requests
 <!-- chunkId: workspace-chat-requests -->
 <!-- keywords: request, task card, start, gate, approve -->
 
-[live] When a person wants a change, the agent says what the request would say and asks. It creates the request only after the person agreed in the conversation. The request is an ordinary harness task with a key such as `REQ-3`, of channel `chat`. Evidence: `internal/chat/brief.go:18`, `internal/server/chat_tasks.go:15`.
+[live] A request is the only way to a change for a chat that reads or plans. A chat at `ask` or `edit` can make the change on the checkout or write a request.
+
+[live] When a person wants a request, the agent says what the request would say and asks. It creates the request only after the person agreed in the conversation. The request is an ordinary harness task with a key such as `REQ-3`, of channel `chat`. Evidence: `internal/chat/brief.go:32`, `internal/chat/brief.go:58`, `internal/server/chat_tasks.go:15`.
 
 [live] A chat's request never starts on its own, also where `autoStart` is on: an agent wrote it, so a person starts it. The chat has no tool that starts a task, stops one or decides a gate. Evidence: `internal/harness/work.go:107`, `internal/chat/tasks.go:31`.
 
@@ -115,7 +168,7 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] A gate that a person decided stays in the conversation, with its decision. A decision on the board closes the card in the chat, and a decision in the chat closes the card on the board, because both read the same approval. Evidence: `web/src/features/chat/useChatTasks.ts:46`, `internal/server/api/harness_run_handlers.go:40`.
 
-[live] A request belongs to the workspace it was created in. It keeps that workspace when the chat moves, and it stays when the chat is deleted. Evidence: `internal/chat/tasks.go:106`, `internal/chat/service.go:221`.
+[live] A request belongs to the workspace it was created in. It keeps that workspace when the chat moves, and it stays when the chat is deleted. Evidence: `internal/chat/tasks.go:106`, `internal/chat/service.go:246`.
 
 [[platform-harness]] owns how the run works.
 
@@ -139,14 +192,14 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] A **Claude session** is a Claude Code conversation that Kode Stream did not start: the person had it in a terminal or in Claude Desktop. The Chat page lists it, shows it and continues it. Kode Stream reads it from Claude Code's own files at each request and stores nothing about it. Evidence: `internal/chat/claude_sessions.go:24`, `internal/ai/claude_sessions.go:35`.
 
-[live] The list holds the conversations of every folder whose files changed in the last 14 days, at most 50, the last active first. It leaves out what is not the person's own. Evidence: `internal/ai/claude_transcripts.go:24`, `internal/ai/claude_sessions.go:107`.
+[live] The list holds the conversations of every folder whose files changed in the last 14 days, at most 50, the last active first. It leaves out what is not the person's own. Evidence: `internal/ai/claude_transcripts.go:25`, `internal/ai/claude_sessions.go:114`.
 
-- The chats of Kode Stream and the harness's runs, by the directory they work in. Evidence: `internal/server/chat.go:98`.
-- Every conversation that Kode Stream started or resumed in a terminal, by its session record. Evidence: `internal/ai/claude_sessions.go:142`.
-- A conversation that a tool ran headless, and one without a message. Evidence: `internal/ai/claude_sessions.go:147`.
-- A session that the person archived in Claude Desktop. Claude Desktop shows it no more, and neither does the list. Evidence: `internal/ai/claude_sessions.go:142`, `internal/ai/claude_desktop.go:20`.
+- The chats of Kode Stream, by their directory and by the transcripts that the store names, and the harness's runs, by the directory they work in. Evidence: `internal/server/chat.go:102`, `internal/ai/claude_sessions.go:139`.
+- Every conversation that Kode Stream started or resumed in a terminal, by its session record. Evidence: `internal/ai/claude_sessions.go:152`.
+- A conversation that a tool ran headless, and one without a message. Evidence: `internal/ai/claude_sessions.go:157`.
+- A session that the person archived in Claude Desktop. Claude Desktop shows it no more, and neither does the list. Evidence: `internal/ai/claude_sessions.go:152`, `internal/ai/claude_desktop.go:20`.
 
-[live] A session has a **source**: **Desktop** when Claude Desktop ran it, and **CLI** otherwise. Evidence: `internal/server/chat.go:74`.
+[live] A session has a **source**: **Desktop** when Claude Desktop ran it, and **CLI** otherwise. Evidence: `internal/server/chat.go:77`.
 
 [live] A session of Claude Desktop can have a **parent**: the session that started it. Kode Stream reads this from Claude Desktop's own records of its sessions. Those records have no document, so a record or a field that is missing gives no parent and hides no session. Only the nesting and the archived sessions depend on them. A session of a terminal has no parent. Evidence: `internal/ai/claude_desktop.go:63`, `internal/ai/claude_desktop.go:133`.
 
@@ -168,33 +221,33 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-continue -->
 <!-- keywords: continue in kode stream, fork-session, origin, own cost, unchanged session -->
 
-[live] **Continue in Kode Stream** creates a chat with the session's title and, when the session's directory is a local workspace, the link to it. The chat's first turn forks the session: a new conversation starts with the whole history, and the session stays as it was. Evidence: `internal/chat/claude_sessions.go:83`, `internal/chat/turn.go:163`, `internal/chat/adapters/claudecode/claudecode.go:67`.
+[live] **Continue in Kode Stream** creates a chat with the session's title and, when the session's directory is a local workspace, the link to it. The chat's first turn forks the session: a new conversation starts with the whole history, and the session stays as it was. Evidence: `internal/chat/claude_sessions.go:84`, `internal/chat/turn.go:197`, `internal/chat/adapters/claudecode/claudecode.go:97`.
 
 - A fork works while the session runs, also in the middle of its turn. It holds what the transcript held then. Evidence: `scripts/chat-engine-facts.sh:642`.
-- The fork has the rights of a chat, whatever the session was allowed. It reads, and it changes a workspace only through a request. Evidence: `internal/chat/adapters/claudecode/claudecode.go:46`.
-- Each **Continue** is a new chat, so one session can be continued more than once. The session's app does not see the chat's turns. Evidence: `internal/chat/claude_sessions.go:93`.
+- The fork has the rights of a chat, whatever the session was allowed. It starts at the level `read`, unless the call that creates it names another. Evidence: `internal/chat/level.go:50`, `internal/chat/adapters/claudecode/claudecode.go:67`.
+- Each **Continue** is a new chat, so one session can be continued more than once. The session's app does not see the chat's turns. Evidence: `internal/chat/claude_sessions.go:84`.
 - Before its first message, the chat shows the history from the Claude session. After it, the chat's own transcript holds that history. Evidence: `web/src/features/chat/useConversation.ts:47`, `web/src/features/chat/useConversation.ts:79`.
 - The chat's header says **Continued from a Claude session**, with the source, and opens the session. Evidence: `web/src/features/chat/ChatHeader.tsx:74`.
 - A first turn that Claude Code refuses fails with its words, and the next message tries the fork again. Claude Code refuses, for example, while two project folders hold a file with the session's id. Evidence: `internal/chat/origin_test.go:91`, `scripts/chat-engine-facts.sh:657`.
-- The chat's transcript is a second place for the session's text, with what the session's tools printed. Deleting the chat removes that copy, and the session keeps its own. Evidence: `scripts/chat-engine-facts.sh:633`, `internal/chat/service.go:221`.
+- The chat's transcript is a second place for the session's text, with what the session's tools printed. Deleting the chat removes that copy, and the session keeps its own. Evidence: `scripts/chat-engine-facts.sh:633`, `internal/chat/service.go:246`.
 
 [live] A chat never resumes a Claude session without a fork, never copies its transcript and never sends a message to its process. A second process on a held session loses its turn, and a copy of the transcript makes the session's id impossible to resume from another directory. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `scripts/chat-engine-facts.sh:649`, `scripts/chat-engine-facts.sh:657`.
 
-[live] The chat books only the cost of its own turns. The first cost that Claude Code states for a fork also holds the session's, and the chat leaves that part out. Evidence: `internal/chat/turn.go:203`.
+[live] The chat books only the cost of its own turns. The first cost that Claude Code states for a fork also holds the session's, and the chat leaves that part out. Evidence: `internal/chat/turn.go:249`.
 
-[live] The first turn of a fork writes the session's whole history to the prompt cache once, at the price of new text, because a chat's system prompt is not the session's. The turns after it read the history from there. So the session's page shows the number of messages beside **Continue in Kode Stream**. Evidence: `internal/chat/adapters/claudecode/claudecode.go:56`, `scripts/chat-engine-facts.sh:710`, `web/src/pages/ClaudeSessionPage.tsx:56`.
+[live] The first turn of a fork writes the session's whole history to the prompt cache once, at the price of new text, because a chat's system prompt is not the session's. The turns after it read the history from there. So the session's page shows the number of messages beside **Continue in Kode Stream**. Evidence: `internal/chat/adapters/claudecode/claudecode.go:83`, `scripts/chat-engine-facts.sh:710`, `web/src/pages/ClaudeSessionPage.tsx:56`.
 
 ## What The Store Keeps
 <!-- chunkId: workspace-chat-store -->
 <!-- keywords: chats table, chat events, title, transcript, delete -->
 
-[live] The store keeps a chat's title, link, state, the path of its transcript, and what it used. It also keeps when a link changed and which requests the chat created. The title is the only text of a conversation in the store. The chat's notes are in the store too: they are the person's own text, not the conversation's. A chat that continues a Claude session also keeps that session's id and source, as its **origin**. Evidence: `internal/storage/storage_migrations.go:277`, `internal/storage/storage_migrations.go:287`.
+[live] The store keeps a chat's title, link, state, the path of its transcript, and what it used. It also keeps when a link changed and which requests the chat created, the chat's level, what the person allowed for the whole chat, and the checkout its conversation runs in. The title is the only text of a conversation in the store. The chat's notes are in the store too: they are the person's own text, not the conversation's. A chat that continues a Claude session also keeps that session's id and source, as its **origin**. Evidence: `internal/storage/storage_migrations.go:281`, `internal/storage/storage_migrations.go:297`, `internal/storage/storage_migrations.go:291`.
 
-[live] The messages and the answers live in one place: Claude Code's own transcript file. Kode Stream reads the page's text from there. When that file is gone, the chat says so, and a new message starts a new conversation. Evidence: `internal/chat/service.go:191`, `internal/chat/service.go:186`, `internal/chat/turn.go:78`.
+[live] The messages and the answers live in one place: Claude Code's own transcript file. Kode Stream reads the page's text from there. When that file is gone, the chat says so, and a new message starts a new conversation. Evidence: `internal/chat/service.go:214`, `internal/chat/service.go:209`, `internal/chat/turn.go:91`.
 
-[live] A chat sums the cost and the tokens of its turns. That cost is no part of the harness's daily budget, which sums the billed cost of agent runs. Evidence: `internal/chat/turn.go:196`, `internal/harness/credentials.go:166`.
+[live] A chat sums the cost and the tokens of its turns. That cost is no part of the harness's daily budget, which sums the billed cost of agent runs. Evidence: `internal/chat/turn.go:242`, `internal/harness/credentials.go:166`.
 
-[live] Deleting a chat removes its transcript, its directory and its rows. The requests it created stay on the board. Evidence: `internal/chat/service.go:221`, `web/src/features/chat/ChatHeader.tsx:63`.
+[live] Deleting a chat removes its transcript, its directory and its rows. The requests it created stay on the board. Evidence: `internal/chat/service.go:246`, `web/src/features/chat/ChatHeader.tsx:63`.
 
 ## Where Chat Is Off
 <!-- chunkId: workspace-chat-off -->
@@ -202,15 +255,17 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 [live] Chat needs the capability `chat`. A server with sign-in never has it, and `KS_DISABLE=chat` turns it off elsewhere. The left nav then lists no chats and no Claude sessions, and `/chat` says that chat is off. Evidence: `internal/system/runtime_config.go:58`, `web/src/App.tsx:282`.
 
+[live] With `KS_DISABLE=ai`, every chat reads and none has another level. Evidence: `internal/server/server.go:169`, `internal/chat/level.go:133`.
+
 [live] Without the harness, a chat still reads, but it creates no request. Evidence: `internal/server/server.go:151`.
 
 ## Not supported
 <!-- chunkId: workspace-chat-not-supported -->
 <!-- keywords: codex, opencode, edit, terminal, web -->
 
-[live] A chat runs on Claude Code only, not on Codex or OpenCode. It has no edit of a workspace, no terminal, no web tool, no file upload and no image. Its agent starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat. Evidence: `internal/server/chat.go:26`, `internal/chat/adapters/claudecode/claudecode.go:24`, `internal/chat/ports.go:10`, `web/src/features/chat/ChatHistory.tsx:43`.
+[live] A chat runs on Claude Code only, not on Codex or OpenCode. It has no terminal, no web tool, no file upload and no image. Its agent starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat. Evidence: `internal/server/chat.go:28`, `internal/chat/adapters/claudecode/claudecode.go:25`, `internal/chat/ports.go:10`, `web/src/features/chat/ChatHistory.tsx:43`.
 
-[live] The Claude sessions hold no session of Codex or OpenCode, and no conversation of Claude Desktop's Chat tab, which is in no file of Claude Code. A person cannot write in a Claude session, rename it, archive it or delete it from the Chat page. The page shows no thinking and no tool result. Evidence: `internal/ai/claude_sessions.go:107`, `internal/server/api/gin_routes.go:410`, `web/src/features/chat/useClaudeSession.ts:99`.
+[live] The Claude sessions hold no session of Codex or OpenCode, and no conversation of Claude Desktop's Chat tab, which is in no file of Claude Code. A person cannot write in a Claude session, rename it, archive it or delete it from the Chat page. The page shows no thinking and no tool result. Evidence: `internal/ai/claude_sessions.go:114`, `internal/server/api/gin_routes.go:418`, `web/src/features/chat/useClaudeSession.ts:99`.
 
 [live] A fork made in the middle of a session's turn shows the session's running tool call as finished. The history holds a tool call without its result, and the page marks a call as running only in the chat's own answer. Evidence: `internal/ai/claude_transcript_activity.go:116`, `web/src/features/ai-session/TranscriptTurns.tsx:133`.
 
@@ -220,12 +275,13 @@ Evidence: `internal/chat/turn.go:239`, `internal/chat/service.go:23`, `web/src/f
 
 - "A chat needs a workspace." It starts without one, and it can stay without one.
 - "A chat can read every workspace on the board." It reads no hosted one.
-- "A linked chat works in the workspace." It works in its own directory and reads the workspace as an added one.
+- "A linked chat works in the workspace." At `read` it works in its own directory and reads the workspace as an added one. Above `read` it works in the checkout.
+- "A chat never edits." It edits at `ask` and `edit`, which a person chooses.
 - "`autoStart` starts a chat's request." It does not. A person starts every request that a chat created.
 - "Deleting a chat deletes its requests." They stay, with their runs.
 - "**Continue in Kode Stream** goes on in the Claude session itself." It makes a fork. The session does not get the chat's turns.
 - "**Continue here** on a card forks too." It does not. It runs `claude --resume <id>` in an embedded terminal, so the conversation goes on in place. When another process still holds the session, one of the two can lose a turn. See [[workspace-card-agent-sessions]]. Evidence: `internal/ai/ai_embedded_service.go:186`, `scripts/chat-engine-facts.sh:649`.
-- "A fork reads the session's prompt cache." It does only without a chat's brief. The first turn of a chat's fork writes the history again. Evidence: `internal/chat/adapters/claudecode/claudecode.go:56`.
+- "A fork reads the session's prompt cache." It does only without a chat's brief. The first turn of a chat's fork writes the history again. Evidence: `internal/chat/adapters/claudecode/claudecode.go:83`.
 - "A session without a state does not run." It may run. A registry entry that Kode Stream cannot match to a live process shows no state. Evidence: `internal/ai/claude_registry.go:58`.
 
 ## Related pages

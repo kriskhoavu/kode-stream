@@ -145,7 +145,7 @@ Install and sign in to at least one of them. Kode Stream passes the plan as cont
 embedded terminal or your system terminal. It never bypasses a provider's sign-in, approval prompts or sandbox.
 
 A **chat** runs on Claude Code too, and it needs no plan and no workspace to start. It reads the plans, the wiki and the
-code of the workspace it is linked to, and it edits nothing. When you want a change, it writes a request, and the
+code of the workspace it is linked to, and on the Chat page it edits nothing. When you want a change, it writes a request, and the
 harness works on it after you press **Start**. See [Chat](wiki/domains/workspace/concepts/chat.md).
 
 The Chat page also lists your **Claude sessions**: the Claude Code conversations you had in a terminal or in Claude

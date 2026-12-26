@@ -27,6 +27,8 @@ type routeSpec struct {
 
 type routePolicy struct {
 	capability models.Capability
+	// also is a second capability that the route needs, or empty.
+	also models.Capability
 	// localOnly marks a route a remote request never gets, whatever its capabilities.
 	localOnly bool
 }
@@ -202,6 +204,10 @@ func policyForRoute(route routeSpec) (routePolicy, bool) {
 	case "chat":
 		// A list of chats is personal, so reading one needs the capability too.
 		policy.capability = models.CapabilityChat
+		// An answer lets the agent work on the checkout, as a terminal session does.
+		if strings.HasSuffix(route.path, "/questions/:question") {
+			policy.also = models.CapabilityAI
+		}
 	case "chat-tools":
 		// A running turn's process calls it. The capability is the first gate. The handler then takes only a loopback caller
 		// with the token of a running turn.
@@ -401,6 +407,8 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodDelete, "/chat/sessions/:id", "chat", protectedRoute, a.chat.route(a.chat.delete)},
 		{http.MethodPost, "/chat/sessions/:id/messages", "chat", protectedRoute, a.chat.route(a.chat.send)},
 		{http.MethodPost, "/chat/sessions/:id/stop", "chat", protectedRoute, a.chat.route(a.chat.stop)},
+		{http.MethodPost, "/chat/sessions/:id/questions/:question", "chat", protectedRoute, a.chat.route(a.chat.answer)},
+		{http.MethodPut, "/chat/sessions/:id/level", "chat", protectedRoute, a.chat.route(a.chat.setLevel)},
 		{http.MethodGet, "/chat/sessions/:id/turns", "chat", protectedRoute, a.chat.route(a.chat.turns)},
 		{http.MethodGet, "/chat/sessions/:id/events", "chat", protectedRoute, a.chat.route(a.chat.events)},
 		{http.MethodGet, "/chat/sessions/:id/timeline", "chat", protectedRoute, a.chat.route(a.chat.timeline)},

@@ -39,21 +39,21 @@ Four settings describe a server. `KS_AUTH_MODE` says whether people sign in. `KS
 
 [live] At start, a server with sign-in needs `KS_PUBLIC_URL`, `KS_COOKIE_SECRET`, `KS_TRUSTED_PROXY_CIDRS`, `KS_PROXY_SIGNATURE_KEY`, `KS_ADMIN_USERS` and `KS_WORKSPACES_FILE`, and fails naming each one missing. Evidence: `internal/system/runtime_config.go:297`, `internal/system/runtime_config.go:335`.
 
-[live] At start, a server with sign-in also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:295`.
+[live] At start, a server with sign-in also fails on an engine credential variable in the server's own environment, and on a hosted workspace's role without an available provider profile. Evidence: `internal/server/profiles.go:21`, `internal/server/server.go:296`.
 
 [live] The image sets `KS_AUTH_MODE=oauth2_proxy`, so a bare image starts as a server with sign-in and needs its sign-in settings. `KS_AUTH_MODE=none` runs it without sign-in. Evidence: `deploy/docker/image/kode-stream/Dockerfile:55`.
 
-[live] The image also sets `KS_ENGINES`, the engines whose CLI it holds. An operator does not set it. An unknown engine in it fails start, and so does a hosted workspace's role on an engine it does not name. Evidence: `deploy/docker/image/kode-stream/Dockerfile:54`, `internal/system/runtime_config.go:181`, `internal/server/server.go:299`. See [[platform-application-reference]].
+[live] The image also sets `KS_ENGINES`, the engines whose CLI it holds. An operator does not set it. An unknown engine in it fails start, and so does a hosted workspace's role on an engine it does not name. Evidence: `deploy/docker/image/kode-stream/Dockerfile:54`, `internal/system/runtime_config.go:181`, `internal/server/server.go:300`. See [[platform-application-reference]].
 
 ## Authentication Boundary
 <!-- chunkId: platform-sign-in-reference-authentication-boundary -->
 <!-- keywords: oauth2 proxy, trusted cidr, identity headers, signature, admin users -->
 
-[live] A server with sign-in requires trusted proxy CIDRs that are not catch-all. Evidence: `internal/system/runtime_config.go:316`, `internal/server/api/auth.go:164`.
+[live] A server with sign-in requires trusted proxy CIDRs that are not catch-all. Evidence: `internal/system/runtime_config.go:316`, `internal/server/api/auth.go:166`.
 
-[live] At start, a server with sign-in needs `KS_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:323`, `internal/server/api/auth.go:133`, `internal/server/api/proxy_signature.go:28`.
+[live] At start, a server with sign-in needs `KS_PROXY_SIGNATURE_KEY` as `sha256:<key>` with a key of 32 characters or more. An identity counts only on a request from a trusted proxy network that carries OAuth2 Proxy's `GAP-Signature` made with that key. Evidence: `internal/system/runtime_config.go:323`, `internal/server/api/auth.go:135`, `internal/server/api/proxy_signature.go:28`.
 
-[live] The identity is `X-Forwarded-User` and `X-Forwarded-Email`, the two headers the proxy sets and signs. No header names a role: `KS_ADMIN_USERS` lists the admins, `KS_EDITOR_USERS` lists the editors, and every other signed-in person is a viewer. Evidence: `internal/server/api/auth.go:132`, `internal/server/api/auth.go:147`.
+[live] The identity is `X-Forwarded-User` and `X-Forwarded-Email`, the two headers the proxy sets and signs. No header names a role: `KS_ADMIN_USERS` lists the admins, `KS_EDITOR_USERS` lists the editors, and every other signed-in person is a viewer. Evidence: `internal/server/api/auth.go:134`, `internal/server/api/auth.go:149`.
 
 [live] On a server with sign-in a protected route without a session answers 401. Where nobody signs in, the route skips the session and the person is an admin. Evidence: `internal/server/api/auth.go:41`, `internal/server/api/auth.go:44`.
 
@@ -81,7 +81,7 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] A server with sign-in turns off terminal, AI session, Git, write, host, verification, workspace registration and chat for every role. Evidence: `internal/system/runtime_config.go:50`.
 
-[live] So a server with sign-in serves no chat: every route under `/api/chat` answers 403, reads included, and the left nav lists none. A chat runs on the Claude Code sign-in of whoever runs the server. Evidence: `internal/system/runtime_config.go:58`, `internal/server/api/gin_routes.go:202`. See [[workspace-chat]].
+[live] So a server with sign-in serves no chat: every route under `/api/chat` answers 403, reads included, and the left nav lists none. A chat runs on the Claude Code sign-in of whoever runs the server. Evidence: `internal/system/runtime_config.go:58`, `internal/server/api/gin_routes.go:204`. See [[workspace-chat]].
 
 [live] A viewer reads only. An editor gets every capability but `system`. An admin gets every capability. Evidence: `internal/system/runtime_config.go:154`.
 
@@ -91,11 +91,11 @@ Every child still runs as the server's user in the server's container. It reads 
 | editor | `read`, `harness`           | No editor: everyone is an admin      |
 | admin  | `read`, `harness`, `system` | Every capability, minus `KS_DISABLE` |
 
-[live] The route policy is the only gate, on every server, with and without sign-in. Each protected route declares one capability. A route whose capability is off for the person answers 403 "<capability> is off for you on this server". Evidence: `internal/server/api/gin_routes.go:163`, `internal/server/api/auth.go:62`.
+[live] The route policy is the only gate, on every server, with and without sign-in. Each protected route declares one capability. The answer to a chat's question declares two, `chat` and `ai`. A route whose capability is off for the person answers 403 "<capability> is off for you on this server". Evidence: `internal/server/api/gin_routes.go:165`, `internal/server/api/gin_routes.go:209`, `internal/server/api/auth.go:61`.
 
-[live] The host routes (`select-directory`, `select-file`, `open-path` and `PUT /system/config-paths`) need `host`. Adding, importing and removing a workspace need `workspace_registration`. Evidence: `internal/server/api/gin_routes.go:142`, `internal/server/api/gin_routes.go:152`.
+[live] The host routes (`select-directory`, `select-file`, `open-path` and `PUT /system/config-paths`) need `host`. Adding, importing and removing a workspace need `workspace_registration`. Evidence: `internal/server/api/gin_routes.go:144`, `internal/server/api/gin_routes.go:154`.
 
-[live] `read` covers a person's own saved filters and recent items, which are stored per user. A viewer saves and deletes their own, and never another person's. Evidence: `internal/server/api/gin_routes.go:211`, `internal/navigation/navigation_controller.go:27`.
+[live] `read` covers a person's own saved filters and recent items, which are stored per user. A viewer saves and deletes their own, and never another person's. Evidence: `internal/server/api/gin_routes.go:217`, `internal/navigation/navigation_controller.go:27`.
 
 [live] `/api/state` reports the signed-in person, their role and their capabilities, and no mode. The UI hides the controls a capability turns off. Evidence: `internal/server/api/transport_controller.go:52`, `internal/server/api/transport_controller.go:60`.
 
@@ -103,11 +103,11 @@ Every child still runs as the server's user in the server's container. It reads 
 <!-- chunkId: platform-sign-in-reference-hosted-workspaces -->
 <!-- keywords: ks_workspaces_file, ks_allowed_remotes, allowed remotes, add workspace, jira integration, hosted, clone, registry -->
 
-[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:284`, `internal/workspace/hosted/sync.go:112`.
+[live] Any server with `KS_WORKSPACES_FILE` reads it at start and clones each declared workspace into its data directory. A server without sign-in clones them beside the workspaces people register in the browser. Each hosted workspace has access mode `hosted`. Evidence: `internal/server/server.go:285`, `internal/workspace/hosted/sync.go:112`.
 
-[live] `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, beside the workspaces file. An entry is the HTTP or HTTPS URL of a host, an owner, a Bitbucket Data Center project or one repository, and it holds every repository below it at a whole path part. The server refuses any other remote, an entry it cannot parse stops start, and an empty list adds nothing. Evidence: `internal/workspace/hosted/allowed.go:30`, `internal/workspace/hosted/allowed.go:54`, `internal/server/server.go:289`.
+[live] `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, beside the workspaces file. An entry is the HTTP or HTTPS URL of a host, an owner, a Bitbucket Data Center project or one repository, and it holds every repository below it at a whole path part. The server refuses any other remote, an entry it cannot parse stops start, and an empty list adds nothing. Evidence: `internal/workspace/hosted/allowed.go:30`, `internal/workspace/hosted/allowed.go:54`, `internal/server/server.go:290`.
 
-[live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:178`, `internal/workspace/hosted/manager.go:91`, `internal/workspace/hosted/manager.go:141`, `internal/workspace/hosted/manager.go:212`.
+[live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:180`, `internal/workspace/hosted/manager.go:91`, `internal/workspace/hosted/manager.go:141`, `internal/workspace/hosted/manager.go:212`.
 
 [live] The workspaces file declares each Jira site once in `integrations.jira`, under an id: type, base URL, account and the token's variable. A workspace's `jira` names an integration and its own project, or holds a whole connection of its own. A workspace an admin adds may use an integration: the request names it (`jiraIntegration`) and a project key (`jiraProjectKey`), and the server takes every other field from the file. The route refuses a body with any other field, so a browser sets no Jira host and no token variable. The list shows each integration by its id and host, never its token variable. At each start an added workspace follows its integration, and has no Jira once the file declares that integration no more. Evidence: `internal/workspace/hosted/file.go:35`, `internal/workspace/hosted/file.go:134`, `internal/workspace/hosted/jira.go:54`, `internal/server/api/hosted_controller.go:35`, `internal/workspace/hosted/manager.go:109`.
 
@@ -119,7 +119,7 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] Every person sees every workspace, hosted or registered. Nobody registers a workspace from the browser on a server with sign-in, because `workspace_registration` is off there. Evidence: `internal/server/api/workspace_controller.go:80`, `internal/system/runtime_config.go:57`.
 
-[live] A hosted workspace takes what a server with sign-in takes, on every server: no terminal, AI session, chat, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:137`, `internal/server/api/auth.go:67`.
+[live] A hosted workspace takes what a server with sign-in takes, on every server: no terminal, AI session, chat, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:137`, `internal/server/api/auth.go:69`.
 
 [live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace or linking a chat to one answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:257`, `internal/chat/link.go:118`, `internal/workspace/registry/registry.go:45`, `internal/server/api/response_helpers.go:54`.
 

@@ -26,7 +26,7 @@ func (f *fakeClaudeSessions) Page(context.Context, string, int, int) (chat.Page,
 func (f *fixture) continued(directory string) chat.Chat {
 	f.t.Helper()
 	f.claude.sessions = []chat.ClaudeSession{{ID: session, Title: "Cart work", Source: chat.SourceDesktop, Directory: directory}}
-	created, err := f.service.Continue(context.Background(), owner, session)
+	created, err := f.service.Continue(context.Background(), owner, session, chat.NewChat{})
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestContinueMakesAChatWithTheTitleTheOriginAndTheLink(t *testing.T) {
 			t.Errorf("a session in %q made %+v", directory, free)
 		}
 	}
-	if _, err := f.service.Continue(context.Background(), owner, "../"+session); !errors.Is(err, chat.ErrNoClaudeSession) {
+	if _, err := f.service.Continue(context.Background(), owner, "../"+session, chat.NewChat{}); !errors.Is(err, chat.ErrNoClaudeSession) {
 		t.Fatalf("an id that is not listed: err = %v", err)
 	}
 	if chats, err := f.service.List(context.Background(), owner); err != nil || len(chats) != 4 || len(f.engine.invocations()) != 0 {

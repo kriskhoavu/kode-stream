@@ -80,7 +80,11 @@ func (s *Service) ClaudeSessions(ctx context.Context) ([]ClaudeSession, error) {
 }
 
 // Continue creates a chat that goes on from a Claude session. The session is not changed: the chat's first turn forks it.
-func (s *Service) Continue(ctx context.Context, owner, sessionID string) (Chat, error) {
+// The chat gets the session's workspace, so asked names none.
+func (s *Service) Continue(ctx context.Context, owner, sessionID string, asked NewChat) (Chat, error) {
+	if asked.WorkspaceID != "" {
+		return Chat{}, InvalidError{"a chat that continues a Claude session gets the workspace of the session"}
+	}
 	sessions, err := s.ClaudeSessions(ctx)
 	if err != nil {
 		return Chat{}, err
@@ -90,17 +94,13 @@ func (s *Service) Continue(ctx context.Context, owner, sessionID string) (Chat, 
 		return Chat{}, ErrNoClaudeSession
 	}
 	session := sessions[at]
-	chat := s.newChat(owner)
-	chat.Title, chat.Origin = titleFrom(session.Title), &Origin{Conversation: session.ID, Source: session.Source}
-	if err := s.repository.Create(ctx, chat); err != nil {
+	if session.Workspace != nil {
+		asked.WorkspaceID = session.Workspace.ID
+	}
+	if asked, err = asked.check(); err != nil {
 		return Chat{}, err
 	}
-	if session.Workspace != nil {
-		if _, err := s.link(ctx, owner, chat.ID, session.Workspace.ID, ActorPerson); err != nil {
-			return Chat{}, errors.Join(err, s.repository.Delete(context.WithoutCancel(ctx), owner, chat.ID))
-		}
-	}
-	return s.Get(ctx, owner, chat.ID)
+	return s.create(ctx, owner, asked, titleFrom(session.Title), &Origin{Conversation: session.ID, Source: session.Source})
 }
 
 // ClaudeSessionTurns reads a Claude session's text as Turns reads a chat's.

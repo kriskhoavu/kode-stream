@@ -21,10 +21,17 @@ const envNoFeatureFlags = "CLAUDE_CODE_DISABLE_FEATURE_FLAGS"
 
 func toolsPath(dir string) string { return filepath.Join(dir, toolsFile) }
 
-func allowedTools(server *chat.ToolServer) []string {
+func allowedTools(invocation chat.Invocation) []string {
 	allowed := []string{}
-	for _, name := range server.Tools {
-		allowed = append(allowed, ToolPrefix+name)
+	if invocation.Tools != nil {
+		for _, name := range invocation.Tools.Tools {
+			allowed = append(allowed, ToolPrefix+name)
+		}
+	}
+	for _, tool := range invocation.AllowedTools {
+		if tool == allowanceEdit {
+			allowed = append(allowed, allowanceEdit+"("+checkoutFiles+")")
+		}
 	}
 	return allowed
 }

@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -56,7 +57,7 @@ func (s *Service) reserve(owner, id string, together int) (*liveTurn, error) {
 		return nil, fmt.Errorf("%w: %w", ErrEngineUnavailable, errClosing)
 	case s.turns[id] != nil:
 		return nil, ErrTurnRunning
-	case len(s.turns) >= together:
+	case s.working() >= together:
 		return nil, ErrTurnLimit
 	}
 	turn := newLiveTurn(s.now)
@@ -65,6 +66,18 @@ func (s *Service) reserve(owner, id string, together int) (*liveTurn, error) {
 	close(s.started)
 	s.started = make(chan struct{})
 	return turn, nil
+}
+
+// working counts the turns that hold a place. A turn that waits for the person holds none. It takes its place again with
+// the answer, also when another turn took it in between, because its process already runs.
+func (s *Service) working() int {
+	count := 0
+	for _, turn := range s.turns {
+		if !turn.asks() {
+			count++
+		}
+	}
+	return count
 }
 
 // release gives the place back, then ends the turn's events. A message is welcome before a page reads the last event.
@@ -76,8 +89,9 @@ func (s *Service) release(id string, turn *liveTurn, last ...Event) {
 }
 
 // begin records the turn and says what the engine gets. The first turn starts a conversation, and so does a turn whose
-// transcript is gone. Every other turn continues the conversation. The conversation of a chat with an origin starts as a
-// fork of it.
+// transcript is gone. Every other turn continues the conversation, and forks it when the turn runs in another directory
+// than the one before: Claude Code keeps a conversation with its directory. The conversation of a chat with an origin
+// starts as a fork of it.
 func (s *Service) begin(ctx context.Context, owner, id, message string, settings EngineSettings, turn *liveTurn) (Chat, Invocation, error) {
 	chat, workspace, linked, err := s.readLink(ctx, owner, id, turn)
 	if err != nil {
@@ -87,8 +101,17 @@ func (s *Service) begin(ctx context.Context, owner, id, message string, settings
 	if err != nil {
 		return Chat{}, Invocation{}, err
 	}
-	invocation := Invocation{Settings: settings, Dir: dir, Conversation: chat.Conversation, Resume: exists(chat.TranscriptPath), Message: message}
-	if invocation, err = s.withWorkspace(ctx, invocation, chat, workspace, linked, turn); err != nil {
+	files := linked && isDirectory(workspace.Path)
+	level, workDir := s.place(chat, workspace, files)
+	if workDir != "" {
+		// A path through a link is a path outside the checkout to the engine, so the brief names the real one.
+		workspace.Path = workDir
+	}
+	invocation := Invocation{Settings: settings, Dir: dir, WorkDir: workDir, Level: level, Ask: s.asker(owner, id, level, turn), Conversation: chat.Conversation, Resume: exists(chat.TranscriptPath), Message: message}
+	if level.changes() {
+		invocation.AllowedTools = chat.AllowedTools
+	}
+	if invocation, err = s.withWorkspace(ctx, invocation, chat, workspace, linked, files, turn); err != nil {
 		return Chat{}, Invocation{}, err
 	}
 	path, earlier := chat.TranscriptPath, 0
@@ -98,23 +121,34 @@ func (s *Service) begin(ctx context.Context, owner, id, message string, settings
 			return Chat{}, Invocation{}, fmt.Errorf("the chat's transcript cannot be read: %w", err)
 		}
 		earlier = page.Total
-	} else if invocation, path, err = s.newConversation(chat, invocation, chat.Turns == 0); err != nil {
-		return Chat{}, Invocation{}, err
+	}
+	if invocation.Resume && workDir != chat.WorkDir {
+		if invocation, path, err = s.newConversation(chat, invocation, earlier == 0); err != nil {
+			return Chat{}, Invocation{}, err
+		}
+		if earlier > 0 {
+			invocation.ForkOf, turn.movedFrom = chat.Conversation, &chat
+		}
+	} else if !invocation.Resume {
+		invocation, path, err = s.newConversation(chat, invocation, chat.Turns == 0)
+		if err != nil {
+			return Chat{}, Invocation{}, err
+		}
 	}
 	now := s.now().UTC()
-	if err := s.repository.StartTurn(ctx, owner, id, TurnStart{Title: titleFrom(message), Conversation: invocation.Conversation, TranscriptPath: path, At: now}); err != nil {
+	if err := s.repository.StartTurn(ctx, owner, id, TurnStart{Title: titleFrom(message), Conversation: invocation.Conversation, TranscriptPath: path, WorkDir: workDir, At: now}); err != nil {
 		return Chat{}, Invocation{}, err
 	}
 	started, err := s.Get(ctx, owner, id)
 	if err != nil {
 		// No turn runs, so the chat goes back to how it was and must not stay answering.
 		back := TurnEnd{State: chat.State, Failure: chat.Failure, At: now}
-		if invocation.Resume {
+		if invocation.Resume || turn.movedFrom != nil {
 			back.ConversationCostUSD = chat.ConversationCostUSD
 		}
-		return Chat{}, Invocation{}, errors.Join(err, s.repository.EndTurn(ctx, owner, id, back))
+		return Chat{}, Invocation{}, errors.Join(err, s.moveBack(ctx, turn, now), s.repository.EndTurn(ctx, owner, id, back))
 	}
-	turn.begin(earlier, Event{Type: EventStarted, Message: message, At: &now})
+	turn.begin(earlier, chat.TranscriptPath, Event{Type: EventStarted, Message: message, At: &now})
 	return started, invocation, nil
 }
 
@@ -132,8 +166,8 @@ func (s *Service) readLink(ctx context.Context, owner, id string, turn *liveTurn
 }
 
 // withWorkspace gives the turn the linked workspace, the chat tools and the brief that tells of them.
-func (s *Service) withWorkspace(ctx context.Context, invocation Invocation, chat Chat, workspace Workspace, linked bool, turn *liveTurn) (Invocation, error) {
-	told := briefing{linked: linked, workspace: workspace, files: linked && isDirectory(workspace.Path), tools: s.toolsURL != "", tasks: s.tasks != nil}
+func (s *Service) withWorkspace(ctx context.Context, invocation Invocation, chat Chat, workspace Workspace, linked, files bool, turn *liveTurn) (Invocation, error) {
+	told := briefing{level: invocation.Level, linked: linked, workspace: workspace, files: files, tools: s.toolsURL != "", tasks: s.tasks != nil}
 	if told.files {
 		invocation.Workspace = workspace.Path
 	}
@@ -163,46 +197,58 @@ func (s *Service) newConversation(chat Chat, invocation Invocation, first bool) 
 	if first && chat.Origin != nil {
 		invocation.ForkOf = chat.Origin.Conversation
 	}
-	path, err := s.transcripts.Path(invocation.Dir, invocation.Conversation)
+	path, err := s.transcripts.Path(invocation.Directory(), invocation.Conversation)
 	return invocation, path, err
 }
 
 func (s *Service) answer(chat Chat, invocation Invocation, turn *liveTurn) {
-	ctx, cancel := context.WithTimeoutCause(turn.ctx, turnTimeout, errTimeout)
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(turn.ctx)
+	defer cancel(nil)
+	turn.startClock(s.turnTimeout, func() { cancel(errTimeout) })
+	defer turn.stopClock()
 	result, err := s.engine.Turn(ctx, invocation, turn.append)
-	if invocation.Resume && result.UnknownConversation && ctx.Err() == nil {
+	if (invocation.Resume || turn.movedFrom != nil) && result.UnknownConversation && ctx.Err() == nil {
 		// The transcript went away, or it holds no message because the first turn was cut. Nothing ran, so ask again.
 		if fresh, path, restartErr := s.restart(ctx, chat, invocation, turn); restartErr != nil {
 			err = restartErr
 		} else {
 			chat.TranscriptPath, chat.ConversationCostUSD = path, 0
+			turn.movedFrom, invocation = nil, fresh
 			result, err = s.engine.Turn(ctx, fresh, turn.append)
 		}
 	}
-	s.finish(chat, turn, result, err, context.Cause(ctx))
+	s.finish(chat, invocation, turn, result, err, context.Cause(ctx))
 }
 
 func (s *Service) restart(ctx context.Context, chat Chat, invocation Invocation, turn *liveTurn) (Invocation, string, error) {
-	earlier, _ := turn.earlierEntries()
+	earlier, _, _ := turn.earlierEntries()
 	invocation, path, err := s.newConversation(chat, invocation, earlier == 0)
 	if err != nil {
 		return invocation, "", err
 	}
 	turn.startOver()
-	return invocation, path, s.repository.StartTurn(ctx, chat.Owner, chat.ID, TurnStart{Conversation: invocation.Conversation, TranscriptPath: path, At: s.now().UTC()})
+	return invocation, path, s.repository.StartTurn(ctx, chat.Owner, chat.ID, TurnStart{Conversation: invocation.Conversation, TranscriptPath: path, WorkDir: invocation.WorkDir, At: s.now().UTC()})
 }
 
-func (s *Service) finish(chat Chat, turn *liveTurn, result Result, turnErr, cause error) {
+// moveBack gives a chat the conversation that it had before a turn tried to fork it into another directory.
+func (s *Service) moveBack(ctx context.Context, turn *liveTurn, at time.Time) error {
+	before := turn.movedFrom
+	if before == nil {
+		return nil
+	}
+	return s.repository.StartTurn(ctx, before.Owner, before.ID, TurnStart{Conversation: before.Conversation, TranscriptPath: before.TranscriptPath, WorkDir: before.WorkDir, At: at})
+}
+
+func (s *Service) finish(chat Chat, invocation Invocation, turn *liveTurn, result Result, turnErr, cause error) {
 	end := TurnEnd{Recorded: exists(chat.TranscriptPath), Usage: result.Usage, ConversationCostUSD: chat.ConversationCostUSD, At: s.now().UTC()}
 	end.State, end.Failure = outcome(result, turnErr, cause)
 	if result.Finished {
 		// The engine restores a conversation's cost when it resumes it. A lower one means that it did not.
 		end.Usage.CostUSD = result.ConversationCostUSD - chat.ConversationCostUSD
 		switch {
-		case chat.Origin != nil && chat.ConversationCostUSD == 0:
-			// The first cost that a fork states holds the cost of its origin, which is not the chat's. That is so for the
-			// second turn too when the first one was cut.
+		case chat.ConversationCostUSD == 0 && (chat.Origin != nil || invocation.ForkOf != "" || invocation.WorkDir != ""):
+			// The first cost that a fork states holds the cost of what it was forked from, which this turn did not spend.
+			// That is so for the second turn too when the first one was cut. A chat on a checkout may be such a fork.
 			end.Usage.CostUSD = result.TurnCostUSD
 		case end.Usage.CostUSD < 0:
 			end.Usage.CostUSD = result.ConversationCostUSD
@@ -219,6 +265,19 @@ func (s *Service) finish(chat Chat, turn *liveTurn, result Result, turnErr, caus
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), saveTimeout)
 	defer cancel()
+	if before := turn.movedFrom; before != nil && !end.Recorded {
+		// The engine did not start the fork, so the next message tries it again.
+		end.ConversationCostUSD = before.ConversationCostUSD
+		if err := s.moveBack(ctx, turn, end.At); err != nil {
+			log.Printf("chat %s: going back to the earlier conversation: %v", chat.ID, err)
+		}
+	} else if before != nil && result.Finished {
+		// The fork holds the earlier turns, so the chat keeps one copy of its text.
+		turn.readHistory(chat.TranscriptPath)
+		if err := removeTranscript(*before); err != nil {
+			log.Printf("chat %s: removing the earlier transcript: %v", chat.ID, err)
+		}
+	}
 	if err := s.repository.EndTurn(ctx, chat.Owner, chat.ID, end); err != nil {
 		log.Printf("chat %s: saving the end of a turn: %v", chat.ID, err)
 	}

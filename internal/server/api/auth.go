@@ -58,10 +58,12 @@ func (a *authController) authMiddleware(policy routePolicy) gin.HandlerFunc {
 				return
 			}
 		}
-		if !granted[policy.capability] {
-			ginJSON(c, http.StatusForbidden, map[string]string{"error": string(policy.capability) + " is off for you on this server", "code": "forbidden"})
-			c.Abort()
-			return
+		for _, needed := range []models.Capability{policy.capability, policy.also} {
+			if needed != "" && !granted[needed] {
+				ginJSON(c, http.StatusForbidden, map[string]string{"error": string(needed) + " is off for you on this server", "code": "forbidden"})
+				c.Abort()
+				return
+			}
 		}
 		if !system.Hosted(granted)[policy.capability] && a.hostedRouteWorkspace(c) {
 			ginJSON(c, http.StatusForbidden, map[string]string{"error": "a hosted workspace takes no " + string(policy.capability) + " action", "code": "forbidden"})

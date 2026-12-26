@@ -4,6 +4,7 @@ package claudecode
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"kode-stream/internal/chat"
@@ -19,9 +20,29 @@ const (
 	maxErrorChars = 600
 )
 
-// readTools are the only built-in tools a chat has. No list of allowed tools names them: a bare Read there would open
-// every file the server can read.
+// readTools are the only built-in tools of a chat that reads. No list of allowed tools names them: a bare Read there
+// would open every file the server can read.
 var readTools = []string{"Read", "Grep", "Glob"}
+
+// rights is what a level gives a turn. Each level names its built-in tools, because the CLI's own set also reaches other
+// sessions, schedules and the network.
+type rights struct {
+	mode  string
+	tools []string
+}
+
+func rightsOf(level chat.Level) rights {
+	switch level {
+	case chat.LevelAsk:
+		return rights{"manual", append(slices.Clone(readTools), "Edit", "Write", "Bash")}
+	case chat.LevelEdit:
+		return rights{"acceptEdits", append(slices.Clone(readTools), "Edit", "Write", "Bash")}
+	case chat.LevelPlan:
+		// The agent hands its plan over with ExitPlanMode, which the CLI has only when it is named.
+		return rights{"plan", append(slices.Clone(readTools), exitPlanMode)}
+	}
+	return rights{"dontAsk", readTools}
+}
 
 // inherited names what the CLI may read from the server besides its profile. It holds no credential.
 var inherited = []string{"CLAUDE_CONFIG_DIR", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE"}
@@ -46,8 +67,14 @@ func Args(invocation chat.Invocation) []string {
 	args := []string{
 		"-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
 		"--setting-sources", "project", "--strict-mcp-config",
-		"--permission-mode", "dontAsk", "--tools", strings.Join(readTools, ","),
 	}
+	if invocation.Level.AboveRead() {
+		// The message, the questions and the answers all go over the process's own pipes. The third flag brings the
+		// questions there.
+		args = append(args, "--input-format", "stream-json", "--permission-prompts", "host", "--permission-prompt-tool", "stdio")
+	}
+	allowed := rightsOf(invocation.Level)
+	args = append(args, "--permission-mode", allowed.mode, "--tools", strings.Join(allowed.tools, ","))
 	if invocation.Settings.Model != "" {
 		args = append(args, "--model", invocation.Settings.Model)
 	}
@@ -55,11 +82,14 @@ func Args(invocation chat.Invocation) []string {
 		// Without the second flag, a resumed conversation keeps the brief of its first turn.
 		args = append(args, "--append-system-prompt", invocation.Brief, "--system-prompt-snapshot", "off")
 	}
-	if invocation.Workspace != "" {
+	if invocation.Workspace != "" && invocation.WorkDir == "" {
 		args = append(args, "--add-dir", invocation.Workspace)
 	}
 	if invocation.Tools != nil {
-		args = append(args, "--mcp-config", toolsPath(invocation.Dir), "--allowedTools", strings.Join(allowedTools(invocation.Tools), ","))
+		args = append(args, "--mcp-config", toolsPath(invocation.Dir))
+	}
+	if allowed := allowedTools(invocation); len(allowed) > 0 {
+		args = append(args, "--allowedTools", strings.Join(allowed, ","))
 	}
 	if invocation.Resume {
 		return append(args, "--resume", invocation.Conversation)
@@ -95,9 +125,19 @@ func (e *Engine) Turn(ctx context.Context, invocation chat.Invocation, emit func
 		return chat.Result{}, err
 	}
 	defer release()
-	cmd.Dir = invocation.Dir
+	cmd.Dir = invocation.Directory()
 	cmd.Env = cliprocess.Environment(e.Getenv, inherited, environment(invocation))
-	cmd.Stdin = strings.NewReader(input(invocation.Message))
+	var questions *host
+	if invocation.Level.AboveRead() {
+		stdin, err := cmd.StdinPipe()
+		if err != nil {
+			return chat.Result{}, err
+		}
+		questions = newHost(ctx, stdin, invocation)
+		defer questions.close()
+	} else {
+		cmd.Stdin = strings.NewReader(input(invocation.Message))
+	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return chat.Result{}, err
@@ -118,7 +158,14 @@ func (e *Engine) Turn(ctx context.Context, invocation chat.Invocation, emit func
 		}
 	}()
 	stream := parser{emit: emit, toolText: e.ToolText}
+	if questions != nil {
+		stream.host = questions
+		go questions.say(input(invocation.Message))
+	}
 	readErr := cliprocess.Lines(stdout, maxLineBytes, stream.line)
+	if questions != nil {
+		questions.close()
+	}
 	_ = cmd.Wait()
 	close(done)
 	<-watched

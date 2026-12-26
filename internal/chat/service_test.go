@@ -33,6 +33,9 @@ type fakeEngine struct {
 	failure string
 	// refusal is what the CLI says of a fork that it cannot start.
 	refusal string
+	// asks are the questions of each turn, one after the other. answers holds what came back.
+	asks    []chat.Question
+	answers []chat.Answer
 	// originCost is what the Claude session of a fork cost.
 	originCost float64
 
@@ -56,7 +59,7 @@ func (e *fakeEngine) Turn(ctx context.Context, invocation chat.Invocation, emit 
 	if e.refusal != "" && invocation.ForkOf != "" {
 		return chat.Result{Finished: true, Failed: true, UnknownConversation: true, Error: e.refusal}, nil
 	}
-	path, _ := e.transcripts.Path(invocation.Dir, invocation.Conversation)
+	path, _ := e.transcripts.Path(invocation.Directory(), invocation.Conversation)
 	write := func(role, text string) {
 		_ = os.MkdirAll(filepath.Dir(path), 0o700)
 		file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
@@ -80,6 +83,15 @@ func (e *fakeEngine) Turn(ctx context.Context, invocation chat.Invocation, emit 
 	write("user", invocation.Message)
 	emit(chat.Event{Type: chat.EventText, Text: "Answer to "})
 	emit(chat.Event{Type: chat.EventText, Text: invocation.Message})
+	for _, question := range e.asks {
+		answer := invocation.Ask(question)(ctx)
+		if ctx.Err() != nil {
+			return chat.Result{}, nil
+		}
+		e.mu.Lock()
+		e.answers = append(e.answers, answer)
+		e.mu.Unlock()
+	}
 	if e.hold != nil {
 		select {
 		case <-e.hold:
@@ -143,16 +155,22 @@ func newFixture(t *testing.T) *fixture {
 		}
 		f.spaces[id] = chat.Workspace{ID: id, Name: strings.ToUpper(id), Path: path, Guides: []string{"AGENTS.md"}}
 	}
-	f.service = chat.New(chat.Dependencies{Repository: state.Chats, Engine: engine, Transcripts: transcripts, Root: filepath.Join(dir, "chats"),
+	f.service = f.server(true)
+	return f
+}
+
+// server is a server on the fixture's store. mayEdit is its AI capability.
+func (f *fixture) server(mayEdit bool) *chat.Service {
+	service := chat.New(chat.Dependencies{Repository: f.repository, Engine: f.engine, Transcripts: f.engine.transcripts, Root: filepath.Join(f.dir, "chats"), MayEdit: mayEdit,
 		Workspaces: f.spaces, Library: fakeLibrary{}, Tasks: f.tasks, ClaudeSessions: f.claude, ToolsURL: "http://127.0.0.1:1",
 		Settings: func() (chat.EngineSettings, error) { return chat.EngineSettings{TurnsTogether: 2}, nil }})
-	t.Cleanup(func() { f.service.Close(5 * time.Second) })
-	return f
+	f.t.Cleanup(func() { service.Close(5 * time.Second) })
+	return service
 }
 
 func (f *fixture) create() string {
 	f.t.Helper()
-	created, err := f.service.Create(context.Background(), owner)
+	created, err := f.service.Create(context.Background(), owner, chat.NewChat{})
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -174,7 +192,7 @@ func (f *fixture) settled(id string) chat.Chat {
 		if err != nil {
 			f.t.Fatal(err)
 		}
-		if found.State != chat.StateAnswering {
+		if found.State != chat.StateAnswering && found.State != chat.StateAsking {
 			_, _ = f.service.Stop(context.Background(), owner, id) // waits until the chat takes a message again
 			return found
 		}
@@ -551,7 +569,12 @@ func TestAPersonReachesOnlyTheirOwnChats(t *testing.T) {
 		"turns":  func() error { _, err := f.service.Turns(ctx, "someone", id, 0, 0); return err },
 		"stream": func() error { _, err := f.service.Stream(ctx, "someone", id, ""); return err },
 		"delete": func() error { return f.service.Delete(ctx, "someone", id) },
-		"notes":  func() error { _, err := f.service.Notes(ctx, "someone", id); return err },
+		"level":  func() error { _, err := f.service.SetLevel(ctx, "someone", id, chat.LevelRead); return err },
+		"answer": func() error {
+			_, err := f.service.AnswerQuestion(ctx, "someone", id, "q", chat.DecisionAllow)
+			return err
+		},
+		"notes": func() error { _, err := f.service.Notes(ctx, "someone", id); return err },
 		"set notes": func() error {
 			_, err := f.service.SetNotes(ctx, "someone", id, []chat.Note{{ID: "n", Width: 200, Height: 120, Color: "yellow", Text: "Mine"}})
 			return err

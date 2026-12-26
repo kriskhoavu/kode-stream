@@ -30,7 +30,7 @@ Registering, importing and removing a workspace need the `workspace_registration
 
 A managed clone records its origin and managed root, so removal can tell Kode Stream's clone from a user's checkout. Import starts with a preview of candidates, duplicates and invalid records. A person then picks which to register.
 
-[live] Removing a workspace keeps the chats that were linked to it. They go to No Workspace. Evidence: `internal/storage/sqlite_workspace_repository.go:219`, `internal/storage/sqlite_chat_repository.go:185`. See [[workspace-chat]].
+[live] Removing a workspace keeps the chats that were linked to it. They go to No Workspace. Evidence: `internal/storage/sqlite_workspace_repository.go:219`, `internal/storage/sqlite_chat_repository.go:208`. See [[workspace-chat]].
 
 ## Source Structure Becomes Workspace Policy
 <!-- chunkId: workspace-lifecycle-source-structure -->

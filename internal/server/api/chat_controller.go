@@ -64,14 +64,18 @@ func respondChat(w http.ResponseWriter, status int, data any, err error) {
 		fail(http.StatusConflict, "already_linked", "")
 	case errors.Is(err, chat.ErrNotLinked):
 		fail(http.StatusConflict, "not_linked", "")
-	case errors.Is(err, chat.ErrHosted):
+	case errors.Is(err, chat.ErrHosted), errors.Is(err, chat.ErrMayNotEdit):
 		fail(http.StatusForbidden, "forbidden", "")
+	case errors.Is(err, chat.ErrNoCheckout):
+		fail(http.StatusConflict, "no_checkout", "")
+	case errors.Is(err, chat.ErrQuestionClosed):
+		fail(http.StatusConflict, "question_closed", "")
 	case errors.Is(err, chat.ErrOtherWorkspace):
 		fail(http.StatusForbidden, "other_workspace", "")
 	case errors.Is(err, chat.ErrOtherTask):
 		fail(http.StatusForbidden, "other_chat", "")
 	case errors.Is(err, chat.ErrTurnRunning):
-		fail(http.StatusConflict, "turn_running", "Wait for the answer or stop it, then send the message again.")
+		fail(http.StatusConflict, "turn_running", "Wait for the answer or stop it, then try again.")
 	case errors.Is(err, chat.ErrTurnLimit):
 		fail(http.StatusConflict, "turn_limit", "Wait for another chat to finish, or raise the limit in Settings, AI tools.")
 	case errors.Is(err, chat.ErrEngineUnavailable):
@@ -87,20 +91,24 @@ func (a *chatController) list(w http.ResponseWriter, r *http.Request) {
 }
 
 // create starts an empty chat, or with fromClaudeSession a chat that continues a Claude session. A request without a body
-// is one for an empty chat.
+// is one for an empty chat in No Workspace that reads.
 func (a *chatController) create(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		FromClaudeSession *string `json:"fromClaudeSession"`
+		FromClaudeSession *string    `json:"fromClaudeSession"`
+		WorkspaceID       string     `json:"workspaceId"`
+		Level             chat.Level `json:"level"`
+		ItemKey           string     `json:"itemKey"`
 	}
 	if r.ContentLength != 0 && !decodeLimitedJSON(w, r, &input, maxChatBodyBytes, true) {
 		return
 	}
+	asked := chat.NewChat{WorkspaceID: input.WorkspaceID, Level: input.Level, ItemKey: input.ItemKey}
 	if input.FromClaudeSession != nil {
-		created, err := a.chats.Continue(r.Context(), chatOwner(r), *input.FromClaudeSession)
+		created, err := a.chats.Continue(r.Context(), chatOwner(r), *input.FromClaudeSession, asked)
 		respondChat(w, http.StatusCreated, created, err)
 		return
 	}
-	created, err := a.chats.Create(r.Context(), chatOwner(r))
+	created, err := a.chats.Create(r.Context(), chatOwner(r), asked)
 	respondChat(w, http.StatusCreated, created, err)
 }
 
@@ -218,6 +226,29 @@ func (a *chatController) send(w http.ResponseWriter, r *http.Request) {
 func (a *chatController) stop(w http.ResponseWriter, r *http.Request) {
 	stopped, err := a.chats.Stop(r.Context(), chatOwner(r), r.PathValue("id"))
 	respondChat(w, http.StatusOK, stopped, err)
+}
+
+// answer gives the person's answer to an open question of the running turn.
+func (a *chatController) answer(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Decision chat.Decision `json:"decision"`
+	}
+	if !decodeLimitedJSON(w, r, &input, maxChatBodyBytes, true) {
+		return
+	}
+	answered, err := a.chats.AnswerQuestion(r.Context(), chatOwner(r), r.PathValue("id"), r.PathValue("question"), input.Decision)
+	respondChat(w, http.StatusOK, answered, err)
+}
+
+func (a *chatController) setLevel(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Level chat.Level `json:"level"`
+	}
+	if !decodeLimitedJSON(w, r, &input, maxChatBodyBytes, true) {
+		return
+	}
+	changed, err := a.chats.SetLevel(r.Context(), chatOwner(r), r.PathValue("id"), input.Level)
+	respondChat(w, http.StatusOK, changed, err)
 }
 
 func (a *chatController) turns(w http.ResponseWriter, r *http.Request) {

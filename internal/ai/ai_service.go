@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -32,6 +33,7 @@ type AIService struct {
 	branches sessionBranchResolver
 	// readsHome is a server nobody signs in to: it runs as its owner, so their home holds Claude's transcripts.
 	readsHome        bool
+	chats            chatTranscripts
 	profiles         ProfileSource
 	heldEngines      []string
 	embeddedLaunchMu sync.Mutex
@@ -52,6 +54,12 @@ func (s *Service) EmbeddedManager() *Manager { return s.embedded }
 // does. A Service that never gets this call reads none, the conservative default.
 func (s *Service) ReadHome(readsHome bool) *Service {
 	s.readsHome = readsHome
+	return s
+}
+
+// LeaveOutChats names the transcripts of Kode Stream's chats, which are none of the person's own conversations.
+func (s *Service) LeaveOutChats(transcripts func(context.Context) ([]string, error)) *Service {
+	s.chats = transcripts
 	return s
 }
 

@@ -115,28 +115,35 @@ except through the API.
 
 ### Deliverables
 
-- [ ] Migration 23 (`internal/storage/storage_migrations.go`): `chats` gains `level` (default `read`), `item_key`
-      and `work_dir`. `sqlite_chat_repository.go` reads and writes them.
+- [ ] Migration 23 (`internal/storage/storage_migrations.go`): `chats` gains `level` (default `read`), `item_key`,
+      `work_dir` and `allowed_tools`, which holds **Allow in this chat**. `sqlite_chat_repository.go` reads and
+      writes them.
 - [ ] `internal/chat/chat.go`: the type `Level` and the state `asking`. `internal/chat/ports.go`: `Invocation`
       gains `Level`, and the engine's contract gains a question: an event out, and a function the turn calls to
       wait for its answer.
 - [ ] `internal/chat/adapters/claudecode/claudecode.go`: `Args` takes the level. `read` keeps today's exact
       arguments, which the three argument tests pin. The other levels add `--input-format stream-json`,
-      `--permission-prompts host` and their permission mode, and leave `--tools` to the default set. The message
-      is written as a line, and the input closes after `result`.
+      `--permission-prompts host`, `--permission-prompt-tool stdio` and their permission mode (`manual`,
+      `acceptEdits`, `plan`), and name their tools: the read tools with `Edit`, `Write` and `Bash`, or with
+      `ExitPlanMode` at **Plan**. The message is written as a line, and the input closes after `result`.
 - [ ] `stream.go` of the adapter reads the question line P0 recorded and emits it. A tool event gains the tool's id,
-      so a question names the call it belongs to.
+      so a question names the call it belongs to. The answers are the lines P0 recorded: allow, allow with a session
+      rule that the server builds, and deny. At **Plan** the server denies every question of an edit and of
+      `ExitPlanMode`. A chat tool is allowed at every level without a question.
 - [ ] `internal/chat/stream.go`: event kinds `question` and `answered`. `internal/chat/turn.go`: a question moves
       the chat to `asking`, stops the turn's clock and frees its slot. An answer restores both. A question
       unanswered after thirty minutes is denied. `Stop` and `Close` end an asking turn as they end an answering one.
 - [ ] Route `POST /api/chat/sessions/:id/questions/:question` with `allow`, `allow_chat` or `deny`, under `chat` and
-      `ai`. `allow_chat` is kept for the chat's later turns as an allowed tool rule. Route
+      `ai`. `allow_chat` is kept for the chat's later turns as the rule `Edit(./**)`, which holds for the
+      checkout's files. Route
       `PUT /api/chat/sessions/:id/level`, refused above `read` without `ai`, without a workspace, for a hosted
-      workspace and while a turn runs. The route count test moves from 16.
+      workspace and while a turn runs. `POST /api/chat/sessions` takes an optional `workspaceId`, `level` and
+      `itemKey`. The route count test moves from 16 to 18.
 - [ ] The working directory: a chat created with a workspace and a level above `read` starts in the checkout, and
-      `work_dir` records it. A chat raised later forks once into the checkout (`claudecode.go:67`).
+      `work_dir` records it. A chat raised later forks once into the checkout.
       `internal/chat/brief.go` states the level in place of "you never edit".
-- [ ] `internal/server/chat.go` wires the checkout's path and the capability check.
+- [ ] `internal/server/chat.go` wires the capability check, and leaves the chats out of both lists of Claude
+      conversations by their transcripts.
 - [ ] Tests: the arguments of each level, a turn that asks and is allowed, one that is denied, one that times out,
       a stop while asking, a server close while asking, the level route's refusals, and a chat on a server with
       sign-in that stays `read`. The fake engine gains a script line that asks.

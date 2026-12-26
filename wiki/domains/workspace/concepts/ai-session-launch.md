@@ -22,7 +22,7 @@ lastVerified: 2026-12-17
 
 Kode Stream checks each capability against the provider's catalog. The prompt carries only the chosen workspace or item context.
 
-[live] On a server whose image does not hold a provider's CLI, Settings → **AI tools** says "the image does not hold it", and the provider starts no session and no chat, whatever its command is. The rule covers Claude, Codex and OpenCode. A local server limits nothing. Evidence: `internal/ai/ai_service.go:136`, `internal/ai/ai_launch_profile.go:21`, `web/src/pages/SettingsPage.tsx:242`. See [[platform-application-reference]].
+[live] On a server whose image does not hold a provider's CLI, Settings → **AI tools** says "the image does not hold it", and the provider starts no session and no chat, whatever its command is. The rule covers Claude, Codex and OpenCode. A local server limits nothing. Evidence: `internal/ai/ai_service.go:144`, `internal/ai/ai_launch_profile.go:21`, `web/src/pages/SettingsPage.tsx:242`. See [[platform-application-reference]].
 
 ## Choose Embedded Or External
 <!-- chunkId: workspace-ai-session-launch-surface -->

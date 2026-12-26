@@ -21,6 +21,8 @@ type chatWiring struct {
 	claude   chat.ClaudeSessions
 	tasks    chat.Tasks
 	toolsURL string
+	// mayEdit says that the AI capability is on. It gates a chat's work on a checkout as it gates a terminal session.
+	mayEdit bool
 }
 
 func newChatService(w chatWiring) (*chat.Service, error) {
@@ -41,7 +43,8 @@ func newChatService(w chatWiring) (*chat.Service, error) {
 			engine, err := w.sessions.ChatEngine()
 			return chat.EngineSettings{Executable: engine.Executable, Env: engine.Env, Model: engine.Model, TurnsTogether: engine.TurnsTogether}, err
 		},
-		Root: chatsDir(w.paths),
+		Root:    chatsDir(w.paths),
+		MayEdit: w.mayEdit,
 	}), nil
 }
 
@@ -88,13 +91,14 @@ func (c chatClaudeSessions) Page(ctx context.Context, id string, before, limit i
 	return chatPage(page), err
 }
 
-// chatsDir holds one directory for each chat, which its turns run in.
+// chatsDir holds one directory for each chat. The turns of a chat that only reads run in it.
 func chatsDir(paths system.Paths) string {
 	return filepath.Join(paths.Dir, "chats")
 }
 
-// newChatClaudeSessions leaves out what Kode Stream runs itself, in the chats' directory and in the harness's worktrees.
+// newChatClaudeSessions leaves out what Kode Stream runs itself: its chats, also those on a checkout, and the harness's
+// worktrees.
 // The rest of the data directory holds clones of workspaces, where a person has sessions of their own.
-func newChatClaudeSessions(records ai.SessionRecordRepository, paths system.Paths, worktrees string) chatClaudeSessions {
-	return chatClaudeSessions{ai.NewClaudeSessions(records, chatsDir(paths), worktrees)}
+func newChatClaudeSessions(records ai.SessionRecordRepository, chats func(context.Context) ([]string, error), paths system.Paths, worktrees string) chatClaudeSessions {
+	return chatClaudeSessions{ai.NewClaudeSessions(records, chatsDir(paths), worktrees).LeaveOutChats(chats)}
 }

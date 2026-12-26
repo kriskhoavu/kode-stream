@@ -189,8 +189,10 @@ Write
   -> write, rescan affected data, refresh open views
 
 Answer a chat message
-  -> read the chat's link, start one headless Claude Code process in the chat's own directory
+  -> read the chat's link and level, start one headless Claude Code process: in the chat's own directory when it only
+     reads, else in the checkout
   -> stream its text and tool calls to the open pages; the chat tools call back over loopback
+  -> hold a permission question open for the person, and write the answer to the process
   -> save the state and the usage; the text stays in Claude Code's transcript
 ```
 
@@ -200,21 +202,21 @@ Plans on other branches and the shared workspace mutation lock are in the
 
 ## API Structure
 
-| Family       | Scope                                                                       |
-|--------------|-----------------------------------------------------------------------------|
-| Health/audit | Health checks and recent operation events                                   |
-| Navigation   | Saved filters and recent items                                              |
-| System       | Config paths, native pickers, path reveal, diagnostics                      |
-| State/search | App state, item search, content search, AI settings, capabilities           |
-| Workspace    | Workspace CRUD, import, scan, runtime, source settings, files, tree, search |
-| Item         | Item detail, files, writes, metadata, status, diff, Jira, verification      |
-| Knowledge    | Wiki reads, graph, rescan, sync, enrichment                                 |
-| Verification | Job creation, checkpoint ingest, status, artifacts, reruns                  |
-| Git          | Status, activity, branches, fetch, pull, push, commit, branch operations    |
-| Streaming    | Workspace creation events and embedded session channels                     |
-| Canvas       | Default resolution, branch-scoped projections, placements, viewport         |
-| Harness      | Tasks, runs, approvals, settings, events, bot routes                        |
-| Chat         | Chats, messages, stop, turns, events, timeline, tool calls, Claude sessions |
+| Family       | Scope                                                                                          |
+|--------------|------------------------------------------------------------------------------------------------|
+| Health/audit | Health checks and recent operation events                                                      |
+| Navigation   | Saved filters and recent items                                                                 |
+| System       | Config paths, native pickers, path reveal, diagnostics                                         |
+| State/search | App state, item search, content search, AI settings, capabilities                              |
+| Workspace    | Workspace CRUD, import, scan, runtime, source settings, files, tree, search                    |
+| Item         | Item detail, files, writes, metadata, status, diff, Jira, verification                         |
+| Knowledge    | Wiki reads, graph, rescan, sync, enrichment                                                    |
+| Verification | Job creation, checkpoint ingest, status, artifacts, reruns                                     |
+| Git          | Status, activity, branches, fetch, pull, push, commit, branch operations                       |
+| Streaming    | Workspace creation events and embedded session channels                                        |
+| Canvas       | Default resolution, branch-scoped projections, placements, viewport                            |
+| Harness      | Tasks, runs, approvals, settings, events, bot routes                                           |
+| Chat         | Chats, messages, levels, questions, stop, turns, events, timeline, tool calls, Claude sessions |
 
 The [API transport reference](../../wiki/platform/api-transport-reference.md) covers middleware and error codes.
 
@@ -227,4 +229,7 @@ The [API transport reference](../../wiki/platform/api-transport-reference.md) co
 - Git commits stage only selected paths.
 - Credentials, prompts and terminal content never enter managed repositories or SQL. Of a chat's conversation,
   the store keeps only the title, by default the first line of its first message.
-- A chat reads the workspace it is linked to and changes nothing. The capability `chat` is off on a server with sign-in.
+- A new chat reads the workspace it is linked to and changes nothing. A person can raise its level, and the agent then
+  works on the checkout: it asks before each edit (`ask`), asks only for commands and files outside the checkout
+  (`edit`), or proposes and changes nothing (`plan`). A level above `read` needs the capability `ai` and a workspace
+  that is not hosted. The capabilities `chat` and `ai` are off on a server with sign-in.

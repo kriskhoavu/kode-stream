@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -247,5 +248,37 @@ func TestTheTranscriptCacheDropsScansOlderThanTheListsShow(t *testing.T) {
 	cache.keep("new", claudeTranscriptScan{modified: time.Now()})
 	if _, old := cache.scans["old"]; old || len(cache.scans) != 2 {
 		t.Fatalf("scans = %v, want recent and new", cache.scans)
+	}
+}
+
+func TestTheClaudeListsLeaveOutChats(t *testing.T) {
+	service, item, workspace, projectDir := transcriptTestService(t)
+	writeTranscript(t, projectDir, conversationA+".jsonl", workspace.Path)
+	writeTranscript(t, projectDir, conversationB+".jsonl", workspace.Path)
+	chats := func(context.Context) ([]string, error) {
+		return []string{filepath.Join(projectDir, conversationA+".jsonl")}, nil
+	}
+
+	transcripts, err := service.LeaveOutChats(chats).ClaudeTranscripts(workspace.ID, item.Branch)
+	if err != nil || len(transcripts) != 1 || transcripts[0].SessionID != conversationB {
+		t.Fatalf("transcripts = %#v err=%v, want only B", transcripts, err)
+	}
+	sessions := NewClaudeSessions(nil).LeaveOutChats(chats)
+	found := listedSessions(t, sessions)
+	if _, ok := found[conversationB]; len(found) != 1 || !ok {
+		t.Fatalf("sessions = %+v, want only B", found)
+	}
+	if _, err := sessions.Page(context.Background(), conversationA, 0, 10); !errors.Is(err, ErrNotFound) {
+		t.Errorf("err = %v, want ErrNotFound for the chat", err)
+	}
+
+	// A list that cannot tell a chat from a person's conversation shows neither.
+	broken := errors.New("the database is locked")
+	failing := func(context.Context) ([]string, error) { return nil, broken }
+	if _, err := service.LeaveOutChats(failing).ClaudeTranscripts(workspace.ID, item.Branch); !errors.Is(err, broken) {
+		t.Errorf("err = %v, want the failure", err)
+	}
+	if _, err := sessions.LeaveOutChats(failing).List(context.Background()); !errors.Is(err, broken) {
+		t.Errorf("err = %v, want the failure", err)
 	}
 }

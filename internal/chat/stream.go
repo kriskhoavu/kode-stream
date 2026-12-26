@@ -23,6 +23,10 @@ const (
 	EventText EventType = "text"
 	// EventTool is one call of a tool, with the files it names.
 	EventTool EventType = "tool"
+	// EventQuestion asks the person whether a tool may run. The turn waits for the answer.
+	EventQuestion EventType = "question"
+	// EventAnswered closes a question.
+	EventAnswered EventType = "answered"
 	// EventLink is a change of the chat's link while the turn runs.
 	EventLink EventType = "link"
 	// EventTask is a request that the agent created in this turn.
@@ -34,14 +38,20 @@ const (
 // Event is one step of a running turn. Events live in memory until the turn ends.
 type Event struct {
 	// ID is <turn>:<number>. A stream that opens again continues after it.
-	ID      string        `json:"-"`
-	Type    EventType     `json:"type"`
-	Message string        `json:"message,omitempty"`
-	Text    string        `json:"text,omitempty"`
-	Tool    string        `json:"tool,omitempty"`
-	Files   []string      `json:"files,omitempty"`
-	At      *time.Time    `json:"at,omitempty"`
-	Usage   *domain.Usage `json:"usage,omitempty"`
+	ID      string    `json:"-"`
+	Type    EventType `json:"type"`
+	Message string    `json:"message,omitempty"`
+	Text    string    `json:"text,omitempty"`
+	Tool    string    `json:"tool,omitempty"`
+	Files   []string  `json:"files,omitempty"`
+	// ToolUseID names the call of an EventTool. A question names its call with the same id.
+	ToolUseID string `json:"toolUseId,omitempty"`
+	// Question is what an EventQuestion asks.
+	Question *Question `json:"question,omitempty"`
+	// Answer closes the question that it names.
+	Answer *QuestionAnswer `json:"answer,omitempty"`
+	At     *time.Time      `json:"at,omitempty"`
+	Usage  *domain.Usage   `json:"usage,omitempty"`
 	// Stopped says that the person ended the turn before its answer was complete.
 	Stopped bool   `json:"stopped,omitempty"`
 	Error   string `json:"error,omitempty"`
@@ -72,8 +82,17 @@ type liveTurn struct {
 	changed chan struct{}
 	over    bool
 	begun   bool
-	// earlier counts the transcript's entries before this turn.
+	// earlier counts the entries before this turn, which the transcript at history holds.
 	earlier int
+	history string
+	// questions wait for the person, the oldest first.
+	questions []*openQuestion
+	clock     workClock
+
+	// settling orders the answers to a question: one of them closes it.
+	settling sync.Mutex
+	// movedFrom is the chat as it was, when this turn forks its conversation into another directory.
+	movedFrom *Chat
 }
 
 func newLiveTurn(now func() time.Time) *liveTurn {
@@ -81,9 +100,9 @@ func newLiveTurn(now func() time.Time) *liveTurn {
 	return &liveTurn{id: uuid.NewString()[:8], ctx: ctx, cancel: cancel, now: now, free: make(chan struct{}), changed: make(chan struct{})}
 }
 
-func (t *liveTurn) begin(earlier int, first Event) {
+func (t *liveTurn) begin(earlier int, history string, first Event) {
 	t.mu.Lock()
-	t.begun, t.earlier = true, earlier
+	t.begun, t.earlier, t.history = true, earlier, history
 	t.mu.Unlock()
 	t.append(first)
 }
@@ -95,10 +114,18 @@ func (t *liveTurn) startOver() {
 	t.mu.Unlock()
 }
 
-func (t *liveTurn) earlierEntries() (int, bool) {
+// readHistory changes the transcript that holds the earlier entries.
+func (t *liveTurn) readHistory(path string) {
+	t.mu.Lock()
+	t.history = path
+	t.mu.Unlock()
+}
+
+// earlierEntries says how many entries came before this turn, and which transcript holds them.
+func (t *liveTurn) earlierEntries() (int, string, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.earlier, t.begun
+	return t.earlier, t.history, t.begun
 }
 
 func (t *liveTurn) append(event Event) {

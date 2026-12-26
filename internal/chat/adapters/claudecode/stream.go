@@ -14,6 +14,8 @@ type parser struct {
 	emit     func(chat.Event)
 	toolText func(string, json.RawMessage) string
 	result   chat.Result
+	// host answers the questions of a turn that may ask. It is nil for a turn that only reads.
+	host *host
 
 	message string
 	// streamed is the message whose text came in parts.
@@ -58,10 +60,13 @@ type line struct {
 		ID      string          `json:"id"`
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
+	RequestID string  `json:"request_id"`
+	Request   request `json:"request"`
 }
 
 type block struct {
 	Type  string          `json:"type"`
+	ID    string          `json:"id"`
 	Text  string          `json:"text"`
 	Name  string          `json:"name"`
 	Input json.RawMessage `json:"input"`
@@ -80,7 +85,15 @@ func (p *parser) line(raw []byte) {
 		if len(line.Error) == 0 || string(line.Error) == "null" {
 			p.whole(line)
 		}
+	case "control_request":
+		if p.host != nil && line.Request.Subtype == "can_use_tool" {
+			p.question(line)
+		}
 	case "result":
+		if p.host != nil {
+			// The process waits for another message until its input closes.
+			p.host.close()
+		}
 		p.result.Finished = true
 		p.result.Failed = line.IsError || (line.Subtype != "" && line.Subtype != "success")
 		if p.result.Failed {
@@ -119,7 +132,7 @@ func (p *parser) whole(line line) {
 		switch {
 		case block.Type == "tool_use":
 			p.open = false
-			p.emit(chat.Event{Type: chat.EventTool, Tool: block.Name, Text: p.toolText(block.Name, block.Input), Files: files(block.Input)})
+			p.emit(chat.Event{Type: chat.EventTool, Tool: block.Name, Text: p.toolText(block.Name, block.Input), Files: files(block.Input), ToolUseID: block.ID})
 		case block.Type == "text" && strings.TrimSpace(block.Text) != "" && (line.Message.ID == "" || line.Message.ID != p.streamed):
 			p.paragraph()
 			p.text(block.Text)
@@ -138,7 +151,33 @@ func (p *parser) text(text string) {
 	p.emit(chat.Event{Type: chat.EventText, Text: text})
 }
 
-// files names what a read tool was asked to open: Read's file, and the folder or file of Grep and Glob.
+// question hands a permission question to the person. The plan that ExitPlanMode holds is part of the answer, so it
+// becomes text first.
+func (p *parser) question(line line) {
+	asked := line.Request
+	if p.host.isChatTool(asked.ToolName) {
+		p.host.allow(line.RequestID, asked)
+		return
+	}
+	var plan *string
+	if asked.ToolName == exitPlanMode {
+		var proposal struct {
+			Plan string `json:"plan"`
+		}
+		_ = json.Unmarshal(asked.Input, &proposal)
+		text := strings.TrimSpace(proposal.Plan)
+		if plan = &text; text != "" {
+			p.paragraph()
+			p.text(text)
+		}
+	}
+	p.host.ask(line.RequestID, asked, chat.Question{
+		ID: line.RequestID, Tool: asked.ToolName, Text: p.toolText(asked.ToolName, asked.Input), Files: files(asked.Input), Input: asked.Input,
+		ToolUseID: asked.ToolUseID, Allowance: p.host.allowance(asked), Plan: plan,
+	})
+}
+
+// files names what a tool was asked to open: the file of Read, Edit and Write, and the folder or file of Grep and Glob.
 func files(input json.RawMessage) []string {
 	var named struct {
 		FilePath string `json:"file_path"`

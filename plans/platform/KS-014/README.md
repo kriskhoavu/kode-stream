@@ -50,16 +50,21 @@ The mockup is `prototypes/ks-interactive-chat.html` in the workspace root, outsi
 
 A chat has a **level**, and the level is the only thing that separates today's chat from a working session.
 
-| Level            | Claude Code               | What the person sees                         |
-|------------------|---------------------------|----------------------------------------------|
-| Read only        | `dontAsk`, the read tools | Today's chat                                 |
-| Ask before edits | `manual`, the default set | A card for each edit and each command        |
-| Edit             | `acceptEdits`             | A card for each command, none for file edits |
-| Plan             | `plan`                    | The agent proposes, and changes nothing      |
+| Level            | Claude Code                                       | What the person sees                                                    |
+|------------------|---------------------------------------------------|-------------------------------------------------------------------------|
+| Read only        | `dontAsk`, the read tools                         | Today's chat                                                            |
+| Ask before edits | `manual`, the read tools, `Edit`, `Write`, `Bash` | A card for each edit, and for each command that needs one               |
+| Edit             | `acceptEdits`, the same tools                     | A card for a command that needs one and for a file outside the checkout |
+| Plan             | `plan`, the read tools, `ExitPlanMode`            | The agent proposes, and changes nothing                                 |
 
 - A new chat on a workspace opens at **Ask before edits**. A chat without a workspace is **Read only**: it has no
   checkout to change.
 - `bypassPermissions` is never offered.
+- **Allow in this chat** holds for edits of the checkout's files. A command and a file outside the checkout never offer
+  it. A choice of a level takes it back.
+- A chat that is linked to another workspace, or loses its link, goes back to **Read only** and loses its card's key.
+- **Plan** has no tool that writes, so there is no plan file. The agent writes its plan as the text of its answer, and
+  Kode Stream denies its wish to leave the plan mode without a card.
 - The person changes the level between turns, in the composer. A turn runs at the level it started with.
 - The chat tools stay at every level: workspaces, items, the wiki, a request and a task.
 
@@ -87,6 +92,9 @@ pipe, and closes it after the `result` line.
   does not run while it waits, and it holds none of the `TurnsTogether` slots: the limit is for work, not for
   waiting. A question unanswered after thirty minutes is answered **Deny**, and the turn goes on.
 - A server that stops marks an asking chat `interrupted`, as it does an answering one.
+- `asking` is a fact of the running turn, not of the store. The store says `answering`, so a server that was killed
+  leaves the chat `interrupted` too.
+- An answered turn goes on at once, also when other turns took its slot in between: its process already runs.
 
 The host gets the question on the turn's own pipes, so no MCP tool stands between the two.
 [The permission question](#the-permission-question) holds the lines.
@@ -96,12 +104,15 @@ The host gets the question on the turn's own pipes, so no MCP tool stands betwee
 Its process starts in the checkout, as a terminal's does. That makes the conversation resumable in a terminal in
 place, and loads the checkout's own `CLAUDE.md` and project settings.
 
-- The working directory is fixed by the chat's first turn, because Claude Code keeps a conversation with the folder
-  it started in.
+- Claude Code keeps a conversation with the folder it started in, so a conversation changes its folder only by a fork.
 - A chat that started outside the checkout and is raised above **Read only** forks once into the checkout, with the
   arguments **Continue in Kode Stream** uses today (`internal/chat/adapters/claudecode/claudecode.go:67`).
-- The Claude sessions list already leaves out a `-p` conversation by its entry point
-  (`internal/ai/claude_sessions.go:148`), so a chat on the checkout does not show there.
+- The conversation stays in the checkout when the level goes back to **Read only**, and forks back into the chat's own
+  directory when the workspace goes. The earlier transcript is deleted when the fork's first turn finished.
+- Its process gets the checkout's real path. Claude Code compares paths as they are written, so an edit through a link
+  would ask each time.
+- Both lists of Claude conversations leave out the chats by the transcripts that the store names, so a chat on the
+  checkout shows in neither (`internal/ai/claude_transcripts.go:270`).
 
 ### A chat on a card has a session record
 
@@ -237,6 +248,12 @@ What the chat must do about it:
   after the first command had run. Match an answer by `request_id` all the same.
 - **The default tool set reaches further than the checkout.** Without `--tools` it also holds `SendMessage`,
   `ListAgents`, `CronCreate` and `RemoteTrigger`. Name the tools of a level.
+- **The plan mode asks for a chat tool too**, although `--allowedTools` names it. The server allows it without a card.
+- **`ExitPlanMode` has an empty `input` when the turn has no `Write`**, because Claude Code reads the plan from the plan
+  file. The plan must come as the text of the answer.
+- **A rule and a permission mode compare paths as they are written.** With the checkout reached through a link, an edit
+  asks at `acceptEdits` and under `Edit(./**)`. With the real path it does not.
+- **`acceptEdits` runs simple file commands** on the checkout, such as `touch`, without a question.
 
 Not proven: the picture that a terminal's `--resume` draws. The checkout's transcript holds both turns of the chat under
 its id, and that is the file a terminal reads. Also not proven: what an allow of an Edit does while the plan mode is on.

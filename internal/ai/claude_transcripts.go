@@ -2,6 +2,7 @@ package ai
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"kode-stream/internal/common/environ"
@@ -149,6 +150,9 @@ func (s *Service) ClaudeTranscripts(workspaceID, branch string) ([]ClaudeTranscr
 	if err != nil {
 		return nil, err
 	}
+	if err := s.chats.addTo(context.Background(), known); err != nil {
+		return nil, err
+	}
 	items := []models.ItemSummary{}
 	if s.launch.index != nil {
 		if items, err = s.launch.index.BranchItems(workspace.ID, strings.TrimSpace(branch)); err != nil {
@@ -258,6 +262,23 @@ func (s *Service) claudeTranscriptPath(workspaceID, sessionID string) (string, e
 		return "", ErrNotFound
 	}
 	return path, nil
+}
+
+// chatTranscripts lists the transcripts of Kode Stream's chats. Nil lists none.
+type chatTranscripts func(context.Context) ([]string, error)
+
+func (c chatTranscripts) addTo(ctx context.Context, known map[string]bool) error {
+	if c == nil {
+		return nil
+	}
+	paths, err := c(ctx)
+	if err != nil {
+		return err
+	}
+	for _, path := range paths {
+		known[strings.TrimSuffix(filepath.Base(path), ".jsonl")] = true
+	}
+	return nil
 }
 
 // A Claude session record ID is embedded-<conversation>[-<suffix>].

@@ -16,17 +16,17 @@ lastVerified: 2026-12-23
 <!-- chunkId: workspace-agent-sessions-kinds -->
 <!-- keywords: interactive session, harness session, chat, terminology, harness run -->
 
-[live] A **session** is one agent conversation: Claude Code, Codex or OpenCode at work for a person or for the harness. The three kinds differ in who drives the agent and in what it may change. Evidence: `web/src/features/sessions/agentSessions.ts:5`, `internal/chat/chat.go:47`.
+[live] A **session** is one agent conversation: Claude Code, Codex or OpenCode at work for a person or for the harness. The three kinds differ in who drives the agent and in what it may change. Evidence: `web/src/features/sessions/agentSessions.ts:5`, `internal/chat/chat.go:52`.
 
 |                        | Interactive session                                             | Harness session                                                                    | Chat                                                      |
 |------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------|-----------------------------------------------------------|
 | Who drives it          | A person, who types into it                                     | The harness, for one task                                                          | A person, who writes messages                             |
 | Who starts it          | A person, from a card, a plan or the Canvas                     | The harness, for a Planner, Checker or Builder round                               | A person, from the left nav                               |
-| Where it works         | The workspace's checkout                                        | The run's own worktree, on its `harness/` branch                                   | The chat's own directory. It reads the linked workspace   |
+| Where it works         | The workspace's checkout                                        | The run's own worktree, on its `harness/` branch                                   | Its own directory, or the checkout above the level `read` |
 | How it runs            | In a PTY that Kode Stream keeps alive                           | Headless: the engine streams its events                                            | Headless: one process per message                         |
 | What you watch         | Its live terminal                                               | Its conversation: what it said, thought and called                                 | Its conversation, on the Chat page                        |
-| How you steer it       | Type into the terminal, or stop it                              | Answer its questions and approve its work on the run page, or stop the run         | Send a message, or stop the reply                         |
-| What it changed        | The checkout's changes since it launched                        | Its run's changes: the worktree while it lives, the branch after                   | Nothing. Its requests are harness tasks                   |
+| How you steer it       | Type into the terminal, or stop it                              | Answer its questions and approve its work on the run page, or stop the run         | Send a message, answer its questions, or stop the reply   |
+| What it changed        | The checkout's changes since it launched                        | Its run's changes: the worktree while it lives, the branch after                   | Nothing at `read`. Above it, the checkout's changes       |
 | What Kode Stream keeps | A safe record: workspace, plan, provider, branch, commit, state | The run's ledger: step, round, engine, model, turns, time, cost, verdict, findings | Its title, link, state, usage and the requests it created |
 
 A harness agent is never a session record, and an interactive session is never part of a run. They meet only in the views that list them. A chat is neither: it has its own table, and it meets the harness only through the requests it creates. A **harness run** is the pipeline for one task. It holds one harness session per agent round.
@@ -45,9 +45,9 @@ A harness agent is never a session record, and an interactive session is never p
 
 ## Chats
 <!-- chunkId: workspace-agent-sessions-chat -->
-<!-- keywords: chat, no workspace, reads only, request, left nav -->
+<!-- keywords: chat, no workspace, level, request, left nav -->
 
-[live] A person starts a chat on the Chat page, with or without a workspace. Each message runs one headless Claude Code process in the chat's own directory. The agent reads the linked workspace and changes nothing. A change goes through a request, which the harness carries out. Evidence: `internal/chat/turn.go:22`, `internal/chat/adapters/claudecode/claudecode.go:45`. See [[workspace-chat]].
+[live] A person starts a chat on the Chat page, with or without a workspace. Each message runs one headless Claude Code process. A new chat reads the linked workspace from its own directory, and a change goes through a request, which the harness carries out. At a higher level, which a person chooses, the agent works on the checkout and asks the person before it changes something. Evidence: `internal/chat/turn.go:24`, `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claudecode.go:66`. See [[workspace-chat]].
 
 ## Claude Sessions Beside The Three Kinds
 <!-- chunkId: workspace-agent-sessions-claude-sessions -->
@@ -60,9 +60,9 @@ A harness agent is never a session record, and an interactive session is never p
 | The left nav, under **Claude sessions** | Every folder's, whatever workspace is open                    | **Continue in Kode Stream** makes a chat, which is a fork. The session stays as it was                   |
 | Agent Space, a card and the Canvas      | The workspace's own, as a terminal conversation of its branch | **Continue here** runs `claude --resume <id>` in an embedded terminal. The conversation goes on in place |
 
-Evidence: `internal/ai/claude_sessions.go:107`, `internal/ai/claude_transcripts.go:135`, `internal/chat/adapters/claudecode/claudecode.go:67`, `internal/ai/ai_embedded_service.go:186`.
+Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.go:136`, `internal/chat/adapters/claudecode/claudecode.go:97`, `internal/ai/ai_embedded_service.go:186`.
 
-[live] A conversation that **Continue here** resumed has a session record. It then shows as an interactive session and leaves both lists of Claude sessions. Evidence: `internal/ai/ai_embedded_service.go:182`, `internal/ai/claude_sessions.go:142`.
+[live] A conversation that **Continue here** resumed has a session record. It then shows as an interactive session and leaves both lists of Claude sessions. Evidence: `internal/ai/ai_embedded_service.go:182`, `internal/ai/claude_sessions.go:152`.
 
 [[workspace-chat]] owns the section and the fork, and [[workspace-card-agent-sessions]] owns **Continue here**.
 
@@ -82,7 +82,7 @@ Evidence: `internal/ai/claude_sessions.go:107`, `internal/ai/claude_transcripts.
 - A live interactive session you opened stays connected, hidden, while you look at another, and moves to the terminal dock when you leave the list. Kode Stream cancels an embedded process 15 seconds after its last viewer leaves. Evidence: `web/src/features/sessions/SessionBrowser.tsx:251`.
 - An item page's **Agents** tab shows the same list kept to one key, under a **New agent** row. It leaves out group titles and the plan, branch and launch commit its header already names. See [[platform-harness]].
 - Interactive sessions are listed for the checked-out branch. Harness sessions are listed for the workspace's newest runs, whatever is checked out. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:32`, `web/src/features/canvas/CanvasSessionsView.tsx:84`.
-- A chat is not in this list, in Crew or on the Canvas, also when it is linked to the workspace. Its transcript is filed under the chat's own directory, so it does not show as a terminal conversation either. The left nav lists it, and so does the item page of a request it created. Evidence: `internal/ai/claude_transcripts.go:114`, `web/src/features/chat/ChatHistory.tsx:68`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.
+- A chat is not in this list, in Crew or on the Canvas, also when it is linked to the workspace. Its transcript is not listed as a terminal conversation either, also when the chat works on the checkout. The left nav lists it, and so does the item page of a request it created. Evidence: `internal/ai/claude_transcripts.go:115`, `internal/ai/claude_transcripts.go:153`, `web/src/features/chat/ChatHistory.tsx:68`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.
 
 ## Crew
 <!-- chunkId: workspace-agent-sessions-crew -->

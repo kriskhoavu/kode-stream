@@ -60,7 +60,7 @@ Each gate fails closed, in this order. A refused request gets 403. At gate 4 it 
 
 [live] Start runs a preflight through the Tailscale CLI, and remote access stays off when the client is older than 1.104.4, when the backend is not running, when MagicDNS or HTTPS certificates are off, when Funnel is on for any port, or when port 443 of the machine's name already has a handler. Evidence: `internal/remote/tailscale/tailscale.go:19`, `internal/remote/tailscale/tailscale.go:252`.
 
-[live] When remote access does not start, the local listener still serves. The reason reaches the server's output, the audit event `remote.listener.closed` and Settings › Remote access, and a restart opens remote access again. A machine without the Tailscale CLI starts the same way. Evidence: `internal/server/server.go:394`, `internal/server/server.go:408`.
+[live] When remote access does not start, the local listener still serves. The reason reaches the server's output, the audit event `remote.listener.closed` and Settings › Remote access, and a restart opens remote access again. A machine without the Tailscale CLI starts the same way. Evidence: `internal/server/server.go:395`, `internal/server/server.go:409`.
 
 [live] The server runs `tailscale serve --https=443 http://127.0.0.1:<remote port>` in the foreground as a guarded child, so the handler ends with the server. Evidence: `internal/remote/tailscale/tailscale.go:303`, `internal/remote/tailscale/serve.go:35`.
 
@@ -115,9 +115,9 @@ A paired browser is the owner. It can do what the owner does at the machine.
 
 [live] A remote request holds the capabilities of a local request on the server, so `KS_DISABLE` decides for both. Evidence: `internal/server/api/auth.go:52`.
 
-[live] Every route family declares a remote decision, and registration stops the server on a route without one. Evidence: `internal/server/api/gin_routes.go:43`, `internal/server/api/gin_routes.go:67`.
+[live] Every route family declares a remote decision, and registration stops the server on a route without one. Evidence: `internal/server/api/gin_routes.go:45`, `internal/server/api/gin_routes.go:69`.
 
-[live] A local-only route answers 403 to a remote request. The sign-in, harness bot and chat tools families are local-only as a whole, and so are the six routes that manage remote access. No other route is. Evidence: `internal/server/api/gin_routes.go:104`, `internal/server/api/gin_routes.go:115`.
+[live] A local-only route answers 403 to a remote request. The sign-in, harness bot and chat tools families are local-only as a whole, and so are the six routes that manage remote access. No other route is. Evidence: `internal/server/api/gin_routes.go:106`, `internal/server/api/gin_routes.go:117`.
 
 | Local-only                                                                                    | Reason                                               |
 |-----------------------------------------------------------------------------------------------|------------------------------------------------------|

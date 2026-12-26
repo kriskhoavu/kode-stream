@@ -19,6 +19,9 @@ const (
 	StateIdle State = "idle"
 	// StateAnswering has a running turn.
 	StateAnswering State = "answering"
+	// StateAsking has a running turn that waits for the person's answer to a question. Only a live process asks, so the
+	// store never holds this state: there the chat is answering.
+	StateAsking State = "asking"
 	// StateInterrupted had its last turn cut by a server that stopped.
 	StateInterrupted State = "interrupted"
 	// StateFailed had a last turn without an answer. Failure says why.
@@ -42,14 +45,24 @@ const (
 	MaxTitle = 80
 	// MaxMessageBytes bounds one message.
 	MaxMessageBytes = 256 << 10
+	// MaxItemKey bounds the key of a card, in characters.
+	MaxItemKey = 200
 )
 
 type Chat struct {
-	ID      string  `json:"id"`
-	Owner   string  `json:"-"`
-	Title   string  `json:"title"`
-	Engine  string  `json:"engine"`
-	State   State   `json:"state"`
+	ID     string `json:"id"`
+	Owner  string `json:"-"`
+	Title  string `json:"title"`
+	Engine string `json:"engine"`
+	State  State  `json:"state"`
+	// Level is what the chat may do on the checkout of its workspace.
+	Level Level `json:"level"`
+	// AllowedTools holds what the person allowed for the whole chat.
+	AllowedTools []string `json:"allowedTools,omitempty"`
+	// Question is the oldest open question of a chat that asks.
+	Question *Question `json:"question,omitempty"`
+	// ItemKey names the card that the chat was started from. It goes with the workspace.
+	ItemKey string  `json:"itemKey,omitempty"`
 	Failure Failure `json:"failure,omitempty"`
 	// Workspace is the chat's link, or nil for a chat in No Workspace.
 	Workspace *Link `json:"workspace,omitempty"`
@@ -72,6 +85,8 @@ type Chat struct {
 	// and that of a fork holds the cost of its origin.
 	ConversationCostUSD float64 `json:"-"`
 	TranscriptPath      string  `json:"-"`
+	// WorkDir is the checkout that Conversation runs in, or empty for one that runs in the chat's own directory.
+	WorkDir string `json:"-"`
 }
 
 // Origin is the Claude session that a chat was forked from. The store keeps these two facts of it and no text.

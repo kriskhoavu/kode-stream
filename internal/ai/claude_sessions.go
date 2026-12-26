@@ -41,10 +41,17 @@ type ClaudeSessions struct {
 	startsOf func(ctx context.Context, pids []int) map[int]string
 	// desktop says what a session was started from, and which ones the person put away.
 	desktop *desktopRecords
+	chats   chatTranscripts
 }
 
 func NewClaudeSessions(records SessionRecordRepository, own ...string) *ClaudeSessions {
 	return &ClaudeSessions{records: records, own: own, startsOf: processStarts, desktop: &desktopRecords{directory: claudeDesktopSessionsDir()}}
+}
+
+// LeaveOutChats names the transcripts of Kode Stream's chats. A chat on a checkout has its transcript among the person's.
+func (c *ClaudeSessions) LeaveOutChats(transcripts func(context.Context) ([]string, error)) *ClaudeSessions {
+	c.chats = transcripts
+	return c
 }
 
 // List returns the sessions whose files changed last, the last active first.
@@ -127,6 +134,9 @@ func (c *ClaudeSessions) scan(ctx context.Context, configDir string, archived ma
 	newestFirst(files)
 	known, err := claudeConversationsWithRecords(c.records, "")
 	if err != nil {
+		return nil, err
+	}
+	if err := c.chats.addTo(ctx, known); err != nil {
 		return nil, err
 	}
 	own := withResolved(c.own)

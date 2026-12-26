@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -116,11 +117,12 @@ func TestClaudeSessionsOfAClonedWorkspaceAreListed(t *testing.T) {
 	data := t.TempDir()
 	paths := system.Paths{Dir: data, CloneRootDir: filepath.Join(data, "clone-root")}
 	worktrees := filepath.Join(data, "worktrees")
-	const inClone, inChat, inWorktree = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
+	const inClone, inChat, inWorktree, onCheckout = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444"
 	for id, directory := range map[string]string{
 		inClone:    filepath.Join(paths.CloneRootDir, "shop"),
 		inChat:     filepath.Join(chatsDir(paths), "one"),
 		inWorktree: filepath.Join(worktrees, "run"),
+		onCheckout: filepath.Join(paths.CloneRootDir, "shop"),
 	} {
 		folder := filepath.Join(config, "projects", id)
 		if err := os.MkdirAll(folder, 0o755); err != nil {
@@ -131,7 +133,10 @@ func TestClaudeSessionsOfAClonedWorkspaceAreListed(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	found, err := newChatClaudeSessions(nil, paths, worktrees).List(t.Context())
+	chats := func(context.Context) ([]string, error) {
+		return []string{filepath.Join(config, "projects", onCheckout, onCheckout+".jsonl")}, nil
+	}
+	found, err := newChatClaudeSessions(nil, chats, paths, worktrees).List(t.Context())
 	if err != nil || len(found) != 1 || found[0].ID != inClone {
 		t.Fatalf("sessions = %+v err=%v, want the one in the clone", found, err)
 	}

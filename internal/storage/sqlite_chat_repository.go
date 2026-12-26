@@ -4,23 +4,27 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"kode-stream/internal/chat"
 )
 
+// leftWorkspace takes from a chat what it was given for the workspace that it leaves.
+const leftWorkspace = `level = 'read', allowed_tools = '', item_key = ''`
+
 type SQLiteChatRepository struct {
 	db *sql.DB
 }
 
-const chatSelect = `SELECT id, owner_id, title, COALESCE(workspace_id, ''), linked_by, engine, conversation_id, transcript_path, state, failure, turns, cost_usd, conversation_cost_usd, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, origin_conversation, origin_source, created_at, updated_at FROM chats`
+const chatSelect = `SELECT id, owner_id, title, COALESCE(workspace_id, ''), linked_by, engine, conversation_id, transcript_path, state, failure, turns, cost_usd, conversation_cost_usd, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, origin_conversation, origin_source, level, item_key, work_dir, allowed_tools, created_at, updated_at FROM chats`
 
 func scanChat(row sqlRow) (chat.Chat, error) {
 	var record chat.Chat
 	var link chat.Link
 	var origin chat.Origin
-	var createdAt, updatedAt string
-	err := row.Scan(&record.ID, &record.Owner, &record.Title, &link.WorkspaceID, &link.By, &record.Engine, &record.Conversation, &record.TranscriptPath, &record.State, &record.Failure, &record.Turns, &record.Usage.CostUSD, &record.ConversationCostUSD, &record.Usage.InputTokens, &record.Usage.OutputTokens, &record.Usage.CacheReadTokens, &record.Usage.CacheWriteTokens, &origin.Conversation, &origin.Source, &createdAt, &updatedAt)
+	var allowedTools, createdAt, updatedAt string
+	err := row.Scan(&record.ID, &record.Owner, &record.Title, &link.WorkspaceID, &link.By, &record.Engine, &record.Conversation, &record.TranscriptPath, &record.State, &record.Failure, &record.Turns, &record.Usage.CostUSD, &record.ConversationCostUSD, &record.Usage.InputTokens, &record.Usage.OutputTokens, &record.Usage.CacheReadTokens, &record.Usage.CacheWriteTokens, &origin.Conversation, &origin.Source, &record.Level, &record.ItemKey, &record.WorkDir, &allowedTools, &createdAt, &updatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return chat.Chat{}, chat.ErrNotFound
 	}
@@ -29,6 +33,9 @@ func scanChat(row sqlRow) (chat.Chat, error) {
 	}
 	if origin.Conversation != "" {
 		record.Origin = &origin
+	}
+	if allowedTools != "" {
+		record.AllowedTools = strings.Split(allowedTools, ",")
 	}
 	record.CreatedAt, record.UpdatedAt = parseTime(createdAt), parseTime(updatedAt)
 	return record, err
@@ -39,7 +46,10 @@ func (r *SQLiteChatRepository) Create(ctx context.Context, record chat.Chat) err
 	if record.Origin != nil {
 		origin = *record.Origin
 	}
-	_, err := r.db.ExecContext(ctx, `INSERT INTO chats (id, owner_id, title, engine, state, origin_conversation, origin_source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, record.ID, record.Owner, record.Title, record.Engine, record.State, origin.Conversation, origin.Source, harnessTime(record.CreatedAt), harnessTime(record.UpdatedAt))
+	if record.Level == "" {
+		record.Level = chat.LevelRead
+	}
+	_, err := r.db.ExecContext(ctx, `INSERT INTO chats (id, owner_id, title, engine, state, origin_conversation, origin_source, level, item_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, record.ID, record.Owner, record.Title, record.Engine, record.State, origin.Conversation, origin.Source, record.Level, record.ItemKey, harnessTime(record.CreatedAt), harnessTime(record.UpdatedAt))
 	return err
 }
 
@@ -69,8 +79,16 @@ func (r *SQLiteChatRepository) Rename(ctx context.Context, owner, id, title stri
 }
 
 func (r *SQLiteChatRepository) StartTurn(ctx context.Context, owner, id string, start chat.TurnStart) error {
-	return r.update(ctx, `UPDATE chats SET state = ?, failure = '', title = CASE WHEN title = '' THEN ? ELSE title END, conversation_cost_usd = CASE WHEN conversation_id = ? THEN conversation_cost_usd ELSE 0 END, conversation_id = ?, transcript_path = ?, updated_at = ? WHERE id = ? AND owner_id = ?`,
-		chat.StateAnswering, start.Title, start.Conversation, start.Conversation, start.TranscriptPath, harnessTime(start.At), id, owner)
+	return r.update(ctx, `UPDATE chats SET state = ?, failure = '', title = CASE WHEN title = '' THEN ? ELSE title END, conversation_cost_usd = CASE WHEN conversation_id = ? THEN conversation_cost_usd ELSE 0 END, conversation_id = ?, transcript_path = ?, work_dir = ?, updated_at = ? WHERE id = ? AND owner_id = ?`,
+		chat.StateAnswering, start.Title, start.Conversation, start.Conversation, start.TranscriptPath, start.WorkDir, harnessTime(start.At), id, owner)
+}
+
+func (r *SQLiteChatRepository) SetLevel(ctx context.Context, owner, id string, level chat.Level) error {
+	return r.update(ctx, `UPDATE chats SET level = ?, allowed_tools = '' WHERE id = ? AND owner_id = ?`, level, id, owner)
+}
+
+func (r *SQLiteChatRepository) AllowTool(ctx context.Context, owner, id, tool string) error {
+	return r.update(ctx, `UPDATE chats SET allowed_tools = CASE WHEN allowed_tools = '' THEN ? WHEN instr(',' || allowed_tools || ',', ',' || ? || ',') > 0 THEN allowed_tools ELSE allowed_tools || ',' || ? END WHERE id = ? AND owner_id = ?`, tool, tool, tool, id, owner)
 }
 
 func (r *SQLiteChatRepository) EndTurn(ctx context.Context, owner, id string, end chat.TurnEnd) error {
@@ -105,6 +123,11 @@ func (r *SQLiteChatRepository) Link(ctx context.Context, owner, id string, chang
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE chats SET workspace_id = NULLIF(?, ''), linked_by = ? WHERE id = ?`, change.WorkspaceID, linkedBy, id); err != nil {
 		return nil, before, err
+	}
+	if before != "" {
+		if _, err := tx.ExecContext(ctx, `UPDATE chats SET `+leftWorkspace+` WHERE id = ?`, id); err != nil {
+			return nil, before, err
+		}
 	}
 	result, err := tx.ExecContext(ctx, `INSERT INTO chat_events (chat_id, kind, actor, workspace_id, at) VALUES (?, ?, ?, ?, ?)`, id, event.Kind, event.Actor, event.WorkspaceID, harnessTime(event.At))
 	if err != nil {
@@ -188,7 +211,7 @@ func unlinkChats(tx *sql.Tx, workspaceID string, at time.Time) error {
 	if _, err := tx.Exec(`INSERT INTO chat_events (chat_id, kind, workspace_id, at) SELECT id, ?, workspace_id, ? FROM chats WHERE workspace_id = ? ORDER BY id`, chat.TimelineUnlinked, harnessTime(at), workspaceID); err != nil {
 		return err
 	}
-	_, err := tx.Exec(`UPDATE chats SET workspace_id = NULL, linked_by = '' WHERE workspace_id = ?`, workspaceID)
+	_, err := tx.Exec(`UPDATE chats SET workspace_id = NULL, linked_by = '', `+leftWorkspace+` WHERE workspace_id = ?`, workspaceID)
 	return err
 }
 
