@@ -118,6 +118,34 @@ describe('TranscriptTurns', () => {
 		}
 	});
 
+	it('keeps the place when older turns come in while its window is minimized', () => {
+		let resized = () => {};
+		vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resized = callback; } observe() {} disconnect() {} });
+		try {
+			const { rerender } = render(<TranscriptTurns label="Chat" turns={turns} />);
+			const list = screen.getByRole('list', { name: 'Chat' });
+			const size = { width: 600, height: 200, scroll: 1000 };
+			Object.defineProperties(list, { clientWidth: { get: () => size.width }, clientHeight: { get: () => size.height }, scrollHeight: { get: () => size.scroll } });
+			act(() => resized());
+			list.scrollTop = 400;
+			fireEvent.scroll(list);
+			const wasFirst = list.firstElementChild as HTMLElement;
+			Object.assign(size, { width: 0, height: 0, scroll: 0 });
+			list.scrollTop = 0;
+			act(() => resized());
+			// The turns that the list asked for before it was hidden arrive now.
+			rerender(<TranscriptTurns label="Chat" first={-2} turns={[{ role: 'user', text: 'Older' }, { role: 'assistant', text: 'Older answer' }, ...turns]} />);
+			expect(list.firstElementChild).not.toBe(wasFirst);
+			// Once the list is drawn again, the older turns stand 300 px high over the row that was first.
+			Object.defineProperty(wasFirst, 'offsetTop', { value: 300 });
+			Object.assign(size, { width: 600, height: 200, scroll: 1300 });
+			act(() => resized());
+			expect(list.scrollTop).toBe(700);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('asks for older turns near the start, and offers the end when the person scrolled up', () => {
 		const onReachStart = vi.fn();
 		render(<TranscriptTurns label="Chat" turns={turns} onReachStart={onReachStart} endButton />);

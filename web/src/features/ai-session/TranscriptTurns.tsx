@@ -27,6 +27,12 @@ export interface TranscriptInsert {
 	node: ReactNode;
 }
 
+/** How far the rows that came in before a row push it down the list. */
+function pushed(list: HTMLElement, row: HTMLElement | undefined): number {
+	const first = list.firstElementChild;
+	return row?.isConnected && first instanceof HTMLElement ? row.offsetTop - first.offsetTop : 0;
+}
+
 export function TranscriptTurns({ turns, label, placeholder, names = { user: 'You', assistant: 'Claude' }, className, userFoldLabel, live = false, assistantTone = 'var(--accent-2)', first = 0, inserts, onReachStart, endButton = false }: {
 	turns?: ClaudeTurn[];
 	label: string;
@@ -66,7 +72,12 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 
 	// Older turns push the text down. Measure before they are in the page, to scroll by exactly as much after.
 	const measured = useRef<{ top: number; height: number }>(undefined);
-	if (first < shown.current && list.current) measured.current = { top: list.current.scrollTop, height: list.current.scrollHeight };
+	// A list without a box cannot be measured. The row that was first marks how far the older turns push the text.
+	const wasFirst = useRef<HTMLElement>(undefined);
+	if (first < shown.current && list.current) {
+		measured.current = { top: list.current.scrollTop, height: list.current.scrollHeight };
+		if (hidden() && list.current.firstElementChild instanceof HTMLElement) wasFirst.current ??= list.current.firstElementChild;
+	}
 
 	// Follow the conversation while the person reads its end. Once they scroll up, count what arrives instead.
 	useLayoutEffect(() => {
@@ -97,7 +108,8 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 		box.current = { width: element.clientWidth, height: element.clientHeight };
 		if (hidden()) return;
 		if (following.current) element.scrollTop = element.scrollHeight;
-		else if (back) element.scrollTop = place.current;
+		else if (back) element.scrollTop = place.current + pushed(element, wasFirst.current);
+		wasFirst.current = undefined;
 		if (back && element.scrollTop <= olderSlack) reachStart.current?.();
 	}, []);
 	useEffect(() => {
