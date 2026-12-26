@@ -11,6 +11,8 @@ import type {
 	AISettings,
 	AISessionLaunchInput,
 	AISessionLaunchResult,
+	AISessionSurface,
+	Chat,
 	EmbeddedAISessionLaunchInput,
 	EmbeddedAISessionResult,
 	E2ERunbook
@@ -18,12 +20,13 @@ import type {
 import { providerFor } from '../../lib/types';
 import { appendJiraDescriptionPrompt, removeJiraDescriptionPrompt } from './jiraPrompt';
 import { useModalDialog } from '../../components/overlay';
+import { startCardChat } from '../chat/chatSessions';
 import { toolLabel as label } from './providerDisplay';
 import { ModalLayer } from '../../components/ModalLayer';
 
 type EmbeddedLaunchGuards = Pick<EmbeddedAISessionLaunchInput, 'expectedWorkspaceId' | 'expectedBranch' | 'observedCommit' | 'idempotencyKey'>;
 
-export function AISessionLaunchDialog({ itemId, workspaceTarget, e2eRunbook, preference, embeddedLaunchGuards, onClose, onLaunched }: { itemId?: string; workspaceTarget?: { workspaceId: string; contextPath?: string }; e2eRunbook?: E2ERunbook; preference?: AISessionLaunchInput | null; embeddedLaunchGuards?: EmbeddedLaunchGuards; onClose: () => void; onLaunched: (result: AISessionLaunchResult | EmbeddedAISessionResult, input: AISessionLaunchInput) => void }) {
+export function AISessionLaunchDialog({ itemId, workspaceTarget, e2eRunbook, preference, embeddedLaunchGuards, onClose, onLaunched, onChatStarted }: { itemId?: string; workspaceTarget?: { workspaceId: string; contextPath?: string }; e2eRunbook?: E2ERunbook; preference?: AISessionLaunchInput | null; embeddedLaunchGuards?: EmbeddedLaunchGuards; onClose: () => void; onLaunched: (result: AISessionLaunchResult | EmbeddedAISessionResult, input: AISessionLaunchInput) => void; /** Offers a chat with Claude Code on the item. */ onChatStarted?: (chat: Chat, input: AISessionLaunchInput) => void }) {
 	const e2eMode = Boolean(workspaceTarget && e2eRunbook);
 	const workspaceMode = Boolean(workspaceTarget && !itemId);
 	const [settings, setSettings] = useState<AISettings | null>(null);
@@ -43,17 +46,22 @@ export function AISessionLaunchDialog({ itemId, workspaceTarget, e2eRunbook, pre
 	const [jiraPromptError, setJiraPromptError] = useState('');
 	const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
 	const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
-	const [surface, setSurface] = useState<'external' | 'embedded'>('external');
+	const [pickedSurface, setSurface] = useState<AISessionSurface>('external');
 	const [loading, setLoading] = useState(true);
 	const [launching, setLaunching] = useState(false);
 	const [error, setError] = useState('');
 	const dialog = useModalDialog(onClose, !launching);
 
+	const chatOffered = Boolean(onChatStarted && itemId && !workspaceMode && provider === 'claude');
+	// A chat is Claude Code's. Another provider takes the terminal in the same window.
+	const surface = pickedSurface === 'chat' && !chatOffered ? 'embedded' : pickedSurface;
+	// A chat starts with a message, and a free prompt without a card gives it none.
+	const chatNeedsText = surface === 'chat' && contextMode === 'workspace_only' && promptDraft.trim() === '' && selectedSkills.length + selectedAgents.length === 0;
 	const providers = toolOptions(settings?.providers, capabilities, 'provider');
 	const terminals = toolOptions(settings?.terminals, capabilities, 'terminal');
 	const requiredE2ESkill = e2eMode ? findE2ETestingSkill(providerCatalog?.skills ?? []) : undefined;
 	const e2eReady = !e2eMode || Boolean(e2eRunbook?.resultPath.trim() && requiredE2ESkill);
-	const canLaunch = !loading && !launching && (!e2eMode || providerCatalog !== null) && e2eReady && (workspaceMode || contextMode === 'workspace_only' || eligibility?.cardContextAvailable) && providers.some((item) => item.id === provider) && (surface === 'embedded' || terminals.some((item) => item.id === terminal));
+	const canLaunch = !loading && !launching && (!e2eMode || providerCatalog !== null) && e2eReady && (workspaceMode || contextMode === 'workspace_only' || eligibility?.cardContextAvailable) && providers.some((item) => item.id === provider) && !chatNeedsText && (surface !== 'external' || terminals.some((item) => item.id === terminal));
 
 	useEffect(() => {
 		let active = true;
@@ -182,6 +190,11 @@ export function AISessionLaunchDialog({ itemId, workspaceTarget, e2eRunbook, pre
 				selectedAgents: selectedAgents.length > 0 ? selectedAgents : undefined,
 				includeJiraDescription: includeJiraDescription || undefined
 			};
+			if (surface === 'chat') {
+				onChatStarted!(await startCardChat(itemId!, { provider, contextMode, presetId: input.presetId, promptDraft: input.promptDraft, selectedSkills: input.selectedSkills, selectedAgents: input.selectedAgents, columns: 80, rows: 24, ...embeddedLaunchGuards }), input);
+				onClose();
+				return;
+			}
 			const result = workspaceMode
 				? surface === 'embedded'
 					? await api.startEmbeddedWorkspaceAISession(workspaceTarget!.workspaceId, { provider, contextMode: 'workspace_only', contextPath: workspaceTarget!.contextPath ?? '', presetId: input.presetId, promptDraft: input.promptDraft, selectedSkills: input.selectedSkills, selectedAgents: input.selectedAgents, columns: 80, rows: 24, ...embeddedLaunchGuards })
@@ -206,7 +219,8 @@ export function AISessionLaunchDialog({ itemId, workspaceTarget, e2eRunbook, pre
 				{error && <p className="error" role="alert">{error}</p>}
 				{settings && eligibility && <div className="ai-launch-fields">
 					<label>AI provider<select value={provider} onChange={(event) => setProvider(event.target.value)}>{providers.map((item) => <option key={item.id} value={item.id}>{label(item.id)}</option>)}</select></label>
-					<fieldset><legend>Session surface</legend><label><input type="radio" name="ai-surface" checked={surface === 'external'} onChange={() => setSurface('external')} /> Integrated terminal</label><label><input type="radio" name="ai-surface" checked={surface === 'embedded'} onChange={() => setSurface('embedded')} /> Embedded terminal</label></fieldset>
+					<fieldset><legend>Session surface</legend>{chatOffered && <label><input type="radio" name="ai-surface" checked={surface === 'chat'} onChange={() => setSurface('chat')} /> Chat — Claude asks you before each edit</label>}<label><input type="radio" name="ai-surface" checked={surface === 'external'} onChange={() => setSurface('external')} /> Integrated terminal</label><label><input type="radio" name="ai-surface" checked={surface === 'embedded'} onChange={() => setSurface('embedded')} /> Embedded terminal</label></fieldset>
+					{chatNeedsText && <p className="eligibility-blocked">A chat starts with a message. Write one in the prompt.</p>}
 					{surface === 'external' && <label>Terminal<select value={terminal} onChange={(event) => setTerminal(event.target.value)}>{terminals.map((item) => <option key={item.id} value={item.id}>{label(item.id)}</option>)}</select></label>}
 					{!workspaceMode && <fieldset><legend>Session context</legend><label><input type="radio" name="ai-context" checked={contextMode === 'workspace_only'} onChange={() => setContextMode('workspace_only')} /> Workspace only — start with a free prompt</label><label><input type="radio" name="ai-context" checked={contextMode === 'card_context'} disabled={!eligibility.cardContextAvailable} aria-describedby="card-context-readiness" onChange={() => setContextMode('card_context')} /> Selected card — provide its path and related documents</label></fieldset>}
 					{contextMode === 'workspace_only' && <p className="eligibility-ready">No card context will be injected. The AI opens at the workspace root so you can manually reference any relevant file or directory.</p>}

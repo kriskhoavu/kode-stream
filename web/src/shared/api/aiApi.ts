@@ -1,4 +1,4 @@
-import type { AICapability, AIProviderCapabilityCatalog, AISettings, AIPlanPreset, AISessionEligibility, AISessionLaunchInput, AISessionLaunchResult, EmbeddedAISession, EmbeddedAISessionLaunchInput, EmbeddedAISessionResult, SafeSessionRecord, SessionChanges, ClaudeTranscript, ClaudeTurn } from '../../lib/types';
+import type { CardPrompt, AICapability, AIProviderCapabilityCatalog, AISettings, AIPlanPreset, AISessionEligibility, AISessionLaunchInput, AISessionLaunchResult, EmbeddedAISession, EmbeddedAISessionLaunchInput, EmbeddedAISessionResult, SafeSessionRecord, SessionChanges, ClaudeTranscript, ClaudeTurn } from '../../lib/types';
 import { request } from './http';
 import { normalizeAISettings } from './normalize';
 
@@ -18,6 +18,8 @@ export const aiApi = {
   launchAISession: (itemId: string, input: AISessionLaunchInput) => request<AISessionLaunchResult>(`/api/items/${encodeURIComponent(itemId)}/ai-sessions`, { method: 'POST', body: JSON.stringify(input) }),
 	launchWorkspaceAISession: (workspaceId: string, input: AISessionLaunchInput & { contextPath: string }) => request<AISessionLaunchResult>(`/api/workspaces/${encodeURIComponent(workspaceId)}/ai-sessions`, { method: 'POST', body: JSON.stringify(input) }),
 	startEmbeddedAISession: (itemId: string, input: EmbeddedAISessionLaunchInput) => request<EmbeddedAISessionResult>(`/api/items/${encodeURIComponent(itemId)}/ai-sessions/embedded`, { method: 'POST', body: JSON.stringify(input) }, false),
+	/** The first message of a chat on the card. It starts nothing. */
+	cardPrompt: (itemId: string, input: EmbeddedAISessionLaunchInput) => request<CardPrompt>(`/api/items/${encodeURIComponent(itemId)}/ai-sessions/prompt`, { method: 'POST', body: JSON.stringify(input) }, false),
 	startEmbeddedWorkspaceAISession: (workspaceId: string, input: EmbeddedAISessionLaunchInput & { contextPath: string }) => request<EmbeddedAISessionResult>(`/api/workspaces/${encodeURIComponent(workspaceId)}/ai-sessions/embedded`, { method: 'POST', body: JSON.stringify(input) }, false),
 	embeddedAISession: (sessionId: string) => request<EmbeddedAISession>(`/api/ai/sessions/${encodeURIComponent(sessionId)}`),
 	embeddedAISessionGrant: (sessionId: string) => request<EmbeddedAISessionResult['grant']>(`/api/ai/sessions/${encodeURIComponent(sessionId)}/grant`, { method: 'POST' }, false),

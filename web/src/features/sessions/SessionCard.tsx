@@ -1,20 +1,27 @@
-import type { GlobalSessionRow, HarnessAgentRun, HarnessRun, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
+import type { Chat, GlobalSessionRow, HarnessAgentRun, HarnessRun, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
 import { agentRoleLabels, engineLabel, modelLabel, plural } from '../harness/vocabulary';
 import { harnessRun } from './agentSessions';
 import type { HarnessSessionRow, SessionKind, TerminalSessionRow } from './agentSessions';
 import { transcriptActive } from '../workstream/useItemSessions';
-import { Bot, SquareTerminal, Trash2 } from 'lucide-react';
+import { Bot, MessageSquare, SquareTerminal, Trash2 } from 'lucide-react';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
 import type { HxStatus } from '../harness/vocabulary';
 import { formatAge, isSessionLive } from './sessionDisplay';
 import { providerLabel } from '../ai-session/providerDisplay';
+import { chatIdOf } from '../ai-session/terminalSessions';
+import { chatTitle } from '../chat/chatDisplay';
+import { useChatOf } from '../chat/chatSessions';
 import { AgentFace, providerTone, roleTone } from '../../components/AgentFace';
 
 export type SessionGlyph = { kind: 'spinner' | 'dot'; tone: 'live' | 'success' | 'danger' | 'neutral'; label: string; status: HxStatus };
 
-export function sessionGlyph(record: SafeSessionRecord): SessionGlyph {
+/** What a session does. The chat of a chat's record tells whether it asks the person. */
+export function sessionGlyph(record: SafeSessionRecord, chat?: Pick<Chat, 'state'>): SessionGlyph {
+	if (isSessionLive(record) && chat?.state === 'asking') return { kind: 'dot', tone: 'neutral', label: 'Needs you', status: 'waiting' };
 	if (isSessionLive(record)) return { kind: 'spinner', tone: 'live', label: record.state === 'starting' ? 'Starting' : 'Running', status: record.state === 'starting' ? 'starting' : 'working' };
 	if (record.state === 'cancelled') return { kind: 'dot', tone: 'neutral', label: 'Cancelled', status: 'stopped' };
+	// A chat has no process, so it has no exit code.
+	if (record.state === 'exited' && chatIdOf(record) !== undefined) return { kind: 'dot', tone: 'success', label: 'Answered', status: 'done' };
 	if (record.state === 'exited' && record.exitCode === 0) return { kind: 'dot', tone: 'success', label: 'Exited', status: 'done' };
 	if (record.state === 'interrupted') return { kind: 'dot', tone: 'danger', label: 'Interrupted', status: 'needs_fix' };
 	if (record.state === 'failed') return { kind: 'dot', tone: 'danger', label: 'Failed', status: 'failed' };
@@ -35,7 +42,7 @@ type CardProps = {
 
 // One line: what it is doing, which kind it is, one fact, and how long ago, and an optional short note under it.
 // The group title or the page names the plan.
-function SessionCardShell({ label, status, statusLabel, kind, tone, fact, note, age, card, after }: {
+function SessionCardShell({ label, status, statusLabel, kind, tone, fact, note, age, card, after, chat = false }: {
 	label: string;
 	status: HxStatus;
 	statusLabel: string;
@@ -47,8 +54,10 @@ function SessionCardShell({ label, status, statusLabel, kind, tone, fact, note, 
 	age: string;
 	card: CardProps;
 	after?: React.ReactNode;
+	/** An interactive session that is a chat. */
+	chat?: boolean;
 }) {
-	const Icon = kind === 'harness' ? Bot : SquareTerminal;
+	const Icon = kind === 'harness' ? Bot : chat ? MessageSquare : SquareTerminal;
 	return <li className="session-card-item">
 		<button type="button" ref={card.cardRef} className={card.selected ? 'session-card selected' : 'session-card'} tabIndex={card.tabIndex} aria-current={card.selected ? 'true' : undefined} aria-label={label} title={label} onClick={card.onSelect} onKeyDown={card.onKeyDown}>
 			<AgentFace status={status} tone={tone} size="sm" />
@@ -67,12 +76,14 @@ function SessionCardShell({ label, status, statusLabel, kind, tone, fact, note, 
 }
 
 export function SessionCard({ row, onRemove, ...card }: CardProps & { row: GlobalSessionRow; onRemove?: () => void }) {
-	const glyph = sessionGlyph(row.record);
+	const chat = useChatOf()(row.record);
+	const isChat = chatIdOf(row.record) !== undefined;
+	const glyph = sessionGlyph(row.record, chat);
 	const title = sessionTitle(row);
 	const finished = !isSessionLive(row.record);
 	const exit = finished && typeof row.record.exitCode === 'number' && row.record.exitCode !== 0 ? ` · Exit ${row.record.exitCode}` : '';
-	const fact = `${providerLabel(row.record.provider)}${exit}`;
-	return <SessionCardShell label={`${title}, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="interactive" tone={providerTone(row.record.provider)} fact={fact} age={formatAge(row.record.startedAt)} card={card}
+	const fact = `${providerLabel(row.record.provider)}${isChat ? ' · Chat' : ''}${exit}`;
+	return <SessionCardShell chat={isChat} note={chat && chatTitle(chat)} label={`${title}, ${glyph.label}`} status={glyph.status} statusLabel={glyph.label} kind="interactive" tone={providerTone(row.record.provider)} fact={fact} age={formatAge(row.record.startedAt)} card={card}
 		after={finished && onRemove && <button type="button" className="session-card-remove" aria-label={`Remove ${title} session`} title="Remove session" onClick={onRemove}><Trash2 size={14} /></button>} />;
 }
 

@@ -5,6 +5,8 @@ import { useBoardHarness } from '../workstream/useBoardHarness';
 import { transcriptPlan, type AgentSession, type HarnessSessionRow, type PlanRef, type TerminalSessionRow } from '../sessions/agentSessions';
 import { useAgentsFrame } from '../item-workspace/useAgentsFrame';
 import { AgentSpaceFrame } from './AgentSpaceFrame';
+import { stopSession } from '../ai-session/stopSession';
+import { cardChatsMovedEvent } from '../ai-session/terminalSessions';
 import { HarnessSessionDetail } from '../sessions/HarnessSessionDetail';
 import { SessionBrowser } from '../sessions/SessionBrowser';
 
@@ -43,6 +45,14 @@ export function CanvasSessionsView({ workspace, workspaceId, workspaceName, chec
 		return () => controller.abort();
 	}, [workspaceId, checkoutBranch, reloadToken]);
 
+	// A turn of a card's chat moves its row, and the list stays on the page meanwhile.
+	useEffect(() => {
+		const controller = new AbortController();
+		const read = () => void api.aiSessionRecords(workspaceId, checkoutBranch, controller.signal).then((result) => { if (!controller.signal.aborted) setRecords(result); }).catch(() => undefined);
+		window.addEventListener(cardChatsMovedEvent, read);
+		return () => { controller.abort(); window.removeEventListener(cardChatsMovedEvent, read); };
+	}, [workspaceId, checkoutBranch]);
+
 	const rows = useMemo<GlobalSessionRow[]>(() => (records ?? []).map((record) => {
 		const plan = record.planRef ? projection?.nodes.find((node) => node.plan?.itemId === record.planRef?.itemId)?.plan : undefined;
 		return { record, workspaceName: workspaceName ?? 'Workspace', checkoutBranch: checkoutBranch ?? '', planTitle: plan?.title, planKey: plan?.identifier };
@@ -63,7 +73,7 @@ export function CanvasSessionsView({ workspace, workspaceId, workspaceName, chec
 		return itemId ? records?.find((record) => record.planRef?.itemId === itemId)?.planRef?.itemPath : undefined;
 	};
 	const stop = async (row: GlobalSessionRow) => {
-		await api.cancelEmbeddedAISession(row.record.id);
+		await stopSession(row.record);
 		setReloadToken((token) => token + 1);
 		await Promise.resolve(onReload());
 	};

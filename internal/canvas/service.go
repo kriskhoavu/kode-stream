@@ -3,6 +3,7 @@ package canvas
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -437,7 +438,14 @@ func (s *Service) branchItemsContext(ctx context.Context, workspaceID, branch st
 	})
 	return items, err
 }
+
+// sessionRecordsContext leaves out the chats: a session on the Canvas is a terminal, and the session window draws a chat.
 func (s *Service) sessionRecordsContext(ctx context.Context, workspaceID, branch string) ([]ai.SessionRecordView, error) {
+	records, err := s.readSessionRecords(ctx, workspaceID, branch)
+	return slices.DeleteFunc(records, func(record ai.SessionRecordView) bool { return record.Intent == ai.ChatIntent }), err
+}
+
+func (s *Service) readSessionRecords(ctx context.Context, workspaceID, branch string) ([]ai.SessionRecordView, error) {
 	if reader, ok := s.sessions.(contextSessionReader); ok {
 		return reader.SessionRecordsContext(ctx, workspaceID, branch)
 	}

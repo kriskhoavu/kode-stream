@@ -3,10 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AISessionLaunchResult } from '../../lib/types';
 import { api } from '../../shared/api';
 import { AISessionLaunchControl } from './AISessionLaunchControl';
-import { openEmbeddedSession } from './terminalSessions';
+import { openRuntimeContext, RuntimeContextProvider } from '../../app/runtimeCapabilities';
+import { startCardChat } from '../chat/chatSessions';
+import { chat } from '../chat/testData';
+import { openEmbeddedSession, showChatWindow } from './terminalSessions';
 
 vi.mock('../../shared/api', () => ({ api: { launchAISession: vi.fn(), startEmbeddedAISession: vi.fn(), cancelEmbeddedAISession: vi.fn() } }));
-vi.mock('./terminalSessions', () => ({ openEmbeddedSession: vi.fn() }));
+vi.mock('./terminalSessions', () => ({ openEmbeddedSession: vi.fn(), showChatWindow: vi.fn(), chatRecordId: (id: string) => `chat-${id}` }));
+vi.mock('../chat/chatSessions', () => ({ startCardChat: vi.fn() }));
 vi.mock('./AISessionLaunchDialog', () => ({
 	AISessionLaunchDialog: ({ onLaunched }: { onLaunched: (result: AISessionLaunchResult, input: AISessionLaunchResult) => void }) => <button onClick={() => onLaunched({ accepted: true, provider: 'codex', terminal: 'iterm2', contextMode: 'workspace_only', startedAt: '2026-07-02T00:00:00Z' }, { accepted: true, provider: 'codex', terminal: 'iterm2', contextMode: 'workspace_only', surface: 'external', startedAt: '2026-07-02T00:00:00Z' })}>Save test choice</button>
 }));
@@ -62,12 +66,32 @@ describe('AISessionLaunchControl', () => {
 		const result = { session: { id: 'session-1', itemId: 'item-1', workspaceId: 'ws-1', provider: 'codex', intent: 'card_context' as const, state: 'running' as const, startedAt: '' }, grant: { sessionId: 'session-1', token: 'token', expiresAt: '' } };
 		vi.mocked(api.startEmbeddedAISession).mockResolvedValue(result);
 		const onLaunched = vi.fn();
-		const onEmbeddedLaunched = vi.fn();
-		render(<AISessionLaunchControl itemId="item-1" onLaunched={onLaunched} onError={vi.fn()} onEmbeddedLaunched={onEmbeddedLaunched} />);
+		const onOpened = vi.fn();
+		render(<AISessionLaunchControl itemId="item-1" onLaunched={onLaunched} onError={vi.fn()} onOpened={onOpened} />);
 		fireEvent.click(screen.getByRole('button', { name: /using saved choice/i }));
 		await waitFor(() => expect(openEmbeddedSession).toHaveBeenCalledWith(result));
-		expect(onEmbeddedLaunched).toHaveBeenCalledWith(result);
+		expect(onOpened).toHaveBeenCalledWith('session-1');
 		expect(onLaunched).toHaveBeenCalledWith('Codex opened in its window.');
+	});
+
+	it('starts the saved chat on the card and opens it in the window', async () => {
+		localStorage.setItem('aiSession.lastLaunch', JSON.stringify({ provider: 'claude', terminal: 'iterm2', contextMode: 'card_context', surface: 'chat', promptDraft: 'Check the plan' }));
+		vi.mocked(startCardChat).mockResolvedValue(chat('c1'));
+		const onOpened = vi.fn();
+		render(<AISessionLaunchControl itemId="item-1" onLaunched={vi.fn()} onError={vi.fn()} onOpened={onOpened} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Start now using saved choice: Claude · Chat · selected card · free prompt' }));
+		await waitFor(() => expect(showChatWindow).toHaveBeenCalledWith('c1', false));
+		expect(startCardChat).toHaveBeenCalledWith('item-1', expect.objectContaining({ provider: 'claude', contextMode: 'card_context', promptDraft: 'Check the plan' }));
+		expect(onOpened).toHaveBeenCalledWith('chat-c1');
+		expect(api.startEmbeddedAISession).not.toHaveBeenCalled();
+	});
+
+	it('opens configuration for a saved chat that the server does not serve', () => {
+		localStorage.setItem('aiSession.lastLaunch', JSON.stringify({ provider: 'claude', terminal: 'iterm2', contextMode: 'card_context', surface: 'chat' }));
+		render(<RuntimeContextProvider value={{ ...openRuntimeContext, capabilities: { ...openRuntimeContext.capabilities, chat: false } }}><AISessionLaunchControl itemId="item-1" onLaunched={vi.fn()} onError={vi.fn()} /></RuntimeContextProvider>);
+		fireEvent.click(screen.getByRole('button', { name: /using saved choice/i }));
+		expect(screen.getByRole('button', { name: 'Save test choice' })).toBeInTheDocument();
+		expect(startCardChat).not.toHaveBeenCalled();
 	});
 
 	it('continues to open configuration when preference storage throws', () => {

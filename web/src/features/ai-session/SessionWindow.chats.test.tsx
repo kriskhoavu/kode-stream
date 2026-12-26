@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Chat, EmbeddedAISessionResult } from '../../lib/types';
 import { api } from '../../shared/api';
 import { chat, FakeEventSource, question } from '../chat/testData';
@@ -23,6 +23,9 @@ function Place({ id }: { id: string }) {
 const shown = (pageChatId?: string) => <><SessionWindow workspaces={[]} chat={{ chats, pageChatId, onOpenPage, onOpenItem: vi.fn() }} /><Place id="a" /></>;
 const chatWindow = () => screen.findByRole('region', { name: 'Chat' });
 const tab = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Open sessions' })).getByRole('button', { name });
+
+// The window loads its chats on demand, and the first load takes longer than a query waits on a busy machine.
+beforeAll(async () => { await import('../chat/ChatWindow'); });
 
 beforeEach(() => {
 	Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });

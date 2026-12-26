@@ -44,6 +44,7 @@ func (s *Service) Send(ctx context.Context, owner, id, message string) (Chat, er
 		s.release(id, turn)
 		return Chat{}, err
 	}
+	s.keepRecord(chat)
 	go s.answer(chat, invocation, turn)
 	return chat, nil
 }
@@ -94,6 +95,9 @@ func (s *Service) release(id string, turn *liveTurn, last ...Event) {
 // starts as a fork of it.
 func (s *Service) begin(ctx context.Context, owner, id, message string, settings EngineSettings, turn *liveTurn) (Chat, Invocation, error) {
 	chat, workspace, linked, err := s.readLink(ctx, owner, id, turn)
+	if err == nil {
+		err = s.checkTerminal(chat)
+	}
 	if err != nil {
 		return Chat{}, Invocation{}, err
 	}
@@ -283,6 +287,7 @@ func (s *Service) finish(chat Chat, invocation Invocation, turn *liveTurn, resul
 	}
 	if saved, err := s.Get(ctx, chat.Owner, chat.ID); err == nil {
 		last.Chat = &saved
+		s.keepRecord(saved)
 	}
 	s.release(chat.ID, turn, last)
 }

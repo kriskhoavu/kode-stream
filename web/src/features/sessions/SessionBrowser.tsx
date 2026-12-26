@@ -13,6 +13,7 @@ import { readStringPreference, writePreference } from '../../shared/preferences/
 import { AgentFace, providerTone } from '../../components/AgentFace';
 import { SessionLifecycle } from '../ai-session/SessionLifecycle';
 import { SessionRow } from '../ai-session/SessionRow';
+import { useChatOf } from '../chat/chatSessions';
 import { openEmbeddedSession } from '../ai-session/terminalSessions';
 import { agentRoleLabels } from '../harness/vocabulary';
 import '../harness/harness.css';
@@ -255,6 +256,7 @@ function SessionDetail({ row, tagged, brief = false, onStop, onOpenOnBoard, onOp
 	const [, setTick] = useState(0);
 	const live = isSessionLive(row.record);
 	const title = sessionTitle(row);
+	const glyph = sessionGlyph(row.record, useChatOf()(row.record));
 
 	// Re-render every second while live so the duration keeps advancing.
 	useEffect(() => {
@@ -279,7 +281,7 @@ function SessionDetail({ row, tagged, brief = false, onStop, onOpenOnBoard, onOp
 	return <div className="session-browser-detail-content">
 		<header className="session-browser-detail-header">
 			<div className="session-browser-detail-heading">
-				<h3><AgentFace status={sessionGlyph(row.record).status} tone={providerTone(row.record.provider)} size="sm" />{tagged && <SessionKindTag kind="interactive" />}<span>{title}</span></h3>
+				<h3><AgentFace status={glyph.status} tone={providerTone(row.record.provider)} size="sm" />{tagged && <SessionKindTag kind="interactive" />}<span>{title}</span></h3>
 				<dl>
 					{!brief && <>
 						<div><dt>Plan</dt><dd>{row.planTitle || '—'}</dd></div>

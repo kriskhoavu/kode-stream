@@ -139,7 +139,7 @@ func (s *Service) StartEmbedded(itemID string, input EmbeddedInput) (EmbeddedRes
 	if promptErr != nil {
 		return EmbeddedResult{}, promptErr
 	}
-	values := map[string]string{"workspace": workspace.Path, "contextFile": item.ItemPath, "itemPath": item.ItemPath, "identifier": item.Identifier, "contextMode": mode, "intent": mode, "prompt": prompt}
+	values := embeddedValues(workspace, item, mode, prompt)
 	recordID, args := embeddedSessionID(providerID, provider, launchProviderArgs(mode, provider.Args, values))
 	now := s.sessionNow()
 	record, err := s.persistStartingSession(SessionRecord{ID: recordID, WorkspaceID: workspace.ID, PlanRef: &SessionPlanRef{ItemID: itemID, ItemPath: item.ItemPath, Identifier: item.Identifier, BranchKey: branch, ObservedCommit: commit}, Provider: providerID, Intent: mode, RequestedBranch: branch, ObservedCommit: commit, IdempotencyKey: input.IdempotencyKey, State: StateStarting, StartedAt: now, LastKnownAt: now})
@@ -149,7 +149,10 @@ func (s *Service) StartEmbedded(itemID string, input EmbeddedInput) (EmbeddedRes
 	return s.startRecorded(record, StartRequest{ID: record.ID, ItemID: itemID, ItemIdentifier: item.Identifier, ItemTitle: item.Title, WorkspaceID: item.WorkspaceID, Provider: providerID, Intent: mode, Executable: capability.Executable, Args: args, Dir: workspace.Path, Columns: input.Columns, Rows: input.Rows})
 }
 
-// One conversation may resume many times, so the record ID adds a suffix.
+func embeddedValues(workspace models.WorkspaceConfig, item models.ItemDetail, mode, prompt string) map[string]string {
+	return map[string]string{"workspace": workspace.Path, "contextFile": item.ItemPath, "itemPath": item.ItemPath, "identifier": item.Identifier, "contextMode": mode, "intent": mode, "prompt": prompt}
+}
+
 func (s *Service) resumeClaudeEmbedded(itemID string, item models.ItemDetail, workspace models.WorkspaceConfig, branch, commit, conversation string, input EmbeddedInput) (EmbeddedResult, error) {
 	if _, err := s.claudeTranscriptPath(workspace.ID, conversation); err != nil {
 		if errors.Is(err, ErrNotFound) {
@@ -161,11 +164,19 @@ func (s *Service) resumeClaudeEmbedded(itemID string, item models.ItemDetail, wo
 		}
 		return EmbeddedResult{}, launchErrorWith("launch_failed", err)
 	}
+	return s.startResumedClaude(conversation,
+		SessionRecord{WorkspaceID: workspace.ID, PlanRef: &SessionPlanRef{ItemID: itemID, ItemPath: item.ItemPath, Identifier: item.Identifier, BranchKey: branch, ObservedCommit: commit}, Provider: input.Provider, RequestedBranch: branch, ObservedCommit: commit, IdempotencyKey: input.IdempotencyKey},
+		StartRequest{ItemID: itemID, ItemIdentifier: item.Identifier, ItemTitle: item.Title, Dir: workspace.Path, Columns: input.Columns, Rows: input.Rows})
+}
+
+// startResumedClaude goes on with a conversation in place. One conversation may resume many times, so the record ID adds
+// a suffix. The caller says what the session belongs to and where it runs.
+func (s *Service) startResumedClaude(conversation string, record SessionRecord, request StartRequest) (EmbeddedResult, error) {
 	settings, err := s.Settings()
 	if err != nil {
 		return EmbeddedResult{}, launchErrorWith("launch_failed", err)
 	}
-	providerID := strings.TrimSpace(input.Provider)
+	providerID := strings.TrimSpace(record.Provider)
 	if providerID == "" {
 		providerID = "claude"
 	}
@@ -177,13 +188,15 @@ func (s *Service) resumeClaudeEmbedded(itemID string, item models.ItemDetail, wo
 	if !capability.Detected {
 		return EmbeddedResult{}, launchError("ai_provider_missing", "the Claude executable was not found")
 	}
-	const intent = "resume"
 	now := s.sessionNow()
-	record, err := s.persistStartingSession(SessionRecord{ID: "embedded-" + conversation + "-" + randomID(), WorkspaceID: workspace.ID, PlanRef: &SessionPlanRef{ItemID: itemID, ItemPath: item.ItemPath, Identifier: item.Identifier, BranchKey: branch, ObservedCommit: commit}, Provider: providerID, Intent: intent, RequestedBranch: branch, ObservedCommit: commit, IdempotencyKey: input.IdempotencyKey, State: StateStarting, StartedAt: now, LastKnownAt: now})
-	if err != nil {
+	record.ID, record.Provider, record.Intent = "embedded-"+conversation+"-"+randomID(), providerID, "resume"
+	record.State, record.StartedAt, record.LastKnownAt = StateStarting, now, now
+	if record, err = s.persistStartingSession(record); err != nil {
 		return EmbeddedResult{}, launchErrorWith("launch_failed", err)
 	}
-	return s.startRecorded(record, StartRequest{ID: record.ID, ItemID: itemID, ItemIdentifier: item.Identifier, ItemTitle: item.Title, WorkspaceID: item.WorkspaceID, Provider: providerID, Intent: intent, Executable: capability.Executable, Args: []string{"--resume", conversation}, Dir: workspace.Path, Columns: input.Columns, Rows: input.Rows})
+	request.ID, request.WorkspaceID, request.Provider, request.Intent = record.ID, record.WorkspaceID, providerID, record.Intent
+	request.Executable, request.Args = capability.Executable, []string{"--resume", conversation}
+	return s.startRecorded(record, request)
 }
 
 func (s *Service) embeddedTarget(itemID, expectedWorkspaceID string) (models.ItemDetail, models.WorkspaceConfig, error) {

@@ -64,6 +64,10 @@ type Chat struct {
 	// ItemKey names the card that the chat was started from. It goes with the workspace.
 	ItemKey string  `json:"itemKey,omitempty"`
 	Failure Failure `json:"failure,omitempty"`
+	// OnCheckout says that the conversation runs on the checkout, so a terminal there can take it on.
+	OnCheckout bool `json:"onCheckout,omitempty"`
+	// Terminal is the id of the live terminal that holds the conversation. The chat takes no message until it ends.
+	Terminal string `json:"terminal,omitempty"`
 	// Workspace is the chat's link, or nil for a chat in No Workspace.
 	Workspace *Link `json:"workspace,omitempty"`
 	// Origin is the Claude session that this chat continues, or nil for a chat that started as a chat.

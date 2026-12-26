@@ -26,8 +26,17 @@ export function questionWish({ tool }: Pick<ChatQuestion, 'tool'>): string {
 
 /** The question in one line, for a row that names its chat already. */
 export function questionAsk(question: ChatQuestion): string {
+	return `Asks to ${shortWish(question)}`;
+}
+
+/** What the agent needs from the person, after "Needs you". */
+export function questionNeed(question: ChatQuestion): string {
+	return `allow it to ${shortWish(question)}`;
+}
+
+function shortWish(question: ChatQuestion): string {
 	const file = questionFile(question)?.split('/').pop();
-	return file ? `Asks to ${questionWish(question).replace(/ a (file|notebook)$/, '')} ${file}` : `Asks to ${questionWish(question)}`;
+	return file ? `${questionWish(question).replace(/ a (file|notebook)$/, '')} ${file}` : questionWish(question);
 }
 
 function text(value: unknown): string | undefined {

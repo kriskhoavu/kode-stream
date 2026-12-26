@@ -35,10 +35,12 @@ export const chatApi = {
   /** Replaces the chat's notes with this board. */
   saveChatNotes: async (id: string, notes: ChatNote[]): Promise<ChatNote[]> => (await request<{ notes?: ChatNote[] }>(`${session(id)}/notes`, { method: 'PUT', body: JSON.stringify({ notes }) }, false)).notes ?? [],
   deleteChat: (id: string) => request<void>(session(id), { method: 'DELETE' }, false),
-  /** Refused with 409 `turn_running` while the chat answers, and `turn_limit` while too many chats do. */
+  /** Refused with 409 `turn_running` while the chat answers, `terminal_open` while a terminal holds the conversation, and `turn_limit` while too many chats answer. */
   sendChatMessage: (id: string, text: string) => request<Chat>(`${session(id)}/messages`, { method: 'POST', body: JSON.stringify({ text }) }, false),
   /** Resolves after the turn's process ended. */
   stopChat: (id: string) => request<Chat>(`${session(id)}/stop`, { method: 'POST' }, false),
+  /** Resumes the conversation in a terminal, which the answer's `terminal` names. Refused with 409 `turn_running`, `terminal_open` or `not_on_checkout`. */
+  openChatTerminal: (id: string) => request<Chat>(`${session(id)}/terminal`, { method: 'POST' }, false),
   /** The last entries, or the ones before a cursor. */
   chatTurns: (id: string, before?: number, signal?: AbortSignal) => turnsPage(session(id), before, signal),
   chatEventsURL: (id: string) => `${session(id)}/events`,

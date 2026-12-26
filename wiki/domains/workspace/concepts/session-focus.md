@@ -24,7 +24,7 @@ Focus never overwrites saved positions or the viewport. Dragging is off while Fo
 <!-- chunkId: workspace-session-focus-shared-session-browser -->
 <!-- keywords: sessions view, plan grouping, active filter, cancellation -->
 
-[live] Agent Space's Sessions view lists the workspace's sessions for the checkout, grouped by plan, with a live-only filter, cancellation and **Open on board**. [[workspace-agent-sessions]] describes the kinds of session. A chat is not in this view. Evidence: [[workspace-session-focus-reference]].
+[live] Agent Space's Sessions view lists the workspace's sessions for the checkout, grouped by plan, with a live-only filter, cancellation and **Open on board**. [[workspace-agent-sessions]] describes the kinds of session. A chat is in this view when it has a card. Evidence: [[workspace-session-focus-reference]].
 
 When a selected live session stops, the live-only filter relaxes so the selection stays visible.
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../shared/api';
 import type { ClaudeTranscript, SafeSessionRecord } from '../../lib/types';
 import { isSessionLive } from '../sessions/sessionDisplay';
-import { embeddedSessionEndedEvent, embeddedSessionStartedEvent } from '../ai-session/terminalSessions';
+import { cardChatsMovedEvent, embeddedSessionEndedEvent, embeddedSessionStartedEvent } from '../ai-session/terminalSessions';
 
 const POLL_MS = 10_000;
 export const TRANSCRIPT_ACTIVE_MS = 10 * 60_000;
@@ -66,6 +66,7 @@ export function useItemSessions(workspaceId: string | undefined, branch: string)
 			settle = window.setTimeout(() => { void load(); }, 1_000);
 		};
 		window.addEventListener(embeddedSessionStartedEvent, reload);
+		window.addEventListener(cardChatsMovedEvent, reload);
 		window.addEventListener(embeddedSessionEndedEvent, ended);
 		document.addEventListener('visibilitychange', reload);
 		return () => {
@@ -73,6 +74,7 @@ export function useItemSessions(workspaceId: string | undefined, branch: string)
 			window.clearInterval(poll);
 			window.clearTimeout(settle);
 			window.removeEventListener(embeddedSessionStartedEvent, reload);
+			window.removeEventListener(cardChatsMovedEvent, reload);
 			window.removeEventListener(embeddedSessionEndedEvent, ended);
 			document.removeEventListener('visibilitychange', reload);
 		};

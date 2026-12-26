@@ -3,12 +3,13 @@ slug: workspace-agent-sessions
 title: Interactive, Harness And Chat Sessions
 pageType: CONCEPT
 topics: workspace, sessions, harness, chat, agent space, terminal
-summary: Every agent conversation is a session of one of three kinds — interactive, which a person drives in a terminal, harness, which the harness drives headless, and chat, which a person drives with messages. Agent Space lists the first two, and the left nav lists the chats.
+summary: Every agent conversation is a session of one of three kinds — interactive, which a person drives in a terminal, harness, which the harness drives headless, and chat, which a person drives with messages. Agent Space lists the first two and the chats of its cards, and the left nav lists every chat.
 sourceRef: |
   PM-044 (plan retired) | Agent Space sessions
   KS-011 (plan retired) | A chat is a third kind of session
   KS-012 (plan retired) | Where a Claude session shows
   KS-012 (plan retired) | A Claude session is listed, not owned
+  KS-014 plan | A chat is the interactive session
 lastVerified: 2026-12-26
 ---
 
@@ -21,7 +22,7 @@ lastVerified: 2026-12-26
 |                        | Interactive session                                             | Harness session                                                                    | Chat                                                        |
 |------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | Who drives it          | A person, who types into it                                     | The harness, for one task                                                          | A person, who writes messages                               |
-| Who starts it          | A person, from a card, a plan or the Canvas                     | The harness, for a Planner, Checker or Builder round                               | A person, from the left nav                                 |
+| Who starts it          | A person, from a card, a plan or the Canvas                     | The harness, for a Planner, Checker or Builder round                               | A person, from the left nav, a card or a plan               |
 | Where it works         | The workspace's checkout                                        | The run's own worktree, on its `harness/` branch                                   | Its own directory, or the checkout above the level `read`   |
 | How it runs            | In a PTY that Kode Stream keeps alive                           | Headless: the engine streams its events                                            | Headless: one process per message                           |
 | What you watch         | Its live terminal, in the session window or a Canvas node       | Its conversation: what it said, thought and called                                 | Its conversation, on the Chat page or in the session window |
@@ -29,7 +30,7 @@ lastVerified: 2026-12-26
 | What it changed        | The checkout's changes since it launched                        | Its run's changes: the worktree while it lives, the branch after                   | Nothing at `read`. Above it, the checkout's changes         |
 | What Kode Stream keeps | A safe record: workspace, plan, provider, branch, commit, state | The run's ledger: step, round, engine, model, turns, time, cost, verdict, findings | Its title, link, state, usage and the requests it created   |
 
-A harness agent is never a session record, and an interactive session is never part of a run. They meet only in the views that list them. A chat is neither: it has its own table, and it meets the harness only through the requests it creates. A **harness run** is the pipeline for one task. It holds one harness session per agent round.
+A harness agent is never a session record, and an interactive session is never part of a run. They meet only in the views that list them. A chat is neither: it has its own table, and it meets the harness only through the requests it creates. A chat on a card also has a session record, so the lists of sessions show it. A **harness run** is the pipeline for one task. It holds one harness session per agent round.
 
 ## Interactive Sessions
 <!-- chunkId: workspace-agent-sessions-interactive -->
@@ -47,7 +48,9 @@ A harness agent is never a session record, and an interactive session is never p
 <!-- chunkId: workspace-agent-sessions-chat -->
 <!-- keywords: chat, no workspace, level, request, left nav -->
 
-[live] A person starts a chat on the Chat page, with or without a workspace. Each message runs one headless Claude Code process. A chat that only reads works in its own directory, and a change goes through a request, which the harness carries out. At a higher level the agent works on the checkout, and it asks the person before it changes something. Evidence: `internal/chat/turn.go:24`, `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claudecode.go:66`. See [[workspace-chat]].
+[live] A person starts a chat on the Chat page, with or without a workspace, or on a card. Each message runs one headless Claude Code process. A chat that only reads works in its own directory, and a change goes through a request, which the harness carries out. At a higher level the agent works on the checkout, and it asks the person before it changes something. Evidence: `internal/chat/turn.go:24`, `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claudecode.go:66`. See [[workspace-chat]].
+
+[live] A **chat on a card** has one session record, `chat-<chat id>`, for all its turns. The record names the card's plan and the branch of the checkout. It runs while the chat answers or asks, and it has ended between the turns. So the card, the Agents tab, Sessions and Crew list the chat beside the terminals. Evidence: `internal/ai/ai_chat_sessions.go:31`, `internal/chat/sessions.go:43`, `internal/ai/session_record_service.go:98`.
 
 ## Claude Sessions Beside The Three Kinds
 <!-- chunkId: workspace-agent-sessions-claude-sessions -->
@@ -60,9 +63,9 @@ A harness agent is never a session record, and an interactive session is never p
 | The left nav, under **Claude sessions** | Every folder's, whatever workspace is open                    | **Continue in Kode Stream** makes a chat, which is a fork. The session stays as it was                   |
 | Agent Space, a card and the Canvas      | The workspace's own, as a terminal conversation of its branch | **Continue here** runs `claude --resume <id>` in an embedded terminal. The conversation goes on in place |
 
-Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.go:136`, `internal/chat/adapters/claudecode/claudecode.go:97`, `internal/ai/ai_embedded_service.go:186`.
+Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.go:136`, `internal/chat/adapters/claudecode/claudecode.go:97`, `internal/ai/ai_embedded_service.go:198`.
 
-[live] A conversation that **Continue here** resumed has a session record. It then shows as an interactive session and leaves both lists of Claude sessions. Evidence: `internal/ai/ai_embedded_service.go:182`, `internal/ai/claude_sessions.go:152`.
+[live] A conversation that **Continue here** resumed has a session record. It then shows as an interactive session and leaves both lists of Claude sessions. Evidence: `internal/ai/ai_embedded_service.go:192`, `internal/ai/claude_sessions.go:152`.
 
 [[workspace-chat]] owns the section and the fork, and [[workspace-card-agent-sessions]] owns **Continue here**.
 
@@ -70,10 +73,10 @@ Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.
 <!-- chunkId: workspace-agent-sessions-agent-space -->
 <!-- keywords: sessions view, group by mode, group by branch, live only, ticket group -->
 
-[live] Agent Space's Sessions view lists interactive and harness sessions, grouped by ticket or plan, in the panels of an item's Agents tab: **Plan**, **Explorer** and **Git** on the left, the chosen agent in the middle and the list on the right. **Plan** is rooted at the chosen agent's plan folder. Each card has the agent's face, a status badge and a kind icon. **Mode · Branch** sorts the list. By **Mode**, an **Interactive** section and a **Headless** section each hold their ticket or plan groups. By **Branch**, each branch is a section, the checked-out branch first. The browser keeps the choice. **Live only** keeps running sessions. Evidence: `web/src/features/sessions/SessionBrowser.tsx:35`, `web/src/features/sessions/agentSessions.ts:62`.
+[live] Agent Space's Sessions view lists interactive and harness sessions and the chats of cards, grouped by ticket or plan, in the panels of an item's Agents tab: **Plan**, **Explorer** and **Git** on the left, the chosen agent in the middle and the list on the right. **Plan** is rooted at the chosen agent's plan folder. Each card has the agent's face, a status badge and a kind icon. **Mode · Branch** sorts the list. By **Mode**, an **Interactive** section and a **Headless** section each hold their ticket or plan groups. By **Branch**, each branch is a section, the checked-out branch first. The browser keeps the choice. **Live only** keeps running sessions. Evidence: `web/src/features/sessions/SessionBrowser.tsx:36`, `web/src/features/sessions/agentSessions.ts:62`.
 
-- A ticket's harness sessions share one card, however many rounds they took. Evidence: `web/src/features/sessions/SessionCard.tsx:129`.
-- An interactive card opens its facts. A live session's detail also has the row that shows its window, which holds its terminal and Changes. An ended one shows its end state. Evidence: `web/src/features/sessions/SessionBrowser.tsx:299`.
+- A ticket's harness sessions share one card, however many rounds they took. Evidence: `web/src/features/sessions/SessionCard.tsx:140`.
+- An interactive card opens its facts. A live session's detail also has the row that shows its window, which holds its terminal and Changes. An ended one shows its end state. Evidence: `web/src/features/sessions/SessionBrowser.tsx:301`.
 - A detail's header is one line: the agent's face, its kind, its title and its facts.
 - A conversation reads as messages. The person's turns are bubbles on the right. The agent's answers run the whole width beside its face, in Markdown. Under an answer, its thoughts and tool calls fold into one line, and the files it read or changed are chips that open in the Explorer. A code block has a **Copy** button. The list follows new turns while the person reads its end. Once they scroll up, a button counts the new turns and jumps back. Evidence: `web/src/features/ai-session/TranscriptTurns.tsx:30`, `web/src/features/item-workspace/PlanWorkspace.tsx:88`.
 - A Claude Code conversation in the person's own terminal is an interactive card too, Active or Idle, with a short note on what it is about. It opens its latest turns read only, and **Continue here** resumes it in place, as an embedded session of the plan it names. Evidence: `web/src/features/sessions/TerminalSessionDetail.tsx:15`.
@@ -81,8 +84,9 @@ Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.
 - While a harness card is chosen, **Plan**, **Explorer** and **Git** read the run's own copy, read only: its worktree while the run has one, then its branch. **Git** lists the files the run changed and opens each on its diff. A line over the tree names the run's branch. Once the harness has removed the worktree and the branch, the panels show the checkout and that line says the branch is gone. An interactive card reads the checkout, where its session works. Evidence: `web/src/features/item-workspace/PlanWorkspace.tsx:56`, `web/src/features/harness/runExplorerSource.ts:8`.
 - The list draws no terminal, so leaving it stops no session. The session window is the viewer that keeps an embedded process alive. Evidence: `web/src/features/ai-session/SessionWindow.tsx:37`. See [[workspace-card-agent-sessions]].
 - An item page's **Agents** tab shows the same list kept to one key, under a **New agent** row. It leaves out group titles and the plan, branch and launch commit its header already names. See [[platform-harness]].
-- Interactive sessions are listed for the checked-out branch. Harness sessions are listed for the workspace's newest runs, whatever is checked out. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:32`, `web/src/features/canvas/CanvasSessionsView.tsx:84`.
-- A chat is not in this list, in Crew or on the Canvas, also when it is linked to the workspace. Its transcript is not listed as a terminal conversation either, also when the chat works on the checkout. The left nav lists it, and so does the item page of a request it created. Evidence: `internal/ai/claude_transcripts.go:115`, `internal/ai/claude_transcripts.go:153`, `web/src/features/chat/ChatHistory.tsx:68`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.
+- Interactive sessions are listed for the checked-out branch. Harness sessions are listed for the workspace's newest runs, whatever is checked out. Evidence: `web/src/features/canvas/CanvasSessionsView.tsx:34`, `web/src/features/canvas/CanvasSessionsView.tsx:94`.
+- A chat of a card is an interactive card with the fact **Claude · Chat** and the chat's title. It reads **Needs you** while it asks, and **Answered** between its turns. Its detail shows the chat's window, and **Stop** stops the turn. Evidence: `web/src/features/sessions/SessionCard.tsx:20`, `web/src/features/sessions/SessionCard.tsx:85`, `web/src/features/ai-session/SessionLifecycle.tsx:11`, `web/src/features/ai-session/stopSession.ts:9`.
+- A chat without a card is not in this list or in Crew, also when it is linked to the workspace. The left nav lists it, and so does the item page of a request it created. The Canvas draws no chat, because a session there is a terminal. No chat's transcript is listed as a terminal conversation, also when the chat works on the checkout. Evidence: `internal/canvas/service.go:445`, `internal/ai/claude_transcripts.go:115`, `internal/ai/claude_transcripts.go:153`, `web/src/features/chat/ChatHistory.tsx:68`, `web/src/features/item-workspace/TaskChatRow.tsx:10`.
 
 ## Crew
 <!-- chunkId: workspace-agent-sessions-crew -->
@@ -90,14 +94,15 @@ Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.
 
 [live] Agent Space has three views, **Crew**, **Sessions** and **Canvas**, and opens on Crew. The address names only the other two (`view=sessions`, `view=canvas`). Evidence: `web/src/pages/CanvasPage.tsx:74`, `web/src/app/router.ts:111`.
 
-[live] Agent Space's **Crew** view is a board of agents in three columns: **Needs you**, **Working** and **Recent · 24 h**. One card is one agent: a headless run among the workspace's 12 newest, or an embedded session or Claude Code conversation of the checked-out branch. Each column scrolls on its own and counts its cards, and a line above the board sums them with what headless runs spent.
+[live] Agent Space's **Crew** view is a board of agents in three columns: **Needs you**, **Working** and **Recent · 24 h**. One card is one agent: a headless run among the workspace's 12 newest, or an embedded session, a card's chat or a Claude Code conversation of the checked-out branch. Each column scrolls on its own and counts its cards, and a line above the board sums them with what headless runs spent.
 
 - A headless run's card names its ticket and the step in play, and a strip of six steps from Plan to Hand-off shows how far it is. While it works, the card shows what its agent does now. A run that waits for a person sits under Needs you with its gate card, so Approve and Ask for changes are answered there. The review gate stays in Sessions, where the person tries the change.
 - An embedded session is Working while it runs. A Claude Code conversation is Working while its last turn is under 10 minutes old.
 - An agent that stopped in the last day sits under Recent. An older one leaves the board.
-- A card's title or **Open** shows the agent in Sessions. **Run page** opens a headless run's own page.
+- A card's chat sits under Needs you while it asks, and its card says what it asks for. Evidence: `web/src/features/canvas/CrewView.tsx:72`, `web/src/features/canvas/CrewView.tsx:170`.
+- A card's title or **Open** shows the agent in Sessions, and the title of a chat shows its window. **Run page** opens a headless run's own page.
 
-Evidence: `web/src/features/canvas/CrewView.tsx:43`.
+Evidence: `web/src/features/canvas/CrewView.tsx:46`.
 
 [live] A face reads an agent's state: eyes that read while it works, a glance aside and a lean while it waits on a person, a frown when it failed or needs a fix, a smile when it is done and closed eyes while it is idle. Each role keeps one colour from the theme: the Planner purple, a Checker blue, and the Builder the accent on a build and green on a fix. Interactive agents take their provider's colour. Under reduced motion the faces stand still. Settings → Appearance → **Agent faces** turns them off, and the status badges remain. Evidence: `web/src/components/AgentFace.tsx:9`, `web/src/components/agent-face.css`.
 
@@ -105,7 +110,7 @@ Evidence: `web/src/features/canvas/CrewView.tsx:43`.
 <!-- chunkId: workspace-agent-sessions-not-supported -->
 <!-- keywords: harness terminal, per-agent changes, canvas node, live count -->
 
-[live] A harness session has no terminal and cannot be removed from the list. Reset or Remove on the task removes its sessions. Its Changes are the whole run's. The Canvas draws a harness run as one node, never its sessions, and the live count counts interactive sessions only. Evidence: `web/src/features/canvas/CanvasBoard.tsx:13`, `internal/canvas/agent_nodes.go:43`. While the harness is off, the view lists interactive sessions without the **Mode · Branch** choice, and Crew lists interactive sessions only. Agent Space lists no chat, and no Claude session of a folder outside the workspace.
+[live] A harness session has no terminal and cannot be removed from the list. Reset or Remove on the task removes its sessions. Its Changes are the whole run's. The Canvas draws a harness run as one node, never its sessions, and the live count counts interactive sessions only. Evidence: `web/src/features/canvas/CanvasBoard.tsx:13`, `internal/canvas/agent_nodes.go:43`. While the harness is off, the view lists interactive sessions without the **Mode · Branch** choice, and Crew lists interactive sessions only. Agent Space lists no chat without a card, and no Claude session of a folder outside the workspace.
 
 ## Known conflicts
 <!-- chunkId: workspace-agent-sessions-known-conflicts -->

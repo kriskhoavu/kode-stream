@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -359,7 +360,9 @@ func TestLiveUnplacedSessionIsDrawnBesideItsPlanUntilItStops(t *testing.T) {
 	}
 	live := session
 	live.ID, live.State, live.Live, live.EndedAt = "session-live", ai.StateRunning, true, time.Time{}
-	reader.records = append(reader.records, live)
+	chat := live
+	chat.ID, chat.Intent = "chat-c1", ai.ChatIntent
+	reader.records = append(reader.records, live, chat)
 
 	projection, err := service.ResolveDefault("", workspaceConfig.ID, "main")
 	if err != nil {
@@ -367,6 +370,9 @@ func TestLiveUnplacedSessionIsDrawnBesideItsPlanUntilItStops(t *testing.T) {
 	}
 	plan := findProjectedNode(t, projection, planNodeID(initialItems[0].ID))
 	node := findProjectedNode(t, projection, sessionNodeID(live.ID))
+	if slices.ContainsFunc(projection.Nodes, func(node ProjectedNode) bool { return node.ID == sessionNodeID(chat.ID) }) || slices.ContainsFunc(projection.Unplaced, func(ref EntityRef) bool { return ref.SessionID == chat.ID }) {
+		t.Fatal("a chat is drawn as a session of the Canvas")
+	}
 	if !node.Ephemeral || node.Collapsed || node.Position.Y != plan.Position.Y || node.Position.X <= plan.Position.X {
 		t.Fatalf("ephemeral node = %#v beside plan at %#v", node, plan.Position)
 	}

@@ -21,6 +21,7 @@ sourceRef: |
   KS-012 (plan retired) | Not proven
   KS-014 plan | A chat is the interactive session
   KS-014 plan | The permission question
+  KS-014 plan | A chat is the interactive session
 lastVerified: 2026-12-26
 ---
 
@@ -28,7 +29,7 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-chat-reference-routes -->
 <!-- keywords: chat api, sessions, messages, stop, turns -->
 
-[live] Every route is under `/api` and needs the capability `chat`, reads included. The answer to a question also needs `ai`. Evidence: `internal/server/api/gin_routes.go:204`, `internal/server/api/gin_routes.go:209`, `internal/server/api/gin_routes.go:403`.
+[live] Every route is under `/api` and needs the capability `chat`, reads included. The answer to a question and the terminal of a chat also need `ai`. Evidence: `internal/server/api/gin_routes.go:204`, `internal/server/api/gin_routes.go:209`, `internal/server/api/gin_routes.go:404`.
 
 | Route                                           | Takes                                                                                               | Answers                                                                                        |
 |-------------------------------------------------|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
@@ -41,6 +42,7 @@ lastVerified: 2026-12-26
 | `POST /chat/sessions/{id}/stop`                 | Nothing                                                                                             | The chat, after the process ended                                                              |
 | `POST /chat/sessions/{id}/questions/{question}` | `decision`: `allow`, `allow_chat` or `deny`                                                         | The chat, after the question closed. Needs the capability `ai` too                             |
 | `PUT /chat/sessions/{id}/level`                 | `level`: `read`, `ask`, `edit` or `plan`                                                            | The chat. Every choice empties `allowedTools`                                                  |
+| `POST /chat/sessions/{id}/terminal`             | Nothing                                                                                             | The chat, whose `terminal` names the new embedded session. Needs the capability `ai` too       |
 | `GET /chat/sessions/{id}/turns`                 | `before`, `limit` (at most 50)                                                                      | `turns` in order, and `before`: the cursor of older entries, 0 when none is older              |
 | `GET /chat/sessions/{id}/events`                | `Last-Event-ID`                                                                                     | Server-sent events                                                                             |
 | `GET /chat/sessions/{id}/timeline`              | Nothing                                                                                             | `events`: links, unlinks and created requests, oldest first                                    |
@@ -51,11 +53,11 @@ lastVerified: 2026-12-26
 | `GET /chat/claude-sessions/{id}/turns`          | `before`, `limit` (at most 50)                                                                      | A page of the session's text, in the shape of a chat's `turns`                                 |
 | `POST /chat/tools/call`                         | `tool`, `arguments`, a turn's bearer token                                                          | `text`                                                                                         |
 
-Evidence: `internal/server/api/chat_controller.go:88`, `internal/server/api/chat_controller.go:95`, `internal/server/api/chat_controller.go:265`, `internal/server/api/chat_controller.go:121`, `internal/server/api/chat_controller.go:254`, `internal/server/api/chat_controller.go:232`, `internal/server/api/chat_controller.go:243`, `internal/chat/chat.go:47`, `internal/chat/service.go:21`.
+Evidence: `internal/server/api/chat_controller.go:92`, `internal/server/api/chat_controller.go:99`, `internal/server/api/chat_controller.go:275`, `internal/server/api/chat_controller.go:125`, `internal/server/api/chat_controller.go:264`, `internal/server/api/chat_controller.go:236`, `internal/server/api/chat_controller.go:247`, `internal/chat/chat.go:47`, `internal/chat/service.go:21`.
 
-[live] A chat is `id`, `title`, `engine`, `state`, `failure`, `level`, `allowedTools`, `question`, `itemKey`, `workspace` (`id`, `name`, `linkedBy`), `tasks`, `turns`, `usage`, `transcriptMissing`, `createdAt` and `updatedAt`. `state` is `idle`, `answering`, `asking`, `interrupted` or `failed`. `failure` is `engine_error`, `no_result` or `timeout`. `linkedBy` is `person` or `agent`. A chat that continues a Claude session also has `origin`: `session`, its id, and `source`. Evidence: `internal/chat/chat.go:17`, `internal/chat/chat.go:34`, `internal/chat/chat.go:52`, `internal/chat/chat.go:93`.
+[live] A chat is `id`, `title`, `engine`, `state`, `failure`, `level`, `allowedTools`, `question`, `itemKey`, `workspace` (`id`, `name`, `linkedBy`), `tasks`, `turns`, `usage`, `transcriptMissing`, `onCheckout`, `terminal`, `createdAt` and `updatedAt`. `state` is `idle`, `answering`, `asking`, `interrupted` or `failed`. `failure` is `engine_error`, `no_result` or `timeout`. `linkedBy` is `person` or `agent`. A chat that continues a Claude session also has `origin`: `session`, its id, and `source`. Evidence: `internal/chat/chat.go:17`, `internal/chat/chat.go:34`, `internal/chat/chat.go:52`, `internal/chat/chat.go:97`.
 
-[live] These fields of a chat belong to its level. The list and the detail both report them. Evidence: `internal/chat/chat.go:52`, `internal/chat/service.go:177`, `internal/chat/service.go:192`.
+[live] These fields of a chat belong to its level. The list and the detail both report them. Evidence: `internal/chat/chat.go:52`, `internal/chat/service.go:180`, `internal/chat/service.go:195`.
 
 | Field          | Holds                                                                                                            |
 |----------------|------------------------------------------------------------------------------------------------------------------|
@@ -64,11 +66,13 @@ Evidence: `internal/server/api/chat_controller.go:88`, `internal/server/api/chat
 | `question`     | The oldest open question. Present only while `state` is `asking`                                                 |
 | `itemKey`      | The key of the card that the chat was started from: one line of at most 200 characters. It needs a `workspaceId` |
 
+[live] `onCheckout` is true when the conversation runs on the checkout and its transcript exists. `terminal` is the id of the live embedded session that holds the conversation. The server computes both on each read, and leaves them out when there is nothing to say or `ai` is off. Evidence: `internal/chat/sessions.go:70`.
+
 [live] The state `asking` is never stored. The store says `answering`, and the running turn says that it waits. Evidence: `internal/chat/chat.go:24`, `internal/chat/question.go:189`.
 
 [live] Each entry of `tasks` is `id`, `key`, `gate`, `stage` and `working`. The harness computes all but the `id` on each read. Evidence: `internal/chat/tasks.go:59`, `internal/server/chat_tasks.go:52`.
 
-[live] The entries of a running turn are not in `turns`, because the stream carries that turn from its start. Evidence: `internal/chat/service.go:214`.
+[live] The entries of a running turn are not in `turns`, because the stream carries that turn from its start. Evidence: `internal/chat/service.go:217`.
 
 [live] A chat belongs to one owner. Another person's chat answers 404. A server without sign-in has one owner, `local`. Evidence: `internal/chat/ports.go:10`, `internal/server/api/chat_controller.go:36`.
 
@@ -95,12 +99,14 @@ Evidence: `internal/server/api/chat_controller.go:88`, `internal/server/api/chat
 | 409    | `already_linked`     | The agent tried to link a chat that has a workspace                                                                                                                                                      |
 | 409    | `not_linked`         | A tool or a level above `read` needs a workspace, and the chat has none                                                                                                                                  |
 | 409    | `no_checkout`        | A level above `read` while the workspace's directory is missing                                                                                                                                          |
+| 409    | `not_on_checkout`    | A terminal for a conversation that does not run on the linked workspace's checkout                                                                                                                       |
+| 409    | `terminal_open`      | A message, a second terminal or a delete while a live terminal holds the conversation                                                                                                                    |
 | 409    | `question_closed`    | The question was answered, ran out of time or lost its turn                                                                                                                                              |
 | 413    | `request_too_large`  | The body is over 512 KB, or over 128 KB for a tool call                                                                                                                                                  |
 | 500    | `internal`           | Anything else                                                                                                                                                                                            |
 | 503    | `engine_unavailable` | The Claude provider is off, not installed or on a profile that cannot run, or the server is stopping                                                                                                     |
 
-Evidence: `internal/server/api/chat_controller.go:52`, `internal/server/api/chat_controller.go:281`, `internal/chat/claude_sessions.go:14`, `internal/server/api/chat_controller.go:23`, `internal/server/api/response_helpers.go:34`, `internal/ai/ai_chat_settings.go:51`, `internal/chat/turn.go:56`.
+Evidence: `internal/server/api/chat_controller.go:52`, `internal/server/api/chat_controller.go:291`, `internal/chat/claude_sessions.go:14`, `internal/server/api/chat_controller.go:23`, `internal/server/api/response_helpers.go:34`, `internal/ai/ai_chat_settings.go:51`, `internal/chat/turn.go:57`.
 
 ## Levels And Tools
 <!-- chunkId: workspace-chat-reference-levels -->
@@ -117,7 +123,7 @@ Evidence: `internal/server/api/chat_controller.go:52`, `internal/server/api/chat
 
 [live] The chat tools are there at every level. In the plan mode Claude Code asks for them although they are allowed by name, and the server answers that question itself. Evidence: `internal/chat/adapters/claudecode/host.go:98`, `internal/chat/adapters/claudecode/host_test.go:165`.
 
-[live] **Allow in this chat** gives the running process the session rule `Edit(./**)`, and it gives each later turn at `ask` or `edit` the same rule as an argument. The rule covers `Edit` and `Write` of the files under the checkout. Claude Code compares a path as it is written, so the brief names the checkout by its real path. Evidence: `internal/chat/adapters/claudecode/host.go:18`, `internal/chat/adapters/claudecode/tools.go:31`, `internal/chat/turn.go:112`.
+[live] **Allow in this chat** gives the running process the session rule `Edit(./**)`, and it gives each later turn at `ask` or `edit` the same rule as an argument. The rule covers `Edit` and `Write` of the files under the checkout. Claude Code compares a path as it is written, so the brief names the checkout by its real path. Evidence: `internal/chat/adapters/claudecode/host.go:18`, `internal/chat/adapters/claudecode/tools.go:31`, `internal/chat/turn.go:116`.
 
 [live] The server never sends back a suggestion of Claude Code. The one for an edit allows every edit, and the one for a command writes to the checkout's settings file. Evidence: `internal/chat/adapters/claudecode/host.go:121`.
 
@@ -163,9 +169,9 @@ Evidence: `internal/server/api/chat_controller.go:52`, `internal/server/api/chat
 | `messages`  | The text turns of both sides                                                                                     |
 | `updatedAt` | The time of the transcript's last line                                                                           |
 
-Evidence: `internal/ai/claude_sessions.go:72`, `internal/ai/claude_transcript_scan.go:52`, `internal/server/chat.go:77`, `internal/chat/claude_sessions.go:68`, `internal/ai/claude_registry.go:68`.
+Evidence: `internal/ai/claude_sessions.go:72`, `internal/ai/claude_transcript_scan.go:52`, `internal/server/chat.go:78`, `internal/chat/claude_sessions.go:68`, `internal/ai/claude_registry.go:68`.
 
-- The scan leaves out a transcript in `<data dir>/chats` or in the harness's worktree root, one that is a chat's, one that a session record names, one whose `entrypoint` is `sdk-cli`, and one without a message. Clones in the data directory are listed. Evidence: `internal/server/chat.go:102`, `internal/ai/claude_sessions.go:139`, `internal/ai/claude_sessions.go:152`, `internal/ai/claude_sessions.go:157`.
+- The scan leaves out a transcript in `<data dir>/chats` or in the harness's worktree root, one that is a chat's, one that a session record names, one whose `entrypoint` is `sdk-cli`, and one without a message. Clones in the data directory are listed. Evidence: `internal/server/chat.go:103`, `internal/ai/claude_sessions.go:139`, `internal/ai/claude_sessions.go:152`, `internal/ai/claude_sessions.go:157`.
 - The scan leaves out a session whose record in Claude Desktop has `isArchived` set, before it counts the 50. Its page then answers as for an id that is not listed. Evidence: `internal/ai/claude_sessions.go:152`, `internal/ai/claude_sessions.go:95`.
 - When two project folders hold one id, the file that changed last is the session. Evidence: `internal/ai/claude_sessions.go:112`.
 - An id never becomes a path. The server looks it up in its own scan. Evidence: `internal/ai/claude_sessions.go:90`.
@@ -180,7 +186,7 @@ Evidence: `internal/ai/claude_sessions.go:72`, `internal/ai/claude_transcript_sc
 <!-- chunkId: workspace-chat-reference-events -->
 <!-- keywords: sse, last-event-id, started, text, tool -->
 
-[live] One stream serves a page while the chat is open, over all its turns. Each event is `data:` with a JSON object that has a `type`. A keepalive goes out every 15 seconds, and the server ends a stream after 10 minutes, so the browser connects again. Evidence: `internal/server/api/chat_controller.go:290`, `internal/server/api/harness_sse.go:18`.
+[live] One stream serves a page while the chat is open, over all its turns. Each event is `data:` with a JSON object that has a `type`. A keepalive goes out every 15 seconds, and the server ends a stream after 10 minutes, so the browser connects again. Evidence: `internal/server/api/chat_controller.go:300`, `internal/server/api/harness_sse.go:18`.
 
 | Type       | Holds                                                                                               |
 |------------|-----------------------------------------------------------------------------------------------------|
@@ -198,7 +204,7 @@ Evidence: `internal/chat/stream.go:17`, `internal/chat/stream.go:38`.
 
 [live] An event's id is `<turn>:<number>`. After a reconnect, `Last-Event-ID` continues a turn that still runs. Events live in memory until the turn ends. After that, the transcript is the only source. Evidence: `internal/chat/stream.go:38`, `internal/chat/stream.go:173`.
 
-[live] The list of chats has no stream. The browser reads it every 3 seconds while a chat works, every 15 seconds otherwise, and when the harness moves. Evidence: `web/src/features/chat/useChats.ts:8`, `web/src/features/chat/useChats.ts:61`.
+[live] The list of chats has no stream. The browser reads it every 3 seconds while a chat works or a terminal holds one, every 15 seconds otherwise, and when the harness moves. Evidence: `web/src/features/chat/useChats.ts:8`, `web/src/features/chat/useChats.ts:65`.
 
 ## Chat Tools
 <!-- chunkId: workspace-chat-reference-tools -->
@@ -224,7 +230,7 @@ Evidence: `internal/chat/tools.go:131`, `internal/chat/tools.go:16`, `internal/c
 - `create_request` and `get_task` are left out on a server whose harness is off. Evidence: `internal/chat/tools.go:208`.
 - A search with several words that finds nothing looks for each word alone. Evidence: `internal/server/chat_library.go:85`.
 
-[live] Each turn has a token of 32 random bytes. It names the turn's own chat, so a call names no chat. It lives in memory, reaches the process in its environment only, and stops working when the turn ends. The route also takes calls from this computer only. Evidence: `internal/chat/tools.go:220`, `internal/chat/tools.go:226`, `internal/chat/adapters/claudecode/tools.go:45`, `internal/server/api/chat_controller.go:177`.
+[live] Each turn has a token of 32 random bytes. It names the turn's own chat, so a call names no chat. It lives in memory, reaches the process in its environment only, and stops working when the turn ends. The route also takes calls from this computer only. Evidence: `internal/chat/tools.go:220`, `internal/chat/tools.go:226`, `internal/chat/adapters/claudecode/tools.go:45`, `internal/server/api/chat_controller.go:181`.
 
 [live] A server bound to one address of a network, neither loopback nor every address, gives its chats no chat tools. Such a chat still reads the files of a workspace that a person links. Evidence: `internal/server/chat_library.go:22`, `internal/chat/brief.go:38`.
 
@@ -253,7 +259,7 @@ Evidence: `internal/chat/tools.go:131`, `internal/chat/tools.go:16`, `internal/c
 
 Evidence: `internal/chat/adapters/claudecode/claudecode.go:66`, `internal/chat/adapters/claudecode/claudecode.go:94`, `internal/chat/adapters/claudecode/claudecode.go:97`.
 
-[live] No arguments of a chat resume a Claude session without `--fork-session`, and a test holds that. A Claude session is forked by the first turn only. The chat's own conversation is forked when the next turn runs in another directory than the last one: into the checkout, or back. A refused fork leaves the chat its earlier conversation, and the next message tries again. A chat that loses its own text later starts an empty conversation, not a second fork. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `internal/chat/turn.go:195`, `internal/chat/turn.go:125`, `internal/chat/turn.go:234`, `internal/chat/origin_test.go:129`.
+[live] No arguments of a chat resume a Claude session without `--fork-session`, and a test holds that. A Claude session is forked by the first turn only. The chat's own conversation is forked when the next turn runs in another directory than the last one: into the checkout, or back. A refused fork leaves the chat its earlier conversation, and the next message tries again. A chat that loses its own text later starts an empty conversation, not a second fork. Evidence: `internal/chat/adapters/claudecode/claudecode_test.go:75`, `internal/chat/turn.go:199`, `internal/chat/turn.go:129`, `internal/chat/turn.go:238`, `internal/chat/origin_test.go:129`.
 
 [live] No list of allowed tools names `Read`, `Grep` or `Glob`: a bare `Read` there would open every file the server can read. They reach the directory of the turn and the added one. Above `read`, a `Read` of another file is a question. Evidence: `internal/chat/adapters/claudecode/claudecode.go:23`, `scripts/chat-engine-facts.sh:581`.
 
@@ -333,6 +339,8 @@ Evidence: `scripts/chat-engine-facts.sh:478`, `scripts/chat-engine-facts.sh:515`
 
 [open] Does a fork work on another model than the session's, or for a session that is larger than the model's window? No check covers either. A refusal of Claude Code shows as a failed turn, and the session stays as it was.
 
+[open] What cost does a turn state that follows a terminal of the same conversation? No check covers it. The chat books the difference to its last total, so it can book what the terminal spent.
+
 [open] Which `entrypoint` does a session in a terminal have? No check has seen one. The source does not depend on it, because every listed value but `claude-desktop` counts as `cli`.
 
 ## Tables
@@ -347,13 +355,13 @@ Evidence: `scripts/chat-engine-facts.sh:478`, `scripts/chat-engine-facts.sh:515`
 | `chat_events` | One row per link, unlink and created request: kind, actor, workspace id, task id, time                                                                                                                                                             |
 | `chat_notes`  | One row per note of a chat: its id, its place in the board's order, x, y, width, height, color and text                                                                                                                                            |
 
-[live] A note's `color` is `yellow`, `blue`, `green` or `pink`. Its place is 0 to 10,000 on each axis and its size 80 to 2,000, and the server moves a value outside that range to the nearest one inside. A board holds at most 50 notes, a note at most 16 KB of text, and every note an id of its own. `PUT` replaces every note of the chat in one transaction, and deleting the chat deletes its notes. Evidence: `internal/chat/notes.go:13`, `internal/chat/notes.go:50`, `internal/storage/sqlite_chat_repository.go:270`, `internal/storage/sqlite_chat_repository.go:234`, `internal/server/api/chat_controller.go:160`.
+[live] A note's `color` is `yellow`, `blue`, `green` or `pink`. Its place is 0 to 10,000 on each axis and its size 80 to 2,000, and the server moves a value outside that range to the nearest one inside. A board holds at most 50 notes, a note at most 16 KB of text, and every note an id of its own. `PUT` replaces every note of the chat in one transaction, and deleting the chat deletes its notes. Evidence: `internal/chat/notes.go:13`, `internal/chat/notes.go:50`, `internal/storage/sqlite_chat_repository.go:270`, `internal/storage/sqlite_chat_repository.go:234`, `internal/server/api/chat_controller.go:164`.
 
 [live] An event of kind `linked` or `unlinked` names its actor. An unlink without an actor is a workspace that was removed. A `task_created` event holds the task's id, and the harness holds the rest. Evidence: `internal/chat/link.go:26`, `internal/storage/sqlite_chat_repository.go:208`.
 
-[live] Claude Code reports the cost of a whole conversation on each turn, so a turn's cost is the difference to the turn before. A stopped turn without a result adds nothing. Evidence: `internal/chat/turn.go:242`.
+[live] Claude Code reports the cost of a whole conversation on each turn, so a turn's cost is the difference to the turn before. A stopped turn without a result adds nothing. Evidence: `internal/chat/turn.go:246`.
 
-[live] The first result of a fork states the session's cost and the turn's together. The script proves that on a session whose process has ended. A chat with an origin, and one on a checkout, therefore books the sum of `model_usage_since_last_result` until a result has stated a total, and the difference after that. A first turn that was cut does not change this. Evidence: `internal/chat/turn.go:249`, `internal/chat/adapters/claudecode/stream.go:35`, `internal/chat/origin_test.go:112`, `scripts/chat-engine-facts.sh:684`.
+[live] The first result of a fork states the session's cost and the turn's together. The script proves that on a session whose process has ended. A chat with an origin, and one on a checkout, therefore books the sum of `model_usage_since_last_result` until a result has stated a total, and the difference after that. A first turn that was cut does not change this. Evidence: `internal/chat/turn.go:253`, `internal/chat/adapters/claudecode/stream.go:35`, `internal/chat/origin_test.go:112`, `scripts/chat-engine-facts.sh:684`.
 
 [live] `turns` counts the turns that the transcript holds. A rename and a link do not move a chat in the list, and a turn does. Evidence: `internal/chat/ports.go:61`, `internal/storage/sqlite_chat_repository.go:77`, `internal/storage/sqlite_chat_repository.go:81`.
 
@@ -376,17 +384,17 @@ Evidence: `internal/ai/ai_chat_settings.go:9`, `internal/ai/ai_chat_settings.go:
 <!-- chunkId: workspace-chat-reference-transcripts -->
 <!-- keywords: transcript, 30 days, clean-up, date refresh, missing -->
 
-[live] Every Claude Code process of the person removes a transcript that did not change for 30 days. The server therefore gives each chat's transcript today's date at start and every 24 hours. A server that stays off longer can lose the text of idle chats. Evidence: `internal/chat/service.go:111`, `internal/chat/service.go:25`.
+[live] Every Claude Code process of the person removes a transcript that did not change for 30 days. The server therefore gives each chat's transcript today's date at start and every 24 hours. A server that stays off longer can lose the text of idle chats. Evidence: `internal/chat/service.go:114`, `internal/chat/service.go:25`.
 
-[live] A chat whose transcript is gone reports `transcriptMissing`. Its next message starts a new conversation, and the agent does not know the old one. Evidence: `internal/chat/service.go:209`, `internal/chat/turn.go:118`.
+[live] A chat whose transcript is gone reports `transcriptMissing`. Its next message starts a new conversation, and the agent does not know the old one. Evidence: `internal/chat/service.go:212`, `internal/chat/turn.go:122`.
 
 ## Start And Stop Of The Server
 <!-- chunkId: workspace-chat-reference-shutdown -->
 <!-- keywords: shutdown order, interrupted, grace period, sigterm -->
 
-[live] At start, a chat that still says `answering` becomes `interrupted`. A chat that was `asking` says `answering` in the store. Evidence: `internal/chat/service.go:86`.
+[live] At start, a chat that still says `answering` becomes `interrupted`. A chat that was `asking` says `answering` in the store. Evidence: `internal/chat/service.go:89`.
 
-[live] At a stop signal, the server closes its HTTP connections, then the chats (up to 10 seconds), the harness (up to 10 seconds), the interactive sessions and the store. Closing the chats ends their processes and marks them `interrupted`. Evidence: `internal/server/server.go:435`, `internal/server/server.go:351`, `internal/chat/service.go:126`.
+[live] At a stop signal, the server closes its HTTP connections, then the chats (up to 10 seconds), the harness (up to 10 seconds), the interactive sessions and the store. Closing the chats ends their processes and marks them `interrupted`. Evidence: `internal/server/server.go:435`, `internal/server/server.go:351`, `internal/chat/service.go:129`.
 
 [live] Ending a turn signals its process group and kills it after 5 seconds. Evidence: `internal/cliprocess/cliprocess.go:15`, `internal/cliprocess/cliprocess.go:49`.
 
@@ -396,14 +404,14 @@ Evidence: `internal/ai/ai_chat_settings.go:9`, `internal/ai/ai_chat_settings.go:
 <!-- chunkId: workspace-chat-reference-what-stays -->
 <!-- keywords: delete chat, reset task, remove task, remove workspace -->
 
-| Action                      | Goes                                                                     | Stays                                                                                   |
-|-----------------------------|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| Delete a chat               | Its running turn, its transcripts, its directory, its row and its events | The requests it created. Their cards on the board lose the chat mark                    |
-| Reset a task of a chat      | Its runs and gates, also from the conversation                           | The card, with **Start** and a line that the request was reset. It keeps channel `chat` |
-| Remove a task of a chat     | The task and its runs                                                    | A card that says the request was removed                                                |
-| Remove the linked workspace | The link, the level, what the person allowed and the item key            | The chat and its text, in No Workspace                                                  |
+| Action                      | Goes                                                                                         | Stays                                                                                   |
+|-----------------------------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| Delete a chat               | Its running turn, its transcripts, its directory, its row, its events and its session record | The requests it created. Their cards on the board lose the chat mark                    |
+| Reset a task of a chat      | Its runs and gates, also from the conversation                                               | The card, with **Start** and a line that the request was reset. It keeps channel `chat` |
+| Remove a task of a chat     | The task and its runs                                                                        | A card that says the request was removed                                                |
+| Remove the linked workspace | The link, the level, what the person allowed and the item key                                | The chat and its text, in No Workspace                                                  |
 
-Evidence: `internal/chat/service.go:248`, `internal/chat/service.go:311`, `internal/storage/sqlite_chat_repository.go:14`, `internal/harness/task_lifecycle.go:135`, `web/src/features/chat/TaskCard.tsx:45`, `web/src/features/chat/TaskCard.tsx:93`, `web/src/features/chat/timeline.tsx:106`, `internal/storage/sqlite_chat_repository.go:208`.
+Evidence: `internal/chat/service.go:251`, `internal/chat/service.go:318`, `internal/storage/sqlite_chat_repository.go:14`, `internal/harness/task_lifecycle.go:135`, `web/src/features/chat/TaskCard.tsx:45`, `web/src/features/chat/TaskCard.tsx:93`, `web/src/features/chat/timeline.tsx:106`, `internal/storage/sqlite_chat_repository.go:208`.
 
 ## Gates And Starts From A Chat
 <!-- chunkId: workspace-chat-reference-gates -->
@@ -415,9 +423,9 @@ Evidence: `internal/chat/service.go:248`, `internal/chat/service.go:311`, `inter
 <!-- chunkId: workspace-chat-reference-not-supported -->
 <!-- keywords: second engine, message search, start by api, shared chat, sign-in -->
 
-[live] No route starts a task or decides a gate for a chat: a person does it through the harness routes. No route searches the text of chats, uploads a file or shares a chat. The engine is Claude Code, and no setting chooses another. A server with sign-in serves none of these routes. Evidence: `internal/server/api/gin_routes.go:403`, `internal/server/chat.go:35`, `internal/system/runtime_config.go:58`.
+[live] No route starts a task or decides a gate for a chat: a person does it through the harness routes. No route searches the text of chats, uploads a file or shares a chat. The engine is Claude Code, and no setting chooses another. A server with sign-in serves none of these routes. Evidence: `internal/server/api/gin_routes.go:404`, `internal/server/chat.go:35`, `internal/system/runtime_config.go:58`.
 
-[live] No route writes to a Claude session, renames it or deletes it, and none lists a session of another CLI. Evidence: `internal/server/api/gin_routes.go:418`, `internal/server/api/gin_routes.go:419`.
+[live] No route writes to a Claude session, renames it or deletes it, and none lists a session of another CLI. Evidence: `internal/server/api/gin_routes.go:420`, `internal/server/api/gin_routes.go:421`.
 
 ## Known conflicts
 <!-- chunkId: workspace-chat-reference-known-conflicts -->
@@ -425,10 +433,10 @@ Evidence: `internal/chat/service.go:248`, `internal/chat/service.go:311`, `inter
 
 - "The MCP server lists only the tools a turn may use." It lists all eight. `--allowedTools` leaves the two task tools out where the harness is off. Evidence: `internal/chat/chattools/chattools.go:125`.
 - "`KS_DISABLE=ai` turns chat off." It takes the levels above `read` away, and every chat reads. `KS_DISABLE=chat` turns chat off. Evidence: `internal/chat/level.go:133`.
-- "The route check keeps a chat out of a hosted workspace." That check reads the workspace or the item in a route's path, and a chat's routes name neither. The chat service refuses the link itself, and it treats a hosted link in the store as no link. Evidence: `internal/server/api/auth.go:77`, `internal/chat/link.go:118`, `internal/chat/link.go:197`, `internal/server/chat_library.go:66`.
+- "The route check keeps a chat out of a hosted workspace." That check reads the workspace or the item in a route's path, and a chat's routes name neither. The chat service refuses the link itself, and it treats a hosted link in the store as no link. Evidence: `internal/server/api/auth.go:77`, `internal/chat/link.go:118`, `internal/chat/link.go:201`, `internal/server/chat_library.go:66`.
 - "`get_task` reads any task of the workspace." It reads the tasks this chat created, in whatever workspace each was created.
-- "The claude-transcripts routes and the claude-sessions routes give one list." They do not. `/api/workspaces/{id}/claude-transcripts` lists one workspace's conversations for the cards and needs `ai`. `/api/chat/claude-sessions` lists every folder's and needs `chat`. Evidence: `internal/server/api/gin_routes.go:355`, `internal/server/api/gin_routes.go:418`.
-- "Kode Stream never resumes a Claude session in place." A chat does not. **Continue here** on a card does, in a terminal. See [[workspace-card-agent-sessions-reference]]. Evidence: `internal/ai/ai_embedded_service.go:186`.
+- "The claude-transcripts routes and the claude-sessions routes give one list." They do not. `/api/workspaces/{id}/claude-transcripts` lists one workspace's conversations for the cards and needs `ai`. `/api/chat/claude-sessions` lists every folder's and needs `chat`. Evidence: `internal/server/api/gin_routes.go:356`, `internal/server/api/gin_routes.go:420`.
+- "Kode Stream never resumes a Claude session in place." A chat does not. **Continue here** on a card does, in a terminal, and so does **Open in terminal** with the chat's own conversation. See [[workspace-card-agent-sessions-reference]]. Evidence: `internal/ai/ai_embedded_service.go:198`.
 
 ## Related pages
 

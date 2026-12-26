@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pathForRoute, type ItemView } from '../../app/router';
 import { useCapability } from '../../app/runtimeCapabilities';
-import type { ChatDecision, ChatLevel, HarnessTask, WorkspaceConfig } from '../../lib/types';
+import type { Chat, ChatDecision, ChatLevel, HarnessTask, WorkspaceConfig } from '../../lib/types';
 import { api, ApiError } from '../../shared/api';
 import type { OpenFile } from '../ai-session/openFile';
+import { showLiveTerminal } from '../ai-session/terminalSessions';
 import { syntheticItemPrefix } from '../workstream/harnessJoin';
 import { taskItemId } from '../workstream/runItem';
 import { chatAnswers } from './chatDisplay';
 import { levelRefusal, newChatLevel } from './chatLevels';
+import { startChat } from './chatSessions';
 import type { TaskPlaces } from './TaskCard';
 import { useTimeline } from './timeline';
 import type { Chats } from './useChats';
 import { useChatTasks } from './useChatTasks';
 import { useConversation } from './useConversation';
 import { useKeyLinks } from './useKeyLinks';
+
+/** Why a terminal cannot take the conversation on now. */
+function terminalRefusal(chat: Chat | undefined, answering: boolean): string | undefined {
+	if (answering) return 'Claude is answering. Stop the reply or wait for it.';
+	return chat?.onCheckout ? undefined : 'This conversation does not run on the checkout yet. Choose a level above Read only and send a message.';
+}
 
 export type ChatView = ReturnType<typeof useChatView>;
 
@@ -58,6 +66,15 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 	const place = { workspace: link && (workspace ?? {}), mayEdit: useCapability('ai'), answering };
 	const level = chatId ? chat?.level ?? 'read' : newChatLevel(chats.pickedLevel, place);
 
+	// What the terminal wrote is in the transcript, and no event tells of it.
+	const terminal = chat?.terminal;
+	const { readAgain } = conversation;
+	const wasTerminal = useRef(terminal);
+	useEffect(() => {
+		if (wasTerminal.current && !terminal) readAgain();
+		wasTerminal.current = terminal;
+	}, [readAgain, terminal]);
+
 	const write = (text: string) => { chats.drafts.set(chatId ?? '', text); setDraft(text); };
 	// The person may type on while the message is on its way.
 	const sent = () => { if ((chats.drafts.get(chatId ?? '') ?? '') === draft) write(''); };
@@ -79,14 +96,9 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 			sent();
 			return;
 		}
-		const created = await api.createChat(picked && { workspaceId: picked.id, level });
-		try {
-			chats.put(await api.sendChatMessage(created.id, draft));
-		} catch (error) {
-			// A chat without a message has nothing to show in the history. The text stays in the composer.
-			await api.deleteChat(created.id).catch(() => undefined);
-			throw error;
-		}
+		// The text stays in the composer when the server refuses it.
+		const created = await startChat(picked && { workspaceId: picked.id, level }, draft);
+		chats.put(created);
 		sent();
 		chats.pick(undefined);
 		chats.pickLevel(undefined);
@@ -94,6 +106,12 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 		if (mounted.current) onCreated?.(created.id);
 	});
 	const stop = () => attempt(async () => { if (chatId) chats.put(await api.stopChat(chatId)); });
+	const openTerminal = () => attempt(async () => {
+		if (!chatId) return;
+		const opened = await api.openChatTerminal(chatId);
+		chats.put(opened);
+		if (opened.terminal) await showLiveTerminal(opened.terminal);
+	});
 	const undoLink = () => attempt(async () => { if (chatId) await chats.link(chatId, null); });
 	const setLevel = (next: ChatLevel) => {
 		if (chatId) void attempt(async () => chats.put(await api.setChatLevel(chatId, next)));
@@ -114,7 +132,9 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 	}, [chatId, put]);
 
 	return {
-		chatId, chat, link, conversation, timeline, chatTasks, own, places, openFile, keyLinks, answering, busy, problem, draft, write, send, stop, undoLink, answer,
+		chatId, chat, link, conversation, timeline, chatTasks, own, places, openFile, keyLinks, answering, busy, problem, failed, draft, write, send, stop, undoLink, answer,
+		// Nothing to offer before the first message, or where the server runs no agent on a checkout.
+		terminal: chatId && place.mayEdit && chat?.turns ? { refusal: terminalRefusal(chat, answering), open: () => void openTerminal() } : undefined,
 		level: { value: level, refusal: (next: ChatLevel) => levelRefusal(next, place), set: setLevel },
 		file, closeFile: () => setFile(undefined)
 	};

@@ -76,6 +76,8 @@ export interface AISessionEligibility {
   missing: string[];
 }
 
+export type AISessionSurface = 'external' | 'embedded' | 'chat';
+
 export interface AISessionLaunchInput {
   provider: string;
   terminal: string;
@@ -85,7 +87,8 @@ export interface AISessionLaunchInput {
 	customPrompt?: string;
 	selectedSkills?: string[];
 	selectedAgents?: string[];
-	surface?: 'external' | 'embedded';
+	/** A terminal of the machine, a terminal in the session window, or a chat. */
+	surface?: AISessionSurface;
 	includeJiraDescription?: boolean;
 }
 
@@ -114,6 +117,9 @@ export interface EmbeddedAISessionResult {
 	grant: { sessionId: string; token: string; expiresAt: string };
 	record?: SafeSessionRecord;
 }
+
+/** What a chat on a card starts with. The prompt is the text that a terminal of the same input gets. */
+export interface CardPrompt { workspaceId: string; itemKey: string; prompt: string; }
 
 export interface EmbeddedAISessionLaunchInput extends Pick<AISessionLaunchInput, 'provider' | 'contextMode' | 'presetId' | 'promptDraft' | 'customPrompt' | 'selectedSkills' | 'selectedAgents'> {
 	contextPath?: string;

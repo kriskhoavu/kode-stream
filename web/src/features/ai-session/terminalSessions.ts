@@ -6,6 +6,8 @@ import { drawnMode, fitShape, isNarrow, readShape, saveShape, type WindowMode, t
 
 export const embeddedSessionStartedEvent = 'kode-stream:embedded-session-started';
 export const embeddedSessionEndedEvent = 'kode-stream:embedded-session-ended';
+/** A chat of a card started or ended a turn, so its session record changed. */
+export const cardChatsMovedEvent = 'kode-stream:card-chats-moved';
 
 export function notifyEmbeddedSessionEnded(sessionId: string) {
 	window.dispatchEvent(new CustomEvent<{ sessionId: string }>(embeddedSessionEndedEvent, { detail: { sessionId } }));
@@ -70,6 +72,11 @@ export function chatRecordId(chatId: string): string {
 	return `chat-${chatId}`;
 }
 
+/** The chat that a session record stands for, or nothing for a terminal's record. */
+export function chatIdOf({ id, intent }: Pick<SafeSessionRecord, 'id' | 'intent'>): string | undefined {
+	return intent === 'chat' && id.startsWith('chat-') ? id.slice('chat-'.length) : undefined;
+}
+
 /** The ids of the tabs that the window shows, in their order. */
 function shownTabs({ sessions, chats, pageChat }: SessionWindowState): string[] {
 	return [...sessions.map(({ record }) => record.id), ...chats.filter((chatId) => chatId !== pageChat).map(chatRecordId)];
@@ -117,8 +124,10 @@ function bringForward(id: string, pulse: boolean) {
 	if (shape.mode === 'minimized') setWindowMode(shape.expandedMode);
 }
 
-/** Shows a live session in the window: adds it if it is absent, puts its tab in front and marks the window for one pulse. */
+/** Shows a live session in the window: adds it if it is absent, puts its tab in front and marks the window for one pulse. The record of a chat shows the chat, also between its turns. */
 export function showSessionWindow(record: SafeSessionRecord) {
+	const chatId = chatIdOf(record);
+	if (chatId !== undefined) { showChatWindow(chatId); return; }
 	const held = heldSession(record.id);
 	hold({ record }, true);
 	if (!held || held.error) void connectSession(record.id);
@@ -135,6 +144,14 @@ export function keepSessionInWindow(record: SafeSessionRecord) {
 export function openEmbeddedSession(result: EmbeddedAISessionResult) {
 	hold({ record: result.record ?? recordOf(result), result }, false);
 	window.dispatchEvent(new CustomEvent<EmbeddedAISessionResult>(embeddedSessionStartedEvent, { detail: result }));
+}
+
+/** Shows a live terminal of which only the id is known. */
+export async function showLiveTerminal(id: string): Promise<void> {
+	const held = heldSession(id);
+	if (held) { showSessionWindow(held.record); return; }
+	const [session, grant] = await Promise.all([api.embeddedAISession(id), api.embeddedAISessionGrant(id)]);
+	openEmbeddedSession({ session, grant });
 }
 
 /** Connects a held session with a fresh grant. */
@@ -218,6 +235,7 @@ export function restoreSessionWindow() {
 
 /** Where a session's window is, for the row that points to it. */
 export type SessionPlace = 'window' | 'docked' | 'minimized' | 'none';
+export const sessionPlaces: Record<SessionPlace, string> = { window: 'In its window', docked: 'Docked on the right', minimized: 'Minimized', none: 'No window open' };
 
 export function useSessionPlace(id: string): { place: SessionPlace; activity?: string } {
 	const held = useSessionWindow();

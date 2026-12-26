@@ -39,6 +39,7 @@ func newChatService(w chatWiring) (*chat.Service, error) {
 		ClaudeSessions: w.claude,
 		Tasks:          w.tasks,
 		ToolsURL:       w.toolsURL,
+		Sessions:       chatSessions{w.sessions},
 		Settings: func() (chat.EngineSettings, error) {
 			engine, err := w.sessions.ChatEngine()
 			return chat.EngineSettings{Executable: engine.Executable, Env: engine.Env, Model: engine.Model, TurnsTogether: engine.TurnsTogether}, err

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Bot, SquareTerminal } from 'lucide-react';
 import { api } from '../../shared/api';
-import type { EmbeddedAISessionResult, GlobalSessionRow, HarnessRunDetail, HarnessTask, ItemStatus, VerificationJob } from '../../lib/types';
+import type { GlobalSessionRow, HarnessRunDetail, HarnessTask, ItemStatus, VerificationJob } from '../../lib/types';
+import { stopSession } from '../ai-session/stopSession';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
 import { AgentModeTile, agentModeHints as modeHints } from '../ai-session/AgentModeTile';
 import type { HarnessController } from '../harness/useHarness';
@@ -80,13 +81,13 @@ export function ItemAgentsView({ title, path, actions, shown = true, otherLabel,
 	const terminals = useMemo<TerminalSessionRow[]>(() => (workspaceId ? (agents?.transcripts ?? []).map((transcript) => ({ transcript, workspaceId, itemId, planKey, planTitle: title })) : []), [agents?.transcripts, itemId, planKey, title, workspaceId]);
 	const harnessRows = useItemHarnessRows(harness, visited ? work : undefined);
 
-	const launched = async (result: EmbeddedAISessionResult) => {
+	const opened = async (sessionId: string) => {
 		await Promise.resolve(onReloadAgents());
-		setFocusId(result.session.id);
+		setFocusId(sessionId);
 		agentsFrame.showAgent();
 	};
 	const stop = async (row: GlobalSessionRow) => {
-		await api.cancelEmbeddedAISession(row.record.id);
+		await stopSession(row.record);
 		await Promise.resolve(onReloadAgents());
 	};
 	const remove = async (row: GlobalSessionRow) => {
@@ -99,7 +100,7 @@ export function ItemAgentsView({ title, path, actions, shown = true, otherLabel,
 		<div className="agent-modes">
 			{interactiveDisabledReason
 				? <AgentModeTile icon={SquareTerminal} label="Interactive" hint={modeHints.interactive} title={interactiveDisabledReason} disabled />
-				: <AISessionLaunchControl itemId={itemId} buttonLabel="Interactive" onLaunched={setMessage} onError={(caught) => setError(caught instanceof Error ? caught.message : 'The session could not be started.')} onEmbeddedLaunched={(result) => void launched(result)} />}
+				: <AISessionLaunchControl itemId={itemId} buttonLabel="Interactive" onLaunched={setMessage} onError={(caught) => setError(caught instanceof Error ? caught.message : 'The session could not be started.')} onOpened={(sessionId) => void opened(sessionId)} />}
 			{'onStart' in headless
 				? <AgentModeTile icon={Bot} label={headless.label ?? 'Headless'} hint={modeHints.headless} title="Headless plans, builds, tests and drafts a pull request in its own worktree" onClick={headless.onStart} />
 				: <AgentModeTile icon={Bot} label="Headless" hint={modeHints.headless} title={headless.disabledReason} disabled />}
@@ -118,7 +119,7 @@ export function ItemAgentsView({ title, path, actions, shown = true, otherLabel,
 				harness={harness.state.status?.enabled ? harnessRows : undefined}
 				planFlow={planFlow ? <ItemPlanFlow itemId={itemId} planKey={planKey} agents={agents} status={itemStatus} verification={verification} onOpenQuality={onOpenQuality} onSelectAgent={(id) => { setFocusId(undefined); window.setTimeout(() => { setFocusId(id); agentsFrame.showAgent(); }); }} /> : undefined}
 				renderHarnessDetail={(row) => <HarnessSessionDetail row={row} client={harness.client} onStopRun={harness.cancelRun} decide={{ approve: harness.approve, reject: harness.reject, decisions: harness.state.decisions }} hideBranch onRunShown={agentsFrame.onRunShown} />}
-				onTerminalResumed={launched}
+				onTerminalResumed={(result) => opened(result.session.id)}
 				grouping="plan"
 				hideGroupTitles
 				openLatest

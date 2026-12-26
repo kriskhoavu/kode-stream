@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Chat, ChatLevel } from '../../lib/types';
 import { api } from '../../shared/api';
-import { closeWindowChat } from '../ai-session/terminalSessions';
+import { cardChatsMovedEvent, closeWindowChat } from '../ai-session/terminalSessions';
 import { onHarnessMoved } from '../harness/moved';
-import { chatWorks } from './chatDisplay';
+import { chatAnswers, chatWorks } from './chatDisplay';
 
 const workingPollMs = 3000;
 export const idlePollMs = 15_000;
@@ -57,7 +57,11 @@ export function useChats(enabled: boolean): Chats {
 		change((chats) => chats.filter((chat) => chat.id !== id));
 	}, [change, drafts]);
 
-	const working = Boolean(list?.some(chatWorks));
+	// A terminal that ends gives the chat its composer back, so the list looks as often as for an answer.
+	const working = Boolean(list?.some((chat) => chatWorks(chat) || chat.terminal));
+	// The lists of sessions read a card's chat from its record, which changes with each turn.
+	const cardChats = list?.filter((chat) => chat.itemKey).map((chat) => `${chat.id}:${chatAnswers(chat)}:${chat.turns}`).sort().join();
+	useEffect(() => { if (cardChats !== undefined) window.dispatchEvent(new Event(cardChatsMovedEvent)); }, [cardChats]);
 	useEffect(() => {
 		if (!enabled) return;
 		const whenVisible = () => { if (document.visibilityState !== 'hidden') refresh(); };

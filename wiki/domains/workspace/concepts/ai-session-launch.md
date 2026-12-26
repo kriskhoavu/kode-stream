@@ -3,12 +3,13 @@ slug: workspace-ai-session-launch
 title: Launch AI Sessions
 pageType: CONCEPT
 topics: AI session, prompt composer, embedded terminal, external terminal, capabilities
-summary: AI sessions combine an explicit workspace or item context with a provider, prompt, optional capabilities, and either an embedded or external terminal surface.
+summary: AI sessions combine an explicit workspace or item context with a provider, prompt, optional capabilities, and a surface, which is an embedded terminal, an external terminal or a chat.
 sourceRef: |
   PM-018 (plan retired) | External session launch
   PM-020 (plan retired) | Embedded terminal
   PM-027 (plan retired) | Launch composer and layouts
   KS-012 (plan retired) | The image holds the engines it names
+  KS-014 plan | A chat is the interactive session
 lastVerified: 2026-12-26
 ---
 
@@ -18,7 +19,7 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-ai-session-launch-compose -->
 <!-- keywords: provider, prompt, preset, skill, agent -->
 
-[live] The launch dialog resolves a provider, a context mode, a preset or edited prompt, and optional skills and agents the provider exposes. Then it starts the process. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:26`, `internal/ai/ai_launch_capabilities.go:43`.
+[live] The launch dialog resolves a provider, a context mode, a preset or edited prompt, and optional skills and agents the provider exposes. Then it starts the process. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:29`, `internal/ai/ai_launch_capabilities.go:43`.
 
 Kode Stream checks each capability against the provider's catalog. The prompt carries only the chosen workspace or item context.
 
@@ -32,6 +33,8 @@ Kode Stream checks each capability against the provider's catalog. The prompt ca
 
 An external launch hands the process to the terminal adapter. An embedded launch keeps terminal I/O in Kode Stream and records safe metadata for Canvas and the Sessions view.
 
+[live] A launch on a card or a plan also offers **Chat** for Claude Code. It starts no terminal: the server composes the prompt, and a chat takes it as its first message. A chat needs a message, so a launch without the card's context needs text in the prompt. The browser remembers **Chat** as it remembers a terminal. Another provider takes the embedded terminal. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:55`, `web/src/features/ai-session/AISessionLaunchDialog.tsx:59`, `web/src/features/chat/chatSessions.ts:34`, `web/src/features/ai-session/AISessionLaunchControl.tsx:38`. See [[workspace-chat]].
+
 ## Run A Tool On A Provider Profile
 <!-- chunkId: workspace-ai-session-launch-profile -->
 <!-- keywords: provider profile, sign-in, API key, gateway, terminal environment -->
@@ -44,15 +47,15 @@ Settings, under **AI tools**, offers the available profiles of each provider's e
 <!-- chunkId: workspace-ai-session-launch-layout -->
 <!-- keywords: session window, floating, docked, maximize, minimize, changes tab, one terminal -->
 
-[live] One window draws the embedded sessions and the chats, on every page, with a tab for each open one. A session started from a card or a plan opens there, and so does a conversation resumed from a card or a session list. Evidence: `web/src/features/ai-session/SessionWindow.tsx:37`, `web/src/features/ai-session/terminalSessions.ts:135`.
+[live] One window draws the embedded sessions and the chats, on every page, with a tab for each open one. A session or a chat started from a card or a plan opens there, and so does a conversation resumed from a card, a session list or a chat. Evidence: `web/src/features/ai-session/SessionWindow.tsx:37`, `web/src/features/ai-session/terminalSessions.ts:144`.
 
 [live] The window floats, docks on the right, maximizes or minimizes to a corner chip without restarting a process. The drawer of a card, and of a task without a plan, stands beside the docked window. The browser keeps the window's mode, place and size. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:7`, `web/src/components/useResizableDrawer.ts:12`.
 
-[live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:19`, `web/src/features/ai-session/terminalSessions.ts:121`, `web/src/features/ai-session/sessionWindow.css`.
+[live] The card's drawer, an item's Agents tab and Agent Space's Sessions view show a live session as a row that points to its window. A click brings the window to the front with the session's tab, restores it when it is minimized, and pulses it once. The pulse stands still under reduced motion. Evidence: `web/src/features/ai-session/SessionRow.tsx:16`, `web/src/features/ai-session/terminalSessions.ts:128`, `web/src/features/ai-session/sessionWindow.css`.
 
 [live] The window shows a session's **Terminal** or its **Changes**, which are what changed on the checkout since the session launched. The terminal stays connected under Changes. A chat has neither view: its tab is its conversation, and **Open as the Chat page** takes the place of maximize. See [[workspace-chat]]. Evidence: `web/src/features/ai-session/SessionWindow.tsx:119`.
 
-[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. A Canvas node that leaves the page gives its running session to the window. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`, `web/src/features/ai-session/terminalSessions.ts:128`.
+[live] A Canvas node, and a person's own session in a harness run's worktree, draw their terminal themselves. A Canvas node that leaves the page gives its running session to the window. See [[workspace-terminal-canvas]] and [[platform-harness]]. Evidence: `web/src/features/canvas/canvasNodes.tsx:101`, `web/src/features/sessions/HarnessReviewPanel.tsx:107`, `web/src/features/harness/LiveTab.tsx:65`, `web/src/features/ai-session/terminalSessions.ts:137`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-session-launch-not-supported -->

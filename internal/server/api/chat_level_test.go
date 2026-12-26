@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,12 +17,15 @@ import (
 	"kode-stream/internal/system"
 )
 
-// askingChatEngine asks one question for each turn and ends with the answer.
-type askingChatEngine struct{}
+// askingChatEngine asks one question for each turn and ends with the answer. It writes its transcripts in a directory.
+type askingChatEngine struct{ transcripts string }
 
 func (askingChatEngine) ID() string { return "fake" }
 
-func (askingChatEngine) Turn(ctx context.Context, invocation chat.Invocation, _ func(chat.Event)) (chat.Result, error) {
+func (e askingChatEngine) Turn(ctx context.Context, invocation chat.Invocation, _ func(chat.Event)) (chat.Result, error) {
+	if err := os.WriteFile(filepath.Join(e.transcripts, invocation.Conversation), nil, 0o600); err != nil {
+		return chat.Result{}, err
+	}
 	invocation.Ask(chat.Question{ID: "q-1", Tool: "Edit", Text: "Edit · notes.md", Files: []string{"notes.md"}, Input: json.RawMessage(`{"file_path":"notes.md"}`), ToolUseID: "call-1", Allowance: "Edit"})(ctx)
 	return chat.Result{Finished: true}, nil
 }
@@ -42,11 +46,28 @@ func (c checkouts) Get(ctx context.Context, id string) (chat.Workspace, bool, er
 	return chat.Workspace{}, false, nil
 }
 
+// oneTerminal holds the conversation that opened last.
+type oneTerminal struct{ conversation string }
+
+func (*oneTerminal) Keep(chat.CardSession) error { return nil }
+func (*oneTerminal) Drop(string) error           { return nil }
+func (o *oneTerminal) Terminal(conversation string) string {
+	if conversation == o.conversation {
+		return "embedded-1"
+	}
+	return ""
+}
+func (o *oneTerminal) Open(terminal chat.Terminal) (string, error) {
+	o.conversation = terminal.Conversation
+	return "embedded-1", nil
+}
+
 // levelAPI wires the capability into the chats as the server does.
 func levelAPI(t *testing.T, config system.RuntimeConfig) func(method, path, body string, want int) map[string]any {
 	t.Helper()
 	dir := t.TempDir()
-	service := chat.New(chat.Dependencies{Repository: storagetest.OpenIn(t, dir, nil).Chats, Engine: askingChatEngine{}, Transcripts: noTranscripts{dir}, Root: filepath.Join(dir, "chats"), Workspaces: checkouts{t.TempDir()},
+	service := chat.New(chat.Dependencies{Repository: storagetest.OpenIn(t, dir, nil).Chats, Engine: askingChatEngine{dir}, Transcripts: noTranscripts{dir}, Root: filepath.Join(dir, "chats"), Workspaces: checkouts{t.TempDir()},
+		Sessions: &oneTerminal{},
 		MayEdit:  config.Capabilities(models.RoleAdmin)[models.CapabilityAI],
 		Settings: func() (chat.EngineSettings, error) { return chat.EngineSettings{TurnsTogether: 1}, nil }})
 	t.Cleanup(func() { service.Close(5 * time.Second) })
@@ -135,7 +156,31 @@ func TestAChatWithoutTheAICapabilityStaysReadOnly(t *testing.T) {
 	}
 }
 
-func TestOnlyTheAnswerRouteNeedsASecondCapability(t *testing.T) {
+func TestAChatOpensInATerminalOverTheAPI(t *testing.T) {
+	call := levelAPI(t, system.RuntimeConfig{AuthMode: system.AuthModeNone})
+	id := "/" + call(http.MethodPost, "", `{"workspaceId":"w1","level":"ask"}`, http.StatusCreated)["id"].(string)
+	if refused := call(http.MethodPost, id+"/terminal", "", http.StatusConflict); refused["code"] != "not_on_checkout" {
+		t.Fatalf("refused = %v", refused)
+	}
+	call(http.MethodPost, "/none/terminal", "", http.StatusNotFound)
+	call(http.MethodPost, id+"/messages", `{"text":"Change it"}`, http.StatusAccepted)
+	if refused := call(http.MethodPost, id+"/terminal", "", http.StatusConflict); refused["code"] != "turn_running" {
+		t.Fatalf("refused = %v", refused)
+	}
+	call(http.MethodPost, id+"/stop", "", http.StatusOK)
+	if opened := call(http.MethodPost, id+"/terminal", "", http.StatusOK); opened["terminal"] != "embedded-1" || opened["onCheckout"] != true {
+		t.Fatalf("opened = %v", opened)
+	}
+	for _, request := range [][3]string{{http.MethodPost, id + "/messages", `{"text":"Go on"}`}, {http.MethodPost, id + "/terminal", ""}, {http.MethodDelete, id, ""}} {
+		if refused := call(request[0], request[1], request[2], http.StatusConflict); refused["code"] != "terminal_open" {
+			t.Fatalf("%v: refused = %v", request, refused)
+		}
+	}
+	closed := levelAPI(t, system.RuntimeConfig{AuthMode: system.AuthModeNone, Disabled: []models.Capability{models.CapabilityAI}})
+	closed(http.MethodPost, id+"/terminal", "", http.StatusForbidden)
+}
+
+func TestOnlyTheAnswerAndTheTerminalNeedASecondCapability(t *testing.T) {
 	apiHandler := &API{}
 	apiHandler.initializeControllers()
 	for _, route := range routeManifest(apiHandler) {
@@ -143,7 +188,7 @@ func TestOnlyTheAnswerRouteNeedsASecondCapability(t *testing.T) {
 			continue
 		}
 		policy, _ := policyForRoute(route)
-		if answers := route.path == "/chat/sessions/:id/questions/:question"; answers != (policy.also != "") || (answers && (policy.also != models.CapabilityAI || policy.capability != models.CapabilityChat)) {
+		if answers := route.path == "/chat/sessions/:id/questions/:question" || route.path == "/chat/sessions/:id/terminal"; answers != (policy.also != "") || (answers && (policy.also != models.CapabilityAI || policy.capability != models.CapabilityChat)) {
 			t.Errorf("%s %s needs %q and %q", route.method, route.path, policy.capability, policy.also)
 		}
 	}

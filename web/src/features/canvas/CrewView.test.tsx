@@ -1,7 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClaudeTranscript, HarnessAgentRun, HarnessRun, HarnessRunDetail, SafeSessionRecord } from '../../lib/types';
 import { approval, task } from '../harness/testData';
+import { frontTab, useSessionWindow } from '../ai-session/terminalSessions';
+import { ChatsContext } from '../chat/chatSessions';
+import { chat, question } from '../chat/testData';
 import type { HarnessSessionRow } from '../sessions/agentSessions';
 import { CrewView } from './CrewView';
 
@@ -89,6 +92,20 @@ describe('CrewView', () => {
 		expect(onOpenSession).toHaveBeenLastCalledWith('session-1');
 		fireEvent.click(screen.getByRole('button', { name: 'Build notification' }));
 		expect(onOpenSession).toHaveBeenLastCalledWith('terminal:conv-1');
+	});
+
+	it('puts the chat of a card that asks in Needs you, and opens its window', async () => {
+		records.value = [{ id: 'chat-a', workspaceId: 'ws', provider: 'claude', intent: 'chat', requestedBranch: 'main', state: 'running', startedAt: ago(5), lastKnownAt: ago(0), live: true }];
+		const onOpenSession = vi.fn();
+		const crew = (state: 'asking' | 'answering') => <ChatsContext.Provider value={[chat('a', { title: 'Fix the retry', state, question: state === 'asking' ? question('q1') : undefined })]}><CrewView workspaceId="ws" checkoutBranch="main" onOpenSession={onOpenSession} /></ChatsContext.Provider>;
+		const shown = render(crew('asking'));
+		await screen.findByText('Needs you: allow it to edit plan.md');
+		expect(cardsIn('Needs you')).toContain('Fix the retry, chat, Needs you');
+		fireEvent.click(screen.getByRole('button', { name: 'Fix the retry' }));
+		expect(onOpenSession).not.toHaveBeenCalled();
+		expect(frontTab(renderHook(() => useSessionWindow()).result.current)).toBe('chat-a');
+		shown.rerender(crew('answering'));
+		expect(cardsIn('Working')).toContain('Fix the retry, chat, Running');
 	});
 
 	it('says what each empty column means', async () => {

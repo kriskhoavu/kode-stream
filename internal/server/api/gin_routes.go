@@ -204,8 +204,8 @@ func policyForRoute(route routeSpec) (routePolicy, bool) {
 	case "chat":
 		// A list of chats is personal, so reading one needs the capability too.
 		policy.capability = models.CapabilityChat
-		// An answer lets the agent work on the checkout, as a terminal session does.
-		if strings.HasSuffix(route.path, "/questions/:question") {
+		// An answer lets the agent work on the checkout, as a terminal session does. The terminal of a chat is such a session.
+		if strings.HasSuffix(route.path, "/questions/:question") || strings.HasSuffix(route.path, "/terminal") {
 			policy.also = models.CapabilityAI
 		}
 	case "chat-tools":
@@ -350,6 +350,7 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodGet, "/ai/session-records", "ai", protectedRoute, ginHTTPHandler(a.aiSessions.aiSessionRecords)},
 		{http.MethodPost, "/items/:id/ai-sessions", "ai", protectedRoute, ginHTTPHandler(a.aiSessions.launchAISession)},
 		{http.MethodPost, "/items/:id/ai-sessions/embedded", "ai", protectedRoute, ginHTTPHandler(a.aiSessions.startEmbeddedAISession)},
+		{http.MethodPost, "/items/:id/ai-sessions/prompt", "ai", protectedRoute, ginHTTPHandler(a.aiSessions.cardPrompt)},
 		{http.MethodPost, "/workspaces/:id/ai-sessions", "ai", protectedRoute, ginHTTPHandler(a.aiSessions.launchWorkspaceAISession)},
 		{http.MethodPost, "/workspaces/:id/ai-sessions/embedded", "ai", protectedRoute, ginHTTPHandler(a.aiSessions.startEmbeddedWorkspaceAISession)},
 		{http.MethodGet, "/workspaces/:id/claude-transcripts", "ai", protectedRoute, ginHTTPHandler(a.aiSessions.claudeTranscripts)},
@@ -409,6 +410,7 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodPost, "/chat/sessions/:id/stop", "chat", protectedRoute, a.chat.route(a.chat.stop)},
 		{http.MethodPost, "/chat/sessions/:id/questions/:question", "chat", protectedRoute, a.chat.route(a.chat.answer)},
 		{http.MethodPut, "/chat/sessions/:id/level", "chat", protectedRoute, a.chat.route(a.chat.setLevel)},
+		{http.MethodPost, "/chat/sessions/:id/terminal", "chat", protectedRoute, a.chat.route(a.chat.openTerminal)},
 		{http.MethodGet, "/chat/sessions/:id/turns", "chat", protectedRoute, a.chat.route(a.chat.turns)},
 		{http.MethodGet, "/chat/sessions/:id/events", "chat", protectedRoute, a.chat.route(a.chat.events)},
 		{http.MethodGet, "/chat/sessions/:id/timeline", "chat", protectedRoute, a.chat.route(a.chat.timeline)},

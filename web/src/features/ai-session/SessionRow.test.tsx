@@ -52,9 +52,4 @@ describe('SessionRow', () => {
 		act(() => { setSessionActivity('one', '\u2733 Fix the retry test'); });
 		expect(screen.getByText('Fix the retry test')).toBeInTheDocument();
 	});
-
-	it('has a place for what the agent needs from the person', () => {
-		render(<SessionRow record={record} needs="approve the command" />);
-		expect(screen.getByText('Needs you: approve the command')).toBeInTheDocument();
-	});
 });

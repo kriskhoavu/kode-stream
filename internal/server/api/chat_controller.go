@@ -68,6 +68,10 @@ func respondChat(w http.ResponseWriter, status int, data any, err error) {
 		fail(http.StatusForbidden, "forbidden", "")
 	case errors.Is(err, chat.ErrNoCheckout):
 		fail(http.StatusConflict, "no_checkout", "")
+	case errors.Is(err, chat.ErrTerminalOpen):
+		fail(http.StatusConflict, "terminal_open", "Close that terminal, then try again.")
+	case errors.Is(err, chat.ErrNotOnCheckout):
+		fail(http.StatusConflict, "not_on_checkout", "Choose a level above Read only and send a message first.")
 	case errors.Is(err, chat.ErrQuestionClosed):
 		fail(http.StatusConflict, "question_closed", "")
 	case errors.Is(err, chat.ErrOtherWorkspace):
@@ -249,6 +253,12 @@ func (a *chatController) setLevel(w http.ResponseWriter, r *http.Request) {
 	}
 	changed, err := a.chats.SetLevel(r.Context(), chatOwner(r), r.PathValue("id"), input.Level)
 	respondChat(w, http.StatusOK, changed, err)
+}
+
+// openTerminal resumes the chat's conversation in an embedded terminal. The answer's `terminal` names it.
+func (a *chatController) openTerminal(w http.ResponseWriter, r *http.Request) {
+	opened, err := a.chats.OpenTerminal(r.Context(), chatOwner(r), r.PathValue("id"))
+	respondChat(w, http.StatusOK, opened, err)
 }
 
 func (a *chatController) turns(w http.ResponseWriter, r *http.Request) {

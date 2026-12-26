@@ -388,6 +388,13 @@ p.chat-task-text { white-space: pre-wrap; }
 .chat-level-menu .workspace-menu-item { min-height: 46px; }
 .chat-level-menu .workspace-menu-item small { white-space: normal; }
 .chat-level-menu .workspace-menu-item:disabled { background: transparent; opacity: .62; }
+.chat-more .chat-level-button { padding: 0 6px; color: var(--muted); }
+
+/* A terminal holds the conversation, so this stands in place of the composer. */
+.chat-terminal { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: calc(12px * var(--radius-scale)); background: var(--surface-2); color: var(--text); }
+.chat-terminal > svg { flex: none; color: var(--info); }
+.chat-terminal p { flex: 1 1 240px; margin: 0; font-size: 13px; line-height: 1.5; }
+.chat-terminal span { display: block; color: var(--muted); font-size: 12px; }
 .primary.chat-send { flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; }
 .primary.chat-send.is-stop { background: var(--text); color: var(--surface); box-shadow: none; }
 

@@ -9,7 +9,8 @@ import { openEmbeddedSession, showSessionWindow } from '../ai-session/terminalSe
 vi.mock('./TerminalSessionDetail', () => ({
 	TerminalSessionDetail: ({ row, onResumed }: { row: TerminalSessionRow; onResumed?: (result: unknown) => void }) => <div data-testid="mock-transcript" data-session={row.transcript.sessionId}><button type="button" onClick={() => onResumed?.({ session: { id: 'resumed-1' } })}>Continue here</button></div>
 }));
-vi.mock('../ai-session/terminalSessions', () => ({
+vi.mock('../ai-session/terminalSessions', async (original) => ({
+	...await original<typeof import('../ai-session/terminalSessions')>(),
 	openEmbeddedSession: vi.fn(),
 	showSessionWindow: vi.fn(),
 	useSessionPlace: () => ({ place: 'docked', activity: 'Reading the retry tests' })

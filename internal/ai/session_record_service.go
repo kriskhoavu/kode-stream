@@ -93,6 +93,10 @@ func (s *Service) SessionRecordsContext(ctx context.Context, workspaceID, branch
 			_, liveErr := s.embedded.Get(record.ID)
 			live = liveErr == nil && (record.State == StateStarting || record.State == StateRunning)
 		}
+		if isChatRecord(record.ID) {
+			// A chat has no terminal. The server that runs its turn writes the record, and the next one closes it.
+			live = record.State == StateRunning
+		}
 		views = append(views, SessionRecordView{SessionRecord: record, Live: live})
 	}
 	return views, nil

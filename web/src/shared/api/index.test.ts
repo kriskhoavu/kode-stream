@@ -150,6 +150,13 @@ describe('shared api facade', () => {
 		await expect(api.patchCanvasPlacements('layout', [])).rejects.toMatchObject({ name: 'ApiError', code: 'placement_conflict', nodeIds: ['plan:1'], status: 409 });
 	});
 
+	it('asks for the first message of a chat on a card', async () => {
+		const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+		vi.stubGlobal('fetch', fetchMock);
+		await api.cardPrompt('item/one', { provider: 'claude', contextMode: 'card_context' });
+		expect(fetchMock).toHaveBeenCalledWith('/api/items/item%2Fone/ai-sessions/prompt', expect.objectContaining({ method: 'POST', body: '{"provider":"claude","contextMode":"card_context"}' }));
+	});
+
 	it('sends the Session removal, changes, and diff requests', async () => {
 		const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
 		vi.stubGlobal('fetch', fetchMock);

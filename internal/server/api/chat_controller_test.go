@@ -224,7 +224,7 @@ func TestNoChatRouteAnswersWithoutTheCapability(t *testing.T) {
 			}
 		}
 	}
-	if routes != 18 {
-		t.Fatalf("%d chat routes, want 18", routes)
+	if routes != 19 {
+		t.Fatalf("%d chat routes, want 19", routes)
 	}
 }

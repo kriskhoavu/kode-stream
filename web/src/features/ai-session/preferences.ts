@@ -8,7 +8,7 @@ export function readAISessionPreference(): AISessionLaunchInput | null {
     const value = readPreference<Partial<AISessionLaunchInput> | null>(storageKey, (input) => input && typeof input === 'object' ? input as Partial<AISessionLaunchInput> : null, null);
     if (!value || typeof value.provider !== 'string' || !value.provider || typeof value.terminal !== 'string' || !value.terminal) return null;
     if (value.contextMode !== 'workspace_only' && value.contextMode !== 'card_context') return null;
-		if (value.surface !== undefined && value.surface !== 'external' && value.surface !== 'embedded') return null;
+		if (value.surface !== undefined && value.surface !== 'external' && value.surface !== 'embedded' && value.surface !== 'chat') return null;
     return {
 			provider: value.provider,
 			terminal: value.terminal,

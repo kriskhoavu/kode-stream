@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../shared/api';
+import { chat } from '../chat/testData';
 import { AISessionLaunchDialog } from './AISessionLaunchDialog';
 
 vi.mock('../../shared/api', () => ({ api: {
-  aiSettings: vi.fn(), aiCapabilities: vi.fn(), aiProviderCapabilities: vi.fn(), aiPresets: vi.fn(), aiSessionEligibility: vi.fn(), launchAISession: vi.fn(), launchWorkspaceAISession: vi.fn(), startEmbeddedAISession: vi.fn(), startEmbeddedWorkspaceAISession: vi.fn(), jiraIssue: vi.fn()
+  aiSettings: vi.fn(), aiCapabilities: vi.fn(), aiProviderCapabilities: vi.fn(), aiPresets: vi.fn(), aiSessionEligibility: vi.fn(), launchAISession: vi.fn(), launchWorkspaceAISession: vi.fn(), startEmbeddedAISession: vi.fn(), startEmbeddedWorkspaceAISession: vi.fn(), jiraIssue: vi.fn(), cardPrompt: vi.fn(), createChat: vi.fn(), sendChatMessage: vi.fn()
 } }));
 
 function mockOptions(cardContextAvailable = true) {
@@ -82,6 +83,46 @@ describe('AISessionLaunchDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open session' }));
     await waitFor(() => expect(api.launchAISession).toHaveBeenCalledWith('snapshot', { provider: 'codex', terminal: 'terminal', contextMode: 'workspace_only', surface: 'external', presetId: 'implementation-plan', promptDraft: 'Create a plan', selectedSkills: undefined, selectedAgents: undefined }));
   });
+
+	const withClaude = () => {
+		mockOptions();
+		vi.mocked(api.aiSettings).mockResolvedValue({ defaultProvider: 'claude', defaultTerminal: 'terminal', providers: { codex: { enabled: true, executable: 'codex', args: [] }, claude: { enabled: true, executable: 'claude', args: [] } }, terminals: {} });
+		vi.mocked(api.aiCapabilities).mockResolvedValue(['codex', 'claude'].map((id) => ({ id, kind: 'provider' as const, detected: true, configured: true, executable: id })));
+		vi.mocked(api.cardPrompt).mockResolvedValue({ workspaceId: 'w1', itemKey: 'KS-1', prompt: 'The card is at plans/KS-1. Create a plan' });
+		vi.mocked(api.createChat).mockResolvedValue(chat('c1'));
+		vi.mocked(api.sendChatMessage).mockResolvedValue(chat('c1', { state: 'answering' }));
+	};
+
+	it('offers a chat for Claude Code and a terminal for every provider', async () => {
+		withClaude();
+		const onChatStarted = vi.fn();
+		const onLaunched = vi.fn();
+		render(<AISessionLaunchDialog itemId="item-1" onClose={vi.fn()} onLaunched={onLaunched} onChatStarted={onChatStarted} />);
+		fireEvent.click(await screen.findByRole('radio', { name: /^Chat/ }));
+		fireEvent.change(screen.getByLabelText('AI provider'), { target: { value: 'codex' } });
+		expect(screen.queryByRole('radio', { name: /^Chat/ })).not.toBeInTheDocument();
+		expect(screen.getByRole('radio', { name: 'Embedded terminal' })).toBeChecked();
+		fireEvent.change(screen.getByLabelText('AI provider'), { target: { value: 'claude' } });
+		expect(screen.getByRole('radio', { name: /^Chat/ })).toBeChecked();
+		// A chat needs no terminal of the machine, but it needs a message.
+		fireEvent.click(screen.getByLabelText(/workspace only/i));
+		fireEvent.change(screen.getByLabelText('Prompt'), { target: { value: '' } });
+		expect(screen.getByText(/A chat starts with a message/)).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Open session' })).toBeDisabled();
+		fireEvent.click(screen.getByLabelText(/selected card/i));
+		fireEvent.click(screen.getByRole('button', { name: 'Open session' }));
+		await waitFor(() => expect(onChatStarted).toHaveBeenCalledWith(chat('c1', { state: 'answering' }), expect.objectContaining({ provider: 'claude', surface: 'chat', contextMode: 'card_context' })));
+		expect(api.createChat).toHaveBeenCalledWith({ workspaceId: 'w1', itemKey: 'KS-1', level: 'ask' });
+		expect(api.sendChatMessage).toHaveBeenCalledWith('c1', 'The card is at plans/KS-1. Create a plan');
+		expect(onLaunched).not.toHaveBeenCalled();
+	});
+
+	it('offers no chat where its opener shows none', async () => {
+		withClaude();
+		render(<AISessionLaunchDialog itemId="item-1" preference={{ provider: 'claude', terminal: 'terminal', contextMode: 'card_context', surface: 'chat' }} onClose={vi.fn()} onLaunched={vi.fn()} />);
+		expect(await screen.findByRole('radio', { name: 'Embedded terminal' })).toBeChecked();
+		expect(screen.queryByRole('radio', { name: /^Chat/ })).not.toBeInTheDocument();
+	});
 
 	it('opens on the first preset when the saved one is no longer offered', async () => {
 		mockOptions();

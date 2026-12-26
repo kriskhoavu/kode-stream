@@ -8,6 +8,7 @@ import { TranscriptTurns, type TranscriptInsert } from '../ai-session/Transcript
 import { ChatComposer } from './ChatComposer';
 import { ChatFileSheet } from './ChatFileSheet';
 import { chatLevel } from './chatLevels';
+import { ChatTerminalNote } from './ChatTerminalNote';
 import { chatNotice, shownTurns, stoppedText } from './conversation';
 import type { TaskStream } from './TaskCard';
 import { linkLines, questionCards, taskCards } from './timeline';
@@ -46,7 +47,7 @@ export function ChatConversation({ view, workspaces, stream, focus }: { view: Ch
 		<div className="chat-dock">
 			{conversation.status === 'offline' && <p className="chat-problem" role="status">The connection to the server is lost. The page tries again.</p>}
 			{problem && <p className="chat-problem is-error" role="alert"><strong>{problem.text}</strong>{problem.hint && ` ${problem.hint}`}</p>}
-			<ChatComposer value={view.draft} onChange={view.write} onSend={() => void view.send()} onStop={() => void view.stop()} state={conversation.chat?.state} busy={busy} started={!empty} linked={Boolean(link)} level={view.level} focus={focus} />
+			{chat?.terminal ? <ChatTerminalNote chat={chat} terminal={chat.terminal} onError={view.failed} /> : <ChatComposer value={view.draft} onChange={view.write} onSend={() => void view.send()} onStop={() => void view.stop()} state={conversation.chat?.state} busy={busy} started={!empty} linked={Boolean(link)} level={view.level} terminal={view.terminal} focus={focus} />}
 		</div>
 		{view.file && link && <ChatFileSheet workspace={link} path={view.file} onClose={view.closeFile} />}
 		<Announcer live={live} asking={conversation.chat?.state === 'asking'} stopped={conversation.stops.length} />

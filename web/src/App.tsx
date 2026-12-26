@@ -15,6 +15,7 @@ import { useQuickSwitcher } from './features/search/hooks';
 import { useAppSettings } from './features/settings/appSettings';
 import { applyTheme, bandOf } from './app/theme';
 import { SessionWindow } from './features/ai-session/SessionWindow';
+import { ChatsContext } from './features/chat/chatSessions';
 import { readStringPreference, writePreference } from './shared/preferences/store';
 import { RuntimeContextProvider } from './app/runtimeCapabilities';
 import { ToastProvider } from './components/Toasts';
@@ -134,6 +135,7 @@ export function App() {
 
   return (
     <RuntimeContextProvider value={runtimeContext}>
+    <ChatsContext.Provider value={chats.list}>
     <ToastProvider>
     <div className={shellClasses} ref={leftNav.shellRef} style={navResizable ? leftNav.style : undefined}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
@@ -289,6 +291,7 @@ export function App() {
 		<SessionWindow workspaces={workspaces} chat={chatOn ? { chats, pageChatId: onChat ? route.chatId : undefined, onOpenPage: (chatId) => navigate({ name: 'chat', chatId }), onOpenItem: (itemId, view) => navigate({ name: 'item', itemId, view }) } : undefined} />
     </div>
     </ToastProvider>
+    </ChatsContext.Provider>
     </RuntimeContextProvider>
   );
 }

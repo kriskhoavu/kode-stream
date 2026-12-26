@@ -33,7 +33,7 @@ The read model returns the result path before the first run. A missing result sh
 
 [live] `E2EQualityPanel` lists plan runbooks before wiki journeys, filters cards, shows result metadata, opens evidence through the guarded file API and launches through `AISessionLaunchDialog`. Evidence: `web/src/features/e2e-testing/E2EQualityPanel.tsx:16`.
 
-[live] An E2E launch fixes the runbook and result path in the prompt, requires a discovered `e2e-testing` capability and sends its resolved identifier. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:68`.
+[live] An E2E launch fixes the runbook and result path in the prompt, requires a discovered `e2e-testing` capability and sends its resolved identifier. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:76`.
 
 Knowledge shows the Quality side panel only on pages under the E2E bucket. Evidence: `web/src/pages/KnowledgePage.tsx:32`.
 

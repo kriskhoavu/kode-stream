@@ -75,6 +75,31 @@ func (a *aiController) startEmbeddedWorkspaceAISession(w http.ResponseWriter, r 
 	writeEmbeddedLaunchError(w, err)
 }
 
+// cardPrompt says what a chat on a card starts with: the text that a terminal of the same input would get.
+func (a *aiController) cardPrompt(w http.ResponseWriter, r *http.Request) {
+	if a.aiSessions == nil {
+		writeError(w, http.StatusServiceUnavailable, "AI sessions are unavailable")
+		return
+	}
+	var input appaisession.EmbeddedInput
+	if !decodeLimitedJSON(w, r, &input, maxAIMutationBodyBytes, true) {
+		return
+	}
+	if !validEmbeddedInput(input) {
+		writeError(w, http.StatusBadRequest, "AI launch input exceeds the allowed limits")
+		return
+	}
+	if !a.authorizeItemWorkspace(w, r, r.PathValue("id")) {
+		return
+	}
+	result, err := a.aiSessions.CardPrompt(r.PathValue("id"), input)
+	if err == nil {
+		writeJSON(w, http.StatusOK, result)
+		return
+	}
+	writeEmbeddedLaunchError(w, err)
+}
+
 func writeEmbeddedLaunchError(w http.ResponseWriter, err error) {
 	var launchErr *appaisession.LaunchError
 	if !errors.As(err, &launchErr) {

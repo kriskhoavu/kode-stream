@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { api } from '../../shared/api';
@@ -14,6 +14,9 @@ import type { HarnessSessionRow } from '../sessions/agentSessions';
 import { focusAgent, harnessRunGlyph, sessionGlyph, sessionTitle, startedAgents } from '../sessions/SessionCard';
 import { formatAge, isSessionLive } from '../sessions/sessionDisplay';
 import { providerLabel } from '../ai-session/providerDisplay';
+import { cardChatsMovedEvent, chatIdOf, showSessionWindow } from '../ai-session/terminalSessions';
+import { chatTitle } from '../chat/chatDisplay';
+import { ChatsContext, chatNeed, useChatOf } from '../chat/chatSessions';
 import { transcriptActive } from '../workstream/useItemSessions';
 import { useHarnessSessions } from './CanvasSessionsView';
 import './crew.css';
@@ -43,6 +46,8 @@ export function CrewView({ workspaceId, checkoutBranch, onOpenSession, onOpenHar
 	const harness = useHarnessSessions(workspaceId, true);
 	const { controller } = harness;
 	const records = useSessionRecords(workspaceId, checkoutBranch);
+	const chats = useContext(ChatsContext);
+	const chatOf = useChatOf();
 	const transcripts = useTranscripts(workspaceId, checkoutBranch);
 	const now = Date.now();
 
@@ -63,7 +68,8 @@ export function CrewView({ workspaceId, checkoutBranch, onOpenSession, onOpenHar
 			const at = Date.parse(record.lastKnownAt || record.startedAt);
 			if (!live && !recent(at)) return undefined;
 			const id = interactiveSession({ record, workspaceName: '', checkoutBranch: checkoutBranch ?? '' }).id;
-			return { id, column: live ? 'working' : 'recent', at, costUsd: 0, done: sessionGlyph(record).status === 'done', node: <SessionCrewCard record={record} checkoutBranch={checkoutBranch} onOpen={onOpenSession} /> };
+			const status = sessionGlyph(record, chatOf(record)).status;
+			return { id, column: status === 'waiting' ? 'needs' : live ? 'working' : 'recent', at, costUsd: 0, done: status === 'done', node: <SessionCrewCard record={record} checkoutBranch={checkoutBranch} onOpen={onOpenSession} /> };
 		});
 		const conversations = (transcripts ?? []).map((transcript): Card | undefined => {
 			const active = transcriptActive(transcript, now);
@@ -73,7 +79,7 @@ export function CrewView({ workspaceId, checkoutBranch, onOpenSession, onOpenHar
 			return { id, column: active ? 'working' : 'recent', at, costUsd: 0, done: false, node: <ConversationCard transcript={transcript} active={active} onOpen={() => onOpenSession(id)} /> };
 		});
 		return [...runs, ...sessions, ...conversations].filter((card): card is Card => Boolean(card)).sort((a, b) => b.at - a.at);
-	}, [harness.rows, controller, records, transcripts, checkoutBranch, workspaceId, onOpenSession, onOpenHarnessRun, now]);
+	}, [harness.rows, controller, records, chats, transcripts, checkoutBranch, workspaceId, onOpenSession, onOpenHarnessRun, now]);
 
 	const loading = records === undefined || transcripts === undefined || (controller.state.status?.enabled && harness.rows === undefined);
 	const count = (column: Column) => cards.filter((card) => card.column === column).length;
@@ -152,13 +158,16 @@ function RunCard({ row, gates, costUsd, decisions, onApprove, onReject, onOpen, 
 }
 
 function SessionCrewCard({ record, checkoutBranch, onOpen }: { record: SafeSessionRecord; checkoutBranch?: string; onOpen: (sessionId: string) => void }) {
-	const glyph = sessionGlyph(record);
+	const chat = useChatOf()(record);
+	const isChat = chatIdOf(record) !== undefined;
+	const glyph = sessionGlyph(record, chat);
+	const needs = chatNeed(chat);
 	const live = isSessionLive(record);
-	const title = sessionTitle({ record, workspaceName: '', checkoutBranch: checkoutBranch ?? '' });
-	return <article className="crew-card" data-status={glyph.status} aria-label={`${title}, interactive, ${glyph.label}`}>
-		<CardHead status={glyph.status} tone={providerTone(record.provider)} title={title} at={formatAge(live ? record.startedAt : record.lastKnownAt || record.startedAt)} onOpen={() => onOpen(record.id)}
-			kind={<><em>Interactive · {providerLabel(record.provider)}</em>{record.requestedBranch && <code>{record.requestedBranch}</code>}</>} />
-		<p className="crew-card-doing" data-live={live || undefined}>{live ? `${glyph.label} in Kode Stream` : glyph.label}</p>
+	const title = isChat ? chatTitle(chat) : sessionTitle({ record, workspaceName: '', checkoutBranch: checkoutBranch ?? '' });
+	return <article className="crew-card" data-status={glyph.status} aria-label={`${title}, ${isChat ? 'chat' : 'interactive'}, ${glyph.label}`}>
+		<CardHead status={glyph.status} tone={providerTone(record.provider)} title={title} at={formatAge(live ? record.startedAt : record.lastKnownAt || record.startedAt)} onOpen={() => { if (isChat) showSessionWindow(record); else onOpen(record.id); }}
+			kind={<><em>{isChat ? 'Chat' : 'Interactive'} · {providerLabel(record.provider)}</em>{record.requestedBranch && <code>{record.requestedBranch}</code>}</>} />
+		<p className="crew-card-doing" data-live={live || undefined}>{needs ? `Needs you: ${needs}` : live ? `${glyph.label} in Kode Stream` : glyph.label}</p>
 	</article>;
 }
 
@@ -186,10 +195,12 @@ function useSessionRecords(workspaceId: string, branch?: string): SafeSessionRec
 	useEffect(() => {
 		const controller = new AbortController();
 		setRecords(undefined);
-		api.aiSessionRecords(workspaceId, branch, controller.signal)
+		const read = () => void api.aiSessionRecords(workspaceId, branch, controller.signal)
 			.then((result) => { if (!controller.signal.aborted) setRecords(result); })
-			.catch(() => { if (!controller.signal.aborted) setRecords([]); });
-		return () => controller.abort();
+			.catch(() => { if (!controller.signal.aborted) setRecords((held) => held ?? []); });
+		read();
+		window.addEventListener(cardChatsMovedEvent, read);
+		return () => { controller.abort(); window.removeEventListener(cardChatsMovedEvent, read); };
 	}, [workspaceId, branch]);
 	return records;
 }

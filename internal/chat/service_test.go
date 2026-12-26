@@ -137,6 +137,8 @@ type fixture struct {
 	spaces fakeWorkspaces
 	tasks  *fakeTasks
 	claude *fakeClaudeSessions
+	// sessions is nil in a test that needs no list of sessions.
+	sessions *fakeSessions
 	// repository is the store of service.
 	repository chat.Repository
 	service    *chat.Service
@@ -161,7 +163,11 @@ func newFixture(t *testing.T) *fixture {
 
 // server is a server on the fixture's store. mayEdit is its AI capability.
 func (f *fixture) server(mayEdit bool) *chat.Service {
-	service := chat.New(chat.Dependencies{Repository: f.repository, Engine: f.engine, Transcripts: f.engine.transcripts, Root: filepath.Join(f.dir, "chats"), MayEdit: mayEdit,
+	var sessions chat.Sessions
+	if f.sessions != nil {
+		sessions = f.sessions
+	}
+	service := chat.New(chat.Dependencies{Repository: f.repository, Sessions: sessions, Engine: f.engine, Transcripts: f.engine.transcripts, Root: filepath.Join(f.dir, "chats"), MayEdit: mayEdit,
 		Workspaces: f.spaces, Library: fakeLibrary{}, Tasks: f.tasks, ClaudeSessions: f.claude, ToolsURL: "http://127.0.0.1:1",
 		Settings: func() (chat.EngineSettings, error) { return chat.EngineSettings{TurnsTogether: 2}, nil }})
 	f.t.Cleanup(func() { service.Close(5 * time.Second) })

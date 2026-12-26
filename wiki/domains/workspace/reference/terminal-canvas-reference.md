@@ -39,7 +39,7 @@ lastVerified: 2026-12-17
 <!-- chunkId: workspace-terminal-canvas-reference-session -->
 <!-- keywords: idempotency key, branch mismatch, interrupted, binding -->
 
-[live] A launch carries workspace, plan, expected branch, observed commit and one idempotency key. Just before start, the server rereads the checkout and returns `terminal_branch_mismatch` on a mismatch. One key starts at most one process. Evidence: `internal/ai/session_record_service.go:247`, `internal/server/api/ai_controller.go:87`.
+[live] A launch carries workspace, plan, expected branch, observed commit and one idempotency key. Just before start, the server rereads the checkout and returns `terminal_branch_mismatch` on a mismatch. One key starts at most one process. Evidence: `internal/ai/session_record_service.go:251`, `internal/server/api/ai_controller.go:112`.
 
 - A record holds workspace and plan references, provider, bounded intent, branch, commit, timestamps, state and exit code. It never holds prompts, arguments, environment, grants, input, output, credentials or buffers.
 - Live bindings, channel grants and xterm instances stay in memory. Startup marks a record without a binding `interrupted`.

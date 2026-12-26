@@ -13,7 +13,9 @@ import { AgentChip, providerLabel } from '../ai-session/providerDisplay';
 import { SessionLifecycle } from '../ai-session/SessionLifecycle';
 import { SessionRow } from '../ai-session/SessionRow';
 import { TranscriptTurns } from '../ai-session/TranscriptTurns';
-import { openEmbeddedSession, showSessionWindow } from '../ai-session/terminalSessions';
+import { chatIdOf, openEmbeddedSession, showSessionWindow } from '../ai-session/terminalSessions';
+import { chatTitle } from '../chat/chatDisplay';
+import { chatNeed, useChatOf } from '../chat/chatSessions';
 import { sessionGlyph } from '../sessions/SessionCard';
 import { formatAge } from '../sessions/sessionDisplay';
 import { transcriptActive, type ItemAgents } from './useItemSessions';
@@ -43,6 +45,7 @@ export function claudeConversationOf(record: SafeSessionRecord): string | undefi
 const stop = (event: MouseEvent | PointerEvent) => event.stopPropagation();
 
 export function AgentCluster({ agents, title, onOpen }: { agents?: ItemAgents; title: string; onOpen: (focus: AgentFocus) => void }) {
+	const chatOf = useChatOf();
 	const live = agents?.live ?? [];
 	const active = (agents?.transcripts ?? []).filter((transcript) => transcriptActive(transcript));
 	const shown = live.slice(0, CLUSTER_LIMIT);
@@ -54,7 +57,7 @@ export function AgentCluster({ agents, title, onOpen }: { agents?: ItemAgents; t
 		</button>;
 	}
 	return <span className="agent-cluster" role="group" aria-label={`Agents on ${title}`}>
-		{shown.map((record) => <button key={record.id} type="button" className="agent-cluster-chip" aria-label={`Open the running ${providerLabel(record.provider)} session`} title={`${providerLabel(record.provider)} · ${sessionGlyph(record).label} · started ${formatAge(record.startedAt)}`} onPointerDown={stop} onClick={(event) => { stop(event); showSessionWindow(record); }}>
+		{shown.map((record) => <button key={record.id} type="button" className="agent-cluster-chip" aria-label={chatIdOf(record) === undefined ? `Open the running ${providerLabel(record.provider)} session` : chatNeed(chatOf(record)) ? 'Open the Claude chat that needs you' : 'Open the running Claude chat'} title={`${providerLabel(record.provider)} · ${sessionGlyph(record, chatOf(record)).label} · started ${formatAge(record.startedAt)}`} onPointerDown={stop} onClick={(event) => { stop(event); showSessionWindow(record); }}>
 			<AgentChip live />
 		</button>)}
 		{external.map((transcript) => <button key={transcript.sessionId} type="button" className="agent-cluster-chip" aria-label="Open the Claude Code conversation active in your terminal" title={`Claude Code · active in your terminal · ${formatAge(transcript.lastActiveAt)}`} onPointerDown={stop} onClick={(event) => { stop(event); onOpen({ kind: 'transcript', id: transcript.sessionId }); }}>
@@ -68,6 +71,7 @@ export function AgentsTab({ itemId, agents, focus, onFocus, onError, harnessRun,
 	const [earlierOpen, setEarlierOpen] = useState(false);
 	const [message, setMessage] = useState('');
 	const [ownMode, setOwnMode] = useState<AgentsMode>('run');
+	const chatOf = useChatOf();
 	const selected = agentFocusKey(focus);
 	const live = agents?.live ?? [];
 	const transcripts = agents?.transcripts ?? [];
@@ -96,7 +100,7 @@ export function AgentsTab({ itemId, agents, focus, onFocus, onError, harnessRun,
 		</AgentGroup>}
 		{ended.length > 0 && <section className="agents-group">
 			<button type="button" className="agents-group-toggle" aria-expanded={earlierOpen} onClick={() => setEarlierOpen((open) => !open)}><ChevronRight size={13} /> Earlier <span>{ended.length}</span></button>
-			{earlierOpen && <ul>{ended.map((record) => <AgentRow key={record.id} selected={selected === `session:${record.id}`} chip={<AgentChip />} title={providerLabel(record.provider)} meta={[sessionGlyph(record).label, formatAge(record.startedAt), record.requestedBranch]} onClick={() => onFocus({ kind: 'session', id: record.id })} />)}</ul>}
+			{earlierOpen && <ul>{ended.map((record) => <AgentRow key={record.id} selected={selected === `session:${record.id}`} chip={<AgentChip />} title={chatIdOf(record) === undefined ? providerLabel(record.provider) : `${providerLabel(record.provider)} · ${chatTitle(chatOf(record))}`} meta={[sessionGlyph(record).label, formatAge(record.startedAt), record.requestedBranch]} onClick={() => { if (chatIdOf(record) === undefined) onFocus({ kind: 'session', id: record.id }); else showSessionWindow(record); }} />)}</ul>}
 		</section>}
 		</>}
 	</section>;

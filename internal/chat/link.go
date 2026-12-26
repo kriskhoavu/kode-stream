@@ -141,6 +141,10 @@ func (s *Service) applyLink(ctx context.Context, owner, id string, workspace Wor
 	if err != nil || event == nil {
 		return nil, false, err
 	}
+	if before != "" {
+		// The chat left its card with the workspace.
+		s.dropRecord(id)
+	}
 	s.mu.Lock()
 	turn := s.turns[id]
 	s.mu.Unlock()

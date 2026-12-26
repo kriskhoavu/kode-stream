@@ -13,6 +13,8 @@ export interface ConversationView extends Conversation {
 	/** The chat continues a Claude session whose text cannot be read, because the session is not in the list. */
 	historyMissing: boolean;
 	loadOlder: () => void;
+	/** Reads the text again, after something else than the chat wrote it. */
+	readAgain: () => void;
 }
 
 /** Follows one chat: its text from the transcript, and its running turn from the stream. */
@@ -22,6 +24,7 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 	const [status, setStatus] = useState<ConversationView['status']>('loading');
 	const [historyMissing, setHistoryMissing] = useState(false);
 	const reading = useRef(false);
+	const readLast = useRef<() => void>(undefined);
 	// The Claude session that the held turns came from. A cursor counts the entries of one transcript, so an older page
 	// comes from where the first page came from.
 	const readFrom = useRef<string>(undefined);
@@ -59,6 +62,7 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 				if (!signal.aborted && type === 'loaded') again();
 			}
 		};
+		readLast.current = () => void read('loaded');
 		const receive = (event: ChatEvent) => {
 			const before = held.current;
 			apply(event);
@@ -125,7 +129,9 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 		}).catch(() => undefined).finally(() => { reading.current = false; });
 	}, [apply, chatId]);
 
-	return { ...view, status, historyMissing, loadOlder };
+	const readAgain = useCallback(() => { if (!held.current.live) readLast.current?.(); }, []);
+
+	return { ...view, status, historyMissing, loadOlder, readAgain };
 }
 
 /** The last page of a Claude session, or nothing for a session that is not in the list. */

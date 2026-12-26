@@ -38,6 +38,8 @@ type Dependencies struct {
 	Tasks Tasks
 	// ToolsURL is where a turn's process calls the chat tools, on loopback. Empty gives a turn no chat tools.
 	ToolsURL string
+	// Sessions is nil where nothing lists agent sessions. Its chats get no session record and no terminal.
+	Sessions Sessions
 	// Settings reads the AI settings for each turn.
 	Settings func() (EngineSettings, error)
 	// Root holds one directory per chat.
@@ -56,6 +58,7 @@ type Service struct {
 	claude      ClaudeSessions
 	tasks       Tasks
 	toolsURL    string
+	sessions    Sessions
 	settings    func() (EngineSettings, error)
 	root        string
 	mayEdit     bool
@@ -80,7 +83,7 @@ func New(deps Dependencies) *Service {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{repository: deps.Repository, engine: deps.Engine, transcripts: deps.Transcripts, workspaces: deps.Workspaces, library: deps.Library, claude: deps.ClaudeSessions, tasks: deps.Tasks, toolsURL: deps.ToolsURL, settings: deps.Settings, root: deps.Root, mayEdit: deps.MayEdit, now: now, turnTimeout: turnTimeout, questionTimeout: questionTimeout, turns: map[string]*liveTurn{}, started: make(chan struct{}), stop: func() {}}
+	return &Service{repository: deps.Repository, engine: deps.Engine, transcripts: deps.Transcripts, workspaces: deps.Workspaces, library: deps.Library, claude: deps.ClaudeSessions, tasks: deps.Tasks, toolsURL: deps.ToolsURL, sessions: deps.Sessions, settings: deps.Settings, root: deps.Root, mayEdit: deps.MayEdit, now: now, turnTimeout: turnTimeout, questionTimeout: questionTimeout, turns: map[string]*liveTurn{}, started: make(chan struct{}), stop: func() {}}
 }
 
 // Start marks the turns that the last stop of the server cut, and keeps the transcripts from the engine's clean-up.
@@ -184,7 +187,7 @@ func (s *Service) List(ctx context.Context, owner string) ([]Chat, error) {
 		return nil, err
 	}
 	for i := range chats {
-		chats[i] = s.withQuestion(s.withLevel(withLink(withTranscript(chats[i]), known)))
+		chats[i] = s.withTerminal(s.withQuestion(s.withLevel(withLink(withTranscript(chats[i]), known))))
 	}
 	return chats, s.withTasks(ctx, owner, chats)
 }
@@ -201,7 +204,7 @@ func (s *Service) Get(ctx context.Context, owner, id string) (Chat, error) {
 		}
 		chat = withLink(chat, known)
 	}
-	chats := []Chat{s.withQuestion(s.withLevel(withTranscript(chat)))}
+	chats := []Chat{s.withTerminal(s.withQuestion(s.withLevel(withTranscript(chat))))}
 	err = s.withTasks(ctx, owner, chats)
 	return chats[0], err
 }
@@ -258,12 +261,16 @@ func (s *Service) Delete(ctx context.Context, owner, id string) error {
 	if err != nil {
 		return err
 	}
+	if err := s.checkTerminal(chat); err != nil {
+		return err
+	}
 	if err := errors.Join(removeTranscript(chat), s.removeOwnTranscripts(chat)); err != nil {
 		return fmt.Errorf("the chat's transcript was not removed: %w", err)
 	}
 	if err := os.RemoveAll(s.directory(id)); err != nil {
 		return fmt.Errorf("the chat's directory was not removed: %w", err)
 	}
+	s.dropRecord(id)
 	return s.repository.Delete(ctx, owner, id)
 }
 
