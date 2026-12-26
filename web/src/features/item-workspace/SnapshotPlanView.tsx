@@ -47,16 +47,16 @@ export function SnapshotPlanView({ plan, side }: { plan: ItemDetail; side?: Reac
 	}, [plan.id, commit]);
 
 	return (
-		<div className={side ? 'branch-review-grid snapshot-plan has-side' : 'branch-review-grid snapshot-plan'} aria-label={`Plan on ${plan.branch}, read only`}>
-			<aside className="branch-review-files" aria-label="Plan files">
+		<div className={side ? 'snapshot-plan has-side' : 'snapshot-plan'} aria-label={`Plan on ${plan.branch}, read only`}>
+			<aside className="snapshot-plan-files" aria-label="Plan files">
 				<h2>Files</h2>
 				{flattenFiles(files).map((node) => <button key={node.id} type="button" className={file?.id === node.id ? 'active' : ''} onClick={() => void open(node)}><FileText size={14} /> {node.path}</button>)}
 				{!loading && files.length === 0 && <span>No committed files found.</span>}
 			</aside>
-			<main className="branch-review-preview" aria-label="Plan file preview">
+			<main className="snapshot-plan-preview" aria-label="Plan file preview">
 				{error && <div className="operation-notice error" role="alert">{error}</div>}
 				{loading && <div className="drawer-empty" role="status">Loading file…</div>}
-				{!loading && file && <><div className="branch-review-file-heading"><strong>{file.path}</strong><span>Read only · {plan.branch}</span></div><ContentViewer file={file} content={file.content} /></>}
+				{!loading && file && <><div className="snapshot-plan-file-heading"><strong>{file.path}</strong><span>Read only · {plan.branch}</span></div><ContentViewer file={file} content={file.content} /></>}
 			</main>
 			{side}
 		</div>

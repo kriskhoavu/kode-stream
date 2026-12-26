@@ -53,7 +53,7 @@ func (s *Service) SearchItem(ctx context.Context, itemID string, request models.
 		return emptyResponse(), apperrors.ErrItemNotFound
 	}
 	if item.SourceMode == "snapshot" {
-		return emptyResponse(), appitem.ErrSnapshotReviewOnly
+		return emptyResponse(), appitem.ErrSnapshotUnavailable
 	}
 	workspace, ok, err := s.registry.Get(item.WorkspaceID)
 	if err != nil {

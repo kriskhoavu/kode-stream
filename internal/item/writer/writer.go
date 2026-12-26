@@ -10,29 +10,22 @@ import (
 	"kode-stream/internal/filesystem/content"
 	"kode-stream/internal/filesystem/guardedwrite"
 	"kode-stream/internal/filesystem/writeguard"
-	gitadapter "kode-stream/internal/git"
 	"kode-stream/internal/item/index"
 	"kode-stream/internal/workspace/registry"
 	"kode-stream/internal/workspace/scanner"
 )
 
 type Writer struct {
-	files          *fileaccess.Access
-	scanner        *scanner.Scanner
-	index          itemindex.Repository
-	registry       registry.Repository
-	snapshotReader func(models.WorkspaceConfig, models.ItemDetail) scanner.SourceReader
+	files    *fileaccess.Access
+	scanner  *scanner.Scanner
+	index    itemindex.Repository
+	registry registry.Repository
 }
 
 var ErrMetadataRevisionRequired = errors.New("expected metadata revision is required")
 
 func New(files *fileaccess.Access, scan *scanner.Scanner, idx itemindex.Repository, reg registry.Repository) *Writer {
-	return &Writer{
-		files: files, scanner: scan, index: idx, registry: reg,
-		snapshotReader: func(workspace models.WorkspaceConfig, item models.ItemDetail) scanner.SourceReader {
-			return scanner.NewGitTreeSourceReader(workspace.Path, item.Commit, gitadapter.New())
-		},
-	}
+	return &Writer{files: files, scanner: scan, index: idx, registry: reg}
 }
 
 func (w *Writer) SaveMarkdown(workspace models.WorkspaceConfig, item models.ItemDetail, input models.FileSaveInput) (models.WriteResult, error) {

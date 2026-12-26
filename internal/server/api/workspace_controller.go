@@ -197,8 +197,8 @@ func (a *workspaceController) loadWorkstreamBranch(w http.ResponseWriter, r *htt
 		writeError(w, http.StatusNotFound, "workspace not found")
 		return
 	}
-	if errors.Is(err, appworkstream.ErrBranchReviewRequired) {
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "branch_review_required"})
+	if errors.Is(err, appworkstream.ErrNotCheckoutBranch) {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "not_checkout_branch"})
 		return
 	}
 	respond(w, result, err)
@@ -219,26 +219,6 @@ func (a *workspaceController) loadWorkstreamCheckout(w http.ResponseWriter, r *h
 	result, err := a.workstream.LoadCheckoutContext(r.Context(), r.PathValue("id"), input.Force)
 	if errors.Is(err, apperrors.ErrWorkspaceNotFound) {
 		writeError(w, http.StatusNotFound, "workspace not found")
-		return
-	}
-	respond(w, result, err)
-}
-
-func (a *workspaceController) loadBranchReview(w http.ResponseWriter, r *http.Request) {
-	var input models.WorkstreamBranchLoadInput
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
-		return
-	}
-	result, err := a.workstream.ReviewBranchContext(r.Context(), r.PathValue("id"), input)
-	if errors.Is(err, apperrors.ErrWorkspaceNotFound) {
-		writeError(w, http.StatusNotFound, "workspace not found")
-		return
-	}
-	if errors.Is(err, appworkstream.ErrReviewMatchesCheckout) {
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "review_matches_checkout"})
 		return
 	}
 	respond(w, result, err)

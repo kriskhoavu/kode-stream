@@ -81,7 +81,7 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] A server with sign-in turns off terminal, AI session, Git, write, host, verification, workspace registration and chat for every role. Evidence: `internal/system/runtime_config.go:50`.
 
-[live] So a server with sign-in serves no chat: every route under `/api/chat` answers 403, reads included, and the left nav lists none. A chat runs on the Claude Code sign-in of whoever runs the server. Evidence: `internal/system/runtime_config.go:58`, `internal/server/api/gin_routes.go:203`. See [[workspace-chat]].
+[live] So a server with sign-in serves no chat: every route under `/api/chat` answers 403, reads included, and the left nav lists none. A chat runs on the Claude Code sign-in of whoever runs the server. Evidence: `internal/system/runtime_config.go:58`, `internal/server/api/gin_routes.go:202`. See [[workspace-chat]].
 
 [live] A viewer reads only. An editor gets every capability but `system`. An admin gets every capability. Evidence: `internal/system/runtime_config.go:154`.
 
@@ -91,11 +91,11 @@ Every child still runs as the server's user in the server's container. It reads 
 | editor | `read`, `harness`           | No editor: everyone is an admin      |
 | admin  | `read`, `harness`, `system` | Every capability, minus `KS_DISABLE` |
 
-[live] The route policy is the only gate, on every server, with and without sign-in. Each protected route declares one capability. A route whose capability is off for the person answers 403 "<capability> is off for you on this server". Evidence: `internal/server/api/gin_routes.go:164`, `internal/server/api/auth.go:62`.
+[live] The route policy is the only gate, on every server, with and without sign-in. Each protected route declares one capability. A route whose capability is off for the person answers 403 "<capability> is off for you on this server". Evidence: `internal/server/api/gin_routes.go:163`, `internal/server/api/auth.go:62`.
 
-[live] The host routes (`select-directory`, `select-file`, `open-path` and `PUT /system/config-paths`) need `host`. Adding, importing and removing a workspace need `workspace_registration`. Evidence: `internal/server/api/gin_routes.go:143`, `internal/server/api/gin_routes.go:153`.
+[live] The host routes (`select-directory`, `select-file`, `open-path` and `PUT /system/config-paths`) need `host`. Adding, importing and removing a workspace need `workspace_registration`. Evidence: `internal/server/api/gin_routes.go:142`, `internal/server/api/gin_routes.go:152`.
 
-[live] `read` covers a person's own saved filters and recent items, which are stored per user. A viewer saves and deletes their own, and never another person's. Evidence: `internal/server/api/gin_routes.go:212`, `internal/navigation/navigation_controller.go:27`.
+[live] `read` covers a person's own saved filters and recent items, which are stored per user. A viewer saves and deletes their own, and never another person's. Evidence: `internal/server/api/gin_routes.go:211`, `internal/navigation/navigation_controller.go:27`.
 
 [live] `/api/state` reports the signed-in person, their role and their capabilities, and no mode. The UI hides the controls a capability turns off. Evidence: `internal/server/api/transport_controller.go:52`, `internal/server/api/transport_controller.go:60`.
 
@@ -107,11 +107,11 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] `KS_ALLOWED_REMOTES` lists the remotes an admin may add as hosted workspaces, beside the workspaces file. An entry is the HTTP or HTTPS URL of a host, an owner, a Bitbucket Data Center project or one repository, and it holds every repository below it at a whole path part. The server refuses any other remote, an entry it cannot parse stops start, and an empty list adds nothing. Evidence: `internal/workspace/hosted/allowed.go:30`, `internal/workspace/hosted/allowed.go:54`, `internal/server/server.go:289`.
 
-[live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:179`, `internal/workspace/hosted/manager.go:91`, `internal/workspace/hosted/manager.go:141`, `internal/workspace/hosted/manager.go:212`.
+[live] Only an admin adds or removes such a workspace: the three `/api/hosted-workspaces` routes declare `system`, with sign-in and without. The server answers 202 and clones in the background, and the list reports `cloning`, `ready` or `failed`. The workspace is hosted, follows the remote's default branch unless one is named, and is fetched again at each start from its record in the store. One whose remote left the list keeps its record and is not fetched. A removal deletes the record and the checkout, and the server refuses to remove a workspace the file declares. Evidence: `internal/server/api/gin_routes.go:178`, `internal/workspace/hosted/manager.go:91`, `internal/workspace/hosted/manager.go:141`, `internal/workspace/hosted/manager.go:212`.
 
 [live] The workspaces file declares each Jira site once in `integrations.jira`, under an id: type, base URL, account and the token's variable. A workspace's `jira` names an integration and its own project, or holds a whole connection of its own. A workspace an admin adds may use an integration: the request names it (`jiraIntegration`) and a project key (`jiraProjectKey`), and the server takes every other field from the file. The route refuses a body with any other field, so a browser sets no Jira host and no token variable. The list shows each integration by its id and host, never its token variable. At each start an added workspace follows its integration, and has no Jira once the file declares that integration no more. Evidence: `internal/workspace/hosted/file.go:35`, `internal/workspace/hosted/file.go:134`, `internal/workspace/hosted/jira.go:54`, `internal/server/api/hosted_controller.go:35`, `internal/workspace/hosted/manager.go:109`.
 
-[live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:171`, `internal/workstream/workstream_service.go:99`.
+[live] A hosted workspace's `folders` are its sources, `plans` when the file names none. Each folder may set `planBranches`, by default `harness/*` and `feature/*`. **Refresh** fetches `origin`, so the board shows plans on `origin/feature/*` as soon as they are pushed. Configure workspace shows the sources and the declared harness settings read only. Evidence: `internal/workspace/hosted/file.go:171`, `internal/workstream/workstream_service.go:98`.
 
 [live] The workspaces file also declares a workspace's `jira` connection and its `knowledge` setting. The server writes both to the registry at each start, so the file is their only source. The connection names the token's environment variable, and a `jira` harness source polls nothing without it. Evidence: `internal/workspace/hosted/file.go:60`, `internal/workspace/hosted/sync.go:105`, `internal/harness/adapters/scout/jira/jira.go:39`.
 
@@ -121,7 +121,7 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] A hosted workspace takes what a server with sign-in takes, on every server: no terminal, AI session, chat, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:137`, `internal/server/api/auth.go:67`.
 
-[live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace or linking a chat to one answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:292`, `internal/chat/link.go:118`, `internal/workspace/registry/registry.go:45`, `internal/server/api/response_helpers.go:54`.
+[live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace or linking a chat to one answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:257`, `internal/chat/link.go:118`, `internal/workspace/registry/registry.go:45`, `internal/server/api/response_helpers.go:54`.
 
 [[platform-harness]] explains how the harness runs there. `deploy/headless-harness.md` is the operator procedure.
 

@@ -23,7 +23,7 @@ lastVerified: 2026-12-15
 - **Remove from Canvas** hides the placement. Automatic placement does not bring it back.
 - **Search Canvas nodes** finds a title, identifier, branch or session state. **Fit Canvas to view** recovers off-screen nodes.
 
-To inspect another branch, use [[workspace-branch-review-workflows]].
+To read a plan on another branch, use [[workspace-other-branch-workflows]].
 
 ## Launch A Session
 <!-- chunkId: workspace-terminal-canvas-workflows-launch -->

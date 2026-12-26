@@ -21,7 +21,7 @@ lastVerified: 2026-12-23
 
 Each chip is its own button. Clicking it opens that agent and never previews or drags the card. Documentation cards have no chips. Evidence: `web/src/features/workstream/PlanCard.tsx:105`.
 
-[live] A card whose request came from one of the person's chats has a chat mark. It opens that chat. A chat is no agent of the card, so it has no chip. Evidence: `web/src/features/workstream/PlanCard.tsx:106`, `web/src/pages/WorkstreamPage.tsx:104`. See [[workspace-chat]].
+[live] A card whose request came from one of the person's chats has a chat mark. It opens that chat. A chat is no agent of the card, so it has no chip. Evidence: `web/src/features/workstream/PlanCard.tsx:106`, `web/src/pages/WorkstreamPage.tsx:103`. See [[workspace-chat]].
 
 ## Agents Tab And Agent Pane
 <!-- chunkId: workspace-card-agent-sessions-drawer -->

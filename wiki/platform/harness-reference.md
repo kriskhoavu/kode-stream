@@ -171,7 +171,7 @@ Codex runs `codex exec --json`, with its sandbox in place of the permission mode
 <!-- chunkId: platform-harness-reference-api -->
 <!-- keywords: capability, event stream, last-event-id, transcript -->
 
-[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability, and the review session needs `terminal`. Evidence: `internal/server/api/gin_routes.go:190`, `internal/server/api/gin_routes.go:195`.
+[live] Board routes live under `/api/harness`. Reads need the read capability. Changes need the `harness` capability, and the review session needs `terminal`. Evidence: `internal/server/api/gin_routes.go:189`, `internal/server/api/gin_routes.go:194`.
 
 | Route                                                | Behavior                                                                                                                                     |
 |------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|

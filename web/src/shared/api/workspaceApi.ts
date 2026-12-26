@@ -1,4 +1,4 @@
-import type { HostedWorkspaceEntry, HostedWorkspaceInput, HostedWorkspaces, WorkstreamBranchLoadResult, ReviewedPlanImportInput, JiraConnection, JiraConnectionTest, JiraIssueState, WorkspaceConfig, WorkspaceCreateResult, WorkspaceInput, WorkspaceHealth, WorkspaceImportPreview, WorkspaceImportRequest, WorkspaceImportResult, SourceStructureSettings, ScanResult, WorkspaceRuntimeConfig, SourceSettingsResult, WriteResult } from '../../lib/types';
+import type { HostedWorkspaceEntry, HostedWorkspaceInput, HostedWorkspaces, WorkstreamBranchLoadResult, JiraConnection, JiraConnectionTest, JiraIssueState, WorkspaceConfig, WorkspaceCreateResult, WorkspaceInput, WorkspaceHealth, WorkspaceImportPreview, WorkspaceImportRequest, WorkspaceImportResult, SourceStructureSettings, ScanResult, WorkspaceRuntimeConfig, SourceSettingsResult, WriteResult } from '../../lib/types';
 import { ApiError, maxSSEBufferBytes, maxSSETotalBytes, ApiResponseError, request, stringField, readJSONResponse, parseSSEMessage } from './http';
 import { normalizeWorkspace, normalizeWorkspaceImportPreview, normalizeWorkspaceImportResult, isWorkspaceCreateResult, normalizeWorkstreamBranchLoadResult, normalizeWorkspaceHealth } from './normalize';
 
@@ -100,14 +100,6 @@ export const workspaceApi = {
 		request<WorkstreamBranchLoadResult>(`/api/workspaces/${encodeURIComponent(workspaceId)}/workstream/checkout`, {
 			method: 'POST', body: JSON.stringify(input), signal
 		}, !signal).then(normalizeWorkstreamBranchLoadResult),
-	loadBranchReview: (workspaceId: string, input: { branch: string; force?: boolean }, signal?: AbortSignal) =>
-		request<WorkstreamBranchLoadResult>(`/api/workspaces/${encodeURIComponent(workspaceId)}/reviews/branch`, {
-			method: 'POST', body: JSON.stringify(input), signal
-		}, !signal).then(normalizeWorkstreamBranchLoadResult),
-	importReviewedPlan: (workspaceId: string, input: ReviewedPlanImportInput) =>
-		request<WriteResult>(`/api/workspaces/${encodeURIComponent(workspaceId)}/reviews/import`, {
-			method: 'POST', body: JSON.stringify(input)
-		}),
   workspaceHealth: (workspaceId: string, signal?: AbortSignal) => request<WorkspaceHealth>(`/api/workspaces/${workspaceId}/health`, { signal }, !signal).then(normalizeWorkspaceHealth),
   sourceStructure: (workspaceId: string, directory: string) =>
     request<SourceSettingsResult>(`/api/workspaces/${workspaceId}/source-structure?directory=${encodeURIComponent(directory)}`),

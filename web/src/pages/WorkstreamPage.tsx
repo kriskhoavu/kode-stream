@@ -44,7 +44,7 @@ import { PlanCard } from '../features/workstream/PlanCard';
 import { chatTitle } from '../features/chat/chatDisplay';
 import { PlanPreviewDrawer } from '../features/workstream/plan-drawer/PlanPreviewDrawer';
 
-export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = statusOrder, focusedItemId, focusedSessionId, onOpenPlan, onOpenHarnessRun, onWorkspacesChanged, onOpenWorkspaces, onOpenReview, chats, onOpenChat }: {
+export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = statusOrder, focusedItemId, focusedSessionId, onOpenPlan, onOpenHarnessRun, onWorkspacesChanged, onOpenWorkspaces, chats, onOpenChat }: {
   workspace?: WorkspaceConfig;
   refreshKey: number;
   visibleStatuses?: ItemStatus[];
@@ -54,7 +54,6 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
   onOpenHarnessRun?: (runId: string) => void;
   onWorkspacesChanged: () => void | Promise<void>;
   onOpenWorkspaces?: () => void;
-  onOpenReview?: () => void;
   /** The person's chats, which mark the cards of the tasks they created. */
   chats?: Chat[];
   onOpenChat?: (chatId: string) => void;
@@ -340,7 +339,6 @@ export function WorkstreamPage({ workspace, refreshKey, visibleStatuses = status
         {workspace && (
           <div className="workspace-context" aria-label="Workspace context">
             <BranchCheckoutPicker workspaceId={workspace.id} currentCheckoutBranch={currentBranch} branches={branchOptions} gitStatus={workspaceGitStatus} ariaLabel="Select checkout branch" listboxLabel="Checkout branches" onSwitched={async () => { await checkout.loadCheckout(true); await onWorkspacesChanged(); }} planScope={{ value: planScope, counts: { checkout: checkoutItems.length, all: boardItems.length }, onChange: setPlanScope }} />
-            {onOpenReview && <button className="secondary" type="button" onClick={onOpenReview}>Review branch</button>}
           </div>
         )}
         </div>

@@ -34,7 +34,7 @@ A URL with credentials is never persisted. Deleting a managed clone requires the
 <!-- chunkId: workspace-lifecycle-reference-import -->
 <!-- keywords: preview, candidate key, registry yaml, scan failed -->
 
-[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:294`.
+[live] Import reads an absolute local path to a current-schema `.yaml` or `.yml` registry file. Preview never writes. Evidence: `internal/workspace/workspace_import_service.go:225`, `internal/server/api/gin_routes.go:293`.
 
 | Method | Path                             | Purpose                                      |
 |--------|----------------------------------|----------------------------------------------|
@@ -69,7 +69,7 @@ A proposal stays a preview until saved. Item creation uses the saved path patter
 <!-- chunkId: workspace-lifecycle-reference-mutations -->
 <!-- keywords: save, revert, commit, recovery hint, audit -->
 
-[live] Item save and revert, and guarded fetch, pull, push, commit and branch switch, record an audit status of `success`, `blocked` or `failed`. A Git result reports `ok` or `partial`, and may require a refresh or carry a recovery hint. Evidence: `internal/item/item_service.go:165`, `internal/common/models/git.go:95`, `internal/common/models/audit.go:7`.
+[live] Item save and revert, and guarded fetch, pull, push, commit and branch switch, record an audit status of `success`, `blocked` or `failed`. A Git result reports `ok` or `partial`, and may require a refresh or carry a recovery hint. Evidence: `internal/item/item_service.go:163`, `internal/common/models/git.go:95`, `internal/common/models/audit.go:7`.
 
 | Outcome   | Meaning                                           |
 |-----------|---------------------------------------------------|

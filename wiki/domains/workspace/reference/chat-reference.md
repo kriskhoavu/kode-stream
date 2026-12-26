@@ -26,7 +26,7 @@ lastVerified: 2026-12-23
 <!-- chunkId: workspace-chat-reference-routes -->
 <!-- keywords: chat api, sessions, messages, stop, turns -->
 
-[live] Every route is under `/api` and needs the capability `chat`, reads included. Evidence: `internal/server/api/gin_routes.go:203`, `internal/server/api/gin_routes.go:400`.
+[live] Every route is under `/api` and needs the capability `chat`, reads included. Evidence: `internal/server/api/gin_routes.go:202`, `internal/server/api/gin_routes.go:397`.
 
 | Route                                  | Takes                                      | Answers                                                                           |
 |----------------------------------------|--------------------------------------------|-----------------------------------------------------------------------------------|
@@ -351,9 +351,9 @@ Evidence: `internal/chat/service.go:221`, `internal/chat/service.go:266`, `inter
 <!-- chunkId: workspace-chat-reference-not-supported -->
 <!-- keywords: second engine, message search, start by api, shared chat, sign-in -->
 
-[live] No route starts a task or decides a gate for a chat: a person does it through the harness routes. No route searches the text of chats, uploads a file or shares a chat. The engine is Claude Code, and no setting chooses another. A server with sign-in serves none of these routes. Evidence: `internal/server/api/gin_routes.go:400`, `internal/server/chat.go:33`, `internal/system/runtime_config.go:58`.
+[live] No route starts a task or decides a gate for a chat: a person does it through the harness routes. No route searches the text of chats, uploads a file or shares a chat. The engine is Claude Code, and no setting chooses another. A server with sign-in serves none of these routes. Evidence: `internal/server/api/gin_routes.go:397`, `internal/server/chat.go:33`, `internal/system/runtime_config.go:58`.
 
-[live] No route writes to a Claude session, renames it or deletes it, and none lists a session of another CLI. Evidence: `internal/server/api/gin_routes.go:413`, `internal/server/api/gin_routes.go:414`.
+[live] No route writes to a Claude session, renames it or deletes it, and none lists a session of another CLI. Evidence: `internal/server/api/gin_routes.go:410`, `internal/server/api/gin_routes.go:411`.
 
 ## Known conflicts
 <!-- chunkId: workspace-chat-reference-known-conflicts -->
@@ -362,7 +362,7 @@ Evidence: `internal/chat/service.go:221`, `internal/chat/service.go:266`, `inter
 - "The MCP server lists only the tools a turn may use." It lists all eight. `--allowedTools` leaves the two task tools out where the harness is off. Evidence: `internal/chat/chattools/chattools.go:125`.
 - "The route check keeps a chat out of a hosted workspace." That check reads the workspace or the item in a route's path, and a chat's routes name neither. The chat service refuses the link itself, and it treats a hosted link in the store as no link. Evidence: `internal/server/api/auth.go:75`, `internal/chat/link.go:118`, `internal/chat/link.go:197`, `internal/server/chat_library.go:66`.
 - "`get_task` reads any task of the workspace." It reads the tasks this chat created, in whatever workspace each was created.
-- "The claude-transcripts routes and the claude-sessions routes give one list." They do not. `/api/workspaces/{id}/claude-transcripts` lists one workspace's conversations for the cards and needs `ai`. `/api/chat/claude-sessions` lists every folder's and needs `chat`. Evidence: `internal/server/api/gin_routes.go:352`, `internal/server/api/gin_routes.go:413`.
+- "The claude-transcripts routes and the claude-sessions routes give one list." They do not. `/api/workspaces/{id}/claude-transcripts` lists one workspace's conversations for the cards and needs `ai`. `/api/chat/claude-sessions` lists every folder's and needs `chat`. Evidence: `internal/server/api/gin_routes.go:349`, `internal/server/api/gin_routes.go:410`.
 - "Kode Stream never resumes a Claude session in place." A chat does not. **Continue here** on a card does, in a terminal. See [[workspace-card-agent-sessions-reference]]. Evidence: `internal/ai/ai_embedded_service.go:186`.
 
 ## Related pages

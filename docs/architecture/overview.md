@@ -124,7 +124,6 @@ framework request objects, so their tests need no server.
 | `web/src/pages/ItemWorkspacePage.tsx`  | Files, preview, editor, diff, metadata, Jira, Git tools    |
 | `web/src/pages/WorkstreamExplorer.tsx` | Embedded tree, file editor, content search, inspector      |
 | `web/src/pages/CanvasPage.tsx`         | Agent Space: the Sessions view and the Canvas              |
-| `web/src/pages/BranchReviewPage.tsx`   | Read-only plans and files from a pinned non-checkout ref   |
 | `web/src/pages/KnowledgePage.tsx`      | Knowledge: wiki pages and the link graph                   |
 | `web/src/pages/SettingsPage.tsx`       | Defaults, storage, AI and harness settings                 |
 | `web/src/features/*`                   | Feature modules                                            |
@@ -195,7 +194,7 @@ Answer a chat message
   -> save the state and the usage; the text stays in Claude Code's transcript
 ```
 
-Branch Review, plan import and the shared workspace mutation lock are in the
+Plans on other branches and the shared workspace mutation lock are in the
 [checkout reference](../../wiki/domains/workspace/reference/branch-context-reference.md). Wiki taxonomy is in the
 [taxonomy reference](../../wiki/domains/knowledge/reference/wiki-taxonomy-reference.md).
 

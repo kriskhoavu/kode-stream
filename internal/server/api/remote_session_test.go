@@ -491,7 +491,7 @@ func TestTheManifestWalkWithAValidSession(t *testing.T) {
 		}
 		walked++
 	}
-	if walked != 188 {
+	if walked != 186 {
 		t.Fatalf("walked %d routes", walked)
 	}
 	if closed != closedRouteCount {

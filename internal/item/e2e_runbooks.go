@@ -26,7 +26,7 @@ func (s *Service) E2ERunbooks(id string) (models.E2ERunbookList, []string, error
 		return models.E2ERunbookList{}, nil, err
 	}
 	if item.SourceMode == "snapshot" {
-		return models.E2ERunbookList{}, nil, ErrSnapshotReviewOnly
+		return models.E2ERunbookList{}, nil, ErrSnapshotUnavailable
 	}
 	root, err := pathguard.ResolveExisting(workspace.Path, item.ItemPath)
 	if err != nil {

@@ -91,13 +91,6 @@ export interface WorkstreamBranchLoadResult {
   items: ItemSummary[];
 }
 
-export interface ReviewedPlanImportInput {
-	sourceBranch: string;
-	expectedCommit: string;
-	expectedCheckoutBranch: string;
-	itemId: string;
-}
-
 export interface ItemMetadataUpdateInput {
 	expectedRevision?: string;
   title?: string;

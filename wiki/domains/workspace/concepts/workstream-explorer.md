@@ -24,7 +24,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-workstream-explorer-one-surface -->
 <!-- keywords: board, status column, item workspace, drag -->
 
-[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:9`, `web/src/features/item-workspace/PlanWorkspace.tsx:97`.
+[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:97`.
 
 Cards group by workflow status. Dragging a card between columns does the same as the explicit status control.
 
@@ -50,7 +50,7 @@ The tree loads directories lazily and offers Git state, path search, scoped cont
 <!-- chunkId: workspace-workstream-explorer-preview -->
 <!-- keywords: markdown, image, html sandbox, source fallback -->
 
-[live] One content viewer serves Workstream, Item Workspace, Explorer, Knowledge, Branch Review and verification evidence. Evidence: `web/src/features/content-viewer/ContentViewer.tsx:15`.
+[live] One content viewer serves Workstream, Item Workspace, Explorer, Knowledge, the page of a plan on another branch and verification evidence. Evidence: `web/src/features/content-viewer/ContentViewer.tsx:15`.
 
 It picks a safe view for Markdown, structured text, images, HTML and source. Large or unsupported content falls back to source. Repository content never runs in the app.
 
@@ -58,23 +58,23 @@ It picks a safe view for Markdown, structured text, images, HTML and source. Lar
 <!-- chunkId: workspace-workstream-explorer-left-nav -->
 <!-- keywords: navigation, sidebar, chats, manage workspaces, drawer -->
 
-[live] The left nav has a **Workspace** section with Workstream, Agent Space and Knowledge, then **Chats** where the server serves chats, then **Manage Workspaces**. It folds to icons, and the browser keeps that choice. A person drags its right edge to make it between 232 and 520 px wide, and a double click on the edge gives the usual 272 px back. The browser keeps the width. The drawer of a narrow window has its own width. Settings opens from the user menu. Evidence: `web/src/app/AppNavigation.tsx:35`, `web/src/App.tsx:99`, `web/src/App.tsx:207`, `web/src/app/useLeftNavWidth.ts:9`, `web/src/App.tsx:142`.
+[live] The left nav has a **Workspace** section with Workstream, Agent Space and Knowledge, then **Chats** where the server serves chats, then **Manage Workspaces**. It folds to icons, and the browser keeps that choice. A person drags its right edge to make it between 232 and 520 px wide, and a double click on the edge gives the usual 272 px back. The browser keeps the width. The drawer of a narrow window has its own width. Settings opens from the user menu. Evidence: `web/src/app/AppNavigation.tsx:35`, `web/src/App.tsx:98`, `web/src/App.tsx:206`, `web/src/app/useLeftNavWidth.ts:9`, `web/src/App.tsx:141`.
 
 [live] A drag all the way in collapses a side panel, as its collapse button does, and a drag out opens it again. The panel collapses when the pointer passes the half between its collapsed width and its narrowest width. A collapsed panel keeps the width that it had. This holds for the left nav, the files panel and the inspector of the explorer and of an item's page, and the Workbench beside the Canvas. Evidence: `web/src/components/usePanelResize.ts:33`, `web/src/app/useLeftNavWidth.ts:20`, `web/src/features/workstream-explorer/useExplorerPanels.ts:30`, `web/src/features/canvas/CanvasWorkbench.tsx:172`.
 
-[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:106`, `web/src/App.tsx:146`.
+[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:105`, `web/src/App.tsx:145`.
 
 ## Not supported
 <!-- chunkId: workspace-workstream-explorer-not-supported -->
 <!-- keywords: standalone explorer, snapshot mutation, global branch selector -->
 
-[live] A standalone `/explorer` route, and a global branch snapshot that changes operational reads. Evidence: `web/src/app/router.ts:9`, `internal/search/search_service_test.go:61`.
+[live] A standalone `/explorer` route, and a global branch snapshot that changes operational reads. Evidence: `web/src/app/router.ts:8`, `internal/search/search_service_test.go:61`.
 
 ## Known conflicts
 <!-- chunkId: workspace-workstream-explorer-known-conflicts -->
 <!-- keywords: kanban, explorer route, branches route -->
 
-- "Kode Stream has Kanban, Explorer, Items and Branches pages." The pages are Workstream, Knowledge, Agent Space, Chat, Workspaces and Settings. Explorer lives inside Item Workspace. Other branches open in Branch Review.
+- "Kode Stream has Kanban, Explorer, Items and Branches pages." The pages are Workstream, Knowledge, Agent Space, Chat, Workspaces and Settings. Explorer lives inside Item Workspace. A plan on another branch opens on the plan page, read only.
 
 ## Related pages
 

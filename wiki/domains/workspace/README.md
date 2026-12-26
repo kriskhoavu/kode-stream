@@ -16,7 +16,7 @@ lastVerified: never
 
 | Topic                                           | Concept                                                                | Reference                                       |
 |-------------------------------------------------|------------------------------------------------------------------------|-------------------------------------------------|
-| Checkout and Branch Review                      | [[workspace-branch-context]], [[workspace-branch-review-workflows]]    | [[workspace-branch-context-reference]]          |
+| Checkout and other branches                     | [[workspace-branch-context]], [[workspace-other-branch-workflows]]     | [[workspace-branch-context-reference]]          |
 | Canvas                                          | [[workspace-terminal-canvas]], [[workspace-terminal-canvas-workflows]] | [[workspace-terminal-canvas-reference]]         |
 | Focus, session list and checkout changes        | [[workspace-session-focus]]                                            | [[workspace-session-focus-reference]]           |
 | Chat, its link, tools and requests              | [[workspace-chat]]                                                     | [[workspace-chat-reference]]                    |

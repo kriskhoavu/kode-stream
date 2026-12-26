@@ -46,7 +46,7 @@ The accepted settings say where items are found and how new item paths and field
 <!-- chunkId: workspace-lifecycle-safe-changes -->
 <!-- keywords: file save, revert, commit, audit history -->
 
-[live] File saves, reverts, commits, synchronization and branch switches go through workspace-aware services. No arbitrary filesystem or Git command runs. Evidence: `internal/item/item_service.go:165`, `internal/git/git_service.go:338`.
+[live] File saves, reverts, commits, synchronization and branch switches go through workspace-aware services. No arbitrary filesystem or Git command runs. Evidence: `internal/item/item_service.go:163`, `internal/git/git_service.go:338`.
 
 Dirty-tree and synchronization conflicts return recovery details. Workspace history records each outcome. Branch review is a separate read-only context: see [[workspace-branch-context]].
 

@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	apperrors "kode-stream/internal/common"
 	"kode-stream/internal/common/models"
 	fileaccess "kode-stream/internal/filesystem/content"
 	"kode-stream/internal/filesystem/fileid"
@@ -345,7 +344,7 @@ func TestSnapshotEditsAreReadOnly(t *testing.T) {
 	if !errors.Is(err, ErrSnapshotReadOnly) {
 		t.Fatalf("expected snapshot read-only error, got %v", err)
 	}
-	if _, _, err := service.E2ERunbooks("snapshot-item"); !errors.Is(err, ErrSnapshotReviewOnly) {
+	if _, _, err := service.E2ERunbooks("snapshot-item"); !errors.Is(err, ErrSnapshotUnavailable) {
 		t.Fatalf("snapshot E2E runbooks error = %v", err)
 	}
 	data, err := os.ReadFile(filepath.Join(root, "plans/platform/PM-013/README.md"))
@@ -354,195 +353,6 @@ func TestSnapshotEditsAreReadOnly(t *testing.T) {
 	}
 	if string(data) != "# Existing\n" {
 		t.Fatalf("existing checkout file was overwritten: %q", data)
-	}
-	_, err = service.ImportReviewedPlan(workspace.ID, models.ReviewedPlanImportInput{SourceBranch: "feature", ExpectedCommit: commit, ExpectedCheckoutBranch: "main", ItemID: "snapshot-item"})
-	if err == nil || !strings.Contains(err.Error(), "already exist") {
-		t.Fatalf("expected import conflict, got %v", err)
-	}
-}
-
-func TestImportReviewedPlanCopiesPinnedStructuredPlan(t *testing.T) {
-	root := newItemGitRepo(t)
-	writeItemGitFile(t, root, "README.md", "# Workspace\n")
-	writeItemGitFile(t, root, "plans/.keep", "")
-	itemGitCommit(t, root, "main")
-	itemGitRun(t, root, "switch", "-c", "feature")
-	writeItemGitFile(t, root, "plans/platform/PM-038/README.md", "# PM-038: Review import\n")
-	writeItemGitFile(t, root, "plans/platform/PM-038/plan.yaml", "plan:\n  status: draft\n")
-	itemGitCommit(t, root, "reviewed plan")
-	itemGitRun(t, root, "switch", "main")
-
-	git := gitadapter.New()
-	appState := storagetest.Open(t, git)
-	reg := appState.Workspaces
-	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	idx := appState.Items
-	ref, commit, err := git.ResolveBranch(root, "feature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "review-item", WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, Branch: "feature", BranchRef: ref, Commit: commit, SourceMode: "snapshot", Editable: false, Scope: "platform", Identifier: "PM-038", Title: "Review import", Status: models.StatusDraft, MetadataSource: "plan.yaml", ItemPath: "plans/platform/PM-038"}}
-	if err := idx.ReplaceWorkspaceBranch(workspace.ID, "feature", []models.ItemDetail{item}, models.BranchScanMetadata{Branch: "feature", Commit: commit, SourceMode: "snapshot", ScannedAt: time.Now().UTC()}); err != nil {
-		t.Fatal(err)
-	}
-	service := New(reg, idx, fileaccess.New(), itemwriter.New(fileaccess.New(), scanner.New(git), idx, reg), git)
-	ownershipLocked := make(chan struct{})
-	ownershipRelease := make(chan struct{})
-	go func() {
-		_ = git.WithWorkspaceMutation(root, func() error {
-			close(ownershipLocked)
-			<-ownershipRelease
-			return nil
-		})
-	}()
-	<-ownershipLocked
-	wrongWorkspaceDone := make(chan error, 1)
-	go func() {
-		_, importErr := service.ImportReviewedPlan("other-workspace", models.ReviewedPlanImportInput{SourceBranch: "feature", ExpectedCommit: commit, ExpectedCheckoutBranch: "main", ItemID: item.ID})
-		wrongWorkspaceDone <- importErr
-	}()
-	select {
-	case importErr := <-wrongWorkspaceDone:
-		if !errors.Is(importErr, apperrors.ErrItemNotFound) {
-			t.Fatalf("cross-workspace import error=%v", importErr)
-		}
-	case <-time.After(50 * time.Millisecond):
-		close(ownershipRelease)
-		t.Fatal("cross-workspace ownership check waited for the mutation lock")
-	}
-	close(ownershipRelease)
-	itemGitRun(t, root, "branch", "other")
-	itemGitRun(t, root, "switch", "other")
-	_, err = service.ImportReviewedPlan(workspace.ID, models.ReviewedPlanImportInput{SourceBranch: "feature", ExpectedCommit: commit, ExpectedCheckoutBranch: "main", ItemID: item.ID})
-	if !errors.Is(err, ErrReviewCheckoutMoved) {
-		t.Fatalf("expected checkout change rejection, got %v", err)
-	}
-	if _, statErr := os.Stat(filepath.Join(root, "plans/platform/PM-038")); !os.IsNotExist(statErr) {
-		t.Fatalf("changed-checkout import created target, err=%v", statErr)
-	}
-	itemGitRun(t, root, "switch", "main")
-	locked := make(chan struct{})
-	release := make(chan struct{})
-	go func() {
-		_ = git.WithWorkspaceMutation(root, func() error {
-			close(locked)
-			<-release
-			return nil
-		})
-	}()
-	<-locked
-	type importResult struct {
-		result models.WriteResult
-		err    error
-	}
-	done := make(chan importResult, 1)
-	go func() {
-		result, importErr := service.ImportReviewedPlan(workspace.ID, models.ReviewedPlanImportInput{SourceBranch: "feature", ExpectedCommit: commit, ExpectedCheckoutBranch: "main", ItemID: item.ID})
-		done <- importResult{result: result, err: importErr}
-	}()
-	select {
-	case outcome := <-done:
-		t.Fatalf("import completed while workspace mutation was locked: %v", outcome.err)
-	case <-time.After(50 * time.Millisecond):
-	}
-	if _, statErr := os.Stat(filepath.Join(root, "plans/platform/PM-038")); !os.IsNotExist(statErr) {
-		t.Fatalf("blocked import created target, err=%v", statErr)
-	}
-	close(release)
-	outcome := <-done
-	result, err := outcome.result, outcome.err
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.Item.Branch != "main" || result.Item.ItemPath != item.ItemPath {
-		t.Fatalf("import result=%+v", result.Item)
-	}
-	data, err := os.ReadFile(filepath.Join(root, "plans/platform/PM-038/README.md"))
-	if err != nil || string(data) != "# PM-038: Review import\n" {
-		t.Fatalf("imported README=%q err=%v", data, err)
-	}
-	current, _ := git.CurrentBranch(root)
-	if current != "main" {
-		t.Fatalf("import switched checkout to %q", current)
-	}
-}
-
-func TestImportReviewedPlanRejectsOccupiedTargetRootWithoutMatchingFiles(t *testing.T) {
-	root := newItemGitRepo(t)
-	writeItemGitFile(t, root, "plans/.keep", "")
-	itemGitCommit(t, root, "main")
-	itemGitRun(t, root, "switch", "-c", "feature")
-	writeItemGitFile(t, root, "plans/platform/PM-038/README.md", "# PM-038: Review import\n")
-	writeItemGitFile(t, root, "plans/platform/PM-038/plan.yaml", "plan:\n  status: draft\n")
-	itemGitCommit(t, root, "reviewed plan")
-	itemGitRun(t, root, "switch", "main")
-	writeItemGitFile(t, root, "plans/platform/PM-038/unrelated.txt", "preserve me\n")
-
-	git := gitadapter.New()
-	appState := storagetest.Open(t, git)
-	reg := appState.Workspaces
-	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	idx := appState.Items
-	ref, commit, err := git.ResolveBranch(root, "feature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	item := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "review-item", WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, Branch: "feature", BranchRef: ref, Commit: commit, SourceMode: "snapshot", Scope: "platform", Identifier: "PM-038", MetadataSource: "plan.yaml", ItemPath: "plans/platform/PM-038"}}
-	if err := idx.ReplaceWorkspaceBranch(workspace.ID, "feature", []models.ItemDetail{item}, models.BranchScanMetadata{Branch: "feature", Commit: commit, SourceMode: "snapshot", ScannedAt: time.Now().UTC()}); err != nil {
-		t.Fatal(err)
-	}
-	service := New(reg, idx, fileaccess.New(), itemwriter.New(fileaccess.New(), scanner.New(git), idx, reg), git)
-	_, err = service.ImportReviewedPlan(workspace.ID, models.ReviewedPlanImportInput{SourceBranch: "feature", ExpectedCommit: commit, ExpectedCheckoutBranch: "main", ItemID: item.ID})
-	if err == nil || !strings.Contains(err.Error(), "target already exists") {
-		t.Fatalf("expected occupied root rejection, got %v", err)
-	}
-	data, readErr := os.ReadFile(filepath.Join(root, "plans/platform/PM-038/unrelated.txt"))
-	if readErr != nil || string(data) != "preserve me\n" {
-		t.Fatalf("unrelated target content=%q err=%v", data, readErr)
-	}
-	if _, statErr := os.Stat(filepath.Join(root, "plans/platform/PM-038/README.md")); !os.IsNotExist(statErr) {
-		t.Fatalf("import merged into occupied root, err=%v", statErr)
-	}
-	if err := os.Remove(filepath.Join(root, "plans/platform/PM-038/unrelated.txt")); err != nil {
-		t.Fatal(err)
-	}
-	_, err = service.ImportReviewedPlan(workspace.ID, models.ReviewedPlanImportInput{SourceBranch: "feature", ExpectedCommit: commit, ExpectedCheckoutBranch: "main", ItemID: item.ID})
-	if err == nil || !strings.Contains(err.Error(), "target already exists") {
-		t.Fatalf("expected empty root rejection, got %v", err)
-	}
-}
-
-func TestSnapshotImportReadsCapturedCommitAfterBranchAdvances(t *testing.T) {
-	root := newItemGitRepo(t)
-	writeItemGitFile(t, root, "plans/.keep", "")
-	itemGitCommit(t, root, "main")
-	itemGitRun(t, root, "switch", "-c", "feature")
-	writeItemGitFile(t, root, "plans/platform/PM-038/README.md", "# Captured\n")
-	itemGitCommit(t, root, "captured snapshot")
-	git := gitadapter.New()
-	ref, commit, err := git.ResolveBranch(root, "feature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeItemGitFile(t, root, "plans/platform/PM-038/README.md", "# Advanced\n")
-	itemGitCommit(t, root, "advance branch")
-	itemGitRun(t, root, "switch", "main")
-
-	writer := itemwriter.New(fileaccess.New(), scanner.New(git), nil, nil)
-	workspace := models.WorkspaceConfig{Path: root, Sources: models.SourceList("plans")}
-	item := models.ItemDetail{ItemSummary: models.ItemSummary{Branch: "feature", BranchRef: ref, Commit: commit, SourceMode: "snapshot", MetadataSource: "plan.yaml", ItemPath: "plans/platform/PM-038"}}
-	if _, err := writer.ImportSnapshotPlan(workspace, item); err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(filepath.Join(root, "plans/platform/PM-038/README.md"))
-	if err != nil || string(data) != "# Captured\n" {
-		t.Fatalf("imported content=%q err=%v", data, err)
 	}
 }
 
@@ -689,14 +499,14 @@ func TestSnapshotFileContentResolvesNestedDocsPath(t *testing.T) {
 	if err := idx.ReplaceWorkspaceBranch(workspace.ID, "main", []models.ItemDetail{advancedItem}, models.BranchScanMetadata{Commit: advancedCommit, SourceMode: "snapshot", ScannedAt: time.Now().UTC()}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Files("snapshot-docs", commit); !errors.Is(err, ErrReviewCommitMoved) {
+	if _, err := service.Files("snapshot-docs", commit); !errors.Is(err, ErrSnapshotCommitMoved) {
 		t.Fatalf("stale expected tree commit error=%v", err)
 	}
 	indexedTree, err := service.Files("snapshot-docs", "")
 	if err != nil || len(indexedTree) == 0 {
 		t.Fatalf("a read that names no commit reads the indexed one: tree=%v err=%v", indexedTree, err)
 	}
-	if _, err := service.FileContent("snapshot-docs", tree[0].Children[0].ID, commit); !errors.Is(err, ErrReviewCommitMoved) {
+	if _, err := service.FileContent("snapshot-docs", tree[0].Children[0].ID, commit); !errors.Is(err, ErrSnapshotCommitMoved) {
 		t.Fatalf("stale expected content commit error=%v", err)
 	}
 }

@@ -84,7 +84,6 @@ var signInChanges = map[string]bool{
 	"POST /recent-items":                        true,
 	"POST /workspaces/:id/workstream/branch":    true,
 	"POST /workspaces/:id/workstream/checkout":  true,
-	"POST /workspaces/:id/reviews/branch":       true,
 	"POST /workspaces/:id/settings-file/export": true,
 	"POST /workspaces/:id/settings-file/import": true,
 }

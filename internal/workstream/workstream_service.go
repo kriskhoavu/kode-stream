@@ -22,10 +22,9 @@ import (
 	"kode-stream/internal/workspace/scanner"
 )
 
-var (
-	ErrBranchReviewRequired  = errors.New("non-checkout branches must be opened in Branch Review")
-	ErrReviewMatchesCheckout = errors.New("the reviewed branch is already the current checkout")
-)
+// ErrNotCheckoutBranch refuses a load that names a branch other than the checkout. The board reads the checkout, and
+// the plans on other branches come with that load.
+var ErrNotCheckoutBranch = errors.New("only the checkout's branch can be loaded")
 
 type Service struct {
 	registry registry.Repository
@@ -77,9 +76,9 @@ func (s *Service) loadCheckout(ctx context.Context, id, requestedBranch string, 
 			return err
 		}
 		if requestedBranch != "" && requestedBranch != currentCheckoutBranch {
-			return ErrBranchReviewRequired
+			return ErrNotCheckoutBranch
 		}
-		result, err = s.load(ctx, workspace, currentCheckoutBranch, currentCheckoutBranch, force, false)
+		result, err = s.load(ctx, workspace, currentCheckoutBranch, force)
 		if err != nil {
 			return err
 		}
@@ -122,33 +121,6 @@ func firstLine(err error) string {
 	return line
 }
 
-func (s *Service) ReviewBranch(id string, input models.WorkstreamBranchLoadInput) (models.WorkstreamBranchLoadResult, error) {
-	return s.ReviewBranchContext(context.Background(), id, input)
-}
-func (s *Service) ReviewBranchContext(ctx context.Context, id string, input models.WorkstreamBranchLoadInput) (models.WorkstreamBranchLoadResult, error) {
-	workspace, err := s.workspace(id)
-	if err != nil {
-		return models.WorkstreamBranchLoadResult{}, err
-	}
-	selectedBranch := strings.TrimSpace(input.Branch)
-	if selectedBranch == "" {
-		return models.WorkstreamBranchLoadResult{}, errors.New("review branch is required")
-	}
-	var result models.WorkstreamBranchLoadResult
-	err = s.git.WithWorkspaceMutation(workspace.Path, func() error {
-		currentCheckoutBranch, err := s.git.CurrentBranch(workspace.Path)
-		if err != nil {
-			return err
-		}
-		if selectedBranch == currentCheckoutBranch {
-			return ErrReviewMatchesCheckout
-		}
-		result, err = s.load(ctx, workspace, selectedBranch, currentCheckoutBranch, input.Force, true)
-		return err
-	})
-	return result, err
-}
-
 func (s *Service) workspace(id string) (models.WorkspaceConfig, error) {
 	workspace, ok, err := s.registry.Get(id)
 	if err != nil {
@@ -163,52 +135,45 @@ func (s *Service) workspace(id string) (models.WorkspaceConfig, error) {
 	return workspace, nil
 }
 
-func (s *Service) load(ctx context.Context, workspace models.WorkspaceConfig, selectedBranch, currentCheckoutBranch string, force, snapshot bool) (models.WorkstreamBranchLoadResult, error) {
+// load scans the checkout's working tree, or gives the stored scan when the commit, the sources and the files on disk
+// are those of that scan.
+func (s *Service) load(ctx context.Context, workspace models.WorkspaceConfig, checkout string, force bool) (models.WorkstreamBranchLoadResult, error) {
 	if err := ctx.Err(); err != nil {
 		return models.WorkstreamBranchLoadResult{}, err
 	}
-	ref, commit, err := s.git.ResolveBranch(workspace.Path, selectedBranch)
+	ref, commit, err := s.git.ResolveBranch(workspace.Path, checkout)
 	if err != nil {
 		return models.WorkstreamBranchLoadResult{}, err
 	}
-	sourceMode, editable := "snapshot", false
-	reader := scanner.SourceReader(scanner.NewGitTreeSourceReader(workspace.Path, commit, s.git))
-	if !snapshot {
-		sourceMode = "working_tree"
-		editable = true
-		reader = scanner.NewFilesystemSourceReader(workspace.Path)
-	}
+	const sourceMode, editable = "working_tree", true
 	sourceHash := sourceConfigurationHash(workspace)
-	workingTreeHash := ""
-	if sourceMode == "working_tree" {
-		workingTreeHash, err = workingTreeSourceHash(workspace.Path, workspace.SourcesShownIn(models.SourceSurfaceWorkstream))
-		if err != nil {
-			return models.WorkstreamBranchLoadResult{}, err
-		}
+	workingTreeHash, err := workingTreeSourceHash(workspace.Path, workspace.SourcesShownIn(models.SourceSurfaceWorkstream))
+	if err != nil {
+		return models.WorkstreamBranchLoadResult{}, err
 	}
 	if !force {
-		if metadata, ok, err := s.index.BranchScan(workspace.ID, selectedBranch); err != nil {
+		if metadata, ok, err := s.index.BranchScan(workspace.ID, checkout); err != nil {
 			return models.WorkstreamBranchLoadResult{}, err
 		} else if ok &&
 			metadata.Commit == commit &&
 			metadata.SourceMode == sourceMode &&
 			metadata.SourceConfigurationHash == sourceHash &&
-			(sourceMode != "working_tree" || metadata.WorkingTreeHash == workingTreeHash) {
-			items, err := s.index.BranchItems(workspace.ID, selectedBranch)
+			metadata.WorkingTreeHash == workingTreeHash {
+			items, err := s.index.BranchItems(workspace.ID, checkout)
 			if err != nil {
 				return models.WorkstreamBranchLoadResult{}, err
 			}
-			return branchLoadResult(workspace.ID, selectedBranch, ref, commit, currentCheckoutBranch, sourceMode, editable, metadata.ScannedAt, metadata.Warnings, items), nil
+			return branchLoadResult(workspace.ID, checkout, ref, commit, checkout, sourceMode, editable, metadata.ScannedAt, metadata.Warnings, items), nil
 		}
 	}
 	data, err := s.scanner.ScanWithRequestContext(ctx, scanner.ScanRequest{
 		Workspace:  workspace,
-		Branch:     selectedBranch,
+		Branch:     checkout,
 		BranchRef:  ref,
 		Commit:     commit,
 		SourceMode: sourceMode,
 		Editable:   editable,
-		Reader:     reader,
+		Reader:     scanner.NewFilesystemSourceReader(workspace.Path),
 	})
 	if err != nil {
 		return models.WorkstreamBranchLoadResult{}, err
@@ -216,7 +181,7 @@ func (s *Service) load(ctx context.Context, workspace models.WorkspaceConfig, se
 	scannedAt := time.Now().UTC()
 	metadata := models.BranchScanMetadata{
 		WorkspaceID:             workspace.ID,
-		Branch:                  selectedBranch,
+		Branch:                  checkout,
 		BranchRef:               ref,
 		Commit:                  commit,
 		SourceMode:              sourceMode,
@@ -226,15 +191,15 @@ func (s *Service) load(ctx context.Context, workspace models.WorkspaceConfig, se
 		ScannedAt:               scannedAt,
 		Warnings:                data.Warnings,
 	}
-	if err := s.index.ReplaceWorkspaceBranch(workspace.ID, selectedBranch, data.Items, metadata); err != nil {
+	if err := s.index.ReplaceWorkspaceBranch(workspace.ID, checkout, data.Items, metadata); err != nil {
 		return models.WorkstreamBranchLoadResult{}, err
 	}
 	_ = s.registry.TouchScanned(workspace.ID, scannedAt)
-	items, err := s.index.BranchItems(workspace.ID, selectedBranch)
+	items, err := s.index.BranchItems(workspace.ID, checkout)
 	if err != nil {
 		return models.WorkstreamBranchLoadResult{}, err
 	}
-	return branchLoadResult(workspace.ID, selectedBranch, ref, commit, currentCheckoutBranch, sourceMode, editable, scannedAt, data.Warnings, items), nil
+	return branchLoadResult(workspace.ID, checkout, ref, commit, checkout, sourceMode, editable, scannedAt, data.Warnings, items), nil
 }
 
 func sourceConfigurationHash(workspace models.WorkspaceConfig) string {

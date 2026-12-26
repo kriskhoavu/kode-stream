@@ -20,7 +20,7 @@ lastVerified: 2026-12-24
 <!-- chunkId: platform-api-transport-reference-single-transport -->
 <!-- keywords: gin engine, route manifest, handlers, spa handler -->
 
-[live] One Gin engine registers the API route manifest. Registration and policy tests share that manifest. Evidence: `internal/server/api/gin_transport.go:16`, `internal/server/api/gin_routes.go:230`.
+[live] One Gin engine registers the API route manifest. Registration and policy tests share that manifest. Evidence: `internal/server/api/gin_transport.go:16`, `internal/server/api/gin_routes.go:229`.
 
 Gin parameters are adapted to the existing HTTP handlers. A separate SPA handler serves the frontend assets.
 
@@ -61,7 +61,7 @@ Domain errors carry stable codes that the API maps to HTTP statuses: `validation
 <!-- chunkId: platform-api-transport-reference-not-supported -->
 <!-- keywords: second router, implicit policy, unprotected owner -->
 
-[live] A second API router, and a new protected owner without an explicit policy. Evidence: `internal/server/api/gin_routes.go:162`.
+[live] A second API router, and a new protected owner without an explicit policy. Evidence: `internal/server/api/gin_routes.go:161`.
 
 ## Known conflicts
 <!-- chunkId: platform-api-transport-reference-known-conflicts -->

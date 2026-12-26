@@ -13,8 +13,6 @@ import (
 
 	"kode-stream/internal/common/models"
 	gitadapter "kode-stream/internal/git"
-	"kode-stream/internal/storage"
-	"kode-stream/internal/system"
 	"kode-stream/internal/workspace/scanner"
 )
 
@@ -75,108 +73,12 @@ func TestLoadBranchRejectsNonCheckoutOperationalContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	service := New(reg, appState.Items, scanner.New(git), git)
-	if _, err := service.LoadBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "feature"}); !errors.Is(err, ErrBranchReviewRequired) {
-		t.Fatalf("expected review requirement, got %v", err)
+	if _, err := service.LoadBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "feature"}); !errors.Is(err, ErrNotCheckoutBranch) {
+		t.Fatalf("expected the load to be refused, got %v", err)
 	}
 	checkout, err := service.LoadCheckout(workspace.ID, true)
 	if err != nil || checkout.Branch != "main" || checkout.SourceMode != "working_tree" {
 		t.Fatalf("checkout result=%+v err=%v", checkout, err)
-	}
-}
-
-func TestReviewBranchScansSnapshotWithoutCheckout(t *testing.T) {
-	root := newWorkstreamGitRepo(t)
-	writeWorkstreamGitFile(t, root, "plans/platform/PM-001/README.md", "# PM-001: Main\n")
-	workstreamGitCommit(t, root, "main plan")
-	workstreamGitRun(t, root, "switch", "-c", "feature")
-	writeWorkstreamGitFile(t, root, "plans/platform/PM-013/README.md", "# PM-013: Snapshot\n")
-	writeWorkstreamGitFile(t, root, "plans/platform/PM-013/plan.yaml", "plan:\n  status: review\n")
-	workstreamGitCommit(t, root, "snapshot plan")
-	workstreamGitRun(t, root, "switch", "main")
-
-	git := gitadapter.New()
-	appState := storagetest.Open(t, git)
-	reg := appState.Workspaces
-	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	idx := appState.Items
-	service := New(reg, idx, scanner.New(git), git)
-
-	result, err := service.ReviewBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "feature", Force: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.SourceMode != "snapshot" || result.CurrentCheckoutBranch != "main" || result.Branch != "feature" || result.ItemCount != 2 {
-		t.Fatalf("branch result = %+v", result)
-	}
-	current, err := git.CurrentBranch(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if current != "main" {
-		t.Fatalf("branch load checked out %q", current)
-	}
-	if result.Items[0].SourceMode != "snapshot" || result.Items[0].Editable {
-		t.Fatalf("snapshot item metadata = %+v", result.Items[0])
-	}
-}
-
-func TestReviewBranchWaitsForSwitchAndDoesNotOverwriteCheckoutIndex(t *testing.T) {
-	root := newWorkstreamGitRepo(t)
-	writeWorkstreamGitFile(t, root, "plans/.keep", "")
-	workstreamGitCommit(t, root, "main")
-	workstreamGitRun(t, root, "switch", "-c", "feature")
-	writeWorkstreamGitFile(t, root, "plans/platform/PM-038/README.md", "# PM-038\n")
-	workstreamGitCommit(t, root, "feature plan")
-	workstreamGitRun(t, root, "switch", "main")
-
-	git := gitadapter.New()
-	appState := storagetest.Open(t, git)
-	reg := appState.Workspaces
-	workspace, err := reg.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	idx := appState.Items
-	operational := models.ItemDetail{ItemSummary: models.ItemSummary{ID: "operational-feature", WorkspaceID: workspace.ID, Branch: "feature", SourceMode: "working_tree", Editable: true, ItemPath: "plans/platform/PM-038"}}
-	if err := idx.ReplaceWorkspaceBranch(workspace.ID, "feature", []models.ItemDetail{operational}, models.BranchScanMetadata{SourceMode: "working_tree", Editable: true, ScannedAt: time.Now().UTC()}); err != nil {
-		t.Fatal(err)
-	}
-	service := New(reg, idx, scanner.New(git), git)
-	locked := make(chan struct{})
-	release := make(chan struct{})
-	go func() {
-		_ = git.WithWorkspaceMutation(root, func() error {
-			close(locked)
-			<-release
-			return nil
-		})
-	}()
-	<-locked
-	done := make(chan error, 1)
-	go func() {
-		_, reviewErr := service.ReviewBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "feature", Force: true})
-		done <- reviewErr
-	}()
-	select {
-	case reviewErr := <-done:
-		t.Fatalf("review completed while switch mutation was locked: %v", reviewErr)
-	case <-time.After(50 * time.Millisecond):
-	}
-	workstreamGitRun(t, root, "switch", "feature")
-	close(release)
-	if reviewErr := <-done; !errors.Is(reviewErr, ErrReviewMatchesCheckout) {
-		t.Fatalf("review after switch error=%v", reviewErr)
-	}
-	metadata, ok, err := idx.BranchScan(workspace.ID, "feature")
-	if err != nil || !ok || metadata.SourceMode != "working_tree" || !metadata.Editable {
-		t.Fatalf("feature metadata=%+v ok=%v err=%v", metadata, ok, err)
-	}
-	items, err := idx.BranchItems(workspace.ID, "feature")
-	if err != nil || len(items) != 1 || items[0].ID != operational.ID || !items[0].Editable {
-		t.Fatalf("feature items=%+v err=%v", items, err)
 	}
 }
 
@@ -243,63 +145,6 @@ func TestLoadBranchReusesUnchangedWorkingTreeScan(t *testing.T) {
 	if second.ItemCount != first.ItemCount {
 		t.Fatalf("cached item count = %d, want %d", second.ItemCount, first.ItemCount)
 	}
-}
-
-func TestLoadBranchKeepsSameIdentifierContentSeparateInSQLite(t *testing.T) {
-	root := newWorkstreamGitRepo(t)
-	writeWorkstreamGitFile(t, root, "plans/platform/PM-001/README.md", "# PM-001: Main\n")
-	workstreamGitCommit(t, root, "main plan")
-	workstreamGitRun(t, root, "switch", "-c", "feature")
-	writeWorkstreamGitFile(t, root, "plans/platform/PM-001/README.md", "# PM-001: Feature\n")
-	workstreamGitCommit(t, root, "feature plan")
-	workstreamGitRun(t, root, "switch", "main")
-
-	dir := t.TempDir()
-	git := gitadapter.New()
-	paths := workstreamStoragePaths(dir)
-	state, err := storage.OpenAppOwnedState(paths, git, func(string) string { return "" })
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer state.SQLStore.Close()
-	workspace, err := state.Workspaces.Create(models.WorkspaceInput{Name: "Workspace", Path: root, BaselineBranch: "main", Sources: models.SourceList("plans")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := New(state.Workspaces, state.Items, scanner.New(git), git)
-
-	mainResult, err := service.LoadBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "main", Force: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	featureResult, err := service.ReviewBranch(workspace.ID, models.WorkstreamBranchLoadInput{Branch: "feature", Force: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(mainResult.Items) != 1 || len(featureResult.Items) != 1 {
-		t.Fatalf("main=%#v feature=%#v", mainResult.Items, featureResult.Items)
-	}
-	if mainResult.Items[0].Identifier != featureResult.Items[0].Identifier {
-		t.Fatalf("identifiers differ: main=%q feature=%q", mainResult.Items[0].Identifier, featureResult.Items[0].Identifier)
-	}
-	if mainResult.Items[0].Title == featureResult.Items[0].Title {
-		t.Fatalf("branch-specific titles were collapsed: main=%q feature=%q", mainResult.Items[0].Title, featureResult.Items[0].Title)
-	}
-	mainItems, err := state.Items.BranchItems(workspace.ID, "main")
-	if err != nil {
-		t.Fatal(err)
-	}
-	featureItems, err := state.Items.BranchItems(workspace.ID, "feature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if mainItems[0].Title != mainResult.Items[0].Title || featureItems[0].Title != featureResult.Items[0].Title {
-		t.Fatalf("stored branch items mismatch: main=%#v feature=%#v", mainItems, featureItems)
-	}
-}
-
-func workstreamStoragePaths(dir string) system.Paths {
-	return storagetest.Paths(dir)
 }
 
 func newWorkstreamGitRepo(t *testing.T) string {

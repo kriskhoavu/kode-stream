@@ -22,20 +22,20 @@ lastVerified: 2026-12-15
 <!-- chunkId: workspace-workstream-explorer-reference-surfaces -->
 <!-- keywords: route, item workspace, embedded component -->
 
-[live] The router exposes Workstream and Item Workspace. `WorkstreamExplorer` is a component inside Item Workspace, not a route. Evidence: `web/src/app/router.ts:9`, `web/src/features/item-workspace/PlanWorkspace.tsx:97`.
+[live] The router exposes Workstream and Item Workspace. `WorkstreamExplorer` is a component inside Item Workspace, not a route. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:97`.
 
 | Concern                                                  | Owning surface               |
 |----------------------------------------------------------|------------------------------|
 | Browse and filter all structured items                   | Workstream                   |
 | Inspect one item's metadata, files, diff, and automation | Item Workspace               |
 | Browse repository paths around the item                  | Embedded Workstream Explorer |
-| Review a non-checkout branch                             | Branch Review                |
+| Read a plan on another branch                            | Item Workspace, read only    |
 
 ## Search And Navigation Contracts
 <!-- chunkId: workspace-workstream-explorer-reference-search -->
 <!-- keywords: search endpoint, saved filter, recent item, result budget -->
 
-[live] The API provides global item search, workspace and item content search, saved filters and recent items. Evidence: `internal/server/api/gin_routes.go:248`, `internal/server/api/gin_routes.go:272`.
+[live] The API provides global item search, workspace and item content search, saved filters and recent items. Evidence: `internal/server/api/gin_routes.go:247`, `internal/server/api/gin_routes.go:271`.
 
 - Global search excludes reviewed snapshot rows and can filter by workspace.
 - Explorer content search resolves configured sources apart from all-files mode and shares one bounded result budget across workspaces.
@@ -55,7 +55,7 @@ Only supported statuses accept a drop. The UI may move the card at once, but a s
 
 [live] Explorer keeps separate caches for the sources tree and the all-files tree. The viewer has a source fallback and sandboxed HTML. Evidence: `web/src/features/workstream-explorer/tree.test.ts:31`, `web/src/features/content-viewer/ContentViewer.test.tsx:44`.
 
-The branch picker on operational surfaces is `BranchCheckoutPicker`, and it switches the real checkout. Branch Review handles non-checkout inspection.
+The branch picker on operational surfaces is `BranchCheckoutPicker`, and it switches the real checkout. Its **All branches** choice puts the plans on other branches on the board.
 
 ## Not supported
 <!-- chunkId: workspace-workstream-explorer-reference-not-supported -->

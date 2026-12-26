@@ -18,7 +18,7 @@ lastVerified: 2026-12-15
 <!-- chunkId: workspace-automation-verification-reference-selection -->
 <!-- keywords: selected specs, plan metadata, environment, suggestions -->
 
-[live] An item stores the selected specification paths, environment, display mode and update time. The server finds candidate paths in plan metadata and ignores empty ones. Evidence: `internal/common/models/workstream.go:49`, `internal/item/item_verification.go:146`.
+[live] An item stores the selected specification paths, environment, display mode and update time. The server finds candidate paths in plan metadata and ignores empty ones. Evidence: `internal/common/models/workstream.go:42`, `internal/item/item_verification.go:146`.
 
 `automation-test[].path` values in a plan are suggestions. `verificationTests` records what the person chose to run.
 

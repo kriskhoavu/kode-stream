@@ -21,7 +21,7 @@ Run each journey with Playwright MCP in a fresh browser context, against non-pro
 <!-- chunkId: e2e-testing-index-pages -->
 <!-- keywords: journey list, canvas, branch review, quality -->
 
-- [[e2e-testing-workspace-branch-review-checkout]]: review, import and checkout.
+- [[e2e-testing-workspace-other-branch-checkout]]: a read-only plan on another branch, and checkout.
 - [[e2e-testing-workspace-terminal-canvas]]: Canvas, launch safety, verification freshness and Focus.
 - [[e2e-testing-quality-coverage]]: E2E coverage, results, evidence and agent handoff.
 

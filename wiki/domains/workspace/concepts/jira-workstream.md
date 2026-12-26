@@ -38,7 +38,7 @@ The item belongs to the repository and follows its source-structure rules. Jira 
 <!-- chunkId: workspace-jira-workstream-not-supported -->
 <!-- keywords: Jira mutation, status sync, attachment upload -->
 
-[live] Editing issues, changing Jira status and uploading attachments. Evidence: `internal/server/api/gin_routes.go:283`.
+[live] Editing issues, changing Jira status and uploading attachments. Evidence: `internal/server/api/gin_routes.go:282`.
 
 ## Known conflicts
 <!-- chunkId: workspace-jira-workstream-known-conflicts -->

@@ -88,7 +88,7 @@ Evidence: `internal/ai/claude_sessions.go:107`, `internal/ai/claude_transcripts.
 <!-- chunkId: workspace-agent-sessions-crew -->
 <!-- keywords: crew board, agent faces, needs you, recent, gate in place -->
 
-[live] Agent Space has three views, **Crew**, **Sessions** and **Canvas**, and opens on Crew. The address names only the other two (`view=sessions`, `view=canvas`). Evidence: `web/src/pages/CanvasPage.tsx:74`, `web/src/app/router.ts:118`.
+[live] Agent Space has three views, **Crew**, **Sessions** and **Canvas**, and opens on Crew. The address names only the other two (`view=sessions`, `view=canvas`). Evidence: `web/src/pages/CanvasPage.tsx:74`, `web/src/app/router.ts:111`.
 
 [live] Agent Space's **Crew** view is a board of agents in three columns: **Needs you**, **Working** and **Recent · 24 h**. One card is one agent: a headless run among the workspace's 12 newest, or an embedded session or Claude Code conversation of the checked-out branch. Each column scrolls on its own and counts its cards, and a line above the board sums them with what headless runs spent.
 

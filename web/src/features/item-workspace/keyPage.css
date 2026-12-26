@@ -1,8 +1,15 @@
 /* The item page's screens without a header of their own, and its Work Item panel's Agents tab. */
-.snapshot-plan { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
+.snapshot-plan { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); flex: 1; min-height: 520px; border: 1px solid var(--line); border-radius: calc(12px * var(--radius-scale)); overflow: hidden; background: var(--surface); }
+.snapshot-plan-files { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-right: 1px solid var(--line); overflow: auto; }
+.snapshot-plan-files h2 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 14px; }
+.snapshot-plan-files button { display: flex; align-items: center; gap: 3px; width: 100%; padding: 10px; border: 1px solid transparent; border-radius: calc(8px * var(--radius-scale)); background: transparent; color: inherit; text-align: left; }
+.snapshot-plan-files button:hover, .snapshot-plan-files button.active { border-color: var(--info); background: var(--surface-2); }
+.snapshot-plan-preview { min-width: 0; overflow: auto; }
+.snapshot-plan-file-heading { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.snapshot-plan-file-heading span { color: var(--muted); font-size: 12px; text-transform: uppercase; }
 .snapshot-plan.has-side { grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(220px, 300px); }
 .snapshot-plan-side { border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale)); background: var(--surface); }
-@media (max-width: 900px) { .snapshot-plan.has-side { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .snapshot-plan, .snapshot-plan.has-side { grid-template-columns: minmax(0, 1fr); } .snapshot-plan-files { border-right: 0; border-bottom: 1px solid var(--line); max-height: 240px; } }
 
 /* The item page's Agents tab: Agent Space's session browser, kept to one plan or task. */
 .item-agents-page { display: flex; flex-direction: column; min-height: 0; }

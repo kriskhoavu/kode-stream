@@ -136,7 +136,6 @@ func localOnlyRoute(refusals *remote.Refusals) gin.HandlerFunc {
 var readOnlyWorkspacePosts = map[string]bool{
 	"/workspaces/:id/workstream/branch":   true,
 	"/workspaces/:id/workstream/checkout": true,
-	"/workspaces/:id/reviews/branch":      true,
 }
 
 // These routes add a workspace to the registry or take one out of it.
@@ -303,8 +302,6 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodPut, "/workspaces/:id/runtime", "verification", protectedRoute, ginHTTPHandler(a.verification.saveWorkspaceRuntime)},
 		{http.MethodPost, "/workspaces/:id/workstream/branch", "workspace", protectedRoute, a.workspace.workstreamRoute(a.workspace.loadWorkstreamBranch)},
 		{http.MethodPost, "/workspaces/:id/workstream/checkout", "workspace", protectedRoute, a.workspace.workstreamRoute(a.workspace.loadWorkstreamCheckout)},
-		{http.MethodPost, "/workspaces/:id/reviews/branch", "workspace", protectedRoute, a.workspace.workstreamRoute(a.workspace.loadBranchReview)},
-		{http.MethodPost, "/workspaces/:id/reviews/import", "item", protectedRoute, a.item.route(a.item.importReviewedPlan)},
 		{http.MethodPut, "/workspaces/:id/source-structure", "workspace", protectedRoute, a.workspace.route(a.workspace.saveSourceStructure)},
 		{http.MethodDelete, "/workspaces/:id/source-structure", "workspace", protectedRoute, a.workspace.route(a.workspace.resetSourceStructure)},
 		{http.MethodPut, "/workspaces/:id/files", "workspace-files", protectedRoute, a.workspace.filesRoute(a.workspace.saveWorkspaceFile)},

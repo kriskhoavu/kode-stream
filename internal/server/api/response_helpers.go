@@ -91,8 +91,8 @@ func respondContentSearch(w http.ResponseWriter, data any, err error) {
 	switch {
 	case err == nil:
 		writeJSON(w, http.StatusOK, data)
-	case errors.Is(err, appitem.ErrSnapshotReviewOnly):
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_review_only"})
+	case errors.Is(err, appitem.ErrSnapshotUnavailable):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_unavailable"})
 	case errors.Is(err, apperrors.ErrItemNotFound), errors.Is(err, apperrors.ErrWorkspaceNotFound), errors.Is(err, os.ErrNotExist):
 		writeError(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, context.Canceled):

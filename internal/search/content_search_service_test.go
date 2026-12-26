@@ -19,7 +19,7 @@ func TestSearchItemRejectsSnapshotBeforeReadingCheckout(t *testing.T) {
 	service := NewContentSearchService(fakeRegistry{[]models.WorkspaceConfig{workspace}}, fakeIndex{item}, workspacefiles.NewWithIgnoreChecker(nil))
 
 	response, err := service.SearchItem(context.Background(), item.ID, models.WorkspaceContentSearchRequest{Query: "checkout-only"})
-	if !errors.Is(err, appitem.ErrSnapshotReviewOnly) {
+	if !errors.Is(err, appitem.ErrSnapshotUnavailable) {
 		t.Fatalf("error = %v, response = %#v", err, response)
 	}
 }

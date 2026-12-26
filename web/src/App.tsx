@@ -36,7 +36,6 @@ const KnowledgePage = lazy(() => import('./pages/KnowledgePage').then((module) =
 const CanvasPage = lazy(() => import('./pages/CanvasPage').then((module) => ({ default: module.CanvasPage })));
 const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })));
 const ClaudeSessionPage = lazy(() => import('./pages/ClaudeSessionPage').then((module) => ({ default: module.ClaudeSessionPage })));
-const BranchReviewPage = lazy(() => import('./pages/BranchReviewPage').then((module) => ({ default: module.BranchReviewPage })));
 
 export function App() {
   const {
@@ -269,7 +268,6 @@ export function App() {
             onOpenHarnessRun={(runId) => navigate({ name: 'harness-run', runId })}
             onWorkspacesChanged={async () => { await refreshAppStateOnly(); }}
             onOpenWorkspaces={() => navigate({ name: 'workspaces' })}
-            onOpenReview={() => navigate({ name: 'review', location: { workspaceId: activeRepo?.id } })}
             chats={chats.list}
             onOpenChat={(chatId) => navigate({ name: 'chat', chatId })}
           />
@@ -284,14 +282,6 @@ export function App() {
         {(route.name === 'chat' || route.name === 'claude-session') && !chatOn && (dataStatus === 'loading'
           ? <section className="empty-state">Loading Chat...</section>
           : <section className="empty-state" role="alert"><h1>Chat is off</h1><p>This server does not serve chats.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>)}
-        {route.name === 'review' && <Suspense fallback={<section className="empty-state">Loading Branch Review...</section>}><BranchReviewPage
-          workspace={workspaces.find((candidate) => candidate.id === route.location?.workspaceId) ?? activeRepo}
-          location={route.location}
-          onLocationChange={(location) => navigate({ name: 'review', location })}
-          onExit={() => navigate({ name: 'workstream' })}
-          onImported={(itemId) => { void refreshAppData(); navigate({ name: 'item', itemId }); }}
-          onCheckoutSwitched={async () => { await refreshAppData(); navigate({ name: 'workstream' }); }}
-        /></Suspense>}
         {route.name === 'harness-run' && <section className="empty-state" role="status">Opening this run…</section>}
         {route.name === 'not-found' && <section className="empty-state" role="alert"><h1>Page not found</h1><p>This link is not a Kode Stream route.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>}
       </main>

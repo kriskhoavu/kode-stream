@@ -72,7 +72,7 @@ Canvas recomputes the current fingerprint on explicit refresh, after verificatio
 <!-- chunkId: workspace-terminal-canvas-reference-not-supported -->
 <!-- keywords: server-stored sections, custom edges, verification history -->
 
-Server-stored sections, custom edges and durable verification history. Non-checkout review is [[workspace-branch-review-workflows]], not Canvas.
+Server-stored sections, custom edges and durable verification history. A plan on another branch is read through [[workspace-other-branch-workflows]], not Canvas.
 
 ## Known conflicts
 <!-- chunkId: workspace-terminal-canvas-reference-known-conflicts -->

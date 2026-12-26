@@ -34,13 +34,13 @@ The proxy checks the content URL and redirect origin, caps size at 25 MiB, bound
 <!-- chunkId: workspace-jira-workstream-reference-creation -->
 <!-- keywords: plan draft, source structure, collision validation -->
 
-[live] Workstream resolves Jira first, then creates the item through the same source-aware path as manual intake. Jira fields never bypass identifier, path, source or collision checks. Evidence: `web/src/features/workstream/NewWorkItemDialog.tsx:46`, `internal/item/writer/writer_test.go:200`.
+[live] Workstream resolves Jira first, then creates the item through the same source-aware path as manual intake. Jira fields never bypass identifier, path, source or collision checks. Evidence: `web/src/features/workstream/NewWorkItemDialog.tsx:46`, `internal/item/writer/writer_test.go:187`.
 
 ## Not supported
 <!-- chunkId: workspace-jira-workstream-reference-not-supported -->
 <!-- keywords: Jira write, webhook, bidirectional sync -->
 
-[live] The route manifest has issue and attachment reads, a connection test and an item's Jira refresh. None writes to Jira, and there is no webhook or synchronization endpoint. Evidence: `internal/server/api/gin_routes.go:283`, `internal/server/api/gin_routes.go:302`, `internal/server/api/gin_routes.go:315`.
+[live] The route manifest has issue and attachment reads, a connection test and an item's Jira refresh. None writes to Jira, and there is no webhook or synchronization endpoint. Evidence: `internal/server/api/gin_routes.go:282`, `internal/server/api/gin_routes.go:301`, `internal/server/api/gin_routes.go:312`.
 
 ## Known conflicts
 <!-- chunkId: workspace-jira-workstream-reference-known-conflicts -->

@@ -144,10 +144,6 @@ export function useAppState() {
 			navigate({ name: 'canvas', location: { workspaceId: repo.id } });
 			return;
 		}
-    if (route.name === 'review') {
-      navigate({ name: 'review', location: { workspaceId: repo.id } });
-      return;
-    }
     navigate({ name: 'workstream' });
   };
 
@@ -175,6 +171,6 @@ export function useAppState() {
 }
 
 function workspaceIdFromRoute(route: Route): string | undefined {
-  if (route.name === 'canvas' || route.name === 'knowledge' || route.name === 'review') return route.location?.workspaceId;
+  if (route.name === 'canvas' || route.name === 'knowledge') return route.location?.workspaceId;
   return undefined;
 }

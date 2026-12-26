@@ -19,13 +19,11 @@ import (
 )
 
 var (
-	ErrSnapshotReadOnly     = errors.New("snapshot item is read-only; import it into the checkout before editing")
-	ErrSnapshotReviewOnly   = errors.New("snapshot item is available only in Branch Review")
-	ErrReviewCommitMoved    = errors.New("reviewed branch changed since it was loaded")
-	ErrReviewCheckoutMoved  = errors.New("checkout changed since branch review was loaded")
-	ErrReviewedPlan         = errors.New("reviewed snapshot plan is required")
-	ErrSnapshotTreeTooLarge = errors.New("reviewed item tree exceeds the response limit")
-	ErrSnapshotFileTooLarge = errors.New("reviewed file exceeds the response limit")
+	ErrSnapshotReadOnly     = errors.New("a plan on another branch is read-only; switch the checkout to its branch to edit it")
+	ErrSnapshotUnavailable  = errors.New("this is not available for a plan on another branch")
+	ErrSnapshotCommitMoved  = errors.New("the branch changed since the plan was loaded")
+	ErrSnapshotTreeTooLarge = errors.New("the plan's file tree exceeds the response limit")
+	ErrSnapshotFileTooLarge = errors.New("the file exceeds the response limit")
 )
 
 const (
@@ -137,12 +135,12 @@ func (s *Service) FileContentContext(ctx context.Context, id, fileID, expectedCo
 	return s.files.Read(workspace, item, fileID)
 }
 
-// A snapshot is read at the commit its scan indexed. Branch Review names the commit it loaded, and a moved branch then
-// refuses. The board's plans on other branches name none and read the indexed commit.
+// A snapshot is read at the commit its scan indexed. The page of a plan on another branch names the commit it
+// loaded, and a branch that moved since then refuses. A read that names none reads the indexed commit.
 func requireExpectedSnapshotCommit(item models.ItemDetail, expectedCommit string) error {
 	expected := strings.TrimSpace(expectedCommit)
 	if item.SourceMode == "snapshot" && expected != "" && item.Commit != expected {
-		return ErrReviewCommitMoved
+		return ErrSnapshotCommitMoved
 	}
 	return nil
 }
@@ -153,7 +151,7 @@ func (s *Service) Diff(id string) (string, error) {
 		return "", err
 	}
 	if item.SourceMode == "snapshot" {
-		return "", ErrSnapshotReviewOnly
+		return "", ErrSnapshotUnavailable
 	}
 	diff, err := s.git.Diff(workspace.Path, item.ItemPath)
 	if err != nil {
@@ -184,49 +182,6 @@ func (s *Service) SaveFile(id, fileID string, input models.FileSaveInput) (model
 		return nil
 	})
 	return saved, err
-}
-
-func (s *Service) ImportReviewedPlan(workspaceID string, input models.ReviewedPlanImportInput) (models.WriteResult, error) {
-	itemID := strings.TrimSpace(input.ItemID)
-	workspace, item, err := s.workspaceAndItem(itemID)
-	if err != nil {
-		return models.WriteResult{}, err
-	}
-	if workspace.ID != strings.TrimSpace(workspaceID) {
-		return models.WriteResult{}, apperrors.ErrItemNotFound
-	}
-	if item.SourceMode != "snapshot" || item.Branch != strings.TrimSpace(input.SourceBranch) || isDocumentationItem(item) {
-		return models.WriteResult{}, ErrReviewedPlan
-	}
-	expectedCommit := strings.TrimSpace(input.ExpectedCommit)
-	if expectedCommit == "" || item.Commit != expectedCommit {
-		return models.WriteResult{}, ErrReviewCommitMoved
-	}
-	expectedCheckout := strings.TrimSpace(input.ExpectedCheckoutBranch)
-	if expectedCheckout == "" {
-		return models.WriteResult{}, ErrReviewCheckoutMoved
-	}
-	var result models.WriteResult
-	err = s.git.WithWorkspaceMutation(workspace.Path, func() error {
-		ref, commit, err := s.git.ResolveBranch(workspace.Path, item.Branch)
-		if err != nil {
-			return err
-		}
-		if commit != expectedCommit {
-			return ErrReviewCommitMoved
-		}
-		currentCheckout, err := s.git.CurrentBranch(workspace.Path)
-		if err != nil {
-			return err
-		}
-		if currentCheckout != expectedCheckout {
-			return ErrReviewCheckoutMoved
-		}
-		item.BranchRef = ref
-		result, err = s.writer.ImportSnapshotPlan(workspace, item)
-		return err
-	})
-	return result, err
 }
 
 func (s *Service) RevertFile(id, fileID string, validatePaths func(models.WorkspaceConfig, []string) error) (models.ScanResult, error) {

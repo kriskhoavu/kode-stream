@@ -28,7 +28,7 @@ Domain packages own behavior. `internal/server/api` owns HTTP adaptation and rou
 <!-- chunkId: platform-application-reference-frontend -->
 <!-- keywords: React, feature module, shared API, lazy chunks -->
 
-[live] The client is built from feature modules composed by pages. The router and the shared API client are its integration points. Evidence: `web/src/app/router.ts:9`, `web/src/shared/api/index.ts:19`.
+[live] The client is built from feature modules composed by pages. The router and the shared API client are its integration points. Evidence: `web/src/app/router.ts:8`, `web/src/shared/api/index.ts:19`.
 
 Large surfaces may load lazily, but the production build still reports a large main chunk.
 

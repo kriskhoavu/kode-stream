@@ -21,8 +21,8 @@ func TestRouteManifestMatchesRegisteredAPIInventory(t *testing.T) {
 	}
 
 	manifest := routeManifest(apiHandler)
-	if got := len(manifest); got != 188 {
-		t.Fatalf("API route baseline = %d, want 188", got)
+	if got := len(manifest); got != 186 {
+		t.Fatalf("API route baseline = %d, want 186", got)
 	}
 	expected := make(map[string]routeSpec, len(manifest))
 	owners := map[string]bool{}

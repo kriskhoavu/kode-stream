@@ -3,7 +3,6 @@ package api
 import (
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	apperrors "kode-stream/internal/common"
@@ -20,28 +19,6 @@ type itemController struct {
 	contentSearch *appsearch.ContentSearchService
 	knowledge     *knowledgeindex.KnowledgeService
 	audit         auditRecorder
-}
-
-func (a *itemController) importReviewedPlan(w http.ResponseWriter, r *http.Request) {
-	var input models.ReviewedPlanImportInput
-	if !decodeLimitedJSON(w, r, &input, maxWorkspaceMutationBodyBytes, true) {
-		return
-	}
-	result, err := a.items.ImportReviewedPlan(r.PathValue("id"), input)
-	switch {
-	case errors.Is(err, apperrors.ErrItemNotFound):
-		writeError(w, http.StatusNotFound, "item not found")
-	case errors.Is(err, appitem.ErrReviewCommitMoved):
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "review_commit_moved"})
-	case errors.Is(err, appitem.ErrReviewCheckoutMoved):
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "review_checkout_moved"})
-	case errors.Is(err, appitem.ErrReviewedPlan):
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "reviewed_plan_required"})
-	case err != nil && strings.Contains(strings.ToLower(err.Error()), "already exist"):
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "import_target_exists"})
-	default:
-		respond(w, result, err)
-	}
 }
 
 func (a *itemController) listItems(w http.ResponseWriter, r *http.Request) {
@@ -70,8 +47,8 @@ func (a *itemController) itemFiles(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "item not found")
 		return
 	}
-	if errors.Is(err, appitem.ErrReviewCommitMoved) {
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "review_commit_moved"})
+	if errors.Is(err, appitem.ErrSnapshotCommitMoved) {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_commit_moved"})
 		return
 	}
 	if errors.Is(err, appitem.ErrSnapshotTreeTooLarge) {
@@ -99,8 +76,8 @@ func (a *itemController) itemFileContent(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusNotFound, "item not found")
 		return
 	}
-	if errors.Is(err, appitem.ErrReviewCommitMoved) {
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "review_commit_moved"})
+	if errors.Is(err, appitem.ErrSnapshotCommitMoved) {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_commit_moved"})
 		return
 	}
 	if errors.Is(err, appitem.ErrSnapshotFileTooLarge) {
@@ -116,8 +93,8 @@ func (a *itemController) itemDiff(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "item not found")
 		return
 	}
-	if errors.Is(err, appitem.ErrSnapshotReviewOnly) {
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_review_only"})
+	if errors.Is(err, appitem.ErrSnapshotUnavailable) {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_unavailable"})
 		return
 	}
 	if err != nil {
@@ -199,8 +176,8 @@ func (a *itemController) itemE2ERunbooks(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusNotFound, "item not found")
 		return
 	}
-	if errors.Is(err, appitem.ErrSnapshotReviewOnly) {
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_review_only"})
+	if errors.Is(err, appitem.ErrSnapshotUnavailable) {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "snapshot_unavailable"})
 		return
 	}
 	if err != nil {
