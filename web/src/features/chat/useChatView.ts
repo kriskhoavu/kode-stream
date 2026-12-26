@@ -13,7 +13,7 @@ import { startChat } from './chatSessions';
 import type { TaskPlaces } from './TaskCard';
 import { useTimeline } from './timeline';
 import type { Chats } from './useChats';
-import { useChatTasks } from './useChatTasks';
+import { useChatTasks, type ChatCard } from './useChatTasks';
 import { useConversation } from './useConversation';
 import { useKeyLinks } from './useKeyLinks';
 
@@ -46,7 +46,11 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 	const picked = chatId ? undefined : workspaces.find((workspace) => workspace.id === chats.picked);
 	const link = chatId ? chat?.workspace : picked;
 	const timeline = useTimeline(chatId, chat);
-	const chatTasks = useChatTasks(timeline);
+	const tasksOn = useCapability('harness');
+	const cardKey = chatId && tasksOn ? chat?.itemKey?.trim() : undefined;
+	const cardWorkspace = chat?.workspace?.id;
+	const card = useMemo<ChatCard | undefined>(() => (cardKey && cardWorkspace ? { key: cardKey, workspaceId: cardWorkspace } : undefined), [cardKey, cardWorkspace]);
+	const chatTasks = useChatTasks(timeline, card);
 	const workspace = workspaces.find((candidate) => candidate.id === link?.id);
 	const root = workspace?.path;
 	const openFile = useMemo<OpenFile | undefined>(() => (root ? { root, open: setFile, place: 'to read it' } : undefined), [root]);
@@ -60,7 +64,7 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 		open: (task, view) => void taskItemId(task).then((itemId) => { if (mounted.current) open.current.onOpenItem(itemId, view); })
 	}), []);
 	const own = useMemo(() => chatTasks.tasks.flatMap(({ task }): HarnessTask[] => (task ? [task] : [])), [chatTasks.tasks]);
-	const keyLinks = useKeyLinks({ turns: conversation.turns, live: conversation.live, own, workspaceId: link?.id, tasksOn: useCapability('harness'), onOpen: openItem });
+	const keyLinks = useKeyLinks({ turns: conversation.turns, live: conversation.live, own, workspaceId: link?.id, tasksOn, onOpen: openItem });
 
 	const answering = chatAnswers(conversation.chat);
 	const place = { workspace: link && (workspace ?? {}), mayEdit: useCapability('ai'), answering };
@@ -112,6 +116,8 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 		chats.put(opened);
 		if (opened.terminal) await showLiveTerminal(opened.terminal);
 	});
+	/** Notes the task that the person started here, so the conversation and the Agent Stream hold it. */
+	const noteTask = (taskId: string) => attempt(async () => { if (chatId) chats.put(await api.recordChatTask(chatId, taskId)); });
 	const undoLink = () => attempt(async () => { if (chatId) await chats.link(chatId, null); });
 	const setLevel = (next: ChatLevel) => {
 		if (chatId) void attempt(async () => chats.put(await api.setChatLevel(chatId, next)));
@@ -132,7 +138,7 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 	}, [chatId, put]);
 
 	return {
-		chatId, chat, link, conversation, timeline, chatTasks, own, places, openFile, keyLinks, answering, busy, problem, failed, draft, write, send, stop, undoLink, answer,
+		chatId, chat, link, card, conversation, timeline, chatTasks, own, places, openFile, keyLinks, answering, busy, problem, failed, draft, write, send, stop, noteTask, undoLink, answer,
 		// Nothing to offer before the first message, or where the server runs no agent on a checkout.
 		terminal: chatId && place.mayEdit && chat?.turns ? { refusal: terminalRefusal(chat, answering), open: () => void openTerminal() } : undefined,
 		level: { value: level, refusal: (next: ChatLevel) => levelRefusal(next, place), set: setLevel },

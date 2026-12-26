@@ -8,7 +8,7 @@ import { pipelineModel } from '../harness/pipeline';
 import type { HarnessController } from '../harness/useHarness';
 import { useNow } from '../harness/useNow';
 import { formatCost, formatMinutes, taskStatus } from '../harness/vocabulary';
-import { taskCardLabels } from '../workstream/harnessJoin';
+import { startingText, taskCardLabels } from '../workstream/harnessJoin';
 import { ChatNotesLayer } from './ChatNotes';
 import type { TaskPlaces } from './TaskCard';
 import { maxNotes, type ChatNotes, type NotesStatus } from './useChatNotes';
@@ -20,13 +20,13 @@ const besideStream = 334;
 const noteStep = 22;
 
 /**
- * The board beside the conversation. The run of one of the chat's requests stands on it, every step and who does it,
+ * The board beside the conversation. The run of one of the chat's requests, or of its card, stands on it, every step and who does it,
  * and the chat's notes go around it. Only a note moves or changes size.
  */
 export function ChatStreamPanel({ task, tasks, harness, places, notes, resize, onPick, onClose }: {
 	/** The request whose run shows. Without one, the board holds the notes alone. */
 	task?: HarnessTask;
-	/** The chat's requests that have a run. With more than one, the person picks which run shows. */
+	/** The chat's requests that have a run, and its card's task. With more than one, the person picks which run shows. */
 	tasks: HarnessTask[];
 	harness: HarnessController;
 	places: TaskPlaces;
@@ -96,7 +96,7 @@ export function ChatStreamPanel({ task, tasks, harness, places, notes, resize, o
 					{task && <div className="chat-board-stream">
 						{model
 							? <AgentStream model={model} label={`Progress for ${key}`} orientation="vertical" />
-							: <p className="hx-muted" aria-busy="true">Loading progress for this run…</p>}
+							: task.runId ? <p className="hx-muted" aria-busy="true">Loading progress for this run…</p> : <p className="hx-muted" role="status">{startingText(task, state)}</p>}
 					</div>}
 					{!task && count === 0 && notes.status !== 'loading' && <p className="chat-board-empty hx-muted">{notes.status === 'unavailable' ? 'Notes are not available.' : 'This chat has no notes yet. Add one, then drag it where you want it. The agent does not read your notes.'}</p>}
 					{!notesHidden && <ChatNotesLayer notes={notes} focusId={newNote} />}

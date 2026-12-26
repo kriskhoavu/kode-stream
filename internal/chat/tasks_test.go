@@ -123,6 +123,40 @@ func TestARequestNamesOnlyWhatTheToolTakes(t *testing.T) {
 	}
 }
 
+func TestAChatNotesTheRunThatThePersonStartedForItsCard(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	id, plain := f.onCard("KS-1"), f.create()
+	f.link(plain, "docs")
+	for task, at := range map[string][2]string{"tsk-1": {"docs", "ks-1"}, "tsk-2": {"docs", "KS-2"}, "tsk-3": {"shop", "KS-1"}} {
+		f.tasks.views[task] = chat.TaskView{Task: domain.Task{ID: task, WorkspaceID: at[0], Source: domain.Source{Key: at[1]}}}
+	}
+	var invalid chat.InvalidError
+	for _, refused := range [][2]string{{id, "tsk-2"}, {id, "tsk-3"}, {plain, "tsk-1"}} {
+		if _, err := f.service.RecordTask(ctx, owner, refused[0], refused[1]); !errors.As(err, &invalid) {
+			t.Errorf("%v: err = %v", refused, err)
+		}
+	}
+	if _, err := f.service.RecordTask(ctx, owner, id, "tsk-9"); !errors.Is(err, chat.ErrNothingFound) {
+		t.Errorf("a task that is gone: err = %v", err)
+	}
+	if _, err := f.service.RecordTask(ctx, "ben", id, "tsk-1"); !errors.Is(err, chat.ErrNotFound) {
+		t.Errorf("another person's chat: err = %v", err)
+	}
+	// A page that got no answer sends it again.
+	for range 2 {
+		if noted, err := f.service.RecordTask(ctx, owner, id, "tsk-1"); err != nil || len(noted.Tasks) != 1 || noted.Tasks[0].ID != "tsk-1" {
+			t.Fatalf("tasks = %+v, err = %v", noted.Tasks, err)
+		}
+	}
+	if got, want := f.timeline(id), "linked DOCS by person, task_created DOCS by person"; got != want {
+		t.Fatalf("timeline = %q", got)
+	}
+	if len(f.tasks.requests) != 0 {
+		t.Fatalf("noting a run asked the harness for %+v", f.tasks.requests)
+	}
+}
+
 func TestAChatReadsItsOwnTasksOnly(t *testing.T) {
 	f := newFixture(t)
 	f.engine.hold = make(chan struct{})

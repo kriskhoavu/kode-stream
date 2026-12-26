@@ -6,7 +6,7 @@ import { plainError } from '../harness/useHarness';
 import { agentRoleLabels, workerLabel } from '../harness/vocabulary';
 import { ModalLayer } from '../../components/ModalLayer';
 import { useCapability } from '../../app/runtimeCapabilities';
-import { PlanProblem, useReadyPlan } from './useReadyPlan';
+import { PlanProblem, planOnCheckout, useReadyPlan } from './useReadyPlan';
 import { Bot, Clock3, FileCheck2, GitBranch, Play, UserCheck } from 'lucide-react';
 import './runWithHarness.css';
 
@@ -26,11 +26,6 @@ export function harnessBranchFor(key: string): string {
 	let slug = key.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
 	if (slug.length > 40) slug = slug.slice(0, 40);
 	return `harness/${slug || 'task'}-…`;
-}
-
-// The folder of the key's plan on the checkout. A plan on another branch stays with the server, which finds it there.
-function planOnCheckout(item: ItemSummary | undefined, key: string): string | undefined {
-	return item && item.sourceMode !== 'snapshot' && item.identifier?.trim().toLowerCase() === key.toLowerCase() && item.itemPath || undefined;
 }
 
 // RunWithHarnessDialog says how a headless run goes before one starts. It hands a card over as a new task, or with

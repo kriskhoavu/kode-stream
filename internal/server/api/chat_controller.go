@@ -178,6 +178,18 @@ func (a *chatController) taskChat(w http.ResponseWriter, r *http.Request) {
 	respondChat(w, http.StatusOK, found, err)
 }
 
+// recordTask notes the task that the person started from the chat.
+func (a *chatController) recordTask(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		TaskID string `json:"taskId"`
+	}
+	if !decodeLimitedJSON(w, r, &input, maxChatBodyBytes, true) {
+		return
+	}
+	recorded, err := a.chats.RecordTask(r.Context(), chatOwner(r), r.PathValue("id"), input.TaskID)
+	respondChat(w, http.StatusOK, recorded, err)
+}
+
 // callTool answers the process of a running turn. The process sends the turn's token from this computer, and no person's
 // session. Everything it may do follows from the token.
 func (a *chatController) callTool(w http.ResponseWriter, r *http.Request) {

@@ -26,7 +26,8 @@ type TimelineKind string
 const (
 	TimelineLinked   TimelineKind = "linked"
 	TimelineUnlinked TimelineKind = "unlinked"
-	// TimelineTaskCreated is a request that the agent created. The harness holds the task.
+	// TimelineTaskCreated is a request that the agent created, or a run that the person started here for the chat's card.
+	// The harness holds the task.
 	TimelineTaskCreated TimelineKind = "task_created"
 )
 
@@ -46,6 +47,7 @@ type TimelineEvent struct {
 
 // TaskAdded is a task that a chat created in its workspace.
 type TaskAdded struct {
+	Actor       Actor
 	TaskID      string
 	WorkspaceID string
 	At          time.Time

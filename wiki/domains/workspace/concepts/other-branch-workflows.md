@@ -17,7 +17,7 @@ lastVerified: never
 2. Under **Show plans from**, choose **All branches**.
 3. Open the card of a plan that names another branch.
 
-[live] The plan page shows the plan's files as its branch committed them, read only. An interactive agent is off on that page, with the reason that the plan is on another branch. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:15`, `web/src/pages/ItemWorkspacePage.tsx:67`, `web/src/pages/ItemWorkspacePage.tsx:653`.
+[live] The plan page shows the plan's files as its branch committed them, read only. An interactive agent is off on that page, with the reason that the plan is on another branch. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:15`, `web/src/pages/ItemWorkspacePage.tsx:68`, `web/src/pages/ItemWorkspacePage.tsx:654`.
 
 ## See A Branch The Board Does Not Read
 <!-- chunkId: workspace-other-branch-workflows-patterns -->

@@ -76,11 +76,11 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 <!-- chunkId: workspace-card-agent-sessions-plan-progress -->
 <!-- keywords: plan progress, agent stream, phase checkboxes, polling -->
 
-[live] An interactive session or a terminal conversation shows the plan's **Progress** above its detail, as an Agent Stream of four steps taken from what the board knows. Plan is done once `implementation-plan.md` has phases. Build counts the ticked checkboxes, works while an agent is live, and is done when every phase is ticked. Check shows the latest verify started on the plan page. Done follows `plan.yaml`, and waits on the person while the plan is in review. Build opens the agent, and Check opens Quality. The person can fold Progress away, and the fold holds. Evidence: `web/src/features/plan-flow/itemPipeline.ts:14`, `web/src/features/item-workspace/ItemAgentsView.tsx:189`.
+[live] An interactive session or a terminal conversation shows the plan's **Progress** above its detail, as an Agent Stream of four steps taken from what the board knows. Plan is done once `implementation-plan.md` has phases. Build counts the ticked checkboxes, works while an agent is live, and is done when every phase is ticked. Check shows the latest verify started on the plan page. Done follows `plan.yaml`, and waits on the person while the plan is in review. Build opens the agent, and Check opens Quality. The person can fold Progress away, and the fold holds. Evidence: `web/src/features/plan-flow/itemPipeline.ts:14`, `web/src/features/item-workspace/ItemAgentsView.tsx:163`.
 
 [live] The phases come from `implementation-plan.md`: each `### Phase <ID>: <title>` heading, its checkboxes up to the next heading of the same or a higher level, and its wave from the Delegation table. A phase is done when every checkbox is ticked. Evidence: `web/src/features/plan-flow/planPhases.ts:2`.
 
-[live] Progress reads the checkout's `implementation-plan.md` again every 4 seconds while an agent is live and every 15 seconds otherwise, so ticks show before a commit. Evidence: `web/src/features/plan-flow/usePhases.ts:46`, `web/src/features/item-workspace/ItemAgentsView.tsx:184`.
+[live] Progress reads the checkout's `implementation-plan.md` again every 4 seconds while an agent is live and every 15 seconds otherwise, so ticks show before a commit. Evidence: `web/src/features/plan-flow/usePhases.ts:46`, `web/src/features/item-workspace/ItemAgentsView.tsx:158`.
 
 [live] A headless run in a plan's Agents tab shows its own Agent Stream, as [[platform-harness]] describes. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:138`.
 

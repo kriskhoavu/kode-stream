@@ -390,6 +390,12 @@ p.chat-task-text { white-space: pre-wrap; }
 .chat-level-menu .workspace-menu-item:disabled { background: transparent; opacity: .62; }
 .chat-more .chat-level-button { padding: 0 6px; color: var(--muted); }
 
+/* What Run headless does for the chat's card, over the composer. */
+.chat-headless { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px 8px 12px; border: 1px solid color-mix(in srgb, var(--info) 28%, var(--line)); border-radius: calc(10px * var(--radius-scale)); background: color-mix(in srgb, var(--info) 8%, var(--surface)); color: var(--text); }
+.chat-headless > svg { flex: none; color: var(--info); }
+.chat-headless p { flex: 1 1 220px; min-width: 0; margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.chat-headless strong { color: var(--text); font-weight: 600; }
+
 /* A terminal holds the conversation, so this stands in place of the composer. */
 .chat-terminal { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: calc(12px * var(--radius-scale)); background: var(--surface-2); color: var(--text); }
 .chat-terminal > svg { flex: none; color: var(--info); }

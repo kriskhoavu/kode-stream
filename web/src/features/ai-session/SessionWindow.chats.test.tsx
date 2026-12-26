@@ -4,6 +4,8 @@ import type { Chat, EmbeddedAISessionResult } from '../../lib/types';
 import { api } from '../../shared/api';
 import { chat, FakeEventSource, question } from '../chat/testData';
 import type { Chats } from '../chat/useChats';
+import { run, status, task } from '../harness/testData';
+import { readPreference, writePreference } from '../../shared/preferences/store';
 import { SessionWindow } from './SessionWindow';
 import { chatRecordId, closeWindowChat, closeWindowSession, openEmbeddedSession, restoreSessionWindow, setWindowMode, showChatWindow, useDockedWindowWidth, useSessionPlace } from './terminalSessions';
 
@@ -99,6 +101,24 @@ describe('a chat in the session window', () => {
 		render(shown());
 		await act(async () => { showChatWindow('a'); setWindowMode('minimized'); });
 		expect(screen.getByRole('button', { name: 'Restore the window, 1 open session, it needs you' })).toHaveTextContent('Needs you');
+	});
+
+	it('has Run headless for a card, and opens the Chat page to show the run', async () => {
+		vi.spyOn(api, 'harnessStatus').mockResolvedValue(status());
+		vi.spyOn(api, 'harnessTasks').mockResolvedValue([task('P-1', { id: 't1', workspaceId: 'w1', state: 'running', runId: 'r1' })]);
+		vi.spyOn(api, 'harnessRuns').mockResolvedValue([run('r1', 't1', { workspaceId: 'w1' })]);
+		vi.spyOn(api, 'harnessApprovals').mockResolvedValue([]);
+		vi.spyOn(api, 'harnessCostSummary').mockRejectedValue(new Error('none'));
+		vi.spyOn(api, 'harnessRun').mockRejectedValue(new Error('none'));
+		vi.spyOn(api, 'loadWorkstreamCheckout').mockResolvedValue({ branch: 'main', items: [] } as never);
+		writePreference('chat-stream-open', false);
+		render(shown());
+		await act(async () => showChatWindow('a'));
+		const bar = within(await within(await chatWindow()).findByRole('region', { name: 'Run headless' }));
+		expect(bar.getByText('The run of P-1 is working.')).toBeInTheDocument();
+		fireEvent.click(bar.getByRole('button', { name: 'Show the run' }));
+		expect(onOpenPage).toHaveBeenCalledWith('a');
+		expect(readPreference('chat-stream-open', (value) => value as boolean, false)).toBe(true);
 	});
 
 	it('comes back after a reload', async () => {

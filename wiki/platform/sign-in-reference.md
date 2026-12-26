@@ -91,11 +91,11 @@ Every child still runs as the server's user in the server's container. It reads 
 | editor | `read`, `harness`           | No editor: everyone is an admin      |
 | admin  | `read`, `harness`, `system` | Every capability, minus `KS_DISABLE` |
 
-[live] The route policy is the only gate, on every server, with and without sign-in. Each protected route declares one capability. The answer to a chat's question declares two, `chat` and `ai`. A route whose capability is off for the person answers 403 "<capability> is off for you on this server". Evidence: `internal/server/api/gin_routes.go:165`, `internal/server/api/gin_routes.go:209`, `internal/server/api/auth.go:61`.
+[live] The route policy is the only gate, on every server, with and without sign-in. Each protected route declares one capability. Three chat routes declare two: the answer to a question and the terminal declare `chat` and `ai`, and the note of a started task declares `chat` and `harness`. A route whose capability is off for the person answers 403 "<capability> is off for you on this server". Evidence: `internal/server/api/gin_routes.go:165`, `internal/server/api/gin_routes.go:209`, `internal/server/api/auth.go:61`.
 
 [live] The host routes (`select-directory`, `select-file`, `open-path` and `PUT /system/config-paths`) need `host`. Adding, importing and removing a workspace need `workspace_registration`. Evidence: `internal/server/api/gin_routes.go:144`, `internal/server/api/gin_routes.go:154`.
 
-[live] `read` covers a person's own saved filters and recent items, which are stored per user. A viewer saves and deletes their own, and never another person's. Evidence: `internal/server/api/gin_routes.go:217`, `internal/navigation/navigation_controller.go:27`.
+[live] `read` covers a person's own saved filters and recent items, which are stored per user. A viewer saves and deletes their own, and never another person's. Evidence: `internal/server/api/gin_routes.go:221`, `internal/navigation/navigation_controller.go:27`.
 
 [live] `/api/state` reports the signed-in person, their role and their capabilities, and no mode. The UI hides the controls a capability turns off. Evidence: `internal/server/api/transport_controller.go:52`, `internal/server/api/transport_controller.go:60`.
 
@@ -121,7 +121,7 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] A hosted workspace takes what a server with sign-in takes, on every server: no terminal, AI session, chat, Git, write, host, verification or registration action. A route on a hosted workspace whose capability it does not take answers 403 "a hosted workspace takes no <capability> action". Evidence: `internal/system/runtime_config.go:137`, `internal/server/api/auth.go:69`.
 
-[live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace or linking a chat to one answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:257`, `internal/chat/link.go:118`, `internal/workspace/registry/registry.go:45`, `internal/server/api/response_helpers.go:54`.
+[live] A route that names its workspace in the body is refused where the workspace is resolved. Creating an item in a hosted workspace or linking a chat to one answers 403, and so does registering or moving a workspace into a hosted checkout or around one. Evidence: `internal/item/item_service.go:257`, `internal/chat/link.go:120`, `internal/workspace/registry/registry.go:45`, `internal/server/api/response_helpers.go:54`.
 
 [[platform-harness]] explains how the harness runs there. `deploy/headless-harness.md` is the operator procedure.
 

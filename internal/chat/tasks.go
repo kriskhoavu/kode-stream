@@ -125,7 +125,7 @@ func (s *Service) createRequest(ctx context.Context, call toolCall) (string, err
 	if err != nil {
 		return "", err
 	}
-	event, err := s.repository.AddTask(ctx, call.owner, chat.ID, TaskAdded{TaskID: task.ID, WorkspaceID: workspaceID, At: s.now().UTC()})
+	event, err := s.repository.AddTask(ctx, call.owner, chat.ID, TaskAdded{Actor: ActorAgent, TaskID: task.ID, WorkspaceID: workspaceID, At: s.now().UTC()})
 	if err != nil {
 		return "", fmt.Errorf("%s was created and this chat could not note it, so call the tool again with the same words: %w", task.Source.Key, err)
 	}
@@ -138,6 +138,38 @@ func (s *Service) createRequest(ctx context.Context, call toolCall) (string, err
 		call.turn.append(live)
 	}
 	return fmt.Sprintf("%s is created: %s. The person sees its card in this conversation now. Nothing runs until the person clicks Start on that card, and you cannot do that.", task.Source.Key, oneLine(task.Title)), nil
+}
+
+// RecordTask writes the task that the person started from the chat into the chat's events, so the chat follows its run. It
+// starts nothing. The task must be the one of the chat's own card.
+func (s *Service) RecordTask(ctx context.Context, owner, id, taskID string) (Chat, error) {
+	// The link and the card stay as they are until the event is stored.
+	s.linking.Lock()
+	defer s.linking.Unlock()
+	chat, err := s.Get(ctx, owner, id)
+	if err != nil {
+		return Chat{}, err
+	}
+	if s.tasks == nil {
+		return Chat{}, errTasksOff
+	}
+	if chat.ItemKey == "" || chat.Workspace == nil {
+		return Chat{}, InvalidError{"this chat belongs to no card"}
+	}
+	view, found, err := s.tasks.Task(ctx, taskID)
+	if err != nil {
+		return Chat{}, err
+	}
+	if !found {
+		return Chat{}, fmt.Errorf("%w: no task has the id %s", ErrNothingFound, taskID)
+	}
+	if view.Task.WorkspaceID != chat.Workspace.WorkspaceID || !strings.EqualFold(strings.TrimSpace(view.Task.Source.Key), strings.TrimSpace(chat.ItemKey)) {
+		return Chat{}, InvalidError{"that task is not the one of this chat's card, " + chat.ItemKey}
+	}
+	if _, err := s.repository.AddTask(ctx, owner, id, TaskAdded{Actor: ActorPerson, TaskID: view.Task.ID, WorkspaceID: view.Task.WorkspaceID, At: s.now().UTC()}); err != nil {
+		return Chat{}, err
+	}
+	return s.Get(ctx, owner, id)
 }
 
 func (s *Service) getTask(ctx context.Context, call toolCall) (string, error) {

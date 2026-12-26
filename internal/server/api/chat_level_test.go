@@ -13,6 +13,7 @@ import (
 
 	"kode-stream/internal/chat"
 	"kode-stream/internal/common/models"
+	"kode-stream/internal/harness/domain"
 	"kode-stream/internal/storage/storagetest"
 	"kode-stream/internal/system"
 )
@@ -68,6 +69,7 @@ func levelAPI(t *testing.T, config system.RuntimeConfig) func(method, path, body
 	dir := t.TempDir()
 	service := chat.New(chat.Dependencies{Repository: storagetest.OpenIn(t, dir, nil).Chats, Engine: askingChatEngine{dir}, Transcripts: noTranscripts{dir}, Root: filepath.Join(dir, "chats"), Workspaces: checkouts{t.TempDir()},
 		Sessions: &oneTerminal{},
+		Tasks:    oneTask{},
 		MayEdit:  config.Capabilities(models.RoleAdmin)[models.CapabilityAI],
 		Settings: func() (chat.EngineSettings, error) { return chat.EngineSettings{TurnsTogether: 1}, nil }})
 	t.Cleanup(func() { service.Close(5 * time.Second) })
@@ -180,7 +182,38 @@ func TestAChatOpensInATerminalOverTheAPI(t *testing.T) {
 	closed(http.MethodPost, id+"/terminal", "", http.StatusForbidden)
 }
 
-func TestOnlyTheAnswerAndTheTerminalNeedASecondCapability(t *testing.T) {
+// oneTask is a harness that holds the task of the card KS-1.
+type oneTask struct{ chat.Tasks }
+
+func (oneTask) Task(_ context.Context, id string) (chat.TaskView, bool, error) {
+	return chat.TaskView{Task: domain.Task{ID: "tsk-1", WorkspaceID: "w1", Source: domain.Source{Key: "KS-1"}}}, id == "tsk-1", nil
+}
+
+func (oneTask) Works(context.Context) (map[string]chat.TaskWork, error) { return nil, nil }
+
+func TestAChatNotesAStartedTaskOverTheAPI(t *testing.T) {
+	call := levelAPI(t, system.RuntimeConfig{AuthMode: system.AuthModeNone})
+	id := "/" + call(http.MethodPost, "", `{"workspaceId":"w1","itemKey":"KS-1"}`, http.StatusCreated)["id"].(string)
+	if noted := call(http.MethodPost, id+"/tasks", `{"taskId":"tsk-1"}`, http.StatusOK); noted["tasks"].([]any)[0].(map[string]any)["id"] != "tsk-1" {
+		t.Fatalf("noted = %v", noted)
+	}
+	if event := call(http.MethodGet, id+"/timeline", "", http.StatusOK)["events"].([]any)[1].(map[string]any); event["kind"] != "task_created" || event["actor"] != "person" || event["taskId"] != "tsk-1" {
+		t.Fatalf("event = %v", event)
+	}
+	if refused := call(http.MethodPost, id+"/tasks", `{"taskId":"tsk-2"}`, http.StatusNotFound); refused["code"] != "nothing_found" {
+		t.Fatalf("refused = %v", refused)
+	}
+	other := "/" + call(http.MethodPost, "", `{"workspaceId":"w1"}`, http.StatusCreated)["id"].(string)
+	call(http.MethodPost, other+"/tasks", `{"taskId":"tsk-1"}`, http.StatusBadRequest)
+	call(http.MethodPost, "/none/tasks", `{"taskId":"tsk-1"}`, http.StatusNotFound)
+	closed := levelAPI(t, system.RuntimeConfig{AuthMode: system.AuthModeNone, Disabled: []models.Capability{models.CapabilityHarness}})
+	if refused := closed(http.MethodPost, id+"/tasks", `{"taskId":"tsk-1"}`, http.StatusForbidden); refused["error"] != "harness is off for you on this server" {
+		t.Fatalf("refused = %v", refused)
+	}
+}
+
+func TestOnlyTheAnswerTheTerminalAndTheStartedTaskNeedASecondCapability(t *testing.T) {
+	second := map[string]models.Capability{"/chat/sessions/:id/questions/:question": models.CapabilityAI, "/chat/sessions/:id/terminal": models.CapabilityAI, "/chat/sessions/:id/tasks": models.CapabilityHarness}
 	apiHandler := &API{}
 	apiHandler.initializeControllers()
 	for _, route := range routeManifest(apiHandler) {
@@ -188,7 +221,7 @@ func TestOnlyTheAnswerAndTheTerminalNeedASecondCapability(t *testing.T) {
 			continue
 		}
 		policy, _ := policyForRoute(route)
-		if answers := route.path == "/chat/sessions/:id/questions/:question" || route.path == "/chat/sessions/:id/terminal"; answers != (policy.also != "") || (answers && (policy.also != models.CapabilityAI || policy.capability != models.CapabilityChat)) {
+		if policy.also != second[route.path] || (policy.also != "" && policy.capability != models.CapabilityChat) {
 			t.Errorf("%s %s needs %q and %q", route.method, route.path, policy.capability, policy.also)
 		}
 	}

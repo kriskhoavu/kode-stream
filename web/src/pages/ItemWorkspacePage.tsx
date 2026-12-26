@@ -25,7 +25,8 @@ import type { ContentSearchSelection, WorkspaceContentSearchResult } from '../li
 import { JiraItemPanel } from '../features/jira/JiraItemPanel';
 import { useBoardHarness } from '../features/workstream/useBoardHarness';
 import { hasActiveRun, syntheticItemPrefix, workForItem } from '../features/workstream/harnessJoin';
-import { ItemAgentsView, headlessStart, startableTask } from '../features/item-workspace/ItemAgentsView';
+import { ItemAgentsView } from '../features/item-workspace/ItemAgentsView';
+import { headlessStart, startableTask } from '../features/workstream/headlessStart';
 import { KeyHeader, KeyPath } from '../features/item-workspace/KeyHeader';
 import { snapshotExplorerSource } from '../features/item-workspace/snapshotExplorerSource';
 import { SnapshotPlanView } from '../features/item-workspace/SnapshotPlanView';

@@ -14,7 +14,7 @@ import type { HarnessController } from '../harness/useHarness';
 import { useNow } from '../harness/useNow';
 import { agentRoleLabels, formatAgo, formatCost, plural, stageKindLabels, taskStatus } from '../harness/vocabulary';
 import { WorkerChip } from '../harness/WorkerChip';
-import { isFinishedTask, queuedBehind, taskCardLabels } from '../workstream/harnessJoin';
+import { isFinishedTask, queuedBehind, startingText, taskCardLabels } from '../workstream/harnessJoin';
 import type { CreatedTask } from './useChatTasks';
 
 export interface TaskPlaces {
@@ -30,9 +30,11 @@ export interface TaskStream {
 	shownId?: string;
 	/** Opens the panel on a request, or closes it when it shows that request. */
 	toggle: (taskId: string) => void;
+	/** Opens the panel on a run. */
+	show: (taskId: string) => void;
 }
 
-/** A request that the agent created. The person starts it here, and then the card follows its run. */
+/** A request that the agent created, or the card that the person ran headless from this chat. The person starts a request here, and then the card follows its run. */
 export function TaskCard({ created, harness, workspaceName, places, stream }: { created: CreatedTask; harness: HarnessController; /** Unset for a workspace that is no longer here. */ workspaceName?: string; places: TaskPlaces; stream?: TaskStream }) {
 	const { task, text, removed } = created;
 	const { state } = harness;
@@ -54,7 +56,6 @@ export function TaskCard({ created, harness, workspaceName, places, stream }: { 
 	const off = loaded && !state.status?.enabled;
 	// A started request waits while the workspace's runs hold every place.
 	const ahead = queuedBehind(task, state);
-	const limit = Math.max(1, state.status?.runLimits?.[task.workspaceId] ?? 1);
 	const start = async () => {
 		setAsked(true);
 		await harness.start(task);
@@ -82,15 +83,13 @@ export function TaskCard({ created, harness, workspaceName, places, stream }: { 
 			</div>}
 			{run && <RunLine task={task} run={run} detail={detail} waiting={Object.values(state.approvals).find((approval) => approval.taskId === task.id && approval.state === 'requested')} onCancel={(running) => { setAsked(true); return harness.cancelRun(running); }} />}
 			{gone && <p className="hx-muted">This request is no longer in the task queue.</p>}
-			{startPending(task) && !task.runId && <p className="hx-muted" role="status">{ahead.length
-				? `Starts when ${ahead.join(' or ')} ends. This workspace runs ${limit === 1 ? 'one task' : `${limit} tasks`} at a time.`
-				: 'The run is starting.'}</p>}
+			{startPending(task) && !task.runId && <p className="hx-muted" role="status">{startingText(task, state)}</p>}
 			{fresh && <footer>
 				<p>{off
 					? 'Headless is off, so no request can start. Turn it on in Settings, Headless.'
 					: stopped
 						? 'The run is stopped. Start again begins a new run.'
-						: <>{task.resetAt && `The request was reset ${formatAgo(task.resetAt, now)}, and its run is gone. `}Start lets the Planner begin. Nothing runs before that. The run works in its own copy, never in your checkout.</>}</p>
+						: <>{task.resetAt && `The request was reset ${formatAgo(task.resetAt, now)}, and its run is gone. `}{task.plan ? 'Start begins at the plan check.' : 'Start lets the Planner begin.'} Nothing runs before that. The run works in its own copy, never in your checkout.</>}</p>
 				<button type="button" className="primary" disabled={!loaded || off} onClick={() => void start()}><Play size={14} aria-hidden="true" />{stopped ? 'Start again' : 'Start'}</button>
 			</footer>}
 			{asked && state.error && <p className="hx-field-error" role="alert">{state.error}</p>}

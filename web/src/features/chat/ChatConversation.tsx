@@ -7,6 +7,7 @@ import { OpenFileContext } from '../ai-session/openFile';
 import { TranscriptTurns, type TranscriptInsert } from '../ai-session/TranscriptTurns';
 import { ChatComposer } from './ChatComposer';
 import { ChatFileSheet } from './ChatFileSheet';
+import { ChatHeadlessBar } from './ChatHeadlessBar';
 import { chatLevel } from './chatLevels';
 import { ChatTerminalNote } from './ChatTerminalNote';
 import { chatNotice, shownTurns, stoppedText } from './conversation';
@@ -18,7 +19,7 @@ import './chat.css';
 const historyMissingNotice: ReturnType<typeof chatNotice> = { tone: 'warning', text: 'Kode Stream no longer lists the Claude session that this chat continues, so its history cannot be shown. A message goes on from it as long as Claude Code still has it.' };
 
 /** A chat's text, its cards and its composer. The Chat page and the session window draw the same. */
-export function ChatConversation({ view, workspaces, stream, focus }: { view: ChatView; workspaces: WorkspaceConfig[]; /** The panel that shows a task's run beside the conversation. */ stream?: TaskStream; /** Take the focus when the chat opens. */ focus: boolean }) {
+export function ChatConversation({ view, workspaces, stream, onOpenRun, focus }: { view: ChatView; workspaces: WorkspaceConfig[]; /** The panel that shows a task's run beside the conversation. */ stream?: TaskStream; /** Opens the place that has that panel, where this one has none. */ onOpenRun?: () => void; /** Take the focus when the chat opens. */ focus: boolean }) {
 	const { chatId, chat, link, conversation, timeline, chatTasks, places, answering, busy, problem, answer } = view;
 	const undoLink = useRef(view.undoLink);
 	undoLink.current = view.undoLink;
@@ -47,6 +48,7 @@ export function ChatConversation({ view, workspaces, stream, focus }: { view: Ch
 		<div className="chat-dock">
 			{conversation.status === 'offline' && <p className="chat-problem" role="status">The connection to the server is lost. The page tries again.</p>}
 			{problem && <p className="chat-problem is-error" role="alert"><strong>{problem.text}</strong>{problem.hint && ` ${problem.hint}`}</p>}
+			{view.card && <ChatHeadlessBar key={view.card.key} view={view} card={view.card} workspaces={workspaces} stream={stream} onOpenRun={onOpenRun} />}
 			{chat?.terminal ? <ChatTerminalNote chat={chat} terminal={chat.terminal} onError={view.failed} /> : <ChatComposer value={view.draft} onChange={view.write} onSend={() => void view.send()} onStop={() => void view.stop()} state={conversation.chat?.state} busy={busy} started={!empty} linked={Boolean(link)} level={view.level} terminal={view.terminal} focus={focus} />}
 		</div>
 		{view.file && link && <ChatFileSheet workspace={link} path={view.file} onClose={view.closeFile} />}

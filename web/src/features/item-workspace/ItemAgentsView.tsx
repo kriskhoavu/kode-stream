@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Bot, SquareTerminal } from 'lucide-react';
 import { api } from '../../shared/api';
-import type { GlobalSessionRow, HarnessRunDetail, HarnessTask, ItemStatus, VerificationJob } from '../../lib/types';
+import type { GlobalSessionRow, HarnessRunDetail, ItemStatus, VerificationJob } from '../../lib/types';
 import { stopSession } from '../ai-session/stopSession';
 import { AISessionLaunchControl } from '../ai-session/AISessionLaunchControl';
 import { AgentModeTile, agentModeHints as modeHints } from '../ai-session/AgentModeTile';
@@ -10,8 +10,8 @@ import type { HarnessController } from '../harness/useHarness';
 import type { HarnessSessionRow, TerminalSessionRow } from '../sessions/agentSessions';
 import { HarnessSessionDetail } from '../sessions/HarnessSessionDetail';
 import { SessionBrowser } from '../sessions/SessionBrowser';
-import { hasActiveRun, type CardWork } from '../workstream/harnessJoin';
-import { canStartTask, startPending } from '../harness/harnessState';
+import type { CardWork } from '../workstream/harnessJoin';
+import type { HeadlessStart } from '../workstream/headlessStart';
 import type { ItemAgents } from '../workstream/useItemSessions';
 import { KeyHeader } from './KeyHeader';
 import type { AgentsFrame } from './PlanWorkspace';
@@ -24,9 +24,6 @@ import { readPreference, writePreference } from '../../shared/preferences/store'
 import { providerLabel } from '../ai-session/providerDisplay';
 import { transcriptActive } from '../workstream/useItemSessions';
 import './keyPage.css';
-
-// HeadlessStart is what the New agent row's Headless button does here, or why it cannot.
-export type HeadlessStart = { onStart: () => void; label?: string } | { disabledReason: string };
 
 // ItemAgentsView is an item page with its agents: Agent Space's session list and detail, kept to the agents of one
 // plan or task. Interactive sessions, conversations in the person's own terminal and the headless run share it. In
@@ -155,29 +152,6 @@ function useItemHarnessRows(harness: HarnessController, work?: CardWork): Harnes
 		const details = runs.map((run) => state.details[run.id] ? { ...state.details[run.id], run } as HarnessRunDetail : undefined).filter((detail): detail is HarnessRunDetail => Boolean(detail));
 		return details.length ? [{ key: task.source.key, task: state.tasks[task.id] ?? task, runs: details }] : [];
 	}, [runs, state.details, state.tasks, task]);
-}
-
-// headlessStart says what Headless does for this key: open the run dialog, which starts its queued task or hands its
-// plan to Headless, or why neither can happen now. `startableTask` is the task that dialog starts.
-export function headlessStart(harness: HarnessController, work: CardWork | undefined, options: { offCheckout?: boolean; onRunWithHarness?: () => void } = {}): HeadlessStart {
-	if (!harness.state.status?.enabled) return { disabledReason: 'Headless is off for this workspace. Turn it on in Settings, Headless.' };
-	const task = work?.task;
-	if (task) {
-		if (hasActiveRun(task, work?.run)) return { disabledReason: 'Headless is already working on this.' };
-		if (canStartTask(task)) {
-			if (startPending(task)) return { disabledReason: 'The headless run is starting.' };
-			return options.onRunWithHarness ? { onStart: options.onRunWithHarness } : { disabledReason: 'Headless cannot run this item.' };
-		}
-		return { disabledReason: task.state === 'done' ? 'Headless has finished this task.' : 'Headless is not taking this task now.' };
-	}
-	if (options.offCheckout) return { disabledReason: 'This plan is on another branch. Switch the checkout to it to start an agent.' };
-	return options.onRunWithHarness ? { onStart: options.onRunWithHarness } : { disabledReason: 'Headless cannot run this item.' };
-}
-
-// The key's task while Headless can start it: queued, and not asked to start yet.
-export function startableTask(work: CardWork | undefined): HarnessTask | undefined {
-	const task = work?.task;
-	return task && !hasActiveRun(task, work?.run) && canStartTask(task) && !startPending(task) ? task : undefined;
 }
 
 const flowOpenKey = 'plan-flow-open';

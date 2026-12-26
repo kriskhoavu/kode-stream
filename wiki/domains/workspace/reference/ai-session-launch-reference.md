@@ -19,7 +19,7 @@ lastVerified: 2026-12-26
 
 [live] The service accepts a preset, a `promptDraft` or the older `customPrompt`, and rejects an ambiguous mix. An edited draft can keep its preset identity. Evidence: `internal/ai/ai_launch_service.go:198`.
 
-[live] `POST /api/items/{id}/ai-sessions/prompt` takes the input of an embedded launch and starts nothing. It answers `workspaceId`, `itemKey` and `prompt`: what a chat on the card starts with. `prompt` is the text among the arguments that a terminal of the same input gets. The route needs the capability `ai`, and it refuses what the launch refuses. Evidence: `internal/server/api/gin_routes.go:353`, `internal/ai/ai_chat_sessions.go:179`, `internal/ai/ai_chat_sessions.go:210`.
+[live] `POST /api/items/{id}/ai-sessions/prompt` takes the input of an embedded launch and starts nothing. It answers `workspaceId`, `itemKey` and `prompt`: what a chat on the card starts with. `prompt` is the text among the arguments that a terminal of the same input gets. The route needs the capability `ai`, and it refuses what the launch refuses. Evidence: `internal/server/api/gin_routes.go:357`, `internal/ai/ai_chat_sessions.go:179`, `internal/ai/ai_chat_sessions.go:210`.
 
 Selected skills and agents are normalized against provider discovery. Discovery reads the provider's capability roots in the workspace and app configuration. It never treats arbitrary files as tools.
 

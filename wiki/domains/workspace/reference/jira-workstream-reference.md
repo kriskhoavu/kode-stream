@@ -40,7 +40,7 @@ The proxy checks the content URL and redirect origin, caps size at 25 MiB, bound
 <!-- chunkId: workspace-jira-workstream-reference-not-supported -->
 <!-- keywords: Jira write, webhook, bidirectional sync -->
 
-[live] The route manifest has issue and attachment reads, a connection test and an item's Jira refresh. None writes to Jira, and there is no webhook or synchronization endpoint. Evidence: `internal/server/api/gin_routes.go:288`, `internal/server/api/gin_routes.go:307`, `internal/server/api/gin_routes.go:318`.
+[live] The route manifest has issue and attachment reads, a connection test and an item's Jira refresh. None writes to Jira, and there is no webhook or synchronization endpoint. Evidence: `internal/server/api/gin_routes.go:292`, `internal/server/api/gin_routes.go:311`, `internal/server/api/gin_routes.go:322`.
 
 ## Known conflicts
 <!-- chunkId: workspace-jira-workstream-reference-known-conflicts -->

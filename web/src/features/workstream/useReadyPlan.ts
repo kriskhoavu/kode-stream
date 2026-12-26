@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../shared/api';
-import type { GitChange, HarnessTaskPlan } from '../../lib/types';
+import type { GitChange, HarnessTaskPlan, ItemSummary } from '../../lib/types';
 
 /** The key's plan as the checkout holds it: the branch and commit it is on, and the files of it that no commit holds. */
 export interface ReadyPlan {
@@ -8,6 +8,11 @@ export interface ReadyPlan {
 	branch: string;
 	commit: string;
 	changes: GitChange[];
+}
+
+// The folder of the key's plan on the checkout. A plan on another branch stays with the server, which finds it there.
+export function planOnCheckout(item: ItemSummary | undefined, key: string): string | undefined {
+	return item && item.sourceMode !== 'snapshot' && item.identifier?.trim().toLowerCase() === key.toLowerCase() && item.itemPath || undefined;
 }
 
 async function readPlan(workspaceId: string, path: string, signal?: AbortSignal): Promise<ReadyPlan> {

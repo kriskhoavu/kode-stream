@@ -22,6 +22,7 @@ describe('chat client', () => {
 		await api.openChatTerminal('a b');
 		await api.setChatLevel('a b', 'edit');
 		await api.answerQuestion('a b', 'q/1', 'allow_chat');
+		await api.recordChatTask('a b', 't 1');
 		await api.taskChat('t 1');
 		await api.deleteChat('a b');
 		expect(fetchMock.mock.calls.map(([path, options]) => [options?.method ?? 'GET', path, options?.body])).toEqual([
@@ -35,6 +36,7 @@ describe('chat client', () => {
 			['POST', '/api/chat/sessions/a%20b/terminal', undefined],
 			['PUT', '/api/chat/sessions/a%20b/level', '{"level":"edit"}'],
 			['POST', '/api/chat/sessions/a%20b/questions/q%2F1', '{"decision":"allow_chat"}'],
+			['POST', '/api/chat/sessions/a%20b/tasks', '{"taskId":"t 1"}'],
 			['GET', '/api/chat/tasks/t%201', undefined],
 			['DELETE', '/api/chat/sessions/a%20b', undefined]
 		]);

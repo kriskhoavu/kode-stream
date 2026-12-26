@@ -30,6 +30,8 @@ export const chatApi = {
   chatTimeline: async (id: string, signal?: AbortSignal): Promise<ChatTimelineEvent[]> => (await request<{ events?: ChatTimelineEvent[] }>(`${session(id)}/timeline`, { signal }, false)).events ?? [],
   /** The person's chat that created a task. Refused with 404 when no chat of theirs did. */
   taskChat: (taskId: string, signal?: AbortSignal) => request<Chat>(`/api/chat/tasks/${encodeURIComponent(taskId)}`, { signal }, false),
+  /** Notes in the chat the task that the person started for its card. Refused with 400 for a task of another key or workspace. */
+  recordChatTask: (id: string, taskId: string) => request<Chat>(`${session(id)}/tasks`, { method: 'POST', body: JSON.stringify({ taskId }) }, false),
   /** The chat's notes, the lowest on the board first. */
   chatNotes: async (id: string, signal?: AbortSignal): Promise<ChatNote[]> => (await request<{ notes?: ChatNote[] }>(`${session(id)}/notes`, { signal }, false)).notes ?? [],
   /** Replaces the chat's notes with this board. */

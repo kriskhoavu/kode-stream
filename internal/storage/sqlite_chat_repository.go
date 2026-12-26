@@ -165,7 +165,7 @@ func (r *SQLiteChatRepository) AddTask(ctx context.Context, owner, id string, ad
 	if _, err := r.Get(ctx, owner, id); err != nil {
 		return nil, err
 	}
-	event := chat.TimelineEvent{Kind: chat.TimelineTaskCreated, Actor: chat.ActorAgent, WorkspaceID: added.WorkspaceID, TaskID: added.TaskID, At: added.At}
+	event := chat.TimelineEvent{Kind: chat.TimelineTaskCreated, Actor: added.Actor, WorkspaceID: added.WorkspaceID, TaskID: added.TaskID, At: added.At}
 	// One statement checks and inserts. A chat that is deleted at this moment gets no event.
 	result, err := r.db.ExecContext(ctx, `INSERT INTO chat_events (chat_id, kind, actor, workspace_id, task_id, at) SELECT id, ?, ?, ?, ?, ? FROM chats WHERE id = ? AND NOT EXISTS (SELECT 1 FROM chat_events WHERE chat_id = ? AND kind = ? AND task_id = ?)`,
 		event.Kind, event.Actor, event.WorkspaceID, event.TaskID, harnessTime(event.At), id, id, event.Kind, event.TaskID)

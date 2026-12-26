@@ -208,6 +208,10 @@ func policyForRoute(route routeSpec) (routePolicy, bool) {
 		if strings.HasSuffix(route.path, "/questions/:question") || strings.HasSuffix(route.path, "/terminal") {
 			policy.also = models.CapabilityAI
 		}
+		// Only a person who may start a run records one.
+		if strings.HasSuffix(route.path, "/sessions/:id/tasks") {
+			policy.also = models.CapabilityHarness
+		}
 	case "chat-tools":
 		// A running turn's process calls it. The capability is the first gate. The handler then takes only a loopback caller
 		// with the token of a running turn.
@@ -414,6 +418,7 @@ func routeManifest(a *API) []routeSpec {
 		{http.MethodGet, "/chat/sessions/:id/turns", "chat", protectedRoute, a.chat.route(a.chat.turns)},
 		{http.MethodGet, "/chat/sessions/:id/events", "chat", protectedRoute, a.chat.route(a.chat.events)},
 		{http.MethodGet, "/chat/sessions/:id/timeline", "chat", protectedRoute, a.chat.route(a.chat.timeline)},
+		{http.MethodPost, "/chat/sessions/:id/tasks", "chat", protectedRoute, a.chat.route(a.chat.recordTask)},
 		{http.MethodGet, "/chat/sessions/:id/notes", "chat", protectedRoute, a.chat.route(a.chat.notes)},
 		{http.MethodPut, "/chat/sessions/:id/notes", "chat", protectedRoute, a.chat.route(a.chat.setNotes)},
 		{http.MethodGet, "/chat/tasks/:taskId", "chat", protectedRoute, a.chat.route(a.chat.taskChat)},

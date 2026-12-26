@@ -26,7 +26,7 @@ The current Git checkout is the only operational context. Workstream, Item Works
 
 [live] The board shows those plans when a person picks **All branches** in the checkout menu. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:15`, `web/src/pages/WorkstreamPage.tsx:167`.
 
-[live] A plan on another branch opens on the plan page, read only. Its files are read at the commit of the scan, and a branch that moved since then refuses the read. The server refuses every change to it, and the plan's diff, content search and E2E runbooks are not served. Evidence: `web/src/pages/ItemWorkspacePage.tsx:67`, `web/src/features/item-workspace/snapshotExplorerSource.ts:7`, `internal/item/item_service.go:140`, `internal/item/item_service.go:22`, `internal/server/api/snapshot_plan_test.go:22`.
+[live] A plan on another branch opens on the plan page, read only. Its files are read at the commit of the scan, and a branch that moved since then refuses the read. The server refuses every change to it, and the plan's diff, content search and E2E runbooks are not served. Evidence: `web/src/pages/ItemWorkspacePage.tsx:68`, `web/src/features/item-workspace/snapshotExplorerSource.ts:7`, `internal/item/item_service.go:140`, `internal/item/item_service.go:22`, `internal/server/api/snapshot_plan_test.go:22`.
 
 To work on such a plan, a person switches the checkout to its branch. See [[workspace-other-branch-workflows]].
 

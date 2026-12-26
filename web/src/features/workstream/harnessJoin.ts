@@ -70,6 +70,13 @@ export function queuedBehind(task: HarnessTask, state: HarnessState): string[] {
 	return ahead.length >= runLimit(task.workspaceId, state) ? ahead.map((run) => run.sourceKey || state.tasks[run.taskId]?.source.key || run.id) : [];
 }
 
+/** What a started task without a run waits for. */
+export function startingText(task: HarnessTask, state: HarnessState): string {
+	const ahead = queuedBehind(task, state);
+	const limit = runLimit(task.workspaceId, state);
+	return ahead.length ? `Starts when ${ahead.join(' or ')} ends. This workspace runs ${limit === 1 ? 'one task' : `${limit} tasks`} at a time.` : 'The run is starting.';
+}
+
 export function runProgress(run?: HarnessRun): number | undefined {
 	if (!run) return undefined;
 	if (run.state === 'passed') return 1;

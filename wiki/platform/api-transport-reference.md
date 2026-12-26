@@ -20,7 +20,7 @@ lastVerified: 2026-12-24
 <!-- chunkId: platform-api-transport-reference-single-transport -->
 <!-- keywords: gin engine, route manifest, handlers, spa handler -->
 
-[live] One Gin engine registers the API route manifest. Registration and policy tests share that manifest. Evidence: `internal/server/api/gin_transport.go:16`, `internal/server/api/gin_routes.go:235`.
+[live] One Gin engine registers the API route manifest. Registration and policy tests share that manifest. Evidence: `internal/server/api/gin_transport.go:16`, `internal/server/api/gin_routes.go:239`.
 
 Gin parameters are adapted to the existing HTTP handlers. A separate SPA handler serves the frontend assets.
 
