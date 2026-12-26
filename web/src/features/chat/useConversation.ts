@@ -46,12 +46,17 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 		const { signal } = controller;
 		let source: EventSource | undefined;
 		let retry: number | undefined;
+		let turnsEnded = 0;
 
-		const read = async (type: 'loaded' | 'recorded') => {
+		const read = async (type: 'loaded' | 'recorded'): Promise<void> => {
 			const history = historyOf(held.current.chat);
+			const ended = turnsEnded;
 			try {
 				const page = history ? await historyPage(history, signal) : await api.chatTurns(chatId, undefined, signal);
 				if (signal.aborted) return;
+				// This page takes the place of every held turn, and it may be older than a turn that ended on its way. Before
+				// the first page, the turn waits for it.
+				if (type === 'loaded' && held.current.turns && ended !== turnsEnded) return await read('loaded');
 				apply({ type, page: page ?? { turns: [], before: 0 } });
 				if (type !== 'loaded') return;
 				readFrom.current = history;
@@ -77,6 +82,7 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 			} else if (event.type === 'started') {
 				refresh();
 			} else if (event.type === 'ended') {
+				turnsEnded++;
 				if (event.chat) put(event.chat);
 				// The transcript does not have a stopped answer, so reading it would take the text off the screen.
 				// A first turn that failed left no transcript, so the history stays.

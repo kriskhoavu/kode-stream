@@ -121,6 +121,29 @@ describe('ChatPage', () => {
 		expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Hello');
 	});
 
+	it.each(['first', 'last'])('keeps a turn that ended while the text of missed turns was on its way, when that text comes %s', async (order) => {
+		const missed = [user('First'), claude('One'), user('Second'), claude('Two')];
+		const all = [...missed, user('Third'), { role: 'thinking', text: 'A thought' } as ClaudeTurn, claude('Three')];
+		const page = (turns: ClaudeTurn[]) => ({ turns, before: 0 });
+		const pending: ((page: { turns: ClaudeTurn[]; before: number }) => void)[] = [];
+		vi.spyOn(api, 'chatTurns').mockResolvedValueOnce(page([user('First'), claude('One')]))
+			.mockImplementationOnce(() => new Promise((resolve) => { pending.push(resolve); }))
+			.mockImplementationOnce(() => new Promise((resolve) => { pending.push(resolve); }))
+			.mockResolvedValue(page(all));
+		show('a');
+		await stream({ type: 'chat', chat: chat('a', { turns: 1 }) });
+		// The stream was away for the second turn. The third one runs while the page reads the text of the second.
+		await stream({ type: 'chat', chat: chat('a', { turns: 2 }) });
+		await stream({ type: 'started', message: 'Third' }, { type: 'text', text: 'Three' });
+		await stream({ type: 'ended', chat: chat('a', { turns: 3 }) });
+		expect(pending).toHaveLength(2);
+		const answers = [() => pending[0](page(missed)), () => pending[1](page(all))];
+		for (const answer of order === 'first' ? answers : answers.reverse()) await act(async () => answer());
+		expect(await screen.findByText('Two')).toBeInTheDocument();
+		expect(screen.getByText('Third')).toBeInTheDocument();
+		expect(screen.getByText('Three')).toBeInTheDocument();
+	});
+
 	it('says that a chat does not exist, and tries again when only the connection is lost', async () => {
 		vi.spyOn(api, 'chat').mockRejectedValue(new ApiError('Not found', undefined, undefined, { status: 404 }));
 		show('gone');

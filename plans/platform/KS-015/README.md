@@ -191,7 +191,7 @@ page **All conversations** is open. The interval is the idle one of the chats, 1
 
 ## Risks
 
-- **The page can hold five event streams.** Each chat in a pane holds one (`web/src/features/chat/useConversation.ts:90`),
+- **The page can hold five event streams.** Each chat in a pane holds one (`web/src/features/chat/useConversation.ts:96`),
   the chat of the session window holds one, and the harness holds one. A browser gives one host six connections over
   HTTP/1.1, so one is left for every other request. Two browser tabs of Kode Stream share the six and can reach them
   together. That holds without panes too: two chats and the harness's stream in each tab are enough.
