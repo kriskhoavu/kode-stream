@@ -238,6 +238,10 @@
 	color: var(--hx-waiting);
 }
 
+.card-rail-row.skipped .card-rail-dot {
+	color: var(--muted);
+}
+
 .card-rail-label {
 	grid-column: 2;
 	min-width: 0;
@@ -257,7 +261,8 @@
 	color: var(--hx-waiting);
 }
 
-.card-rail-row.next .card-rail-label {
+.card-rail-row.next .card-rail-label,
+.card-rail-row.skipped .card-rail-label {
 	opacity: .7;
 }
 

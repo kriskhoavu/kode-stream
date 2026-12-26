@@ -70,6 +70,27 @@ describe('railModel', () => {
 		expect(full?.rows.map((row) => row.lane)).toEqual([0, 1, 1, 1, 2, 2, 2, 2]);
 	});
 
+	it('skips Plan and the approval for a run from a ready plan that no Planner touched', () => {
+		const ready = (current: HarnessRun): HarnessRun => ({ ...current, adoptedPlan: true });
+		const statuses = (patch: Partial<CardWork>) => railModel(work(patch))?.rows.slice(0, 4).map((row) => row.status);
+		expect(statuses({ run: ready(at('plan', { role: 'plan_reviewer' })) })).toEqual(['skipped', 'now', 'next', 'next']);
+		// The checker is the first agent, so the check is in work before it has started.
+		expect(statuses({ run: ready(at('plan')) })).toEqual(['skipped', 'now', 'next', 'next']);
+		expect(statuses({ run: ready(at('implement')) })).toEqual(['skipped', 'done', 'skipped', 'now']);
+		expect(statuses({ run: at('implement') })).toEqual(['done', 'done', 'done', 'now']);
+	});
+
+	it('draws Plan as a step of the run again once the check sent a ready plan back', () => {
+		const ready = (current: HarnessRun): HarnessRun => ({ ...current, adoptedPlan: true });
+		const statuses = (patch: Partial<CardWork>) => railModel(work(patch))?.rows.slice(0, 4).map((row) => row.status);
+		expect(statuses({ run: ready(at('plan', { round: 2, role: 'planner' })) })).toEqual(['now', 'next', 'next', 'next']);
+		expect(statuses({ run: ready(at('plan', { round: 2, role: 'plan_reviewer' })) })).toEqual(['done', 'now', 'next', 'next']);
+		expect(statuses({ status: 'waiting', run: ready(at('plan_approval', { state: 'awaiting_approval' })) })).toEqual(['done', 'done', 'wait', 'next']);
+		const current = ready(at('implement'));
+		const detail = { run: current, task: task('PM-1'), stages: [stage('run-1', 'plan', { state: 'passed', round: 2 }), current.currentStage!], agentRuns: [agent('planner')], approvals: [] };
+		expect(statuses({ run: current, detail })).toEqual(['done', 'done', 'done', 'now']);
+	});
+
 	it('has no model without a stage', () => {
 		expect(railModel(work({}))).toBeUndefined();
 	});

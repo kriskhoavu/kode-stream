@@ -4,14 +4,17 @@ import { Bot, ChevronDown, Hand, RotateCw } from 'lucide-react';
 import { LiveTimer } from '../harness/LiveTimer';
 import { WorkerChip } from '../harness/WorkerChip';
 import { useNow } from '../harness/useNow';
-import { agentRoleLabels, engineLabel, formatAgo, formatCost, modelLabel, plural } from '../harness/vocabulary';
+import { agentRoleLabels, engineLabel, formatAgo, formatCost, hxStatuses, modelLabel, plural } from '../harness/vocabulary';
 import type { HarnessAgentRun } from '../../lib/types';
 import { cardLabel, planNote } from './HarnessCardChips';
 import { railGeometry, railModel, railWindow } from './cardRail';
 import type { RailRow, RailStatus } from './cardRail';
 import type { CardWork } from './harnessJoin';
 
-const said: Record<RailStatus, string> = { done: 'done', now: 'in work', wait: 'waiting on you', next: 'not started' };
+// The Agent Stream's mark of a skipped step.
+const SkippedMark = hxStatuses.skipped.icon;
+
+const said: Record<RailStatus, string> = { done: 'done', skipped: 'skipped', now: 'in work', wait: 'waiting on you', next: 'not started' };
 
 // The card's own click opens its preview and its pointer starts a drag. Neither is meant by the fold arrow.
 const stop = (event: SyntheticEvent) => event.stopPropagation();
@@ -67,7 +70,7 @@ function RailStepRow({ row, agent, waitingSince }: { row: RailRow; agent?: Harne
 	return (
 		<li className={`card-rail-row ${row.status}`} style={{ '--rail-lane': row.lane } as CSSProperties}>
 			<span className="card-rail-dot" aria-hidden="true">
-				{row.status === 'now' ? <RailSpinner /> : row.status === 'wait' ? <Hand size={12} strokeWidth={2.2} /> : <i />}
+				{row.status === 'now' ? <RailSpinner /> : row.status === 'wait' ? <Hand size={12} strokeWidth={2.2} /> : row.status === 'skipped' ? <SkippedMark size={11} strokeWidth={2.5} /> : <i />}
 			</span>
 			<span className="card-rail-label">{row.label}<span className="sr-only">, {said[row.status]}</span></span>
 			{row.rounds > 1 && (

@@ -7,7 +7,7 @@ import type { CardWork } from './harnessJoin';
 // the agent at work. A run's detail, when the page has loaded it, adds the rounds of the stages behind it.
 
 export type RailStep = Exclude<HxStep, 'start' | 'fix'>;
-export type RailStatus = 'done' | 'now' | 'wait' | 'next';
+export type RailStatus = 'done' | 'skipped' | 'now' | 'wait' | 'next';
 
 export interface RailRow {
 	step: RailStep;
@@ -49,17 +49,29 @@ export function showsRail(work: CardWork): boolean {
 	return work.status === 'waiting' && stage.state === 'awaiting_approval' && (stage.kind === 'plan_approval' || stage.kind === 'review');
 }
 
+// A run from a ready plan needs no Plan and no approval, until its plan check sends the plan to the Planner. Behind the
+// plan stage only the run's detail knows that, as it does the rounds.
+function planUntouched({ run, detail }: CardWork): boolean {
+	const stage = run?.currentStage;
+	if (!run?.adoptedPlan || !stage || stage.kind === 'plan_approval') return false;
+	if (stage.kind === 'plan' && (stage.round > 1 || run.activeAgentRun?.role === 'planner')) return false;
+	return !detail?.agentRuns.some((agentRun) => agentRun.role === 'planner');
+}
+
 export function railModel(work: CardWork): RailModel | undefined {
 	const run = work.run;
 	const stage = run?.currentStage;
 	if (!run || !stage) return undefined;
-	const current = railSteps.indexOf(railStep(stage.kind, run.activeAgentRun?.role));
+	const untouched = planUntouched(work);
+	// The first agent of an untouched plan is its checker, also before that agent has started.
+	const step = railStep(stage.kind, run.activeAgentRun?.role);
+	const current = railSteps.indexOf(untouched && step === 'plan' ? 'plan_check' : step);
 	const roundOf = (kind: HarnessStageKind) => kind === stage.kind ? stage.round : work.detail?.stages.filter((candidate) => candidate.kind === kind).at(-1)?.round ?? 1;
 	let lane = 0;
 	const rows = railSteps.map((step, index): RailRow => {
 		const made = madeIn[step];
 		const rounds = made && index <= current ? Math.max(1, roundOf(made)) : 1;
-		const status: RailStatus = index < current ? 'done' : index > current ? 'next' : work.status === 'waiting' ? 'wait' : 'now';
+		const status: RailStatus = index < current ? (untouched && (step === 'plan' || step === 'approval') ? 'skipped' : 'done') : index > current ? 'next' : work.status === 'waiting' ? 'wait' : 'now';
 		const row = { step, label: hxSteps[step].label, status, rounds, lane };
 		if (rounds > 1) lane += 1;
 		return row;

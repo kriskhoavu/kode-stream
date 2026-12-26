@@ -21,6 +21,16 @@ describe('HarnessCardRail', () => {
 		expect(within(rail).getByRole('progressbar', { name: 'Run progress' })).toHaveAttribute('aria-valuenow', '42');
 	});
 
+	it('marks a skipped Plan with the sign of the Agent Stream, and says so', () => {
+		const checking = run('run-1', 'task-PM-1', { adoptedPlan: true, currentStage: stage('run-1', 'plan', { state: 'running' }), activeAgentRun: { ...coder, role: 'plan_reviewer', round: 1 } });
+		render(<HarnessCardRail work={work({ run: checking })} />);
+		const [plan, check] = screen.getAllByRole('listitem');
+		expect(plan).toHaveClass('skipped');
+		expect(plan).toHaveTextContent('Plan, skipped');
+		expect(plan.querySelector('.lucide-skip-forward')).toBeInTheDocument();
+		expect(check).toHaveTextContent('Plan check, in work');
+	});
+
 	it('opens to every step without opening the card it is on', () => {
 		const onCard = vi.fn();
 		render(<div onClick={onCard} onKeyDown={onCard}><HarnessCardRail work={work()} /></div>);
