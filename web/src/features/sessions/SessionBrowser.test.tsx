@@ -229,8 +229,8 @@ describe('SessionBrowser', () => {
 
 	it('opens only the top group, and opens or closes a group when its title is clicked', () => {
 		const rows = [
-			row({ id: 'a' }, { planTitle: 'Plan A', planKey: 'PM-1' }),
-			row({ id: 'b' }, { planTitle: 'Plan B', planKey: 'PM-2' })
+			row({ id: 'a', startedAt: '2026-01-01T00:00:00.001Z' }, { planTitle: 'Plan A', planKey: 'PM-1' }),
+			row({ id: 'b', startedAt: '2026-01-01T00:00:00.000Z' }, { planTitle: 'Plan B', planKey: 'PM-2' })
 		];
 		render(<SessionBrowser rows={rows} grouping="plan" persistKey="test-collapse" onStop={vi.fn()} onReload={vi.fn()} />);
 		const toggles = [...document.querySelectorAll<HTMLButtonElement>('.session-browser-group-toggle')];
