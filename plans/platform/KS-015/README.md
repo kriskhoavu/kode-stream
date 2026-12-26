@@ -147,7 +147,7 @@ router answers one route for the Chat page with its list of panes, and the route
 focus is not in the URL: a loaded page gives it to the first pane.
 
 A key that names nothing draws the pane's own "does not exist" message, as the page does today
-(`web/src/features/chat/ChatPane.tsx:83`).
+(`web/src/features/chat/ChatPane.tsx:85`).
 
 ### When the panes do not fit
 
@@ -157,7 +157,7 @@ them. A strip above them lists every pane as a tab, and a tab gives its pane the
 ### The Agent Stream panel follows the pane in focus
 
 With one pane, the panel stands beside the conversation as today. With more than one, it covers the pane in focus and
-opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:494`).
+opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:496`).
 
 ### One conversation, one place
 

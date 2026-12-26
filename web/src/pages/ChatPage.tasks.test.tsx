@@ -135,15 +135,26 @@ describe('a request in the conversation', () => {
 		expect(await within(card).findByRole('button', { name: 'Start again' })).toBeInTheDocument();
 	});
 
-	it('closes the Agent Stream panel, and opens it again from the card', async () => {
+	it('hides the Agent Stream panel with the switch in the header, and shows it again from the card or the switch', async () => {
 		held = { tasks: [working], runs: [run1('plan', 'running')], approvals: [] };
 		const card = await open();
 		const panel = await screen.findByRole('complementary', { name: 'Agent Stream' });
 		expect(within(card).getByRole('button', { name: 'Agent Stream' })).toHaveAttribute('aria-pressed', 'true');
-		fireEvent.click(within(panel).getByRole('button', { name: 'Close the Agent Stream' }));
+		// The panel has no button that closes it: the switch in the header stays, and its light says what a click does.
+		expect(within(panel).queryByRole('button', { name: /close/i })).not.toBeInTheDocument();
+		const off = screen.getByTitle('Hide the Agent Stream');
+		expect(off).toHaveAttribute('aria-expanded', 'true');
+		expect(off.querySelector('.hx-swatch')).toHaveClass('hx-tone-stopped');
+		fireEvent.click(off);
 		expect(screen.queryByRole('complementary', { name: 'Agent Stream' })).not.toBeInTheDocument();
 		expect(within(card).getByRole('button', { name: 'Agent Stream' })).toHaveAttribute('aria-pressed', 'false');
+		const on = screen.getByTitle('Show the Agent Stream');
+		expect(on).toHaveAttribute('aria-expanded', 'false');
+		expect(on.querySelector('.hx-swatch')).toHaveClass('hx-tone-done');
 		fireEvent.click(within(card).getByRole('button', { name: 'Agent Stream' }));
+		expect(screen.getByRole('complementary', { name: 'Agent Stream' })).toBeInTheDocument();
+		fireEvent.click(screen.getByTitle('Hide the Agent Stream'));
+		fireEvent.click(screen.getByTitle('Show the Agent Stream'));
 		expect(screen.getByRole('complementary', { name: 'Agent Stream' })).toBeInTheDocument();
 	});
 

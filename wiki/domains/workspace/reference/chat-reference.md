@@ -98,7 +98,7 @@ Evidence: `internal/server/api/chat_controller.go:92`, `internal/server/api/chat
 
 [live] A key that stands twice gives one pane, an empty key gives none, and a key after the third is left out. Any other path under `/chat` is "Page not found". Evidence: `web/src/app/router.ts:48`, `web/src/app/router.ts:74`, `web/src/app/router.ts:75`.
 
-[live] A key that names nothing keeps its pane, and the pane says so: "This chat does not exist", or "This session is no longer on this machine." Evidence: `web/src/features/chat/ChatPane.tsx:84`, `web/src/features/chat/SessionPane.tsx:48`.
+[live] A key that names nothing keeps its pane, and the pane says so: "This chat does not exist", or "This session is no longer on this machine." Evidence: `web/src/features/chat/ChatPane.tsx:86`, `web/src/features/chat/SessionPane.tsx:48`.
 
 ## Error Codes
 <!-- chunkId: workspace-chat-reference-errors -->

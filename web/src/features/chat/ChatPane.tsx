@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PanelRight, StickyNote } from 'lucide-react';
+import { PanelRight, PanelRightClose, StickyNote } from 'lucide-react';
 import type { ItemView } from '../../app/router';
 import type { WorkspaceConfig } from '../../lib/types';
 import { readPreference, writePreference } from '../../shared/preferences/store';
 import { startPending } from '../harness/harnessState';
-import { hxStatuses, taskStatus } from '../harness/vocabulary';
 import { ChatConversation } from './ChatConversation';
 import { ChatHeader } from './ChatHeader';
 import { streamOpenKey } from './ChatHeadlessBar';
@@ -74,17 +73,20 @@ export function ChatPane({ chatId, chats, workspaces, alone, inFocus, showsRun =
 
 	const missing = conversation.status === 'missing';
 	const panelName = shown ? 'Agent Stream' : 'Notes';
+	// One switch shows and hides the panel. Its light is green while a click shows the panel, and red while a click hides it.
+	const light = `hx-tone-${panelOpen ? 'stopped' : 'done'}`;
+	const Side = panelOpen ? PanelRightClose : PanelRight;
 	return <>
-		<ChatHeader chatId={chatId} chat={chat} chats={chats} workspaces={workspaces} onDeleted={onDeleted} onOpenSession={onOpenSession} onClose={onClose} tools={chatId && !panelOpen && !missing && <span className="chat-stream-bar hx">
-			<button type="button" className="secondary hx-small-button" aria-expanded="false" title={panelName} onClick={() => showStream(true)}>
-				{shown ? <i className={`hx-swatch hx-tone-${hxStatuses[taskStatus(shown)].tone}`} aria-hidden="true" /> : <StickyNote size={14} aria-hidden="true" />}<span>{panelName}</span>{notes.notes.length > 0 && <>{' '}<b className="chat-stream-count" aria-label={notes.notes.length === 1 ? '1 note' : `${notes.notes.length} notes`}>{notes.notes.length}</b></>}<PanelRight size={14} aria-hidden="true" />
+		<ChatHeader chatId={chatId} chat={chat} chats={chats} workspaces={workspaces} onDeleted={onDeleted} onOpenSession={onOpenSession} onClose={onClose} tools={chatId && !missing && <span className="chat-stream-bar hx">
+			<button type="button" className="secondary hx-small-button" aria-expanded={panelOpen} title={`${panelOpen ? 'Hide' : 'Show'} the ${shown ? 'Agent Stream' : 'notes'}`} onClick={() => showStream(!panelOpen)}>
+				{shown ? <i className={`hx-swatch ${light}`} aria-hidden="true" /> : <StickyNote className={`chat-stream-light ${light}`} size={14} aria-hidden="true" />}<span>{panelName}</span>{notes.notes.length > 0 && <>{' '}<b className="chat-stream-count" aria-label={notes.notes.length === 1 ? '1 note' : `${notes.notes.length} notes`}>{notes.notes.length}</b></>}<Side size={14} aria-hidden="true" />
 			</button>
 		</span>} />
 		{missing
 			? <section className="chat-empty" role="alert"><h2>This chat does not exist</h2><p>It was deleted, or the link is wrong.</p><button type="button" className="primary" onClick={onNew}>New chat</button></section>
 			: <div className={['chat-pane-body', chat?.origin ? 'has-claude-history' : '', panelOpen ? 'has-stream' : '', covers ? 'is-covered' : ''].filter(Boolean).join(' ')} ref={streamWidth.pageRef} style={streamWidth.style}>
 				<div className="chat-main"><ChatConversation view={view} workspaces={workspaces} stream={taskStream} /></div>
-				{panelOpen && <ChatStreamPanel task={shown} tasks={ran} harness={chatTasks.harness} places={places} notes={notes} resize={covers ? undefined : streamWidth.resize} onPick={(taskId) => showStream(true, taskId)} onClose={() => showStream(false)} />}
+				{panelOpen && <ChatStreamPanel task={shown} tasks={ran} harness={chatTasks.harness} places={places} notes={notes} resize={covers ? undefined : streamWidth.resize} onPick={(taskId) => showStream(true, taskId)} />}
 			</div>}
 	</>;
 }

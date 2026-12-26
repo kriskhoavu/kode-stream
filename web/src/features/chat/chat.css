@@ -69,8 +69,10 @@
 	flex-direction: column;
 }
 
-/* The way to the Agent Stream panel while it is closed. */
+/* The switch of the Agent Stream panel. Its light is green while a click shows the panel, and red while a click hides it. */
 .chat-stream-bar button { box-shadow: var(--shadow-soft); }
+.chat-stream-bar button[aria-expanded="true"] { background: var(--surface-2); }
+.chat-stream-bar .chat-stream-light { color: var(--hx-tone); }
 .chat-task-stream button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--info) 45%, var(--line)); background: var(--surface-2); }
 
 /* The run of one request, beside the conversation. */

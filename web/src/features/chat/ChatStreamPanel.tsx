@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { GripVertical, KanbanSquare, Plus, StickyNote, Ticket, X } from 'lucide-react';
+import { GripVertical, KanbanSquare, Plus, StickyNote, Ticket } from 'lucide-react';
 import type { HarnessTask } from '../../lib/types';
 import { isPlainClick } from '../ai-session/keyLinks';
 import { AgentStream } from '../harness/AgentStream';
@@ -23,7 +23,7 @@ const noteStep = 22;
  * The board beside the conversation. The run of one of the chat's requests, or of its card, stands on it, every step and who does it,
  * and the chat's notes go around it. Only a note moves or changes size.
  */
-export function ChatStreamPanel({ task, tasks, harness, places, notes, resize, onPick, onClose }: {
+export function ChatStreamPanel({ task, tasks, harness, places, notes, resize, onPick }: {
 	/** The request whose run shows. Without one, the board holds the notes alone. */
 	task?: HarnessTask;
 	/** The chat's requests that have a run, and its card's task. With more than one, the person picks which run shows. */
@@ -34,7 +34,6 @@ export function ChatStreamPanel({ task, tasks, harness, places, notes, resize, o
 	/** The handle on the board's edge changes its width. Without it, the board keeps its usual width. */
 	resize?: ChatStreamResize;
 	onPick: (taskId: string) => void;
-	onClose: () => void;
 }) {
 	const { state } = harness;
 	const now = useNow(30_000);
@@ -82,7 +81,6 @@ export function ChatStreamPanel({ task, tasks, harness, places, notes, resize, o
 					<span className="chat-stream-tools">
 						<button type="button" className="secondary hx-small-button" disabled={notes.status === 'loading' || notes.status === 'unavailable' || count >= maxNotes} title={count >= maxNotes ? `A chat holds at most ${maxNotes} notes` : undefined} onClick={addNote}><Plus size={14} aria-hidden="true" />Note</button>
 						{task && count > 0 && <button type="button" className="icon-button topbar-icon chat-stream-notes" aria-pressed={!notesHidden} aria-label={`Show the notes, ${count}`} title={notesHidden ? 'Show the notes' : 'Hide the notes'} onClick={() => setNotesHidden((hidden) => !hidden)}><StickyNote size={16} aria-hidden="true" /></button>}
-						<button type="button" className="icon-button topbar-icon" aria-label={task ? 'Close the Agent Stream' : 'Close the notes'} onClick={onClose}><X size={17} /></button>
 					</span>
 				</div>
 				{task && (tasks.length > 1

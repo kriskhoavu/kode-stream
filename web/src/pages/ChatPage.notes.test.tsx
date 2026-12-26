@@ -89,8 +89,11 @@ describe('ChatPage notes', () => {
 		expect(save.mock.calls[1][1]).toEqual([expect.objectContaining({ text: 'First thought', color: 'yellow' })]);
 		expect(board.getByRole('status')).toHaveTextContent('Notes saved');
 
-		fireEvent.click(board.getByRole('button', { name: 'Close the notes' }));
-		expect(screen.getByRole('button', { name: 'Notes 1 note' })).toHaveAttribute('aria-expanded', 'false');
+		const toggle = screen.getByRole('button', { name: 'Notes 1 note' });
+		expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		fireEvent.click(toggle);
+		expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	});
 
 	it('lets the person drag the board wider or closed, keeps the width in this browser, and gives the usual width back', async () => {

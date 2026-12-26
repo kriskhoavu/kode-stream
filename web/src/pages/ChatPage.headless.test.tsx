@@ -200,7 +200,7 @@ describe('Run headless over the composer', () => {
 		expect(await within(panel).findByRole('list', { name: 'Progress for LN-105' })).toBeInTheDocument();
 		// The bar offers the run while the panel does not show it.
 		expect(within(await bar()).queryByRole('button')).not.toBeInTheDocument();
-		fireEvent.click(within(panel).getByRole('button', { name: 'Close the Agent Stream' }));
+		fireEvent.click(screen.getByTitle('Hide the Agent Stream'));
 		fireEvent.click(within(await bar()).getByRole('button', { name: 'Show the run' }));
 		expect(screen.getByRole('complementary', { name: 'Agent Stream' })).toBeInTheDocument();
 	});
