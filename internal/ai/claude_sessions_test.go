@@ -401,6 +401,17 @@ func TestAConversationThatASessionOfClaudeDesktopLeftIsNotListed(t *testing.T) {
 	}
 }
 
+func TestARecordWhoseLeftConversationsAreOfAnotherKindKeepsItsOtherFields(t *testing.T) {
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "local_odd.json"), []byte(fmt.Sprintf(`{"sessionId":"local_odd","cliSessionId":%q,"isArchived":true,"priorCliSessionIds":[{"id":%q}]}`, conversationD, conversationE)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	records := &desktopRecords{directory: directory}
+	if hidden := records.sessions().hidden; !reflect.DeepEqual(hidden, map[string]bool{conversationD: true}) {
+		t.Fatalf("hidden = %v, want the archived conversation alone", hidden)
+	}
+}
+
 func TestSessionsThatNameEachOtherHaveNoParent(t *testing.T) {
 	sessions := []ClaudeSession{{ID: "a"}, {ID: "b"}, {ID: "c"}}
 	withParents(sessions, map[string]string{"a": "b", "b": "a", "c": "a"})

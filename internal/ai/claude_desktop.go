@@ -20,10 +20,22 @@ type desktopSession struct {
 	Archived bool `json:"isArchived"`
 	// Prior holds the conversations that the session left, as when the person rewound it: the session then goes on in a
 	// copy, and Claude Desktop still shows one session.
-	Prior       []string `json:"priorCliSessionIds"`
+	Prior       conversationIDs `json:"priorCliSessionIds"`
 	SpawnedFrom *struct {
 		ID string `json:"sessionId"`
 	} `json:"spawnedFrom"`
+}
+
+// conversationIDs reads a list of ids. Claude Desktop documents no record, so a value of another kind gives no id and
+// leaves the rest of the record as it is.
+type conversationIDs []string
+
+func (c *conversationIDs) UnmarshalJSON(data []byte) error {
+	var ids []string
+	if json.Unmarshal(data, &ids) == nil {
+		*c = ids
+	}
+	return nil
 }
 
 // desktopSessions is what Claude Desktop's records say about the conversations of Claude Code, by their ids.
