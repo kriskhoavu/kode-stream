@@ -30,7 +30,8 @@ export interface ChatCard { key: string; workspaceId: string }
 /** Follows the tasks that a chat created, and the task of its card. A chat with neither reads nothing of the harness. */
 export function useChatTasks(events: ChatTimelineEvent[], card?: ChatCard): ChatTasksView {
 	const ids = useMemo(() => events.flatMap((event) => (event.kind === 'task_created' && event.taskId ? [event.taskId] : [])), [events]);
-	const harness = useBoardHarness(ids.length > 0 || Boolean(card));
+	const follows = ids.length > 0 || Boolean(card);
+	const harness = useBoardHarness(follows);
 	const { state, refresh, loadRun } = harness;
 	const [read, setRead] = useState<Record<string, HarnessTaskDetail | 'removed'>>({});
 
@@ -93,7 +94,10 @@ export function useChatTasks(events: ChatTimelineEvent[], card?: ChatCard): Chat
 		const detail = held === 'removed' ? undefined : held;
 		return { id, task: state.tasks[id] ?? detail, text: detail?.body, removed: held === 'removed' && !state.tasks[id] };
 	}), [ids, read, state.tasks]);
-	const heard = state.announcement?.text ?? '';
+	// Another part of the app may have read the harness before, and what was said then is not news here.
+	const old = useRef<{ follows: boolean; id?: number }>({ follows: false });
+	if (old.current.follows !== follows) old.current = { follows, id: state.announcement?.id };
+	const heard = state.announcement && state.announcement.id !== old.current.id ? state.announcement.text : '';
 	const about = heard.split(/[: ]/)[0];
 	const announcement = work?.task.source.key === about || tasks.some(({ task }) => task?.source.key === about) ? heard : '';
 	return { harness, tasks, work, announcement };

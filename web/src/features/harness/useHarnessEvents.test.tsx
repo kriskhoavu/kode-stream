@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiHarnessClient } from './harnessClient';
 import { useHarness } from './useHarness';
@@ -104,6 +104,7 @@ describe('useHarnessEvents', () => {
 		const second = read();
 		await flush();
 		expect(FakeEventSource.instances).toHaveLength(1);
+		expect(statusCalls()).toBe(2);
 		expect(second.result.current.state.connection).toBe('live');
 		act(() => FakeEventSource.latest().onmessage?.({ data: JSON.stringify({ seq: 8, at: '', type: 'task.updated', task: task('A', { title: 'Renamed' }) }) }));
 		for (const { result } of [first, second]) expect(result.current.state.tasks['task-A'].title).toBe('Renamed');
@@ -115,7 +116,23 @@ describe('useHarnessEvents', () => {
 		first.unmount();
 		expect(FakeEventSource.latest().closed).toBe(false);
 		second.unmount();
+		await flush();
 		expect(FakeEventSource.latest().closed).toBe(true);
+	});
+
+	it('keeps the stream and the snapshot when one page takes the place of another', async () => {
+		function Page() { const harness = useHarness(apiHarnessClient); useHarnessEvents(harness); return <p>{harness.state.tasks['task-A']?.title ?? 'Loading'}</p>; }
+		const page = render(<Page key="board" />);
+		await flush();
+		act(() => FakeEventSource.latest().onopen?.());
+		await flush();
+		const read = statusCalls();
+		page.rerender(<Page key="item" />);
+		expect(page.container).not.toHaveTextContent('Loading');
+		await flush();
+		expect(FakeEventSource.instances).toHaveLength(1);
+		expect(FakeEventSource.latest().closed).toBe(false);
+		expect(statusCalls()).toBe(read);
 	});
 
 	it('refetches a snapshot when the server says this subscriber fell behind', async () => {

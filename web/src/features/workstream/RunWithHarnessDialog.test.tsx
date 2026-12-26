@@ -206,13 +206,14 @@ describe('RunWithHarnessDialog', () => {
 			.mockRejectedValueOnce(new ApiError('state moved', undefined, undefined, { status: 409 }))
 			.mockImplementation(async (started) => task('PM-7', { ...started, startRequested: true, revision: 6 }));
 		let latest = task('PM-7', { revision: 4 });
-		const read = vi.fn(async () => { latest = { ...latest, revision: 5 }; return [latest]; });
+		// The page reads the tasks when it opens, and again after a start that failed.
+		const read = vi.fn(async () => { if (read.mock.calls.length > 1) latest = { ...latest, revision: 5 }; return [latest]; });
 		const client = { ...apiHarnessClient, settings: async () => settings, tasks: read, status: async () => { throw new Error('unused'); } };
 		const onStarted = vi.fn();
 		const onClose = vi.fn();
 		function Page() {
-			const harness = useHarness(client, false);
-			return <RunWithHarnessDialog task={read.mock.calls.length ? latest : task('PM-7', { revision: 4 })} harness={harness} onClose={onClose} onStarted={onStarted} />;
+			const harness = useHarness(client);
+			return <RunWithHarnessDialog task={latest} harness={harness} onClose={onClose} onStarted={onStarted} />;
 		}
 		render(<Page />);
 		fireEvent.click(screen.getByRole('switch', { name: /may stop and ask me/ }));
@@ -232,7 +233,7 @@ describe('RunWithHarnessDialog', () => {
 		const queued = task('PM-7');
 		const onStarted = vi.fn();
 		function Page() {
-			return <RunWithHarnessDialog task={queued} harness={useHarness(client, false)} onClose={vi.fn()} onStarted={onStarted} />;
+			return <RunWithHarnessDialog task={queued} harness={useHarness(client)} onClose={vi.fn()} onStarted={onStarted} />;
 		}
 		render(<Page />);
 		fireEvent.click(screen.getByRole('button', { name: 'Run headless' }));

@@ -168,8 +168,8 @@ chat in the window gives its pane the focus.
 ### The page holds one stream of the harness
 
 Everything on the page that follows the harness reads one stream: each pane, the session window and a run's view
-(`web/src/features/harness/useHarnessEvents.ts:34`). The first reader opens it, and it closes when nothing on the page
-reads it. A browser gives one host six connections over HTTP/1.1, and an open stream holds one of them. With a harness
+(`web/src/features/harness/useHarnessEvents.ts:30`). The first reader opens it, and it closes when nothing on the page
+reads it. They read one snapshot too (`web/src/features/harness/useHarness.ts:66`). A browser gives one host six connections over HTTP/1.1, and an open stream holds one of them. With a harness
 stream for each chat, three panes and the window would hold eight, and no other request would get an answer.
 
 ### The list of Claude sessions is read while someone sees it

@@ -203,7 +203,12 @@ describe('a chat in one place', () => {
 // A browser gives a server six connections over HTTP/1.1, and each open stream holds one.
 describe('the streams of the page', () => {
 	it('are five at most: three panes of chats with a card, the window with a fourth, and one of the harness', async () => {
+		const reads = () => [api.harnessStatus, api.harnessTasks, api.harnessRuns, api.harnessApprovals, api.harnessCostSummary].map((read) => vi.mocked(read).mock.calls.length);
 		await shell('a', 'b', 'c');
+		// The panes read one snapshot, and one more when the stream opens. The window reads none of its own.
+		expect(reads()).toEqual([1, 1, 1, 1, 1]);
+		await act(async () => FakeEventSource.instances.find(({ url }) => url.startsWith('/api/harness/events'))?.onopen?.());
+		expect(reads()).toEqual([2, 2, 2, 2, 2]);
 		await act(async () => showChatWindow('d'));
 		await screen.findByRole('region', { name: 'Chat' });
 		for (const source of [...FakeEventSource.instances]) {
@@ -213,5 +218,6 @@ describe('the streams of the page', () => {
 		await waitFor(() => expect(streams()).toContain('/api/harness/events'));
 		expect(streams()).toEqual([...['a', 'b', 'c', 'd'].map((id) => `/api/chat/sessions/${id}/events`), '/api/harness/events']);
 		expect(FakeEventSource.instances.filter(({ url }) => url.startsWith('/api/harness/events'))).toHaveLength(1);
+		expect(reads()).toEqual([2, 2, 2, 2, 2]);
 	});
 });

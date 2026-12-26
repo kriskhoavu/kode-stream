@@ -92,7 +92,7 @@ export function TaskCard({ created, harness, workspaceName, places, stream }: { 
 						: <>{task.resetAt && `The request was reset ${formatAgo(task.resetAt, now)}, and its run is gone. `}{task.plan ? 'Start begins at the plan check.' : 'Start lets the Planner begin.'} Nothing runs before that. The run works in its own copy, never in your checkout.</>}</p>
 				<button type="button" className="primary" disabled={!loaded || off} onClick={() => void start()}><Play size={14} aria-hidden="true" />{stopped ? 'Start again' : 'Start'}</button>
 			</footer>}
-			{asked && state.error && <p className="hx-field-error" role="alert">{state.error}</p>}
+			{asked && state.error && (state.errorAbout ?? task.id) === task.id && <p className="hx-field-error" role="alert">{state.error}</p>}
 		</article>
 	);
 }

@@ -1,5 +1,5 @@
 import { api } from '../../shared/api';
-import { readSharedFeed } from './useHarnessEvents';
+import { openEventSourceFeed } from './useHarnessEvents';
 import type {
 	HarnessCreateTaskInput,
 	HarnessRunFileDiff, HarnessRunPlan, HarnessRunTree, FileContent,
@@ -101,5 +101,5 @@ export const apiHarnessClient: HarnessClient = {
 	pollScouts: (workspaceId) => api.pollHarnessScouts(workspaceId),
 	subscribe: (afterSeq, handlers) => typeof EventSource === 'undefined'
 		? (handlers.onError(), () => undefined)
-		: readSharedFeed(api.harnessEventsURL(afterSeq || undefined), handlers)
+		: openEventSourceFeed(api.harnessEventsURL(afterSeq || undefined), handlers)
 };

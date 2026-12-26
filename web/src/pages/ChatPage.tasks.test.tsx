@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chat, FakeEventSource, panesOf } from '../features/chat/testData';
 import type { Chats } from '../features/chat/useChats';
 import { approval, run, stage, status, task } from '../features/harness/testData';
+import { useBoardHarness } from '../features/workstream/useBoardHarness';
 import type { HarnessApproval, HarnessEvent, HarnessRun, HarnessTask, ItemSummary, WorkspaceConfig } from '../lib/types';
 import { api, ApiError } from '../shared/api';
 import { ChatPage } from './ChatPage';
@@ -59,6 +60,22 @@ afterEach(() => {
 const run1 = (kind: 'plan' | 'plan_approval', state: 'running' | 'awaiting_approval') => run('r1', 't3', { currentStage: stage('r1', kind, { state }), currentStageId: `r1-${kind}` });
 
 describe('a request in the conversation', () => {
+	it('says nothing of what another part of the app did or heard before', async () => {
+		const other = renderHook(() => useBoardHarness());
+		await waitFor(() => expect(other.result.current.state.loaded).toBe(true));
+		await act(async () => { other.result.current.dispatch({ type: 'event', event: { seq: 5, at: '', type: 'approval.requested', task: request, approval: planGate } as HarnessEvent }); });
+		expect(other.result.current.state.announcement?.text).toContain('REQ-3');
+		const card = await open();
+		await waitFor(() => expect(within(card).getByRole('button', { name: 'Start' })).toBeEnabled());
+		expect(screen.queryByText(other.result.current.state.announcement!.text)).not.toBeInTheDocument();
+		vi.spyOn(api, 'startHarnessTask').mockResolvedValue({ ...request, revision: 2 });
+		await act(async () => { fireEvent.click(within(card).getByRole('button', { name: 'Start' })); });
+		await act(async () => { other.result.current.dispatch({ type: 'snapshot.failed', error: 'PM-9 did not move.', about: 'another' }); });
+		expect(within(card).queryByRole('alert')).not.toBeInTheDocument();
+		await act(async () => { other.result.current.dispatch({ type: 'snapshot.failed', error: 'Headless could not be reached.' }); });
+		expect(within(card).getByRole('alert')).toHaveTextContent('Headless could not be reached.');
+	});
+
 	it('stands under the answer that created it, says what it says, and starts by the board route', async () => {
 		const start = vi.spyOn(api, 'startHarnessTask').mockResolvedValue({ ...request, startRequested: true, revision: 2 });
 		const card = await open();

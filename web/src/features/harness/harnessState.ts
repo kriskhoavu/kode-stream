@@ -31,6 +31,8 @@ export interface HarnessAnnouncement { id: number; text: string; assertive: bool
 export interface HarnessState {
 	loaded: boolean;
 	error?: string;
+	/** The task that `error` is about, or the role. Unset when no read of the harness succeeds. */
+	errorAbout?: string;
 	status?: HarnessStatus;
 	tasks: Record<string, HarnessTask>;
 	runs: Record<string, HarnessRun>;
@@ -45,7 +47,7 @@ export interface HarnessState {
 
 export type HarnessAction =
 	| { type: 'snapshot'; status: HarnessStatus; tasks: HarnessTask[]; runs: HarnessRun[]; approvals: HarnessApproval[]; cost?: HarnessCostSummary }
-	| { type: 'snapshot.failed'; error: string }
+	| { type: 'snapshot.failed'; error: string; about?: string }
 	| { type: 'detail'; detail: HarnessRunDetail }
 	| { type: 'event'; event: HarnessEvent }
 	| { type: 'decision.sent'; approvalId: string; decision: HarnessDecision; reason?: string }
@@ -76,6 +78,7 @@ export function harnessReducer(state: HarnessState, action: HarnessAction): Harn
 				...state,
 				loaded: true,
 				error: undefined,
+				errorAbout: undefined,
 				status: action.status,
 				tasks: byId(action.tasks),
 				runs: byId(action.runs),
@@ -86,7 +89,7 @@ export function harnessReducer(state: HarnessState, action: HarnessAction): Harn
 			};
 		}
 		case 'snapshot.failed':
-			return { ...state, error: action.error, loaded: state.loaded };
+			return { ...state, error: action.error, errorAbout: action.about };
 		case 'detail':
 			return {
 				...state,
