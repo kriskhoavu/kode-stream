@@ -222,8 +222,7 @@ func TestAServerThatWasKilledWhileAChatAskedLeavesItInterrupted(t *testing.T) {
 
 func TestThePlanLevelDeniesEveryQuestionAndAsksNobody(t *testing.T) {
 	f := newFixture(t)
-	plan, none := "Make it blue.", ""
-	f.engine.asks = []chat.Question{edit("q1"), {ID: "q2", Tool: "ExitPlanMode", Plan: &plan}, {ID: "q3", Tool: "ExitPlanMode", Plan: &none}}
+	f.engine.asks = []chat.Question{edit("q1"), {ID: "q2", Tool: "Bash"}}
 	id := f.at(chat.LevelPlan)
 	stream := f.open(id, "")
 	f.send(id, "Plan it")
@@ -231,13 +230,16 @@ func TestThePlanLevelDeniesEveryQuestionAndAsksNobody(t *testing.T) {
 		t.Fatalf("events = %s", kinds(events))
 	}
 	f.settled(id)
+	if brief := f.last().Brief; !strings.Contains(brief, "the whole plan as the last message of your answer, with no call after it") {
+		t.Errorf("brief = %s", brief)
+	}
 	got := f.answers()
-	for i, want := range []string{"changes nothing", "The person has your plan", "write it there now"} {
-		if got[i].Allow || !strings.Contains(got[i].Message, want) || !strings.Contains(got[i].Message, "tay in plan mode") {
-			t.Errorf("answer %d = %+v, want %q", i, got[i], want)
+	for i, answer := range got {
+		if answer.Allow || !strings.Contains(answer.Message, "changes nothing") || !strings.Contains(answer.Message, "Stay in plan mode") {
+			t.Errorf("answer %d = %+v", i, answer)
 		}
 	}
-	if len(got) != 3 {
+	if len(got) != 2 {
 		t.Fatalf("answers = %+v", got)
 	}
 }

@@ -13,8 +13,6 @@ import (
 	"kode-stream/internal/chat"
 )
 
-const exitPlanMode = "ExitPlanMode"
-
 const (
 	// allowanceEdit is what a chat keeps when the person allows file edits for all of it. The CLI applies a rule for Edit
 	// to every tool that edits files.

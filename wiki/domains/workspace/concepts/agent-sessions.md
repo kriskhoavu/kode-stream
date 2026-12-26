@@ -48,7 +48,7 @@ A harness agent is never a session record, and an interactive session is never p
 <!-- chunkId: workspace-agent-sessions-chat -->
 <!-- keywords: chat, no workspace, level, request, left nav -->
 
-[live] A person starts a chat on the Chat page, with or without a workspace, or on a card. Each message runs one headless Claude Code process. A chat that only reads works in its own directory, and a change goes through a request, which the harness carries out. At a higher level the agent works on the checkout, and it asks the person before it changes something. Evidence: `internal/chat/turn.go:24`, `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claudecode.go:66`. See [[workspace-chat]].
+[live] A person starts a chat on the Chat page, with or without a workspace, or on a card. Each message runs one headless Claude Code process. A chat that only reads works in its own directory, and a change goes through a request, which the harness carries out. At a higher level the agent works on the checkout, and it asks the person before it changes something. Evidence: `internal/chat/turn.go:24`, `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claudecode.go:67`. See [[workspace-chat]].
 
 [live] A **chat on a card** has one session record, `chat-<chat id>`, for all its turns. The record names the card's plan and the branch of the checkout. It runs while the chat answers or asks, and it has ended between the turns. So the card, the Agents tab, Sessions and Crew list the chat beside the terminals. Evidence: `internal/ai/ai_chat_sessions.go:31`, `internal/chat/sessions.go:43`, `internal/ai/session_record_service.go:98`.
 
@@ -63,7 +63,7 @@ A harness agent is never a session record, and an interactive session is never p
 | The left nav, under **Claude sessions** | Every folder's, whatever workspace is open                    | **Continue in Kode Stream** makes a chat, which is a fork. The session stays as it was                   |
 | Agent Space, a card and the Canvas      | The workspace's own, as a terminal conversation of its branch | **Continue here** runs `claude --resume <id>` in an embedded terminal. The conversation goes on in place |
 
-Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.go:136`, `internal/chat/adapters/claudecode/claudecode.go:97`, `internal/ai/ai_embedded_service.go:198`.
+Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.go:136`, `internal/chat/adapters/claudecode/claudecode.go:98`, `internal/ai/ai_embedded_service.go:198`.
 
 [live] A conversation that **Continue here** resumed has a session record. It then shows as an interactive session and leaves both lists of Claude sessions. Evidence: `internal/ai/ai_embedded_service.go:192`, `internal/ai/claude_sessions.go:152`.
 

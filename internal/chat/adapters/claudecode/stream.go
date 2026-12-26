@@ -151,29 +151,16 @@ func (p *parser) text(text string) {
 	p.emit(chat.Event{Type: chat.EventText, Text: text})
 }
 
-// question hands a permission question to the person. The plan that ExitPlanMode holds is part of the answer, so it
-// becomes text first.
+// question hands a permission question to the person.
 func (p *parser) question(line line) {
 	asked := line.Request
 	if p.host.isChatTool(asked.ToolName) {
 		p.host.allow(line.RequestID, asked)
 		return
 	}
-	var plan *string
-	if asked.ToolName == exitPlanMode {
-		var proposal struct {
-			Plan string `json:"plan"`
-		}
-		_ = json.Unmarshal(asked.Input, &proposal)
-		text := strings.TrimSpace(proposal.Plan)
-		if plan = &text; text != "" {
-			p.paragraph()
-			p.text(text)
-		}
-	}
 	p.host.ask(line.RequestID, asked, chat.Question{
 		ID: line.RequestID, Tool: asked.ToolName, Text: p.toolText(asked.ToolName, asked.Input), Files: files(asked.Input), Input: asked.Input,
-		ToolUseID: asked.ToolUseID, Allowance: p.host.allowance(asked), Plan: plan,
+		ToolUseID: asked.ToolUseID, Allowance: p.host.allowance(asked),
 	})
 }
 

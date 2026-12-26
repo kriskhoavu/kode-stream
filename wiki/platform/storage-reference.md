@@ -43,7 +43,7 @@ The data directory resolves in this order: `KS_DATA_DIR`, then `bootstrap.yaml` 
 
 [live] Migration 20 adds two columns to `chats`: `origin_conversation`, the id of the Claude session that a chat continues, and `origin_source`, `desktop` or `cli`. Both are empty for a chat that started as a chat. The chat takes the session's title as its own. The store holds nothing else of a Claude session, and nothing at all of one that no chat continues. Evidence: `internal/storage/storage_migrations.go:262`, `internal/storage/storage_migrations.go:291`, `internal/chat/claude_sessions.go:103`.
 
-[live] Migration 23 adds four columns to `chats`: `level`, `item_key`, `work_dir` and `allowed_tools`. [[workspace-chat-reference]] says what each holds. The store holds no question and no answer of a chat. Evidence: `internal/storage/storage_migrations.go:297`, `internal/chat/question.go:189`.
+[live] Migration 23 adds four columns to `chats`: `level`, `item_key`, `work_dir` and `allowed_tools`. [[workspace-chat-reference]] says what each holds. The store holds no question and no answer of a chat. Evidence: `internal/storage/storage_migrations.go:297`, `internal/chat/question.go:178`.
 
 [live] Migration 21 adds `remote_sessions`, one row per paired browser of remote access: the SHA-256 digest of its cookie, the Tailscale login, the device and two times. The store holds no pairing code and no cookie value. See [[platform-remote-access-reference]]. Evidence: `internal/storage/storage_migrations.go:267`, `internal/storage/sqlite_remote_sessions.go:1`.
 

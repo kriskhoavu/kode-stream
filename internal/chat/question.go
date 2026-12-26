@@ -27,8 +27,6 @@ const (
 	deniedByPerson = "The person said no. Do not try the same thing in another way. Say what you wanted to do, or ask how to go on."
 	deniedByTime   = "Nobody answered this question in %d minutes, so it counts as a no. Go on without it, and say so in your answer."
 	deniedByPlan   = "This chat is at the level Plan, so it changes nothing and runs nothing. Stay in plan mode. Only the person can raise the level."
-	planReceived   = "The person has your plan and did not approve it yet. Stay in plan mode and change nothing. End your answer now, without the plan's text: the person reads it, answers, or raises the level of this chat."
-	planInAnswer   = "The person reads your plan in the text of your answer, and did not approve it yet. This call showed them none. If your answer does not hold the whole plan, write it there now. Then end your answer. Stay in plan mode and change nothing."
 	deniedByRead   = "This chat only reads."
 )
 
@@ -53,9 +51,6 @@ type Question struct {
 
 	// Allowance is the tool that DecisionAllowChat keeps for the chat, or empty when the question does not offer it.
 	Allowance string `json:"-"`
-	// Plan is set when the agent asks to leave the plan mode and to carry out its plan. It is empty when the call holds no
-	// plan.
-	Plan *string `json:"-"`
 }
 
 // Answer is what the engine does with a question.
@@ -89,12 +84,6 @@ func (s *Service) asker(owner, id string, level Level, turn *liveTurn) func(Ques
 			message := deniedByRead
 			if level == LevelPlan {
 				message = deniedByPlan
-			}
-			if question.Plan != nil {
-				message = planInAnswer
-				if *question.Plan != "" {
-					message = planReceived
-				}
 			}
 			return func(context.Context) Answer { return Answer{Message: message} }
 		}

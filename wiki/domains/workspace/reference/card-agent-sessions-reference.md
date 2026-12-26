@@ -85,7 +85,7 @@ Transcripts older than 14 days, more than 50 transcripts, transcript storage and
 <!-- keywords: tool output mention, item linking, injected context -->
 
 - "A plan path in a tool's output links the conversation to the plan." It does not. Only prompts, replies and tool-call inputs count.
-- "`resumeClaudeSessionId` forks the conversation." It does not. Only a chat's first turn forks. See [[workspace-chat-reference]]. Evidence: `internal/ai/ai_embedded_service.go:198`, `internal/chat/adapters/claudecode/claudecode.go:97`.
+- "`resumeClaudeSessionId` forks the conversation." It does not. Only a chat's first turn forks. See [[workspace-chat-reference]]. Evidence: `internal/ai/ai_embedded_service.go:198`, `internal/chat/adapters/claudecode/claudecode.go:98`.
 
 ## Related pages
 

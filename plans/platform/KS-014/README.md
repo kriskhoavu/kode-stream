@@ -241,7 +241,8 @@ What the chat must do about it:
   command names `localSettings`, the checkout's own settings file. Build the rule with the destination `session`.
 - **Plan is not read only by itself.** An Edit in the plan mode comes to the host as a question. `ExitPlanMode` does
   too, with `plan` and `planFilePath` in its `input` and `"requires_user_interaction":true`. Observed: an allow of it
-  ends the plan mode, and the agent then edits, with a question for each edit. At **Plan** the server must deny both.
+  ends the plan mode, and the agent then edits, with a question for each edit. At **Plan** the server must deny every
+  question, and the turn has no `ExitPlanMode`.
 - **The agent in plan mode writes its plan** as a file in `~/.claude/plans`, with no question. The checkout does not
   change. Claude Code ran these turns on Sonnet although the argument named Haiku.
 - **Two calls in one message asked one after the other.** Observed with two Bash commands: the second question came
@@ -249,8 +250,16 @@ What the chat must do about it:
 - **The default tool set reaches further than the checkout.** Without `--tools` it also holds `SendMessage`,
   `ListAgents`, `CronCreate` and `RemoteTrigger`. Name the tools of a level.
 - **The plan mode asks for a chat tool too**, although `--allowedTools` names it. The server allows it without a card.
+  Observed on real turns: the searches and a read of an item then ran.
 - **`ExitPlanMode` has an empty `input` when the turn has no `Write`**, because Claude Code reads the plan from the plan
-  file. The plan must come as the text of the answer.
+  file.
+- **Text before a call can come as a thinking block.** Observed: the agent wrote before `ExitPlanMode`, and that text
+  came as `thinking`. A chat's events leave it out, and a reloaded page folds it away. The answer then said only "The
+  plan is above".
+- **At Plan the plan is the last message of the answer.** The turn has the read tools and the chat tools alone, and the
+  brief asks for the whole plan after the last call. Observed on the same message: the whole plan came as text, in the
+  events and in the turns after a restart of the server. Told to leave the plan mode and edit, the agent refused and
+  named the level. No file of the repository changed, no plan file was written, and the chat went back to `idle`.
 - **A rule and a permission mode compare paths as they are written.** With the checkout reached through a link, an edit
   asks at `acceptEdits` and under `Edit(./**)`. With the real path it does not.
 - **`acceptEdits` runs simple file commands** on the checkout, such as `touch`, without a question.

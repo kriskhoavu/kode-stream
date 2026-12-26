@@ -38,8 +38,9 @@ func rightsOf(level chat.Level) rights {
 	case chat.LevelEdit:
 		return rights{"acceptEdits", append(slices.Clone(readTools), "Edit", "Write", "Bash")}
 	case chat.LevelPlan:
-		// The agent hands its plan over with ExitPlanMode, which the CLI has only when it is named.
-		return rights{"plan", append(slices.Clone(readTools), exitPlanMode)}
+		// ExitPlanMode is left out. The CLI can turn the text before a call into a thinking block, so a plan that the agent
+		// writes before this call may never reach the person.
+		return rights{"plan", readTools}
 	}
 	return rights{"dontAsk", readTools}
 }

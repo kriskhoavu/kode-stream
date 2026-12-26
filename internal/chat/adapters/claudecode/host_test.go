@@ -2,7 +2,6 @@ package claudecode
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -21,7 +20,7 @@ func TestEachLevelNamesItsModeAndItsTools(t *testing.T) {
 	for level, want := range map[chat.Level][2]string{
 		chat.LevelAsk:  {"manual", "Read,Grep,Glob,Edit,Write,Bash"},
 		chat.LevelEdit: {"acceptEdits", "Read,Grep,Glob,Edit,Write,Bash"},
-		chat.LevelPlan: {"plan", "Read,Grep,Glob,ExitPlanMode"},
+		chat.LevelPlan: {"plan", "Read,Grep,Glob"},
 	} {
 		linked.Level = level
 		args := []string{
@@ -108,7 +107,7 @@ func TestAQuestionGoesToThePersonAndTheAnswerToTheProcess(t *testing.T) {
 			t.Fatalf("%s: questions = %+v", name, seen.questions)
 		}
 		question := seen.questions[0]
-		if question.ID != "r-1" || question.Tool != "Edit" || question.ToolUseID != "toolu_1" || question.Allowance != "Edit" || question.Plan != nil || len(question.Files) != 1 || !strings.HasPrefix(question.Text, "Edit") {
+		if question.ID != "r-1" || question.Tool != "Edit" || question.ToolUseID != "toolu_1" || question.Allowance != "Edit" || len(question.Files) != 1 || !strings.HasPrefix(question.Text, "Edit") {
 			t.Errorf("%s: question = %+v", name, question)
 		}
 		if got, want := recorded(seen.record, ".answer"), strings.ReplaceAll(given.want, "INPUT", string(question.Input)); got != want {
@@ -140,25 +139,30 @@ func TestOnlyAnEditInTheCheckoutCanBeAllowedForTheChat(t *testing.T) {
 	}
 }
 
-func TestAPlanBecomesTextBeforeItsQuestion(t *testing.T) {
-	exit := `{"type":"control_request","request_id":"r-3","request":{"subtype":"can_use_tool","tool_name":"ExitPlanMode","input":{"plan":"# Plan\n\nMake it blue.\n","planFilePath":"/home/test/.claude/plans/a.md"},"tool_use_id":"toolu_1","requires_user_interaction":true}}`
-	seen := ask(t, chat.LevelPlan, exit, chat.Answer{Message: "Stay in plan mode."})
+// The lines of a real turn at the level plan. The CLI made a thinking block of what the agent wrote before its last call,
+// so only the last message is sure to reach the person.
+func TestThePlanIsTheLastMessageOfTheAnswer(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "claude")
+	script := "#!/bin/sh\nIFS= read -r line\ncat <<'LINES'\n" +
+		`{"type":"assistant","message":{"id":"m1","content":[{"type":"thinking","thinking":"I found the color in style.css."}]}}` + "\n" +
+		`{"type":"assistant","message":{"id":"m1","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"file_path":"style.css"}}]}}` + "\n" +
+		`{"type":"stream_event","event":{"type":"message_start","message":{"id":"m2"}}}` + "\n" +
+		`{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"text","text":""}}}` + "\n" +
+		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"## Plan\n\n"}}}` + "\n" +
+		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Make it blue."}}}` + "\n" +
+		`{"type":"assistant","message":{"id":"m2","content":[{"type":"text","text":"## Plan\n\nMake it blue."}]}}` + "\n" +
+		`{"type":"result","subtype":"success","is_error":false,"result":"## Plan\n\nMake it blue."}` + "\nLINES\ncat >/dev/null\n"
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	var said strings.Builder
-	for _, event := range seen.events {
-		said.WriteString(event.Text + "|")
+	result, err := newEngine().Turn(context.Background(), chat.Invocation{Dir: t.TempDir(), Level: chat.LevelPlan, Message: "Plan it", Settings: chat.EngineSettings{Executable: path}},
+		func(event chat.Event) { said.WriteString(string(event.Type) + ":" + event.Text + "|") })
+	if err != nil || !result.Finished || result.Failed {
+		t.Fatalf("result = %+v, err = %v", result, err)
 	}
-	if !strings.Contains(said.String(), "|# Plan\n\nMake it blue.|\n\n|Done.|") || *seen.questions[0].Plan != "# Plan\n\nMake it blue." || seen.questions[0].Allowance != "" {
-		t.Fatalf("events say %q, question = %+v", said.String(), seen.questions[0])
-	}
-	var line map[string]any
-	if err := json.Unmarshal([]byte(recorded(seen.record, ".answer")), &line); err != nil || !strings.Contains(recorded(seen.record, ".answer"), `"behavior":"deny"`) {
-		t.Fatalf("answer = %v, err = %v", line, err)
-	}
-
-	// The CLI reads the plan from a file, which a turn without Write never has.
-	empty := ask(t, chat.LevelPlan, strings.Replace(exit, `"plan":"# Plan\n\nMake it blue.\n","planFilePath":"/home/test/.claude/plans/a.md"`, "", 1), chat.Answer{Message: "Write it."})
-	if plan := empty.questions[0].Plan; plan == nil || *plan != "" {
-		t.Fatalf("question = %+v, want an empty plan", empty.questions[0])
+	if got := said.String(); !strings.HasSuffix(got, "|text:## Plan\n\n|text:Make it blue.|") || strings.Contains(got, "I found") {
+		t.Fatalf("events = %q", got)
 	}
 }
 
