@@ -58,7 +58,7 @@ Evidence: `internal/server/chat_sessions.go:11`.
 
 - A turn that starts writes the record, with the branch and the commit of the checkout. A turn on another branch than the last starts the record again. The end of a turn changes the state alone. Evidence: `internal/ai/ai_chat_sessions.go:31`.
 - The plan reference is the item on that branch whose identifier, or else whose folder name, is the chat's `itemKey`. Evidence: `internal/ai/ai_chat_sessions.go:108`.
-- Deleting the chat removes the record, and so does a change of its workspace. Evidence: `internal/chat/sessions.go:52`.
+- Deleting the chat removes the record, and so does a change of its workspace. Evidence: `internal/chat/sessions.go:64`.
 - A record that cannot be written is logged and stops no turn. Evidence: `internal/chat/sessions.go:48`.
 
 ## Ephemeral Canvas Nodes

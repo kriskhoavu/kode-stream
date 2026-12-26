@@ -71,7 +71,7 @@ Evidence: `internal/server/api/chat_controller.go:92`, `internal/server/api/chat
 | `question`     | The oldest open question. Present only while `state` is `asking`                                                 |
 | `itemKey`      | The key of the card that the chat was started from: one line of at most 200 characters. It needs a `workspaceId` |
 
-[live] `onCheckout` is true when the conversation runs on the checkout and its transcript exists. `terminal` is the id of the live embedded session that holds the conversation. The server computes both on each read, and leaves them out when there is nothing to say or `ai` is off. Evidence: `internal/chat/sessions.go:70`.
+[live] `onCheckout` is true when the conversation runs on the checkout and its transcript exists. `terminal` is the id of the live embedded session that holds the conversation. The server computes both on each read, and leaves them out when there is nothing to say or `ai` is off. Evidence: `internal/chat/sessions.go:82`.
 
 [live] The state `asking` is never stored. The store says `answering`, and the running turn says that it waits. Evidence: `internal/chat/chat.go:24`, `internal/chat/question.go:178`.
 

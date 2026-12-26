@@ -43,7 +43,7 @@ Each chip is its own button, and never previews or drags the card. A live sessio
 
 [live] **New session** offers **Chat** for Claude Code and a terminal for every provider, in the card's drawer and on the item page. Both open in the session window. A server without the capability `chat` offers no chat. Evidence: `web/src/features/ai-session/AISessionLaunchDialog.tsx:55`, `web/src/features/ai-session/AISessionLaunchControl.tsx:76`. [[workspace-chat]] says how such a chat starts.
 
-[live] The chat's session record ties it to the card. The chat leaves the card when a person deletes it or gives it another workspace. On a branch without the card's plan, the record names no plan, and the chat does not show on a card. Evidence: `internal/chat/sessions.go:52`, `internal/ai/ai_chat_sessions.go:91`.
+[live] The chat's session record ties it to the card. The chat leaves the card when a person deletes it or gives it another workspace. On a branch without the card's plan, the record names no plan, and the chat does not show on a card. Evidence: `internal/chat/sessions.go:64`, `internal/ai/ai_chat_sessions.go:91`.
 
 ## Keeping A Session Alive
 <!-- chunkId: workspace-card-agent-sessions-keep-alive -->

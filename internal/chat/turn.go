@@ -44,7 +44,7 @@ func (s *Service) Send(ctx context.Context, owner, id, message string) (Chat, er
 		s.release(id, turn)
 		return Chat{}, err
 	}
-	s.keepRecord(chat)
+	_, _ = s.record(ctx, owner, id)
 	go s.answer(chat, invocation, turn)
 	return chat, nil
 }
@@ -285,9 +285,8 @@ func (s *Service) finish(chat Chat, invocation Invocation, turn *liveTurn, resul
 	if err := s.repository.EndTurn(ctx, chat.Owner, chat.ID, end); err != nil {
 		log.Printf("chat %s: saving the end of a turn: %v", chat.ID, err)
 	}
-	if saved, err := s.Get(ctx, chat.Owner, chat.ID); err == nil {
+	if saved, err := s.record(ctx, chat.Owner, chat.ID); err == nil {
 		last.Chat = &saved
-		s.keepRecord(saved)
 	}
 	s.release(chat.ID, turn, last)
 }

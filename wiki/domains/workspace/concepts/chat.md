@@ -70,7 +70,7 @@ A chat is one of the three kinds of session that [[workspace-agent-sessions]] na
 | It works for 30 minutes         | The turn ran past its time limit                                             |
 | Claude Code fails or breaks off | The turn failed, with Claude Code's own words while the page is open         |
 
-Evidence: `internal/chat/turn.go:314`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:138`.
+Evidence: `internal/chat/turn.go:313`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:138`.
 
 [live] The time that a turn waits for the person is no part of the 30 minutes. Evidence: `internal/chat/question.go:193`, `internal/chat/question.go:244`.
 
@@ -181,9 +181,9 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] **Open in terminal**, in the composer's menu, goes on with the conversation in an embedded terminal. The terminal runs `claude --resume <id>` on the checkout and opens in the session window. Evidence: `web/src/features/chat/ChatMenu.tsx:21`, `web/src/features/chat/useChatView.ts:113`, `internal/ai/ai_chat_sessions.go:139`, `internal/ai/ai_embedded_service.go:198`.
 
-[live] The menu offers it between turns, for a conversation that runs on the checkout. A chat that only ever read runs in its own directory, so the menu says to choose a higher level and send a message first. A server without the capability `ai` has no such menu. Evidence: `web/src/features/chat/useChatView.ts:21`, `web/src/features/chat/useChatView.ts:143`, `internal/chat/sessions.go:115`.
+[live] The menu offers it between turns, for a conversation that runs on the checkout. A chat that only ever read runs in its own directory, so the menu says to choose a higher level and send a message first. A server without the capability `ai` has no such menu. Evidence: `web/src/features/chat/useChatView.ts:21`, `web/src/features/chat/useChatView.ts:143`, `internal/chat/sessions.go:127`.
 
-[live] One of the two writes at a time. While the terminal lives, the chat shows its conversation and no composer, names the terminal and says where its window is. The server refuses a message, a second terminal and a delete of the chat. When the terminal ends, the composer comes back and the page reads the conversation again, with what the terminal wrote. Evidence: `web/src/features/chat/ChatTerminalNote.tsx:11`, `internal/chat/sessions.go:62`, `web/src/features/chat/useChatView.ts:78`.
+[live] One of the two writes at a time. While the terminal lives, the chat shows its conversation and no composer, names the terminal and says where its window is. The server refuses a message, a second terminal and a delete of the chat. When the terminal ends, the composer comes back and the page reads the conversation again, with what the terminal wrote. Evidence: `web/src/features/chat/ChatTerminalNote.tsx:11`, `internal/chat/sessions.go:74`, `web/src/features/chat/useChatView.ts:78`.
 
 [live] The terminal is a person's own Claude Code. It has that person's settings and asks in the terminal, and the chat's level does not hold there. It is an interactive session with a record of its own. Evidence: `internal/ai/ai_embedded_service.go:192`.
 

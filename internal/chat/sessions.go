@@ -49,6 +49,18 @@ func (s *Service) keepRecord(chat Chat) {
 	}
 }
 
+// record reads the chat and tells the list of sessions how it stands. A change of the link waits meanwhile, so the record
+// that it drops is not written back.
+func (s *Service) record(ctx context.Context, owner, id string) (Chat, error) {
+	s.linking.Lock()
+	defer s.linking.Unlock()
+	chat, err := s.Get(ctx, owner, id)
+	if err == nil {
+		s.keepRecord(chat)
+	}
+	return chat, err
+}
+
 func (s *Service) dropRecord(id string) {
 	if s.sessions == nil {
 		return

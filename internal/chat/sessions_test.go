@@ -20,9 +20,14 @@ type fakeSessions struct {
 	terminals map[string]string
 	opened    []chat.Terminal
 	refusal   error
+	// keeping runs before a record is written.
+	keeping func()
 }
 
 func (f *fakeSessions) Keep(card chat.CardSession) error {
+	if f.keeping != nil {
+		f.keeping()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.kept = append(f.kept, fmt.Sprintf("%s %s %s", card.WorkspaceID, card.ItemKey, card.State))
@@ -123,6 +128,32 @@ func TestAChatOfACardIsKeptInTheListOfSessions(t *testing.T) {
 	}
 	if told := sessions.told(); told != "dropped" {
 		t.Fatalf("told %q", told)
+	}
+}
+
+func TestALinkRemovedWhileATurnStartsLeavesNoRecord(t *testing.T) {
+	f, sessions := sessionFixture(t)
+	id := f.onCard("KS-1")
+	f.engine.hold = make(chan struct{})
+	unlinked := make(chan error, 1)
+	var once sync.Once
+	sessions.keeping = func() {
+		once.Do(func() {
+			go func() {
+				_, err := f.service.Update(context.Background(), owner, id, chat.Change{WorkspaceID: text("")})
+				unlinked <- err
+			}()
+			// Long enough for the change to drop the record, when nothing holds it back.
+			time.Sleep(100 * time.Millisecond)
+		})
+	}
+	f.send(id, "Go")
+	if err := <-unlinked; err != nil {
+		t.Fatal(err)
+	}
+	f.settled(id)
+	if told := sessions.told(); !strings.HasSuffix(told, "dropped") {
+		t.Fatalf("told %q, so the card shows a chat that left it", told)
 	}
 }
 
