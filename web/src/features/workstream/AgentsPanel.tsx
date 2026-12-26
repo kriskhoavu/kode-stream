@@ -140,9 +140,26 @@ export function AgentPane({ focus, itemId, workspaceId, agents, loaded = false, 
 	}
 }
 
-function EndedSessionPane({ record, missing, itemId, close, onBack, onResumed }: { record?: SafeSessionRecord; /** Without a record: this card has no such session. */ missing: boolean; itemId: string; close: React.ReactNode; onBack: () => void; onResumed: (result: EmbeddedAISessionResult) => void }) {
+/** Continues a Claude conversation of the card in a new session. */
+function useResume(itemId: string, onResumed: (result: EmbeddedAISessionResult) => void) {
 	const [error, setError] = useState('');
 	const [resuming, setResuming] = useState(false);
+	const resume = async (provider: string, conversation: string) => {
+		setResuming(true);
+		setError('');
+		try {
+			onResumed(await api.startEmbeddedAISession(itemId, { provider, contextMode: 'card_context', resumeClaudeSessionId: conversation, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 }));
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : 'The conversation could not be resumed.');
+		} finally {
+			setResuming(false);
+		}
+	};
+	return { resume, resuming, error };
+}
+
+function EndedSessionPane({ record, missing, itemId, close, onBack, onResumed }: { record?: SafeSessionRecord; /** Without a record: this card has no such session. */ missing: boolean; itemId: string; close: React.ReactNode; onBack: () => void; onResumed: (result: EmbeddedAISessionResult) => void }) {
+	const { resume, resuming, error } = useResume(itemId, onResumed);
 	if (!record) {
 		return <section className="agent-pane" aria-label="Agent">
 			<header className="agent-pane-header"><span className="agent-pane-title" />{close}</header>
@@ -152,21 +169,10 @@ function EndedSessionPane({ record, missing, itemId, close, onBack, onResumed }:
 		</section>;
 	}
 	const conversation = claudeConversationOf(record);
-	const resume = async () => {
-		if (!conversation) return;
-		setResuming(true);
-		setError('');
-		try {
-			onResumed(await api.startEmbeddedAISession(itemId, { provider: record.provider, contextMode: 'card_context', resumeClaudeSessionId: conversation, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 }));
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : 'The conversation could not be resumed.');
-			setResuming(false);
-		}
-	};
 	return <section className="agent-pane" aria-label={`${providerLabel(record.provider)} session`}>
 		<header className="agent-pane-header">
 			<span className="agent-pane-title"><AgentChip /><strong>{providerLabel(record.provider)}</strong><span>{sessionGlyph(record).label} · {record.requestedBranch}</span></span>
-			{conversation && <button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>}
+			{conversation && <button type="button" className="primary" disabled={resuming} onClick={() => void resume(record.provider, conversation)}>{resuming ? 'Resuming…' : 'Continue here'}</button>}
 			{close}
 		</header>
 		{error && <p className="error" role="alert">{error}</p>}
@@ -176,39 +182,29 @@ function EndedSessionPane({ record, missing, itemId, close, onBack, onResumed }:
 
 function TranscriptPane({ conversation, transcript, itemId, workspaceId, close, onResumed }: { conversation: string; transcript?: ClaudeTranscript; itemId: string; workspaceId?: string; close: React.ReactNode; onResumed: (result: EmbeddedAISessionResult) => void }) {
 	const [turns, setTurns] = useState<ClaudeTurn[]>();
-	const [error, setError] = useState('');
-	const [resuming, setResuming] = useState(false);
+	const [unread, setUnread] = useState('');
+	const { resume, resuming, error: refused } = useResume(itemId, onResumed);
 	useEffect(() => {
 		if (!workspaceId) return;
 		const controller = new AbortController();
 		setTurns(undefined);
-		setError('');
+		setUnread('');
 		api.claudeTranscriptTail(workspaceId, conversation, 20, controller.signal)
 			.then((result) => { if (!controller.signal.aborted) setTurns(result); })
-			.catch((caught) => { if (!controller.signal.aborted) setError(caught instanceof ApiError && caught.status === 404 ? 'This conversation is no longer in the workspace.' : 'The conversation could not be read.'); });
+			.catch((caught) => { if (!controller.signal.aborted) setUnread(caught instanceof ApiError && caught.status === 404 ? 'This conversation is no longer in the workspace.' : 'The conversation could not be read.'); });
 		return () => controller.abort();
 	}, [conversation, workspaceId, transcript?.lastActiveAt]);
 	const mayBeOpen = transcript ? Date.now() - Date.parse(transcript.lastActiveAt) <= MAY_BE_OPEN_MS : false;
-	const resume = async () => {
-		setResuming(true);
-		setError('');
-		try {
-			onResumed(await api.startEmbeddedAISession(itemId, { provider: 'claude', contextMode: 'card_context', resumeClaudeSessionId: conversation, idempotencyKey: newIdempotencyKey(), columns: 80, rows: 24 }));
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : 'The conversation could not be resumed.');
-		} finally {
-			setResuming(false);
-		}
-	};
+	const error = refused || unread;
 	return <section className="agent-pane" aria-label="Claude Code conversation">
 		<header className="agent-pane-header">
 			<span className="agent-pane-title"><AgentChip hollow /><strong>Claude Code</strong><span>{transcript ? `In your terminal · last ${formatAge(transcript.lastActiveAt)}` : 'In your terminal'}</span></span>
-			<button type="button" className="primary" disabled={resuming} onClick={() => void resume()}>{resuming ? 'Resuming…' : 'Continue here'}</button>
+			<button type="button" className="primary" disabled={resuming} onClick={() => void resume('claude', conversation)}>{resuming ? 'Resuming…' : 'Continue here'}</button>
 			{close}
 		</header>
 		{mayBeOpen && <p className="agent-pane-warning" role="note">This conversation goes on in place, so if it is still open in your terminal, close it there first, or one of the two can lose a turn.</p>}
 		{error && <p className="error" role="alert">{error}</p>}
-		<TranscriptTurns turns={turns} label="Latest turns" placeholder={error ? undefined : 'Reading the conversation…'} />
+		<TranscriptTurns turns={turns} label="Latest turns" placeholder={unread ? undefined : 'Reading the conversation…'} />
 	</section>;
 }
 

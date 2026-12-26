@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClaudeTranscript } from '../../lib/types';
 import { api } from '../../shared/api';
@@ -33,5 +33,15 @@ describe.each([['the session detail', detail], ['the card pane', pane]])('Contin
 		render(view(3));
 		expect(await screen.findByText('Hello')).toBeInTheDocument();
 		expect(screen.queryByRole('note')).not.toBeInTheDocument();
+	});
+
+	it('says why the conversation did not go on, and offers it again', async () => {
+		const start = vi.spyOn(api, 'startEmbeddedAISession').mockRejectedValue(new Error('The agent is not installed.'));
+		render(view(3));
+		fireEvent.click(await screen.findByRole('button', { name: 'Continue here' }));
+		expect(await screen.findByRole('alert')).toHaveTextContent('The agent is not installed.');
+		expect(screen.getByRole('button', { name: 'Continue here' })).toBeEnabled();
+		expect(screen.getByText('Hello')).toBeInTheDocument();
+		expect(start).toHaveBeenCalledWith('p1', expect.objectContaining({ provider: 'claude', resumeClaudeSessionId: 'conversation-1' }));
 	});
 });
