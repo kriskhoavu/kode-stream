@@ -147,40 +147,6 @@
  * tree's 6px gutter, the reader pads 24px. Colours are the shell's tokens, so
  * dark mode follows.
  */
-.explorer-grid.hx-workbench {
-	flex: none;
-	height: calc(100vh - 96px);
-	min-height: 620px;
-	margin-top: 0;
-}
-
-/* Left panel */
-.hx-workbench-meta {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-height: 34px;
-	padding: 6px 12px;
-	border-bottom: 1px solid var(--line);
-	font-size: 12px;
-	color: var(--muted);
-}
-
-.hx-workbench-meta-label {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--text);
-	font-weight: 600;
-}
-
-.hx-workbench-meta-count {
-	flex: none;
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
 
 .hx-workbench .explorer-row-main > .hx-workbench-delta {
 	flex: none;
@@ -222,92 +188,6 @@
 
 .hx-workbench .explorer-tree > .hx-banner { margin: 8px; }
 
-/* A dot takes the file icon's 15px slot, so agent rows line up with file rows. */
-.hx-workbench-dot,
-.hx-workbench .explorer-row-main > .hx-workbench-dot {
-	flex: 0 0 15px;
-	display: grid;
-	place-items: center;
-	width: 15px;
-	height: 15px;
-}
-
-.hx-workbench-dot::before {
-	content: '';
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--hx-tone, var(--hx-idle));
-}
-
-.hx-workbench-all {
-	display: flex;
-	align-items: center;
-	gap: 7px;
-	width: 100%;
-	min-height: 38px;
-	padding: 2px 8px 2px 26px;
-	border: 0;
-	border-radius: calc(6px * var(--radius-scale));
-	background: transparent;
-	color: var(--text);
-	font: inherit;
-	font-size: 13px;
-	font-weight: 650;
-	text-align: left;
-	cursor: pointer;
-}
-
-.hx-workbench-all small {
-	margin-left: auto;
-	color: var(--muted);
-	font-size: 12px;
-	font-weight: 400;
-}
-
-.hx-workbench-all:hover { background: var(--surface-2); }
-
-.hx-workbench-all.on,
-.hx-workbench-group.on {
-	background: color-mix(in srgb, var(--muted) 14%, transparent);
-	box-shadow: inset 3px 0 var(--selection);
-}
-
-.hx-workbench-group {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	width: 100%;
-	min-height: 32px;
-	margin-top: 8px;
-	padding: 0 8px 0 10px;
-	border: 0;
-	border-radius: calc(6px * var(--radius-scale));
-	background: transparent;
-	color: var(--muted);
-	font: inherit;
-	font-size: 11px;
-	font-weight: 700;
-	letter-spacing: .05em;
-	text-transform: uppercase;
-	text-align: left;
-	cursor: pointer;
-}
-
-.hx-workbench-group:hover { background: var(--surface-2); color: var(--text); }
-
-.hx-workbench-group-all {
-	margin-left: auto;
-	font-size: 12px;
-	font-weight: 400;
-	letter-spacing: 0;
-	text-transform: none;
-	font-variant-numeric: tabular-nums;
-}
-
-.hx-workbench-agent b { font-weight: 600; }
-.hx-workbench-agent span { color: var(--muted); }
-
 /* Middle panel */
 .hx-workbench .explorer-breadcrumbs > span:first-child { flex: none; }
 .hx-workbench .explorer-breadcrumbs > span:last-child { color: var(--text); }
@@ -330,67 +210,6 @@
 }
 
 .hx-workbench-diff.diff-review { flex: none; overflow: visible; }
-
-.hx-workbench-thread { padding: 20px 24px; }
-
-/* A conversation reads as a page, not a chat: every turn spans the reader, the harness's brief included. */
-.hx-workbench-thread .agent-turn,
-.hx-workbench-thread .agent-turn.role-user { justify-self: stretch; max-width: 100%; }
-
-.hx-workbench-thread-meta {
-	margin: 0 0 12px;
-	font-size: 12px;
-	color: var(--muted);
-}
-
-.hx-workbench-section { padding: 8px 24px 24px; }
-
-.hx-workbench-section-title {
-	margin: 20px 0 10px;
-	padding-bottom: 6px;
-	border-bottom: 1px solid var(--line);
-	font-size: 15px;
-	font-weight: 700;
-}
-
-.hx-workbench-section-thread {
-	margin: 0 0 14px;
-	border: 1px solid var(--line);
-	border-radius: calc(8px * var(--radius-scale));
-	background: var(--surface);
-	overflow: hidden;
-}
-
-.hx-workbench-section-thread .hx-workbench-thread { padding: 12px 14px; }
-.hx-workbench-section-thread .hx-workbench-thread-meta { display: none; }
-
-.hx-workbench-section-head {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	width: 100%;
-	min-height: 40px;
-	padding: 0 12px;
-	border: 0;
-	border-bottom: 1px solid var(--line);
-	background: var(--surface-2);
-	color: var(--text);
-	font: inherit;
-	font-size: 13px;
-	text-align: left;
-	cursor: pointer;
-}
-
-.hx-workbench-section-meta { color: var(--muted); font-size: 12px; }
-
-.hx-workbench-section-open {
-	margin-left: auto;
-	color: var(--accent-text);
-	font-size: 12px;
-	font-weight: 600;
-}
-
-.hx-workbench-section-head:hover { background: color-mix(in srgb, var(--surface-2) 60%, var(--line)); }
 
 /* Right panel: the side panel pads 14px; nothing inside adds a side margin. */
 
@@ -448,49 +267,14 @@ button.hx-workbench-subhead:hover { color: var(--accent-text); }
 
 .hx-workbench .side-panel .hx-workbench-empty { padding: 0; }
 
-.hx-workbench-qa { display: grid; gap: 6px; margin: 0 0 12px; font-size: 13px; line-height: 1.45; }
-.hx-workbench-qa p { margin: 4px 0 0; }
-.hx-workbench-qa .q,
-.hx-workbench-qa .a { padding: 10px 12px; border-radius: calc(8px * var(--radius-scale)); }
-.hx-workbench-qa .q { background: var(--surface-2); }
-.hx-workbench-qa .a { border: 1px solid color-mix(in srgb, var(--accent-text) 30%, var(--line)); background: color-mix(in srgb, var(--accent-text) 6%, var(--surface)); }
-
-.hx-workbench-steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-
-.hx-workbench-step {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 2px 8px;
-	width: 100%;
-	padding: 8px 8px;
-	border: 0;
-	border-radius: calc(6px * var(--radius-scale));
-	background: transparent;
-	color: var(--text);
-	font: inherit;
-	font-size: 13px;
-	text-align: left;
-}
-
-button.hx-workbench-step { cursor: pointer; }
-button.hx-workbench-step:hover { background: var(--surface-2); }
-.hx-workbench-step b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hx-workbench-step small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
-.hx-workbench-step-total { display: flex; justify-content: space-between; margin-top: 8px; padding: 10px 8px 0; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; }
-.hx-workbench-step-total span { color: var(--muted); font-weight: 400; }
-
 @media (max-width: 1180px) {
 	.explorer-grid.hx-workbench { height: auto; grid-template-rows: calc(100vh - 96px) auto; }
 	.hx-workbench .explorer-inspector { max-height: none; overflow: visible; }
 }
 
 @media (max-width: 760px) {
-	.explorer-grid.hx-workbench { height: auto; min-height: 0; }
-	.hx-workbench .explorer-tree-panel { max-height: 360px; }
 	.hx-workbench .workspace-file-editor { height: 70vh; min-height: 420px; }
-	.hx-workbench-thread, .hx-workbench-source { padding: 16px; }
-	.hx-workbench-section { padding: 4px 16px 16px; }
+	.hx-workbench-source { padding: 16px; }
 }
 
 /* Changes: a flat list, the file's name over its folder, so a deep path never hides the name. */
@@ -507,17 +291,6 @@ button.hx-workbench-step:hover { background: var(--surface-2); }
 	color: var(--muted);
 	font-size: 11.5px;
 }
-
-.hx-workbench-viewname {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	color: var(--text);
-	font-size: 13px;
-	font-weight: 600;
-}
-
-.hx-workbench-viewname .hx-workbench-delta { margin-left: 4px; font-weight: 500; }
 
 /* The Jira tab: the ticket fits the panel; a wide code block scrolls inside itself. */
 .hx-workbench .jira-item-panel h3 { overflow-wrap: anywhere; }

@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ChevronRight, MessagesSquare } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { FileKindIcon, FolderKindIcon } from '../../../components/FileKindIcon';
-import type { HarnessAgentRun, HarnessRunFile, HarnessRunPlan, SessionChanges, SessionFile } from '../../../lib/types';
-import { agentStatus } from '../runAgents';
-import type { LiveStep } from '../runAgents';
-import { commonFolder } from '../RunPlanPanel';
-import { agentRoleLabels, hxStatuses, plural } from '../vocabulary';
+import type { SessionChanges, SessionFile } from '../../../lib/types';
 import { type WorkbenchKey, statusLetter, statusClass, type Loaded, type TreeDir } from './workbenchTypes';
 
 export function buildTree(paths: string[], root = ''): TreeDir {
@@ -77,22 +73,6 @@ export function Delta({ additions, deletions }: { additions: number; deletions: 
 	);
 }
 
-export function PlanTree({ plan, files, active, onOpen }: { plan: Loaded<HarnessRunPlan>; files: HarnessRunFile[]; active?: WorkbenchKey; onOpen: (key: WorkbenchKey) => void }) {
-	if (plan.error) return <p className="hx-banner" role="alert">{plan.error}</p>;
-	if (!plan.value) return <p className="hx-workbench-empty" aria-busy="true">Reading the plan…</p>;
-	if (files.length === 0) return <p className="hx-workbench-empty">{plan.value.from === '' ? 'This run\'s copy and branch are gone.' : 'The Planner has not written a plan yet.'}</p>;
-	const folder = commonFolder(files.map((file) => file.path));
-	const ordered = new Map(files.map((file, index) => [file.path, index]));
-	const tree = buildTree(files.map((file) => file.path), folder);
-	const sortTree = (dir: TreeDir): TreeDir => ({ ...dir, dirs: dir.dirs.map(sortTree), files: [...dir.files].sort((a, b) => (ordered.get(a) ?? 0) - (ordered.get(b) ?? 0)) });
-	return (
-		<Tree dir={sortTree(tree)} depth={0} prefix="plan:" active={active} row={(path, depth) => {
-			const file = files.find((candidate) => candidate.path === path);
-			return <FileRow path={path} depth={depth} selected={active === `plan:${path}`} status={file?.status} onOpen={() => onOpen(`plan:${path}`)} />;
-		}} />
-	);
-}
-
 export function ChangesTree({ changes, files, active, onOpen }: { changes: Loaded<SessionChanges>; files: SessionFile[]; active?: WorkbenchKey; onOpen: (key: WorkbenchKey) => void }) {
 	if (changes.error) return <p className="hx-banner" role="alert">{changes.error}</p>;
 	if (!changes.value) return <p className="hx-workbench-empty" aria-busy="true">Reading the changes…</p>;
@@ -120,45 +100,3 @@ export function ChangesTree({ changes, files, active, onOpen }: { changes: Loade
 		</>
 	);
 }
-
-export function AgentsList({ steps, active, onOpen }: { steps: LiveStep[]; active?: WorkbenchKey; onOpen: (key: WorkbenchKey) => void }) {
-	if (steps.length === 0) return <p className="hx-workbench-empty">No agent has worked on this task yet.</p>;
-	return (
-		<>
-			<button type="button" className={active === 'stage:*' ? 'hx-workbench-all on' : 'hx-workbench-all'} onClick={() => onOpen('stage:*')} title="Read every conversation in order">
-				<MessagesSquare size={15} aria-hidden="true" /><span>All steps</span><small>Read in order</small>
-			</button>
-			{steps.map((step) => (
-				<div key={step.id} role="group" aria-label={step.title}>
-					<button type="button" className={active === `stage:${step.id}` ? 'hx-workbench-group on' : 'hx-workbench-group'} onClick={() => onOpen(`stage:${step.id}`)} title={`Read all of ${step.title}`}>
-						<span>{step.title}</span><span className="hx-workbench-group-all">Read all {step.agentRuns.length}</span>
-					</button>
-					{step.agentRuns.map((agentRun) => {
-						const key: WorkbenchKey = `agent:${agentRun.id}`;
-						return (
-							<div key={agentRun.id} className={active === key ? 'explorer-tree-row selected' : 'explorer-tree-row'} role="treeitem" aria-selected={active === key} style={{ '--explorer-depth': 0 } as CSSProperties}>
-								<button className="explorer-row-toggle" type="button" tabIndex={-1} disabled />
-								<button className="explorer-row-main" type="button" onClick={() => onOpen(key)}>
-									<span className={`hx-workbench-dot hx-tone-${hxStatuses[agentDot(agentRun)].tone}`} title={hxStatuses[agentDot(agentRun)].label} />
-									<span className="explorer-row-label file hx-workbench-agent"><b>{agentRoleLabels[agentRun.role]}</b> <span>· {agentTitle(agentRun)}</span></span>
-								</button>
-							</div>
-						);
-					})}
-				</div>
-			))}
-		</>
-	);
-}
-
-export function agentDot(agentRun: HarnessAgentRun) {
-	if (agentRun.state === 'succeeded' && agentRun.blocking > 0) return 'failed' as const;
-	return agentStatus(agentRun);
-}
-
-export function agentTitle(agentRun: HarnessAgentRun): string {
-	const review = agentRun.role === 'plan_reviewer' || agentRun.role === 'code_reviewer';
-	const verdict = review && agentRun.verdict ? (agentRun.verdict === 'approve' ? ' · approved' : ` · ${plural(agentRun.blocking, 'must fix', 'must fix')}`) : '';
-	return `Round ${agentRun.round}${verdict}`;
-}
-
