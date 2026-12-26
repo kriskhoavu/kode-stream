@@ -23,6 +23,14 @@ function terminalRefusal(chat: Chat | undefined, answering: boolean): string | u
 	return chat?.onCheckout ? undefined : 'This conversation does not run on the checkout yet. Choose a level above Read only and send a message.';
 }
 
+/** The messages on their way to the server, by chat. They outlive the view that sent them, as the drafts do. */
+const sends = new WeakMap<Chats['drafts'], Map<string, Promise<void>>>();
+function sendsOf(drafts: Chats['drafts']): Map<string, Promise<void>> {
+	const held = sends.get(drafts) ?? new Map<string, Promise<void>>();
+	sends.set(drafts, held);
+	return held;
+}
+
 export type ChatView = ReturnType<typeof useChatView>;
 
 /** One chat and what a person can do with it, for the Chat page and the session window. Without an id it is a new chat, which the server learns about with its first message. */
@@ -34,8 +42,10 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 	onCreated?: (chatId: string) => void;
 }) {
 	const conversation = useConversation(chatId, chats);
-	const [draft, setDraft] = useState(() => chats.drafts.get(chatId ?? '') ?? '');
-	const [busy, setBusy] = useState(false);
+	const { drafts } = chats;
+	const draftKey = chatId ?? '';
+	const [draft, setDraft] = useState(() => drafts.get(draftKey) ?? '');
+	const [busy, setBusy] = useState(() => sendsOf(drafts).has(draftKey));
 	const [problem, setProblem] = useState<{ text: string; hint?: string }>();
 	const [file, setFile] = useState<string>();
 	const mounted = useRef(true);
@@ -80,12 +90,12 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 	}, [readAgain, terminal]);
 
 	const write = (text: string) => {
-		if (text) chats.drafts.set(chatId ?? '', text);
-		else chats.drafts.delete(chatId ?? '');
+		if (text) drafts.set(draftKey, text);
+		else drafts.delete(draftKey);
 		setDraft(text);
 	};
 	// The person may type on while the message is on its way.
-	const sent = () => { if ((chats.drafts.get(chatId ?? '') ?? '') === draft) write(''); };
+	const sent = () => { if ((drafts.get(draftKey) ?? '') === draft) write(''); };
 	const failed = (error: unknown) => setProblem({ text: error instanceof Error ? error.message : 'The request failed.', hint: error instanceof ApiError ? error.recoveryHint : undefined });
 	const attempt = async (work: () => Promise<void>) => {
 		setBusy(true);
@@ -98,7 +108,14 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 			setBusy(false);
 		}
 	};
-	const send = () => attempt(async () => {
+	const send = () => {
+		const running = sendsOf(drafts);
+		if (running.has(draftKey)) return;
+		const work = Promise.resolve().then(deliver).finally(() => running.delete(draftKey));
+		running.set(draftKey, work);
+		void attempt(() => work);
+	};
+	const deliver = async () => {
 		if (chatId) {
 			chats.put(await api.sendChatMessage(chatId, draft));
 			sent();
@@ -112,7 +129,19 @@ export function useChatView({ chatId, chats, workspaces, onOpenItem, onCreated }
 		chats.pickLevel(undefined);
 		// The person may have gone to another page while the first message was on its way. The pane takes the id there too.
 		onCreated?.(created.id);
-	});
+	};
+	// The person left while a message was on its way and came back, so this view says what became of it.
+	useEffect(() => {
+		const work = sendsOf(drafts).get(draftKey);
+		if (!work) return;
+		let left = false;
+		void work.catch((error) => { if (!left) failed(error); }).then(() => {
+			if (left) return;
+			setBusy(false);
+			setDraft(drafts.get(draftKey) ?? '');
+		});
+		return () => { left = true; };
+	}, [draftKey, drafts]);
 	const stop = () => attempt(async () => { if (chatId) chats.put(await api.stopChat(chatId)); });
 	const openTerminal = () => attempt(async () => {
 		if (!chatId) return;

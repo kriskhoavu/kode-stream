@@ -121,6 +121,42 @@ describe('ChatPage', () => {
 		expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Hello');
 	});
 
+	it('sends a message once when the person leaves and comes back before the server takes it, and then empties the composer', async () => {
+		const create = vi.spyOn(api, 'createChat').mockResolvedValue(chat('made', { title: '' }));
+		let accept = (_chat: ReturnType<typeof chat>) => {};
+		const send = vi.spyOn(api, 'sendChatMessage').mockImplementation(() => new Promise((resolve) => { accept = resolve; }));
+		const left = show();
+		write('Hello');
+		fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+		await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+		left.unmount();
+		show();
+		expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Hello');
+		expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+		fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message' }), { key: 'Enter' });
+		await act(async () => accept(chat('made', { state: 'answering' })));
+		expect(create).toHaveBeenCalledTimes(1);
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(onCreated).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('');
+	});
+
+	it('says why a message was refused also to a person who left and came back, and keeps what they typed since', async () => {
+		let refuse = (_error: Error) => {};
+		vi.spyOn(api, 'sendChatMessage').mockImplementation(() => new Promise((_resolve, reject) => { refuse = reject; }));
+		const left = show('a');
+		await stream({ type: 'chat', chat: chat('a', { turns: 0 }) });
+		write('Hello');
+		fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+		await act(async () => undefined);
+		left.unmount();
+		show('a');
+		write('Hello again');
+		await act(async () => refuse(new ApiError('Too many chats answer at once.', 'Wait for one to end.')));
+		expect(screen.getByRole('alert')).toHaveTextContent('Too many chats answer at once. Wait for one to end.');
+		expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Hello again');
+	});
+
 	it.each(['first', 'last'])('keeps a turn that ended while the text of missed turns was on its way, when that text comes %s', async (order) => {
 		const missed = [user('First'), claude('One'), user('Second'), claude('Two')];
 		const all = [...missed, user('Third'), { role: 'thinking', text: 'A thought' } as ClaudeTurn, claude('Three')];
