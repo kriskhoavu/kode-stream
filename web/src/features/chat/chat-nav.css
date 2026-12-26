@@ -277,13 +277,6 @@
 	70%, to { box-shadow: 0 0 0 5px transparent; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.conversation-state.is-working { animation: none; }
-	/* The change still shows, without the motion. */
-	.chat-workspace.is-changed { animation-timing-function: step-end; }
-	.conversations-page-fold svg { transition: none; }
-}
-
 .conversations-all {
 	flex: none;
 	display: flex;
@@ -652,4 +645,12 @@
 
 @media (max-width: 640px) {
 	.chat-rename input { font-size: 16px; }
+}
+
+/* Last, because a rule of the same weight that comes after it would start the motion again. */
+@media (prefers-reduced-motion: reduce) {
+	.conversation-state.is-working { animation: none; }
+	/* The change still shows, without the motion. */
+	.chat-workspace.is-changed { animation-timing-function: step-end; }
+	.conversations-page-fold svg { transition: none; }
 }

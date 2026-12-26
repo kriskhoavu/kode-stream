@@ -46,7 +46,24 @@ export function strayColours(path: string, text: string): string[] {
 	return stray;
 }
 
+/** Each rule that starts a motion again after the rule that stops it under prefers-reduced-motion. */
+export function restartedMotion(path: string, text: string): string[] {
+	const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
+	const rules = (block: string) => [...block.matchAll(/([^{};]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body]) => selectors.split(',').map((selector) => ({ selector: selector.trim(), body })));
+	const motion = /(?:^|[\s;])(animation|transition)(?:-[\w-]+)?:(?!\s*none)/;
+	return [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].flatMap((stop) => {
+		const later = rules(css.slice(stop.index + stop[0].length));
+		return rules(stop[1])
+			.filter(({ selector, body }) => /animation|transition/.test(body) && !body.includes('!important') && later.some((rule) => rule.selector === selector && motion.test(rule.body)))
+			.map(({ selector }) => `${path}: ${selector}`);
+	});
+}
+
 describe('stylesheets', () => {
+	it('start no motion again after the rule that stops it', async () => {
+		expect((await stylesheets()).flatMap(({ path, text }) => restartedMotion(path, text))).toEqual([]);
+	});
+
 	it('hold no colour outside the theme files and the token blocks', async () => {
 		const stray = (await stylesheets()).flatMap(({ path, text }) => strayColours(path, text));
 		expect(stray).toEqual([]);
