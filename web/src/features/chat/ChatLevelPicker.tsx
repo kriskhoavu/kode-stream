@@ -1,8 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
 import { Check, ChevronDown, Lock, Pencil } from 'lucide-react';
-import { useMenuPopover } from '../../components/overlay';
 import type { ChatLevel } from '../../lib/types';
 import { chatLevel, chatLevels } from './chatLevels';
+import { useMenuButton } from './useMenuButton';
 
 /** A level that changes files has the pencil, and one that changes nothing has the lock. */
 export function LevelIcon({ level, size = 12 }: { level: ChatLevel; size?: number }) {
@@ -11,13 +10,7 @@ export function LevelIcon({ level, size = 12 }: { level: ChatLevel; size?: numbe
 
 /** What the chat may do, as a button in the composer. A level that is not offered says why. */
 export function ChatLevelPicker({ level, refusal, disabled, onChange }: { level: ChatLevel; refusal: (level: ChatLevel) => string | undefined; disabled: boolean; onChange: (level: ChatLevel) => void }) {
-	const [open, setOpen] = useState(false);
-	const button = useRef<HTMLButtonElement>(null);
-	const close = useCallback(() => {
-		if (menu.current?.contains(document.activeElement)) button.current?.focus();
-		setOpen(false);
-	}, []);
-	const menu = useMenuPopover(open, close);
+	const { open, close, toggle, button, menu } = useMenuButton();
 	const { label } = chatLevel(level);
 	const choose = (next: ChatLevel) => {
 		close();
@@ -25,7 +18,7 @@ export function ChatLevelPicker({ level, refusal, disabled, onChange }: { level:
 	};
 	return (
 		<div className="chat-level" ref={menu}>
-			<button ref={button} type="button" className="chat-level-button" aria-label={`What this chat may do: ${label}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((shown) => !shown)}>
+			<button ref={button} type="button" className="chat-level-button" aria-label={`What this chat may do: ${label}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={toggle}>
 				<LevelIcon level={level} />{label}<ChevronDown size={13} aria-hidden="true" />
 			</button>
 			{open && <div className="workspace-menu chat-level-menu" role="menu" aria-label="What this chat may do">

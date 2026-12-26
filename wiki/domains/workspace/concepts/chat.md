@@ -84,7 +84,7 @@ Evidence: `internal/chat/turn.go:313`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-level -->
 <!-- keywords: read only, ask before edits, edit, plan, chat level -->
 
-[live] The person chooses the level in the composer, and the agent never does. A level that is not offered says why: the chat answers, it has no workspace, the server owns the workspace, or the server lets no chat edit. A turn runs at the level that the chat had when it started, and the level does not change while a turn runs. Evidence: `internal/chat/level.go:83`, `internal/chat/turn.go:109`, `web/src/features/chat/ChatLevelPicker.tsx:13`, `web/src/features/chat/chatLevels.ts:26`.
+[live] The person chooses the level in the composer, and the agent never does. A level that is not offered says why: the chat answers, it has no workspace, the server owns the workspace, or the server lets no chat edit. A turn runs at the level that the chat had when it started, and the level does not change while a turn runs. Evidence: `internal/chat/level.go:83`, `internal/chat/turn.go:109`, `web/src/features/chat/ChatLevelPicker.tsx:12`, `web/src/features/chat/chatLevels.ts:26`.
 
 | Level                | The agent may                                                       | The person sees                                                             |
 |----------------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------|
@@ -105,7 +105,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] When the chat is linked to another workspace, or loses its link, its level goes back to **Read only**. Evidence: `internal/storage/sqlite_chat_repository.go:14`.
 
-[live] The page opens a new chat at **Ask before edits** when it has a workspace that allows it, and at **Read only** otherwise. A chat that the API creates without a level is **Read only**. The workspace button in the header of the chat's pane names the level too. Evidence: `web/src/features/chat/chatLevels.ts:35`, `internal/chat/level.go:50`, `web/src/features/chat/ChatWorkspaceChip.tsx:50`.
+[live] The page opens a new chat at **Ask before edits** when it has a workspace that allows it, and at **Read only** otherwise. A chat that the API creates without a level is **Read only**. The workspace button in the header of the chat's pane names the level too. Evidence: `web/src/features/chat/chatLevels.ts:35`, `internal/chat/level.go:50`, `web/src/features/chat/ChatWorkspaceChip.tsx:44`.
 
 ## Questions
 <!-- chunkId: workspace-chat-questions -->
@@ -179,7 +179,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- chunkId: workspace-chat-terminal -->
 <!-- keywords: open in terminal, claude resume, locked composer, one writer, not on checkout -->
 
-[live] **Open in terminal**, in the composer's menu, goes on with the conversation in an embedded terminal. The terminal runs `claude --resume <id>` on the checkout and opens in the session window. Evidence: `web/src/features/chat/ChatMenu.tsx:21`, `web/src/features/chat/useChatView.ts:117`, `internal/ai/ai_chat_sessions.go:139`, `internal/ai/ai_embedded_service.go:198`.
+[live] **Open in terminal**, in the composer's menu, goes on with the conversation in an embedded terminal. The terminal runs `claude --resume <id>` on the checkout and opens in the session window. Evidence: `web/src/features/chat/ChatMenu.tsx:14`, `web/src/features/chat/useChatView.ts:117`, `internal/ai/ai_chat_sessions.go:139`, `internal/ai/ai_embedded_service.go:198`.
 
 [live] The menu offers it between turns, for a conversation that runs on the checkout. A chat that only ever read runs in its own directory, so the menu says to choose a higher level and send a message first. A server without the capability `ai` has no such menu. Evidence: `web/src/features/chat/useChatView.ts:21`, `web/src/features/chat/useChatView.ts:147`, `internal/chat/sessions.go:127`.
 
@@ -206,7 +206,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 [live] The **link** says which workspace a chat reads. Two actors set it. Evidence: `internal/chat/link.go:10`.
 
 - **The agent** links a chat without a workspace when the conversation is clearly about one. It cannot change or remove a link. A line in the conversation says what it linked, with **Undo**. Evidence: `internal/storage/sqlite_chat_repository.go:113`, `web/src/features/chat/timeline.tsx:54`.
-- **The person** links, moves or unlinks a chat at any time, from the button in the header of its pane. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:53`.
+- **The person** links, moves or unlinks a chat at any time, from the button in the header of its pane. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:47`.
 
 [live] The person can pick the workspace of a new chat before the first message. The page then creates the chat with that workspace and its level, and sends the message. Evidence: `web/src/features/chat/useChatView.ts:108`, `web/src/features/chat/ChatHeader.tsx:65`.
 
@@ -216,7 +216,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] A chat whose workspace is removed from Kode Stream goes back to No Workspace, and a line in the conversation says so. Evidence: `internal/storage/sqlite_chat_repository.go:210`, `web/src/features/chat/timeline.tsx:48`.
 
-[live] A chat takes no hosted workspace, because the server owns that checkout. The button leaves hosted workspaces out, the agent's list does too, and the server refuses such a link. Evidence: `internal/chat/link.go:120`, `internal/chat/tools.go:306`, `web/src/features/chat/ChatWorkspaceChip.tsx:44`.
+[live] A chat takes no hosted workspace, because the server owns that checkout. The button leaves hosted workspaces out, the agent's list does too, and the server refuses such a link. Evidence: `internal/chat/link.go:120`, `internal/chat/tools.go:306`, `web/src/features/chat/ChatWorkspaceChip.tsx:38`.
 
 ## What A Chat Reads
 <!-- chunkId: workspace-chat-reads -->

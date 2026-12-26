@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, FolderGit2, MessageSquare, Unlink } from 'lucide-react';
-import { useMenuPopover } from '../../components/overlay';
 import { sourcePaths } from '../../lib/sources';
 import type { ChatLevel, WorkspaceConfig } from '../../lib/types';
 import { LevelIcon } from './ChatLevelPicker';
 import { chatLevel } from './chatLevels';
+import { useMenuButton } from './useMenuButton';
 
 /** The workspace of a chat, as a button that links, changes or removes it. */
 export function ChatWorkspaceChip({ workspace, level, workspaces, disabled, onChange }: {
@@ -17,15 +17,9 @@ export function ChatWorkspaceChip({ workspace, level, workspaces, disabled, onCh
 	/** Null removes the link. */
 	onChange: (workspaceId: string | null) => void;
 }) {
-	const [open, setOpen] = useState(false);
+	const { open, close, toggle, button, menu } = useMenuButton();
 	const [changed, setChanged] = useState(false);
-	const chip = useRef<HTMLButtonElement>(null);
 	const shown = useRef(workspace?.id);
-	const close = useCallback(() => {
-		if (menu.current?.contains(document.activeElement)) chip.current?.focus();
-		setOpen(false);
-	}, []);
-	const menu = useMenuPopover(open, close);
 
 	// The agent can change the link while the person reads, so the chip shows that it changed.
 	useEffect(() => {
@@ -44,7 +38,7 @@ export function ChatWorkspaceChip({ workspace, level, workspaces, disabled, onCh
 	const linkable = workspaces.filter((candidate) => candidate.accessMode !== 'hosted');
 	return (
 		<div className="chat-workspace-wrapper" ref={menu}>
-			<button ref={chip} type="button" className={['workspace-title chat-workspace', workspace ? 'is-linked' : '', changed ? 'is-changed' : ''].filter(Boolean).join(' ')} aria-label={`Workspace for this chat: ${name}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} title={workspace ? `This chat is linked to ${name}` : 'Link a workspace'} onClick={() => setOpen((shown) => !shown)} onAnimationEnd={() => setChanged(false)}>
+			<button ref={button} type="button" className={['workspace-title chat-workspace', workspace ? 'is-linked' : '', changed ? 'is-changed' : ''].filter(Boolean).join(' ')} aria-label={`Workspace for this chat: ${name}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} title={workspace ? `This chat is linked to ${name}` : 'Link a workspace'} onClick={toggle} onAnimationEnd={() => setChanged(false)}>
 				{workspace ? <FolderGit2 size={16} aria-hidden="true" /> : <MessageSquare size={16} aria-hidden="true" />}
 				<span className="chat-workspace-name">{name}</span>
 				{workspace && <span className="chat-workspace-mode"><LevelIcon level={level} /><span>{label}</span></span>}
