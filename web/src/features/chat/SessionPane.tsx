@@ -45,7 +45,7 @@ export function SessionPane({ sessionId, session, chats, onContinued, onNew, onC
 	const header = <ClaudeSessionHeader session={session} onClose={onClose} />;
 	if (status === 'missing') return <>
 		{header}
-		<section className="chat-empty" role="alert"><h2>This session is no longer on this machine.</h2><p>Claude Code removed it, it is older than the sessions that Kode Stream lists, or the link is wrong.</p><button type="button" className="primary" onClick={onNew}>New chat</button></section>
+		<section className="chat-empty" role="alert"><h2>This session is not in the list.</h2><p>Claude Code removed it, Claude Desktop shows it no more, it is older than the sessions that Kode Stream lists, or the link is wrong.</p><button type="button" className="primary" onClick={onNew}>New chat</button></section>
 	</>;
 	return <>
 		{header}

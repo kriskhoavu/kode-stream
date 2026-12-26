@@ -83,7 +83,7 @@ export function HarnessReviewPanel({ detail, task, changes, decide }: {
 					sessionLabel={session ? 'Open a new session' : 'Try it in a session'}
 				/>
 				: <p className="session-harness-agent muted">{waiting
-					? 'This run waits for your review. Decide on its run page.'
+					? 'This run waits for your review. Decide on its card, under Agents.'
 					: decided
 						? `${decisionLine(decided)}${decided.reason ? `: “${decided.reason}”` : ''}.`
 						: review

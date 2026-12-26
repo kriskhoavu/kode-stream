@@ -76,10 +76,12 @@ export function ChatPane({ chatId, chats, workspaces, alone, inFocus, showsRun =
 	// One switch shows and hides the panel. Its light is green while a click shows the panel, and red while a click hides it.
 	const light = `hx-tone-${panelOpen ? 'stopped' : 'done'}`;
 	const Side = panelOpen ? PanelRightClose : PanelRight;
+	// A narrow pane draws no label, so the switch names itself.
+	const noteCount = notes.notes.length === 0 ? '' : notes.notes.length === 1 ? '1 note' : `${notes.notes.length} notes`;
 	return <>
 		<ChatHeader chatId={chatId} chat={chat} chats={chats} workspaces={workspaces} onDeleted={onDeleted} onOpenSession={onOpenSession} onClose={onClose} tools={chatId && !missing && <span className="chat-stream-bar hx">
-			<button type="button" className="secondary hx-small-button" aria-expanded={panelOpen} title={`${panelOpen ? 'Hide' : 'Show'} the ${shown ? 'Agent Stream' : 'notes'}`} onClick={() => showStream(!panelOpen)}>
-				{shown ? <i className={`hx-swatch ${light}`} aria-hidden="true" /> : <StickyNote className={`chat-stream-light ${light}`} size={14} aria-hidden="true" />}<span>{panelName}</span>{notes.notes.length > 0 && <>{' '}<b className="chat-stream-count" aria-label={notes.notes.length === 1 ? '1 note' : `${notes.notes.length} notes`}>{notes.notes.length}</b></>}<Side size={14} aria-hidden="true" />
+			<button type="button" className="secondary hx-small-button" aria-expanded={panelOpen} aria-label={noteCount ? `${panelName} ${noteCount}` : panelName} title={`${panelOpen ? 'Hide' : 'Show'} the ${shown ? 'Agent Stream' : 'notes'}`} onClick={() => showStream(!panelOpen)}>
+				{shown ? <i className={`hx-swatch ${light}`} aria-hidden="true" /> : <StickyNote className={`chat-stream-light ${light}`} size={14} aria-hidden="true" />}<span>{panelName}</span>{notes.notes.length > 0 && <>{' '}<b className="chat-stream-count" aria-hidden="true">{notes.notes.length}</b></>}<Side size={14} aria-hidden="true" />
 			</button>
 		</span>} />
 		{missing

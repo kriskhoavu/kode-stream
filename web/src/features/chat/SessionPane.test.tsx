@@ -104,7 +104,7 @@ describe('SessionPane', () => {
 		const read = vi.spyOn(api, 'claudeSessionTurns').mockRejectedValue(gone());
 		render(page());
 		await pass(sessionPollMs * 4);
-		expect(screen.getByRole('alert')).toHaveTextContent('This session is no longer on this machine.');
+		expect(screen.getByRole('alert')).toHaveTextContent('This session is not in the list.');
 		expect(read).toHaveBeenCalledTimes(1);
 		fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
 		expect(onNew).toHaveBeenCalled();
@@ -116,7 +116,7 @@ describe('SessionPane', () => {
 		await pass();
 		read.mockRejectedValue(gone());
 		await pass(sessionPollMs);
-		expect(screen.getByRole('alert')).toHaveTextContent('This session is no longer on this machine.');
+		expect(screen.getByRole('alert')).toHaveTextContent('This session is not in the list.');
 		expect(screen.queryByText('Go')).not.toBeInTheDocument();
 	});
 

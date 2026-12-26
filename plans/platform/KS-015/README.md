@@ -148,7 +148,7 @@ router answers one route for the Chat page with its list of panes, and the route
 focus is not in the URL: a loaded page gives it to the first pane.
 
 A key that names nothing draws the pane's own "does not exist" message, as the page does today
-(`web/src/features/chat/ChatPane.tsx:85`).
+(`web/src/features/chat/ChatPane.tsx:87`).
 
 ### When the panes do not fit
 

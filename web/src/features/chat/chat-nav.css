@@ -620,6 +620,8 @@
 	.chat-head { flex-wrap: wrap; align-content: center; row-gap: 0; padding: 3px 8px 3px 12px; }
 	.chat-head > :is(h1, .chat-head-text) { flex: 1 1 0; }
 	.chat-workspace-wrapper { order: 1; position: static; flex: 1 1 100%; max-width: 100%; padding-left: 26px; }
+	/* The pane's number and its gap stand before the title too. */
+	.chat-pane:not(.is-alone) .chat-workspace-wrapper { padding-left: 54px; }
 	.chat-workspace-wrapper .workspace-menu { top: calc(100% - 4px); left: 12px; width: min(340px, calc(100% - 24px)); }
 
 	.chat-head .workspace-title.chat-workspace,

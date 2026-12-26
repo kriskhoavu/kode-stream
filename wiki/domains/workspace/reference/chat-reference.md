@@ -98,7 +98,7 @@ Evidence: `internal/server/api/chat_controller.go:92`, `internal/server/api/chat
 
 [live] A key that stands twice gives one pane, an empty key gives none, and a key after the third is left out. Any other path under `/chat` is "Page not found". Evidence: `web/src/app/router.ts:48`, `web/src/app/router.ts:74`, `web/src/app/router.ts:75`.
 
-[live] A key that names nothing keeps its pane, and the pane says so: "This chat does not exist", or "This session is no longer on this machine." Evidence: `web/src/features/chat/ChatPane.tsx:86`, `web/src/features/chat/SessionPane.tsx:48`.
+[live] A key that names nothing keeps its pane, and the pane says so: "This chat does not exist", or "This session is not in the list." Evidence: `web/src/features/chat/ChatPane.tsx:88`, `web/src/features/chat/SessionPane.tsx:48`.
 
 ## Error Codes
 <!-- chunkId: workspace-chat-reference-errors -->
@@ -212,7 +212,7 @@ Evidence: `internal/ai/claude_sessions.go:72`, `internal/ai/claude_transcript_sc
 
 [live] The **registry** is `<config dir>/sessions/<pid>.json`, one file per live Claude Code process. An entry counts only when the start that `LC_ALL=C TZ=UTC ps -o pid=,lstart=` gives for its process equals its `procStart`, because a killed process leaves its file behind. `busy` gives `working`, and any other status `open`. Kode Stream opens no key file and no socket of the registry. On Windows there is no state. Evidence: `internal/ai/claude_registry.go:78`, `internal/ai/claude_registry.go:58`, `internal/ai/claude_registry.go:110`.
 
-[live] **Claude Desktop's records** are the files `local_<id>.json` under `Claude/claude-code-sessions` in the person's configuration directory, which is `~/Library/Application Support` on macOS. Kode Stream reads five fields of a record: `sessionId`, `cliSessionId`, which is the id of the transcript, `isArchived`, `priorCliSessionIds`, which are the transcripts that the session left, and `spawnedFrom.sessionId`. It keeps what a record said until the file's size or time changes, and it writes nothing there. A session whose chain of parents comes back to itself has no parent. Evidence: `internal/ai/claude_desktop.go:14`, `internal/ai/claude_desktop.go:23`, `internal/ai/claude_desktop.go:40`, `internal/ai/claude_desktop.go:103`, `internal/ai/claude_desktop.go:159`.
+[live] **Claude Desktop's records** are the files `local_<id>.json` under `Claude/claude-code-sessions` in the person's configuration directory, which is `~/Library/Application Support` on macOS. Kode Stream reads five fields of a record: `sessionId`, `cliSessionId`, which is the id of the transcript, `isArchived`, `priorCliSessionIds`, which are the transcripts that the session left, and `spawnedFrom.sessionId`. It keeps what a record said until the file's size or time changes, and it writes nothing there. A session whose chain of parents comes back to itself has no parent. Evidence: `internal/ai/claude_desktop.go:14`, `internal/ai/claude_desktop.go:23`, `internal/ai/claude_desktop.go:52`, `internal/ai/claude_desktop.go:115`, `internal/ai/claude_desktop.go:171`.
 
 [live] The browser reads the list only while someone sees it: while the left nav is on the screen and not collapsed, or while a pane shows a session or **All conversations** is open. It then reads it every 15 seconds, and again when the window becomes visible. Evidence: `web/src/App.tsx:75`, `web/src/features/chat/useClaudeSessions.ts:20`, `web/src/features/chat/usePoll.ts:9`.
 
