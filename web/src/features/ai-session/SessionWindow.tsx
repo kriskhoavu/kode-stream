@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, GitCompare, Maximize2, TerminalSquare } from 'lucide-react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Bot, GitCompare, Hand, Maximize2, MessageSquare, TerminalSquare } from 'lucide-react';
+import type { ItemView } from '../../app/router';
 import type { EmbeddedAISessionState, WorkspaceConfig } from '../../lib/types';
 import { api } from '../../shared/api';
+import { chatStateLabels, chatWindowTitle } from '../chat/chatDisplay';
+import type { Chats } from '../chat/useChats';
 import { SessionChangesPanel } from '../sessions/SessionChangesPanel';
 import { EmbeddedTerminal, TerminalHeader } from './EmbeddedTerminal';
 import { providerLabel, sessionName } from './providerDisplay';
 import { drawnMode, fitPlace, fitSideWidth, resizePlace, type ResizeCorner, type WindowMode, type WindowShape } from './sessionWindowShape';
-import { closeWindowSession, connectSession, endWindowPulse, fitSessionWindow, restoreSessionWindow, saveWindowShape, selectWindowSession, setSessionActivity, setSessionState, setWindowMode, setWindowShape, useSessionWindow, type WindowSession } from './terminalSessions';
+import { chatRecordId, closeWindowChat, closeWindowSession, connectSession, endWindowPulse, fitSessionWindow, frontTab, restoreSessionWindow, saveWindowShape, selectWindowSession, setChatPlace, setSessionActivity, setSessionState, setWindowMode, setWindowShape, useSessionWindow, type WindowSession } from './terminalSessions';
 import './sessionWindow.css';
+
+const ChatWindow = lazy(() => import('../chat/ChatWindow').then((module) => ({ default: module.ChatWindow })));
 
 const pulseMs = 900;
 const corners: { corner: ResizeCorner; label: string }[] = [
@@ -17,15 +22,28 @@ const corners: { corner: ResizeCorner; label: string }[] = [
 	{ corner: 'se', label: 'bottom right' }
 ];
 
-// SessionWindow is the one place a live session is drawn: its terminal, and what it changed. Every other place shows a
-// SessionRow, which points here. It is mounted once, beside the pages, so it stays while a person moves between them.
-export function SessionWindow({ workspaces }: { workspaces: WorkspaceConfig[] }) {
-	const { sessions, activeId, pulse, shape } = useSessionWindow();
+/** What the window needs of the application to show chats. */
+export interface WindowChats {
+	chats: Chats;
+	/** The chat that the Chat page shows. */
+	pageChatId?: string;
+	onOpenPage: (chatId: string) => void;
+	onOpenItem: (itemId: string, view?: ItemView) => void;
+}
+
+// SessionWindow is the one place a session is drawn live: a terminal and what it changed, or a chat. Only the Chat page
+// is a second place for a chat, and the window leaves out the one it shows. Every other place shows a SessionRow, which
+// points here. It is mounted once, beside the pages, so it stays while a person moves between them.
+export function SessionWindow({ workspaces, chat }: { workspaces: WorkspaceConfig[]; /** Unset on a server without chats. */ chat?: WindowChats }) {
+	const held = useSessionWindow();
+	const { sessions, chats, pageChat, pulse, shape } = held;
 	const [changesOpen, setChangesOpen] = useState<Record<string, boolean>>({});
 	const checkpointed = useRef(new Set<string>());
 	const stopDragRef = useRef<(() => void) | null>(null);
 	const workspaceNames = useMemo(() => new Map(workspaces.map((workspace) => [workspace.id, workspace.name])), [workspaces]);
 
+	// The page and the window change together, so a chat is never drawn twice.
+	useLayoutEffect(() => setChatPlace(chat?.pageChatId, chat?.onOpenPage));
 	useEffect(() => {
 		restoreSessionWindow();
 		window.addEventListener('resize', fitSessionWindow);
@@ -41,12 +59,16 @@ export function SessionWindow({ workspaces }: { workspaces: WorkspaceConfig[] })
 		return () => window.clearTimeout(timer);
 	}, [pulse]);
 
-	if (sessions.length === 0) return null;
-	const active = sessions.find(({ record }) => record.id === activeId) ?? sessions[0];
+	const front = frontTab(held);
+	if (!front) return null;
+	const windowChats = chats.filter((chatId) => chatId !== pageChat).map((chatId) => ({ chatId, tab: chatRecordId(chatId), known: chat?.chats.list?.find((candidate) => candidate.id === chatId) }));
+	const activeChat = windowChats.find(({ tab }) => tab === front);
+	const active = sessions.find(({ record }) => record.id === front);
+	const open = sessions.length + windowChats.length;
 	const minimized = shape.mode === 'minimized';
 	const drawn = drawnMode(shape);
 	const terminalMode = drawn === 'minimized' ? 'floating' : drawn;
-	const showsChanges = Boolean(changesOpen[active.record.id]);
+	const showsChanges = Boolean(changesOpen[front]);
 
 	const drag = (startX: number, startY: number, change: (deltaX: number, deltaY: number) => Partial<WindowShape>) => {
 		stopDragRef.current?.();
@@ -80,14 +102,14 @@ export function SessionWindow({ workspaces }: { workspaces: WorkspaceConfig[] })
 	};
 
 	return <>
-		{minimized && <button className="embedded-terminal-minimized" type="button" aria-label={`Restore the window, ${sessions.length} open session${sessions.length === 1 ? '' : 's'}`} onClick={() => setWindowMode(shape.expandedMode)}><span className="embedded-terminal-minimized-icon"><Bot size={17} /><i aria-hidden="true" /></span><span><strong>{sessionLabel(active)}</strong><small>{workspaceContext(active, workspaceNames)} · {sessions.length} open</small></span><Maximize2 size={17} /></button>}
+		{minimized && <button className="embedded-terminal-minimized" type="button" aria-label={`Restore the window, ${open} open session${open === 1 ? '' : 's'}${activeChat?.known?.state === 'asking' ? ', it needs you' : ''}`} onClick={() => setWindowMode(shape.expandedMode)}><span className="embedded-terminal-minimized-icon"><Bot size={17} /><i aria-hidden="true" /></span><span><strong>{active ? sessionLabel(active) : chatWindowTitle(activeChat?.known)}</strong><small>{active ? workspaceContext(active, workspaceNames) : activeChat?.known && chatStateLabels[activeChat.known.state]} · {open} open</small></span><Maximize2 size={17} /></button>}
 		<div className={`embedded-terminal-backdrop terminal-mode-${shape.mode}`} hidden={minimized}>
 			<section className={`embedded-terminal-shell embedded-terminal-shell-${drawn}${pulse ? ' session-window-pulse' : ''}`} aria-label="Session window" style={shellStyle(drawn, shape)}>
 				<div className="session-window-bar">
-					<nav className="embedded-terminal-tabs" aria-label="Open sessions">{sessions.map((session) => <button key={session.record.id} type="button" className={session === active ? 'active' : ''} aria-current={session === active ? 'true' : undefined} onClick={() => selectWindowSession(session.record.id)}><Bot size={14} /> {sessionLabel(session)}<small>{workspaceName(session, workspaceNames)}</small></button>)}</nav>
-					<div className="session-window-views" role="tablist" aria-label="Session view">
-						{([[false, 'Terminal', TerminalSquare], [true, 'Changes', GitCompare]] as const).map(([changes, label, Icon]) => <button key={label} type="button" role="tab" aria-selected={showsChanges === changes} className={showsChanges === changes ? 'active' : ''} onClick={() => setChangesOpen((current) => ({ ...current, [active.record.id]: changes }))}><Icon size={14} /> {label}</button>)}
-					</div>
+					<nav className="embedded-terminal-tabs" aria-label="Open sessions">{sessions.map((session) => <button key={session.record.id} type="button" className={session === active ? 'active' : ''} aria-current={session === active ? 'true' : undefined} onClick={() => selectWindowSession(session.record.id)}><Bot size={14} /> {sessionLabel(session)}<small>{workspaceName(session, workspaceNames)}</small></button>)}{windowChats.map(({ tab, known }) => <button key={tab} type="button" className={tab === front ? 'active' : ''} aria-current={tab === front ? 'true' : undefined} onClick={() => selectWindowSession(tab)}>{known?.state === 'asking' ? <Hand size={14} className="session-window-waits" role="img" aria-label="Needs you" /> : <MessageSquare size={14} />} {chatWindowTitle(known)}<small>{known?.workspace?.name}</small></button>)}</nav>
+					{active && <div className="session-window-views" role="tablist" aria-label="Session view">
+						{([[false, 'Terminal', TerminalSquare], [true, 'Changes', GitCompare]] as const).map(([changes, label, Icon]) => <button key={label} type="button" role="tab" aria-selected={showsChanges === changes} className={showsChanges === changes ? 'active' : ''} onClick={() => setChangesOpen((current) => ({ ...current, [front]: changes }))}><Icon size={14} /> {label}</button>)}
+					</div>}
 				</div>
 				{sessions.map((session) => {
 					const { record, result, error } = session;
@@ -101,6 +123,7 @@ export function SessionWindow({ workspaces }: { workspaces: WorkspaceConfig[] })
 						{cover ? <div className="embedded-terminal-cover">{cover}</div> : <div className="session-window-connecting">{error && <><p className="error" role="alert">{error}</p><button type="button" className="secondary" onClick={() => void connectSession(record.id)}>Retry connection</button></>}</div>}
 					</section>;
 				})}
+				{activeChat && chat && <Suspense fallback={<section className="embedded-terminal-panel active" aria-busy="true" />}><ChatWindow key={front} chatId={activeChat.chatId} chats={chat.chats} workspaces={workspaces} controls={controls} onOpenPage={() => chat.onOpenPage(activeChat.chatId)} onOpenItem={chat.onOpenItem} onClose={() => closeWindowChat(activeChat.chatId)} /></Suspense>}
 				{drawn === 'side_panel' && <button className="embedded-terminal-side-resize" type="button" aria-label="Resize the docked window" onPointerDown={(event) => { event.preventDefault(); beginSideResize(event.clientX); }} />}
 				{drawn === 'floating' && corners.map(({ corner, label }) => <button key={corner} className={`embedded-terminal-resize embedded-terminal-resize-${corner}`} type="button" aria-label={`Resize the window from the ${label} corner`} onPointerDown={(event) => { event.preventDefault(); beginResize(corner, event.clientX, event.clientY); }} />)}
 			</section>

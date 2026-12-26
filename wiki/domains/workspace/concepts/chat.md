@@ -32,11 +32,11 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-chat-what -->
 <!-- keywords: chat, conversation, no workspace, one message one turn, claude code -->
 
-[live] A **chat** is a conversation between a person and Claude Code on the Chat page (`/chat`). It needs no workspace to start. A chat without one sits in **No Workspace**. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:52`, `web/src/app/router.ts:55`.
+[live] A **chat** is a conversation between a person and Claude Code, on the Chat page (`/chat`) or in the session window. It needs no workspace to start. A chat without one sits in **No Workspace**. A chat with one is **linked** to it, and it is linked to one workspace at most. Evidence: `internal/chat/chat.go:52`, `web/src/app/router.ts:55`.
 
-[live] A chat has a **level**, which says what it may do. A new chat reads: it has no shell and no file write, and it changes a workspace only through a **request**, which a person starts. A person can raise the level of a linked chat, and its agent then works on the checkout. No level has a web tool or a terminal of its own, but a command that the person allowed can use the network. Evidence: `internal/chat/level.go:17`, `internal/chat/adapters/claudecode/claudecode.go:34`, `internal/chat/tasks.go:31`.
+[live] A chat has a **level**, which says what it may do. A chat without a workspace reads: it has no shell and no file write. A new chat on a workspace asks before each edit, unless the person picks another level. Above `read`, its agent works on the checkout. A chat that reads or plans changes a workspace only through a **request**, which a person starts. No level has a web tool or a terminal of its own, but a command that the person allowed can use the network. Evidence: `internal/chat/level.go:17`, `internal/chat/adapters/claudecode/claudecode.go:34`, `internal/chat/tasks.go:31`.
 
-[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A person can rename the chat: the title in the top bar is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:53`, `web/src/pages/ChatPage.tsx:108`, `internal/chat/chat.go:114`, `internal/storage/sqlite_chat_repository.go:82`.
+[live] The server creates a chat with its first message, so a page that nobody wrote on leaves nothing behind. The first line of that message becomes the title, cut at 80 characters. A person can rename the chat: the title in the top bar is a button that opens the chat's actions, **Rename** and **Delete**. Evidence: `web/src/features/chat/ChatHeader.tsx:57`, `web/src/features/chat/useChatView.ts:76`, `internal/chat/chat.go:114`, `internal/storage/sqlite_chat_repository.go:82`.
 
 A chat is one of the three kinds of session that [[workspace-agent-sessions]] names.
 
@@ -56,11 +56,11 @@ A chat is one of the three kinds of session that [[workspace-agent-sessions]] na
 | It works for 30 minutes         | The turn ran past its time limit                                             |
 | Claude Code fails or breaks off | The turn failed, with Claude Code's own words while the page is open         |
 
-Evidence: `internal/chat/turn.go:298`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:114`.
+Evidence: `internal/chat/turn.go:298`, `internal/chat/service.go:23`, `web/src/features/chat/conversation.ts:138`.
 
 [live] The time that a turn waits for the person is no part of the 30 minutes. Evidence: `internal/chat/question.go:204`, `internal/chat/question.go:255`.
 
-[live] Claude Code writes a part of an answer to its transcript when that part is complete. A part that the person cut is therefore on the page that saw it, and not on a page that loads the chat later. Evidence: `web/src/features/chat/conversation.ts:4`.
+[live] Claude Code writes a part of an answer to its transcript when that part is complete. A part that the person cut is therefore on the page that saw it, and not on a page that loads the chat later. Evidence: `web/src/features/chat/conversation.ts:6`.
 
 [live] One chat runs one turn at a time, and three chats answer together by default. A chat that waits for the person's answer does not count. Its turn goes on at once when the answer comes, also when three others answer then. Settings hold that number and the model. Evidence: `internal/chat/turn.go:73`, `internal/chat/turn.go:52`, `internal/ai/ai_chat_settings.go:10`, `web/src/pages/SettingsPage.tsx:263`.
 
@@ -70,14 +70,14 @@ Evidence: `internal/chat/turn.go:298`, `internal/chat/service.go:23`, `web/src/f
 <!-- chunkId: workspace-chat-level -->
 <!-- keywords: read only, ask before edits, edit, plan, permission, question, allow, deny -->
 
-[live] The person chooses the level, and the agent never does. A turn runs at the level that the chat had when it started, and the level does not change while a turn runs. Evidence: `internal/chat/level.go:83`, `internal/chat/turn.go:105`.
+[live] The person chooses the level in the composer, and the agent never does. A level that is not offered says why: the chat answers, it has no workspace, the server owns the workspace, or the server lets no chat edit. A turn runs at the level that the chat had when it started, and the level does not change while a turn runs. Evidence: `internal/chat/level.go:83`, `internal/chat/turn.go:105`, `web/src/features/chat/ChatLevelPicker.tsx:13`, `web/src/features/chat/chatLevels.ts:26`.
 
-| Level               | The agent may                                                       | The person sees                                                             |
-|---------------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| `read`, the default | Read the workspace                                                  | No question                                                                 |
-| `ask`               | Edit files and run commands, each after an answer                   | A question for each edit, and for a command that needs it                   |
-| `edit`              | Edit the checkout's files at once, and run commands after an answer | A question for a command that needs it, and for a file outside the checkout |
-| `plan`              | Read, and propose a plan                                            | The plan as text, and no question                                           |
+| Level  | The agent may                                                       | The person sees                                                             |
+|--------|---------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| `read` | Read the workspace                                                  | No question                                                                 |
+| `ask`  | Edit files and run commands, each after an answer                   | A question for each edit, and for a command that needs it                   |
+| `edit` | Edit the checkout's files at once, and run commands after an answer | A question for a command that needs it, and for a file outside the checkout |
+| `plan` | Read, and propose a plan                                            | The plan as text, and no question                                           |
 
 Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claudecode.go:34`, `scripts/chat-engine-facts.sh:503`, `scripts/chat-engine-facts.sh:509`.
 
@@ -87,7 +87,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] When the chat is linked to another workspace, or loses its link, its level goes back to `read`. Evidence: `internal/storage/sqlite_chat_repository.go:14`.
 
-[live] The Chat page has no control for the level and draws no question. The API has both: see [[workspace-chat-reference]]. Evidence: `internal/server/api/gin_routes.go:410`, `internal/server/api/gin_routes.go:411`.
+[live] The page opens a new chat at **Ask before edits** when it has a workspace that allows it, and at **Read only** otherwise. A chat that the API creates without a level reads. The workspace button at the top of the page names the level too. Evidence: `web/src/features/chat/chatLevels.ts:35`, `internal/chat/level.go:50`, `web/src/features/chat/ChatWorkspaceChip.tsx:50`.
 
 ## Questions
 <!-- chunkId: workspace-chat-questions -->
@@ -95,17 +95,35 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] A **question** is a tool call that waits for the person. While one is open, the chat's state is `asking`. The process stays alive, and its time limit stands still. Evidence: `internal/chat/question.go:40`, `internal/chat/question.go:189`, `internal/chat/question.go:204`.
 
+[live] A question shows as a card under the tool call that it stopped. For an edit, the card names the file and how many lines change, and **Show the change** draws them. For a command, it shows the command itself. A page that loads while the chat asks draws the open question. Evidence: `web/src/features/chat/QuestionCard.tsx:8`, `web/src/features/chat/timeline.tsx:70`, `web/src/features/chat/conversation.ts:106`.
+
 - **Allow** lets this one call run.
 - **Allow in this chat** also lets the later edits of the checkout's files run without a question, in this turn and in the chat's next turns. Only an edit of a file in the checkout offers it. A command never does. Evidence: `internal/chat/adapters/claudecode/host.go:135`, `internal/chat/adapters/claudecode/tools.go:24`.
 - **Deny** tells the agent that the person said no, and the turn goes on. Evidence: `internal/chat/question.go:27`.
 
 [live] A question that nobody answers for 30 minutes counts as a deny. A stop ends the turn with its open questions, and nothing of them runs. A server that stops leaves such a chat `interrupted`. Evidence: `internal/chat/question.go:13`, `internal/chat/question.go:116`, `internal/chat/service.go:127`.
 
+[live] The card keeps its answer, and says so when nobody answered in time or the reply ended first. The transcript holds no question, so a page that loads after the turn shows none of its cards. Evidence: `web/src/features/chat/QuestionCard.tsx:57`, `web/src/features/chat/conversation.ts:24`.
+
 [live] A choice of a level takes **Allow in this chat** back. Evidence: `internal/storage/sqlite_chat_repository.go:87`.
 
 [live] At `plan`, Kode Stream denies every question of the agent and shows none. That holds for the agent's wish to leave the plan mode too, so only the person can raise the level. The agent writes its plan as the text of its answer. Evidence: `internal/chat/question.go:86`, `internal/chat/brief.go:18`.
 
 [live] The chat tools ask nothing at any level. Evidence: `internal/chat/adapters/claudecode/host.go:100`.
+
+## In The Session Window
+<!-- chunkId: workspace-chat-window -->
+<!-- keywords: chat window, tab, open as the chat page, close, narrow screen -->
+
+[live] The session window shows a chat as it shows a terminal, as one of its tabs. It has the same conversation, question cards and composer as the Chat page, at the window's width. The Agent Stream panel and the notes are on the Chat page only. Evidence: `web/src/features/chat/ChatWindow.tsx:14`, `web/src/features/chat/ChatConversation.tsx:20`.
+
+[live] **Open as the Chat page** stands in place of **Maximize**. The window leaves out the chat that the Chat page shows, and shows it again when the person goes to another page. So a chat is live in one place. Evidence: `web/src/features/ai-session/terminalSessions.ts:74`, `web/src/features/ai-session/SessionWindow.tsx:37`.
+
+[live] Closing a chat's tab closes the view. The chat goes on, because no process of it needs a viewer. Evidence: `web/src/features/ai-session/terminalSessions.ts:101`, `internal/chat/turn.go:23`.
+
+[live] A viewport under 904 px has no room for the window, so a chat opens on the Chat page there. Evidence: `web/src/features/ai-session/terminalSessions.ts:95`, `web/src/features/ai-session/sessionWindowShape.ts:63`.
+
+[[workspace-ai-session-launch]] describes the window.
 
 ## The Chat's Own Directory
 <!-- chunkId: workspace-chat-directory -->
@@ -125,18 +143,18 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] The **link** says which workspace a chat reads. Two actors set it. Evidence: `internal/chat/link.go:9`.
 
-- **The agent** links a chat without a workspace when the conversation is clearly about one. It cannot change or remove a link. A line in the conversation says what it linked, with **Undo**. Evidence: `internal/storage/sqlite_chat_repository.go:113`, `web/src/features/chat/timeline.tsx:52`.
-- **The person** links, moves or unlinks a chat at any time, from the button at the top of the page. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:48`.
+- **The agent** links a chat without a workspace when the conversation is clearly about one. It cannot change or remove a link. A line in the conversation says what it linked, with **Undo**. Evidence: `internal/storage/sqlite_chat_repository.go:113`, `web/src/features/chat/timeline.tsx:53`.
+- **The person** links, moves or unlinks a chat at any time, from the button at the top of the page. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:53`.
 
-[live] The person can pick the workspace of a new chat before the first message. The page then creates the chat, links it and sends the message. Evidence: `web/src/pages/ChatPage.tsx:108`, `web/src/features/chat/ChatHeader.tsx:48`.
+[live] The person can pick the workspace of a new chat before the first message. The page then creates the chat with that workspace and its level, and sends the message. Evidence: `web/src/features/chat/useChatView.ts:82`, `web/src/features/chat/ChatHeader.tsx:52`.
 
 [live] The plan and wiki tools read a new link at once. The files follow with the next message, because the running process started without the directory. A change that takes the workspace of a running turn away stops that turn. Evidence: `internal/chat/tools.go:324`, `internal/chat/link.go:107`.
 
 [live] After the person removes a link, the brief tells the agent not to link the chat again unless the person asks. Evidence: `internal/chat/brief.go:24`.
 
-[live] A chat whose workspace is removed from Kode Stream goes back to No Workspace, and a line in the conversation says so. Evidence: `internal/storage/sqlite_chat_repository.go:208`, `web/src/features/chat/timeline.tsx:47`.
+[live] A chat whose workspace is removed from Kode Stream goes back to No Workspace, and a line in the conversation says so. Evidence: `internal/storage/sqlite_chat_repository.go:208`, `web/src/features/chat/timeline.tsx:48`.
 
-[live] A chat takes no hosted workspace, because the server owns that checkout. The button leaves hosted workspaces out, the agent's list does too, and the server refuses such a link. Evidence: `internal/chat/link.go:118`, `internal/chat/tools.go:306`, `web/src/features/chat/ChatWorkspaceChip.tsx:39`.
+[live] A chat takes no hosted workspace, because the server owns that checkout. The button leaves hosted workspaces out, the agent's list does too, and the server refuses such a link. Evidence: `internal/chat/link.go:118`, `internal/chat/tools.go:306`, `web/src/features/chat/ChatWorkspaceChip.tsx:44`.
 
 ## What A Chat Reads
 <!-- chunkId: workspace-chat-reads -->
@@ -158,13 +176,13 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] A chat's request never starts on its own, also where `autoStart` is on: an agent wrote it, so a person starts it. The chat has no tool that starts a task, stops one or decides a gate. Evidence: `internal/harness/work.go:107`, `internal/chat/tasks.go:31`.
 
-[live] The request shows as a **task card** in the conversation, under the answer that created it. The card shows what the request says, as Markdown, and offers **Start** and **Open in Workstream**, which opens the request's item page. Once it runs, the card shows the run in one line, one part for each group of steps, with who works and **Stop**. A person decides the run's gates in the conversation too, on the same gate card as on the board. Evidence: `web/src/features/chat/TaskCard.tsx:36`, `web/src/features/chat/TaskCard.tsx:79`, `web/src/features/chat/TaskCard.tsx:102`, `web/src/features/chat/timeline.tsx:35`, `web/src/features/chat/timeline.tsx:69`.
+[live] The request shows as a **task card** in the conversation, under the answer that created it. The card shows what the request says, as Markdown, and offers **Start** and **Open in Workstream**, which opens the request's item page. Once it runs, the card shows the run in one line, one part for each group of steps, with who works and **Stop**. A person decides the run's gates in the conversation too, on the same gate card as on the board. Evidence: `web/src/features/chat/TaskCard.tsx:36`, `web/src/features/chat/TaskCard.tsx:79`, `web/src/features/chat/TaskCard.tsx:102`, `web/src/features/chat/timeline.tsx:36`, `web/src/features/chat/timeline.tsx:82`.
 
 [live] A started request waits while the workspace's runs hold every place. Its card then names the run ahead, as **After** and that run's key, and says that the request starts when that run ends. Evidence: `web/src/features/chat/TaskCard.tsx:56`, `web/src/features/workstream/harnessJoin.ts:65`.
 
-[live] A board stands beside the conversation. With a request that has a run, the board is the **Agent Stream** panel: every step of that run stands on it at a fixed place, top to bottom, as [[platform-harness]] describes, and the panel keeps the step in play in view. **Agent Stream** on a task card opens the panel on that request, and closes it when it shows that request. With more than one run, a list in the panel's header picks the request. Without a choice, the panel shows the run that waits for the person, then one at work, then the newest. The person can close the panel, and the choice holds for every chat. The handle on the panel's left edge changes its width: a drag, or the arrow keys with the handle in focus. The browser keeps that width for every chat, and a double click gives the usual width back. The panel is never under 360 px wide, and it leaves the conversation 380 px. A drag all the way in closes the panel, as its button does, and a drag back out opens it again. On a window of 900 px or less the panel covers the conversation, and it opens only when the person asks. Evidence: `web/src/features/chat/ChatStreamPanel.tsx:26`, `web/src/pages/ChatPage.tsx:73`, `web/src/features/chat/chat.css:398`, `web/src/features/chat/useChatStreamWidth.ts:27`, `web/src/features/chat/chat.css:15`.
+[live] A board stands beside the conversation. With a request that has a run, the board is the **Agent Stream** panel: every step of that run stands on it at a fixed place, top to bottom, as [[platform-harness]] describes, and the panel keeps the step in play in view. **Agent Stream** on a task card opens the panel on that request, and closes it when it shows that request. With more than one run, a list in the panel's header picks the request. Without a choice, the panel shows the run that waits for the person, then one at work, then the newest. The person can close the panel, and the choice holds for every chat. The handle on the panel's left edge changes its width: a drag, or the arrow keys with the handle in focus. The browser keeps that width for every chat, and a double click gives the usual width back. The panel is never under 360 px wide, and it leaves the conversation 380 px. A drag all the way in closes the panel, as its button does, and a drag back out opens it again. On a window of 900 px or less the panel covers the conversation, and it opens only when the person asks. Evidence: `web/src/features/chat/ChatStreamPanel.tsx:26`, `web/src/pages/ChatPage.tsx:34`, `web/src/features/chat/chat.css:446`, `web/src/features/chat/useChatStreamWidth.ts:27`, `web/src/features/chat/chat.css:15`.
 
-[live] A chat has **notes** on that board. A note is text on paper of one of four colors: yellow, blue, green or pink. **Note** in the panel's header adds one, in the color of the last. The bar of a note moves it, and its corner resizes it. On the keyboard, the arrow keys on the bar move the note, Shift and an arrow resize it, and Delete removes it. Nothing else on the board moves. The notes go around the run's steps, and a button in the header hides them. A chat without a run has the notes alone, and its board is named **Notes**. The board opens with a chat that has a run or a note, and otherwise when the person asks. The page saves the whole board a moment after a change, and the board that was saved last is the chat's board. A chat holds at most 50 notes, and a note 4,000 characters. The notes are the person's own: the chat's agent never reads them, and they leave with the chat. Evidence: `web/src/features/chat/ChatNotes.tsx:17`, `web/src/features/chat/useChatNotes.ts:27`, `web/src/pages/ChatPage.tsx:80`, `internal/chat/notes.go:50`.
+[live] A chat has **notes** on that board. A note is text on paper of one of four colors: yellow, blue, green or pink. **Note** in the panel's header adds one, in the color of the last. The bar of a note moves it, and its corner resizes it. On the keyboard, the arrow keys on the bar move the note, Shift and an arrow resize it, and Delete removes it. Nothing else on the board moves. The notes go around the run's steps, and a button in the header hides them. A chat without a run has the notes alone, and its board is named **Notes**. The board opens with a chat that has a run or a note, and otherwise when the person asks. The page saves the whole board a moment after a change, and the board that was saved last is the chat's board. A chat holds at most 50 notes, and a note 4,000 characters. The notes are the person's own: the chat's agent never reads them, and they leave with the chat. Evidence: `web/src/features/chat/ChatNotes.tsx:17`, `web/src/features/chat/useChatNotes.ts:27`, `web/src/pages/ChatPage.tsx:41`, `internal/chat/notes.go:50`.
 
 [live] A gate that a person decided stays in the conversation, with its decision. A decision on the board closes the card in the chat, and a decision in the chat closes the card on the board, because both read the same approval. Evidence: `web/src/features/chat/useChatTasks.ts:46`, `internal/server/api/harness_run_handlers.go:40`.
 
@@ -178,9 +196,9 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] The left nav lists the chats, last active first, in groups: No Workspace, then each workspace that has a chat. A search filters them by title. Evidence: `web/src/features/chat/ChatHistory.tsx:68`, `web/src/features/chat/ChatHistory.tsx:43`.
 
-- A **hand** marks a chat whose task waits on the person, with a line such as "REQ-3 waits for your approval". Evidence: `web/src/features/chat/chatDisplay.ts:35`.
-- A **running dot** marks a chat whose turn or whose task's run works. The hand wins over the dot. Evidence: `web/src/features/chat/chatDisplay.ts:18`, `web/src/features/chat/ChatHistory.tsx:91`.
-- The **waiting count** counts the chats that wait on the person, not the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:28`, `web/src/App.tsx:145`, `internal/server/chat_tasks.go:68`.
+- A **hand** marks a chat that asks, with a line such as "Asks to edit plan.md". It also marks a chat whose task waits on the person, with a line such as "REQ-3 waits for your approval". Evidence: `web/src/features/chat/chatDisplay.ts:53`.
+- A **running dot** marks a chat whose turn or whose task's run works. The hand wins over the dot. Evidence: `web/src/features/chat/chatDisplay.ts:31`, `web/src/features/chat/ChatHistory.tsx:91`.
+- The **waiting count** counts the chats that wait on the person, not the questions or the gates. It stands beside **Chats**, and on the menu button of a narrow window. A gate that waits for a ticket's reporter does not count. Evidence: `web/src/features/chat/chatDisplay.ts:46`, `web/src/App.tsx:145`, `internal/server/chat_tasks.go:68`.
 
 [live] **New chat** is the one solid button of the left nav, in the theme's accent colour. Evidence: `web/src/features/chat/chat-nav.css:32`.
 
@@ -226,8 +244,8 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 - A fork works while the session runs, also in the middle of its turn. It holds what the transcript held then. Evidence: `scripts/chat-engine-facts.sh:642`.
 - The fork has the rights of a chat, whatever the session was allowed. It starts at the level `read`, unless the call that creates it names another. Evidence: `internal/chat/level.go:50`, `internal/chat/adapters/claudecode/claudecode.go:67`.
 - Each **Continue** is a new chat, so one session can be continued more than once. The session's app does not see the chat's turns. Evidence: `internal/chat/claude_sessions.go:84`.
-- Before its first message, the chat shows the history from the Claude session. After it, the chat's own transcript holds that history. Evidence: `web/src/features/chat/useConversation.ts:47`, `web/src/features/chat/useConversation.ts:79`.
-- The chat's header says **Continued from a Claude session**, with the source, and opens the session. Evidence: `web/src/features/chat/ChatHeader.tsx:74`.
+- Before its first message, the chat shows the history from the Claude session. After it, the chat's own transcript holds that history. Evidence: `web/src/features/chat/useConversation.ts:48`, `web/src/features/chat/useConversation.ts:80`.
+- The chat's header says **Continued from a Claude session**, with the source, and opens the session. Evidence: `web/src/features/chat/ChatHeader.tsx:78`.
 - A first turn that Claude Code refuses fails with its words, and the next message tries the fork again. Claude Code refuses, for example, while two project folders hold a file with the session's id. Evidence: `internal/chat/origin_test.go:91`, `scripts/chat-engine-facts.sh:657`.
 - The chat's transcript is a second place for the session's text, with what the session's tools printed. Deleting the chat removes that copy, and the session keeps its own. Evidence: `scripts/chat-engine-facts.sh:633`, `internal/chat/service.go:246`.
 
@@ -247,7 +265,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] A chat sums the cost and the tokens of its turns. That cost is no part of the harness's daily budget, which sums the billed cost of agent runs. Evidence: `internal/chat/turn.go:242`, `internal/harness/credentials.go:166`.
 
-[live] Deleting a chat removes its transcript, its directory and its rows. The requests it created stay on the board. Evidence: `internal/chat/service.go:246`, `web/src/features/chat/ChatHeader.tsx:63`.
+[live] Deleting a chat removes its transcript, its directory and its rows. The requests it created stay on the board. Evidence: `internal/chat/service.go:246`, `web/src/features/chat/ChatHeader.tsx:67`.
 
 ## Where Chat Is Off
 <!-- chunkId: workspace-chat-off -->

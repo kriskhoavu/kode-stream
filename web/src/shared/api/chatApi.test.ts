@@ -13,20 +13,26 @@ describe('chat client', () => {
 	it('sends each request to the route of its chat', async () => {
 		const fetchMock = answer({ id: 'a b' });
 		await api.createChat();
+		await api.createChat({ workspaceId: 'w1', level: 'ask', itemKey: 'P-1' });
 		await api.continueClaudeSession('s 1');
 		await api.chat('a b');
 		await api.renameChat('a b', 'Vouchers');
 		await api.sendChatMessage('a b', 'Hello');
 		await api.stopChat('a b');
+		await api.setChatLevel('a b', 'edit');
+		await api.answerQuestion('a b', 'q/1', 'allow_chat');
 		await api.taskChat('t 1');
 		await api.deleteChat('a b');
 		expect(fetchMock.mock.calls.map(([path, options]) => [options?.method ?? 'GET', path, options?.body])).toEqual([
 			['POST', '/api/chat/sessions', undefined],
+			['POST', '/api/chat/sessions', '{"workspaceId":"w1","level":"ask","itemKey":"P-1"}'],
 			['POST', '/api/chat/sessions', '{"fromClaudeSession":"s 1"}'],
 			['GET', '/api/chat/sessions/a%20b', undefined],
 			['PATCH', '/api/chat/sessions/a%20b', '{"title":"Vouchers"}'],
 			['POST', '/api/chat/sessions/a%20b/messages', '{"text":"Hello"}'],
 			['POST', '/api/chat/sessions/a%20b/stop', undefined],
+			['PUT', '/api/chat/sessions/a%20b/level', '{"level":"edit"}'],
+			['POST', '/api/chat/sessions/a%20b/questions/q%2F1', '{"decision":"allow_chat"}'],
 			['GET', '/api/chat/tasks/t%201', undefined],
 			['DELETE', '/api/chat/sessions/a%20b', undefined]
 		]);

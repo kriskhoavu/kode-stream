@@ -198,7 +198,7 @@ Evidence: `internal/chat/stream.go:17`, `internal/chat/stream.go:38`.
 
 [live] An event's id is `<turn>:<number>`. After a reconnect, `Last-Event-ID` continues a turn that still runs. Events live in memory until the turn ends. After that, the transcript is the only source. Evidence: `internal/chat/stream.go:38`, `internal/chat/stream.go:173`.
 
-[live] The list of chats has no stream. The browser reads it every 3 seconds while a chat works, every 15 seconds otherwise, and when the harness moves. Evidence: `web/src/features/chat/useChats.ts:7`, `web/src/features/chat/useChats.ts:55`.
+[live] The list of chats has no stream. The browser reads it every 3 seconds while a chat works, every 15 seconds otherwise, and when the harness moves. Evidence: `web/src/features/chat/useChats.ts:8`, `web/src/features/chat/useChats.ts:61`.
 
 ## Chat Tools
 <!-- chunkId: workspace-chat-reference-tools -->
@@ -403,7 +403,7 @@ Evidence: `internal/ai/ai_chat_settings.go:9`, `internal/ai/ai_chat_settings.go:
 | Remove a task of a chat     | The task and its runs                                                    | A card that says the request was removed                                                |
 | Remove the linked workspace | The link, the level, what the person allowed and the item key            | The chat and its text, in No Workspace                                                  |
 
-Evidence: `internal/chat/service.go:248`, `internal/chat/service.go:311`, `internal/storage/sqlite_chat_repository.go:14`, `internal/harness/task_lifecycle.go:135`, `web/src/features/chat/TaskCard.tsx:45`, `web/src/features/chat/TaskCard.tsx:93`, `web/src/features/chat/timeline.tsx:93`, `internal/storage/sqlite_chat_repository.go:208`.
+Evidence: `internal/chat/service.go:248`, `internal/chat/service.go:311`, `internal/storage/sqlite_chat_repository.go:14`, `internal/harness/task_lifecycle.go:135`, `web/src/features/chat/TaskCard.tsx:45`, `web/src/features/chat/TaskCard.tsx:93`, `web/src/features/chat/timeline.tsx:106`, `internal/storage/sqlite_chat_repository.go:208`.
 
 ## Gates And Starts From A Chat
 <!-- chunkId: workspace-chat-reference-gates -->

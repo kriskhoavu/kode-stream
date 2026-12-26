@@ -59,6 +59,11 @@ export function fitSideWidth(width: number): number {
 	return Math.min(Math.max(minSideWidth, width), Math.max(minSideWidth, window.innerWidth - drawerRoom));
 }
 
+/** The viewport cannot hold a docked window and the drawer beside it. */
+export function isNarrow(): boolean {
+	return window.innerWidth < minSideWidth + drawerRoom;
+}
+
 /** How the window is drawn: a viewport too narrow for a docked window and the drawer beside it maximizes it. */
 export function drawnMode(shape: WindowShape): WindowMode {
 	if (shape.mode !== 'side_panel') return shape.mode;

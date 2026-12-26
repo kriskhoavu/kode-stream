@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, ReactNode, Ref } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { Columns2, Copy, Minus, PanelRight, Square, SquareTerminal, X } from 'lucide-react';
+import { Columns2, Copy, Maximize2, Minus, PanelRight, Square, SquareTerminal, X } from 'lucide-react';
 import type { Terminal } from '@xterm/xterm';
 import type { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -10,6 +10,15 @@ import { notifyEmbeddedSessionEnded } from './terminalSessions';
 import { readTerminalTheme, watchTheme } from './terminalTheme';
 
 export type TerminalMode = 'floating' | 'side_panel' | 'maximized';
+
+/** The buttons and the drag of the window around a session. */
+export interface TerminalWindowControls {
+	mode: TerminalMode;
+	onStartMove: (x: number, y: number) => void;
+	onToggleDockMode: () => void;
+	onToggleMinimize: () => void;
+	onToggleMaximize: () => void;
+}
 
 type ServerFrame = { type: 'output' | 'state' | 'warning' | 'exit'; data?: string; encoding?: string; state?: EmbeddedAISessionState; exitCode?: number; message?: string };
 
@@ -115,19 +124,21 @@ export function EmbeddedTerminal({ initial, visible, mode, title, subtitle, onSt
 }
 
 /** A terminal's title and state, with the window's controls. Compact, it only hides the terminal. */
-export function TerminalHeader({ titleId, title, subtitle, status, mode, compact = false, controlsRef, onStartMove, onToggleDockMode, onToggleMinimize, onToggleMaximize, onClose }: { titleId?: string; title: string; subtitle: string; status: string; mode: TerminalMode; compact?: boolean; controlsRef?: Ref<HTMLButtonElement>; onStartMove: (x: number, y: number) => void; onToggleDockMode: () => void; onToggleMinimize: () => void; onToggleMaximize: () => void; onClose?: () => void }) {
+/** The header of the session window: what the session is, and the window's buttons. A chat has the Chat page in place of a maximized window. */
+export function TerminalHeader({ titleId, icon, title, subtitle, status, mode, compact = false, controlsRef, onStartMove, onToggleDockMode, onToggleMinimize, onToggleMaximize, onOpenPage, onClose }: TerminalWindowControls & { titleId?: string; /** In place of the terminal's. */ icon?: ReactNode; title: string; subtitle: string; status: string; compact?: boolean; controlsRef?: Ref<HTMLButtonElement>; onOpenPage?: () => void; onClose?: () => void }) {
 	const startMove = (event: ReactPointerEvent<HTMLElement>) => {
 		if ((event.target as HTMLElement).closest('button') || mode !== 'floating') return;
 		event.preventDefault();
 		onStartMove(event.clientX, event.clientY);
 	};
 	return <header onPointerDown={startMove}>
-		<div className="embedded-terminal-heading"><span className="embedded-terminal-heading-icon"><SquareTerminal size={19} /></span><div><h2 id={titleId}>{title}</h2><p>{subtitle} · <span role="status" aria-live="polite">{status}</span></p></div></div>
+		<div className="embedded-terminal-heading">{icon ?? <span className="embedded-terminal-heading-icon"><SquareTerminal size={19} /></span>}<div><h2 id={titleId}>{title}</h2><p>{subtitle} · <span role="status" aria-live="polite">{status}</span></p></div></div>
 		<div className="embedded-terminal-window-actions">
 			{!compact && <>
 				<button ref={controlsRef} className="icon-button" type="button" title="Minimize" aria-label="Minimize the window" onClick={onToggleMinimize}><Minus size={18} strokeWidth={1.8} /></button>
 				<button className="icon-button" type="button" title={mode === 'side_panel' ? 'Float' : 'Dock on the right'} aria-label={mode === 'side_panel' ? 'Float the window' : 'Dock the window on the right'} onClick={onToggleDockMode}>{mode === 'side_panel' ? <Columns2 size={16} strokeWidth={1.8} /> : <PanelRight size={16} strokeWidth={1.8} />}</button>
-				<button className="icon-button" type="button" title={mode === 'maximized' ? 'Restore' : 'Maximize'} aria-label={mode === 'maximized' ? 'Restore the window size' : 'Maximize the window'} onClick={onToggleMaximize}>{mode === 'maximized' ? <Copy size={16} strokeWidth={1.8} /> : <Square size={15} strokeWidth={1.8} />}</button>
+				{onOpenPage && <button className="icon-button" type="button" title="Open as the Chat page" aria-label="Open as the Chat page" onClick={onOpenPage}><Maximize2 size={15} strokeWidth={1.8} /></button>}
+				{(!onOpenPage || mode === 'maximized') && <button className="icon-button" type="button" title={mode === 'maximized' ? 'Restore' : 'Maximize'} aria-label={mode === 'maximized' ? 'Restore the window size' : 'Maximize the window'} onClick={onToggleMaximize}>{mode === 'maximized' ? <Copy size={16} strokeWidth={1.8} /> : <Square size={15} strokeWidth={1.8} />}</button>}
 			</>}
 			{onClose && <button ref={compact ? controlsRef : undefined} className="icon-button embedded-terminal-close" type="button" title={compact ? 'Hide terminal' : 'Close'} aria-label={compact ? 'Hide terminal' : 'Close the window'} onClick={onClose}><X size={18} strokeWidth={1.8} /></button>}
 		</div>

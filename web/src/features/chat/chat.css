@@ -107,7 +107,7 @@ body.is-resizing-panel .chat-stream { animation: none; }
 
 @keyframes chat-stream-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
-.chat-page .agent-transcript.chat-transcript {
+:is(.chat-page, .chat-window) .agent-transcript.chat-transcript {
 	grid-template-columns: minmax(0, 1fr);
 	align-content: start;
 	gap: 16px;
@@ -119,10 +119,10 @@ body.is-resizing-panel .chat-stream { animation: none; }
 	scrollbar-color: var(--line-strong) transparent;
 }
 
-.chat-page .agent-turn.role-user p,
-.chat-page .agent-turn .agent-turn-text,
-.chat-page .agent-turn .agent-turn-text.content-viewer-markdown { font-size: 14px; }
-.chat-page .agent-turn .agent-turn-text { max-width: 76ch; }
+:is(.chat-page, .chat-window) .agent-turn.role-user p,
+:is(.chat-page, .chat-window) .agent-turn .agent-turn-text,
+:is(.chat-page, .chat-window) .agent-turn .agent-turn-text.content-viewer-markdown { font-size: 14px; }
+:is(.chat-page, .chat-window) .agent-turn .agent-turn-text { max-width: 76ch; }
 
 /* A line between the turns. It starts where an answer's text starts. */
 .chat-line {
@@ -190,6 +190,31 @@ body.is-resizing-panel .chat-stream { animation: none; }
 
 .chat-link-line button:hover:not(:disabled) { border-color: var(--accent-text); color: var(--accent-text); }
 
+/* A question of the agent. It draws the eye until it has an answer. */
+.chat-question { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: calc(10px * var(--radius-scale)); background: var(--surface); font-size: 13px; }
+.chat-question.is-open { border-color: color-mix(in srgb, var(--warning) 55%, var(--line)); background: color-mix(in srgb, var(--warning) 7%, var(--surface)); }
+.chat-question > * { margin: 0; }
+.chat-question header { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chat-question header svg { flex: none; color: var(--muted); }
+.chat-question.is-open header svg { color: var(--warning); }
+.chat-question h3 { margin: 0; font-size: 14px; line-height: 1.4; }
+.chat-question-tool { margin-left: auto; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.chat-question-facts { color: var(--muted); overflow-wrap: anywhere; }
+.chat-question-facts code { color: var(--text); }
+.chat-question pre { margin: 0; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.chat-question-command { max-height: 180px; padding: 8px 10px; overflow: auto; border: 1px solid var(--line); border-radius: calc(6px * var(--radius-scale)); background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-question-change { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: calc(6px * var(--radius-scale)); background: var(--surface); }
+.chat-question-change pre { min-width: max-content; padding: 6px 0; }
+.chat-question-change pre + pre { border-top: 1px dashed var(--line); }
+.chat-question-change span { display: block; padding: 0 10px; white-space: pre; }
+.chat-question-change .is-same { color: var(--muted); }
+.chat-question-change .is-added { background: color-mix(in srgb, var(--success) 14%, transparent); }
+.chat-question-change .is-removed { background: color-mix(in srgb, var(--danger) 13%, transparent); }
+.chat-question footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chat-question-outcome:first-child { margin-left: 0; }
+.chat-question footer button { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+.chat-question footer p { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 auto; color: var(--muted); font-size: 12px; }
+
 /* A task or a gate between the turns. It starts where an answer's text starts. */
 .chat-card { min-width: 0; margin-left: 35px; }
 
@@ -229,7 +254,8 @@ p.chat-task-text { white-space: pre-wrap; }
 .chat-file-backdrop {
 	position: fixed;
 	inset: 0;
-	z-index: 80;
+	/* Over the session window, which a file can be opened from. */
+	z-index: 110;
 	display: flex;
 	justify-content: flex-end;
 	background: color-mix(in srgb, var(--shadow-ink) 34%, transparent);
@@ -353,7 +379,15 @@ p.chat-task-text { white-space: pre-wrap; }
 	font-size: 12px;
 }
 
-.chat-composer-facts span { display: inline-flex; align-items: center; gap: 5px; }
+.chat-composer-facts > span { display: inline-flex; align-items: center; gap: 5px; }
+/* What the chat may do. The menu opens upward, because the composer stands at the bottom. */
+.chat-level { position: relative; }
+.chat-level-button { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 12px; }
+.chat-level-button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-2); }
+.chat-level-menu { top: auto; bottom: calc(100% + 8px); }
+.chat-level-menu .workspace-menu-item { min-height: 46px; }
+.chat-level-menu .workspace-menu-item small { white-space: normal; }
+.chat-level-menu .workspace-menu-item:disabled { background: transparent; opacity: .62; }
 .primary.chat-send { flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; }
 .primary.chat-send.is-stop { background: var(--text); color: var(--surface); box-shadow: none; }
 
@@ -364,15 +398,15 @@ p.chat-task-text { white-space: pre-wrap; }
 
 @media (max-width: 640px) {
 	.chat-page { --chat-gutter: 14px; }
-	.chat-page .agent-transcript.chat-transcript { padding-block: 16px 14px; scrollbar-gutter: auto; }
-	.chat-page .agent-turn.role-user { max-width: 88%; }
-	.chat-page .agent-turn.role-user p,
-	.chat-page .agent-turn .agent-turn-text,
-	.chat-page .agent-turn .agent-turn-text.content-viewer-markdown { font-size: 15px; }
+	:is(.chat-page, .chat-window) .agent-transcript.chat-transcript { padding-block: 16px 14px; scrollbar-gutter: auto; }
+	:is(.chat-page, .chat-window) .agent-turn.role-user { max-width: 88%; }
+	:is(.chat-page, .chat-window) .agent-turn.role-user p,
+	:is(.chat-page, .chat-window) .agent-turn .agent-turn-text,
+	:is(.chat-page, .chat-window) .agent-turn .agent-turn-text.content-viewer-markdown { font-size: 15px; }
 	/* The answer takes the whole width, with the face beside its name. */
-	.chat-page .agent-turn.role-assistant { position: relative; grid-template-columns: minmax(0, 1fr); }
-	.chat-page .agent-turn.role-assistant > .agent-face { position: absolute; top: 0; left: 0; }
-	.chat-page .agent-turn.role-assistant .agent-turn-role { padding: 4px 0 4px 34px; font-size: 12px; }
+	:is(.chat-page, .chat-window) .agent-turn.role-assistant { position: relative; grid-template-columns: minmax(0, 1fr); }
+	:is(.chat-page, .chat-window) .agent-turn.role-assistant > .agent-face { position: absolute; top: 0; left: 0; }
+	:is(.chat-page, .chat-window) .agent-turn.role-assistant .agent-turn-role { padding: 4px 0 4px 34px; font-size: 12px; }
 	.chat-line,
 	.chat-card { margin-left: 0; }
 	.chat-card .hx-gate { padding: 14px; }
@@ -392,6 +426,20 @@ p.chat-task-text { white-space: pre-wrap; }
 	.chat-composer textarea { font-size: 16px; }
 	.chat-composer-facts > :first-child { display: none; }
 	.primary.chat-send { width: 40px; height: 40px; }
+}
+
+/* A chat in the session window. The window's width decides the layout, not the page's. */
+.chat-window { --chat-gutter: 16px; container: chat-window / size; }
+.chat-window .chat-main { grid-area: 2 / 1; }
+.chat-window .agent-transcript.chat-transcript { padding-block: 16px 14px; border-top: 0; scrollbar-gutter: auto; }
+.chat-window .chat-dock { padding-bottom: 12px; }
+.chat-window .chat-empty h2 { font-size: 20px; }
+@container chat-window (max-width: 620px) {
+	.chat-line, .chat-card { margin-left: 0; }
+	.chat-composer-facts > :first-child { display: none; }
+}
+@container chat-window (max-height: 460px) {
+	.chat-level-menu .workspace-menu-list { max-height: 170px; }
 }
 
 /* On a narrow window the Agent Stream panel covers the conversation. */

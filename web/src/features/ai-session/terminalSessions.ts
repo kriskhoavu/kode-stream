@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { EmbeddedAISessionResult, EmbeddedAISessionState, SafeSessionRecord } from '../../lib/types';
 import { api } from '../../shared/api';
 import { readPreference, writePreference } from '../../shared/preferences/store';
-import { drawnMode, fitShape, readShape, saveShape, type WindowMode, type WindowShape } from './sessionWindowShape';
+import { drawnMode, fitShape, isNarrow, readShape, saveShape, type WindowMode, type WindowShape } from './sessionWindowShape';
 
 export const embeddedSessionStartedEvent = 'kode-stream:embedded-session-started';
 export const embeddedSessionEndedEvent = 'kode-stream:embedded-session-ended';
@@ -21,7 +21,13 @@ export interface WindowSession {
 }
 
 interface SessionWindowState {
+	/** The terminals. */
 	sessions: WindowSession[];
+	/** The chats, by the chat's id. Their tabs follow the terminals. */
+	chats: string[];
+	/** The chat that the Chat page shows. The page is its window, so the window leaves it out. */
+	pageChat?: string;
+	/** The tab in front, by its session record's id. */
 	activeId: string;
 	/** Counts the times a session was shown, while the window still has to pulse for the last one. */
 	pulse: number;
@@ -29,8 +35,8 @@ interface SessionWindowState {
 }
 
 // The one list of the sessions the window holds. Kode Stream cancels an embedded process shortly after its last viewer
-// leaves, and the window is that viewer on every page.
-let state: SessionWindowState = { sessions: [], activeId: '', pulse: 0, shape: readShape() };
+// leaves, and the window is that viewer on every page. A chat needs no viewer: the window only shows it.
+let state: SessionWindowState = { sessions: [], chats: [], activeId: '', pulse: 0, shape: readShape() };
 let shown = 0;
 const listeners = new Set<() => void>();
 
@@ -59,14 +65,54 @@ function heldSession(id: string): WindowSession | undefined {
 	return state.sessions.find((session) => session.record.id === id);
 }
 
+/** The id of a chat's session record, and of its tab. */
+export function chatRecordId(chatId: string): string {
+	return `chat-${chatId}`;
+}
+
+/** The ids of the tabs that the window shows, in their order. */
+function shownTabs({ sessions, chats, pageChat }: SessionWindowState): string[] {
+	return [...sessions.map(({ record }) => record.id), ...chats.filter((chatId) => chatId !== pageChat).map(chatRecordId)];
+}
+
+/** The tab in front, or nothing while the window has no tab to show. */
+export function frontTab(window: SessionWindowState): string | undefined {
+	const tabs = shownTabs(window);
+	return tabs.includes(window.activeId) ? window.activeId : tabs[0];
+}
+
+let openChatPage: ((chatId: string) => void) | undefined;
+
+/** Tells the store which chat the Chat page shows, and how to open that page. */
+export function setChatPlace(pageChat: string | undefined, open?: (chatId: string) => void) {
+	openChatPage = open;
+	if (state.pageChat !== pageChat) update({ pageChat });
+}
+
+/** Shows a chat in the window as `showSessionWindow` shows a terminal. A narrow screen has no room for it, so the Chat page opens. */
+export function showChatWindow(chatId: string, pulse = true) {
+	if (state.pageChat === chatId) return;
+	if (isNarrow() && openChatPage) { openChatPage(chatId); return; }
+	update({ chats: state.chats.includes(chatId) ? state.chats : [...state.chats, chatId] });
+	bringForward(chatRecordId(chatId), pulse);
+}
+
+/** Closes the view of a chat. The chat goes on. */
+export function closeWindowChat(chatId: string) {
+	if (!state.chats.includes(chatId)) return;
+	update({ chats: state.chats.filter((held) => held !== chatId) });
+	saveHeld();
+}
+
 function hold(session: WindowSession, pulse: boolean) {
-	const { shape } = state;
 	const id = session.record.id;
-	update({
-		sessions: heldSession(id) ? state.sessions : [...state.sessions, session],
-		activeId: id,
-		pulse: pulse ? ++shown : state.pulse
-	});
+	if (!heldSession(id)) update({ sessions: [...state.sessions, session] });
+	bringForward(id, pulse);
+}
+
+function bringForward(id: string, pulse: boolean) {
+	const { shape } = state;
+	update({ activeId: id, pulse: pulse ? ++shown : state.pulse });
 	saveHeld();
 	if (shape.mode === 'minimized') setWindowMode(shape.expandedMode);
 }
@@ -110,7 +156,7 @@ export function selectWindowSession(id: string) {
 
 export function closeWindowSession(id: string) {
 	const sessions = state.sessions.filter((session) => session.record.id !== id);
-	update({ sessions, activeId: state.activeId === id ? sessions[0]?.record.id ?? '' : state.activeId });
+	update({ sessions });
 	saveHeld();
 }
 
@@ -152,15 +198,15 @@ export function fitSessionWindow() {
 }
 
 /**
- * Brings the window back after a reload: its saved shape, and the live sessions this browser tab held. The server keeps
- * their processes for a few seconds without a viewer.
+ * Brings the window back after a reload: its saved shape, and the chats and live sessions this browser tab held. The
+ * server keeps a session's process for a few seconds without a viewer.
  */
 export function restoreSessionWindow() {
-	const saved = readPreference(heldKey, parseHeld, { records: [], activeId: '' }, tabStorage());
+	const saved = readPreference(heldKey, parseHeld, { records: [], chats: [], activeId: '' }, tabStorage());
 	const restored = saved.records.filter((record) => !heldSession(record.id));
 	const sessions = [...state.sessions, ...restored.map((record) => ({ record }))];
-	const active = [state.activeId, saved.activeId].find((id) => sessions.some(({ record }) => record.id === id));
-	update({ shape: readShape(), sessions, activeId: active ?? sessions[0]?.record.id ?? '' });
+	const chats = [...new Set([...state.chats, ...saved.chats])];
+	update({ shape: readShape(), sessions, chats, activeId: state.activeId || saved.activeId });
 	for (const { id } of restored) {
 		void connectSession(id).then(() => {
 			const held = heldSession(id);
@@ -174,17 +220,16 @@ export function restoreSessionWindow() {
 export type SessionPlace = 'window' | 'docked' | 'minimized' | 'none';
 
 export function useSessionPlace(id: string): { place: SessionPlace; activity?: string } {
-	const { sessions, shape } = useSessionWindow();
-	const held = sessions.find(({ record }) => record.id === id);
-	if (!held) return { place: 'none' };
-	const mode = drawnMode(shape);
-	return { place: mode === 'minimized' ? 'minimized' : mode === 'side_panel' ? 'docked' : 'window', activity: held.activity };
+	const held = useSessionWindow();
+	if (!shownTabs(held).includes(id)) return { place: 'none' };
+	const mode = drawnMode(held.shape);
+	return { place: mode === 'minimized' ? 'minimized' : mode === 'side_panel' ? 'docked' : 'window', activity: heldSession(id)?.activity };
 }
 
 /** The width the docked window takes at the right of the page, else 0. The card's drawer stands beside it. */
 export function useDockedWindowWidth(): number {
-	const { sessions, shape } = useSessionWindow();
-	return sessions.length > 0 && drawnMode(shape) === 'side_panel' ? shape.sideWidth : 0;
+	const held = useSessionWindow();
+	return frontTab(held) && drawnMode(held.shape) === 'side_panel' ? held.shape.sideWidth : 0;
 }
 
 function recordOf({ session }: EmbeddedAISessionResult): SafeSessionRecord {
@@ -201,11 +246,11 @@ function tabStorage(): Storage | undefined {
 }
 
 function saveHeld() {
-	writePreference(heldKey, { records: state.sessions.map(({ record }) => record).filter((record) => record.live), activeId: state.activeId }, tabStorage());
+	writePreference(heldKey, { records: state.sessions.map(({ record }) => record).filter((record) => record.live), chats: state.chats, activeId: state.activeId }, tabStorage());
 }
 
-function parseHeld(value: unknown): { records: SafeSessionRecord[]; activeId: string } | undefined {
-	const { records, activeId } = (value ?? {}) as { records?: unknown; activeId?: unknown };
+function parseHeld(value: unknown): { records: SafeSessionRecord[]; chats: string[]; activeId: string } | undefined {
+	const { records, chats, activeId } = (value ?? {}) as { records?: unknown; chats?: unknown; activeId?: unknown };
 	if (!Array.isArray(records)) return undefined;
-	return { records: records.filter((record): record is SafeSessionRecord => typeof record?.id === 'string'), activeId: typeof activeId === 'string' ? activeId : '' };
+	return { records: records.filter((record): record is SafeSessionRecord => typeof record?.id === 'string'), chats: Array.isArray(chats) ? chats.filter((chatId): chatId is string => typeof chatId === 'string') : [], activeId: typeof activeId === 'string' ? activeId : '' };
 }

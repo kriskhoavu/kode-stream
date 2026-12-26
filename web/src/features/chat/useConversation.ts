@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatEvent, ChatPage } from '../../lib/types';
 import { api, ApiError } from '../../shared/api';
+import { chatAnswers } from './chatDisplay';
 import type { Chats } from './useChats';
 import { conversationReducer, emptyConversation, historyOf, type Conversation, type ConversationAction } from './conversation';
 
@@ -63,11 +64,11 @@ export function useConversation(chatId: string | undefined, { put, refresh }: Pi
 			apply(event);
 			if (event.type === 'chat') {
 				put(event.chat);
-				const missedTheEnd = before.live && event.chat.state !== 'answering';
+				const missedTheEnd = before.live && !chatAnswers(event.chat);
 				const missedTurns = !before.live && before.chat && before.chat.turns !== event.chat.turns;
 				if (!before.turns || missedTheEnd || missedTurns) void read('loaded');
 				else setStatus('ready');
-			} else if (event.type === 'link' || event.type === 'task') {
+			} else if (event.type === 'link' || event.type === 'task' || event.type === 'question' || event.type === 'answered') {
 				if (event.chat) put(event.chat);
 			} else if (event.type === 'started') {
 				refresh();

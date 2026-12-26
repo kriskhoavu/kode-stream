@@ -1,10 +1,18 @@
-import type { Chat, ChatEvent, ClaudeSession } from '../../lib/types';
+import type { Chat, ChatEvent, ChatQuestion, ClaudeSession } from '../../lib/types';
 
 export function chat(id: string, change: Partial<Chat> = {}): Chat {
 	return {
-		id, title: `Chat ${id}`, engine: 'claude', state: 'idle', turns: 1,
+		id, title: `Chat ${id}`, engine: 'claude', state: 'idle', level: 'read', turns: 1,
 		usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
 		transcriptMissing: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...change
+	};
+}
+
+export function question(id: string, change: Partial<ChatQuestion> = {}): ChatQuestion {
+	return {
+		id, tool: 'Edit', text: 'plans/P-1/plan.md', files: ['/work/docs/plans/P-1/plan.md'],
+		input: { file_path: '/work/docs/plans/P-1/plan.md', old_string: 'Rollout\nTo do', new_string: 'Rollout\nA flag\nA pilot' },
+		allowChat: true, expiresAt: '2026-01-01T00:30:00.000Z', ...change
 	};
 }
 

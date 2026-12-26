@@ -4,7 +4,7 @@ import { LeftNav } from '../../app/AppNavigation';
 import type { Route } from '../../app/router';
 import type { Chat } from '../../lib/types';
 import { waitingChats } from './chatDisplay';
-import { chat } from './testData';
+import { chat, question } from './testData';
 
 afterEach(cleanup);
 
@@ -44,6 +44,17 @@ describe('the Chats section of the left nav', () => {
 		fireEvent.click(screen.getByRole('button', { name: /^No Workspace/ }));
 		expect(screen.queryByRole('button', { name: /Voucher codes/ })).not.toBeInTheDocument();
 		expect(within(screen.getByRole('button', { name: /^No Workspace/ })).getByRole('img', { name: 'Running' })).toBeInTheDocument();
+	});
+
+	it('shows the hand on a chat that asks, with what it asks for', () => {
+		const asking = [chat('q', { title: 'Rollout', state: 'asking', question: question('q1') }), chat('c', { title: 'Clean up', state: 'asking', question: question('q2', { tool: 'Bash', files: undefined, input: { command: 'make clean' } }) })];
+		nav({ chats: { list: asking, waiting: waitingChats(asking) } });
+		const row = screen.getByRole('button', { name: /Rollout/ });
+		expect(within(row).getByRole('img', { name: 'Waiting on you' })).toBeInTheDocument();
+		expect(within(row).queryByRole('img', { name: 'Running' })).not.toBeInTheDocument();
+		expect(row).toHaveTextContent('Asks to edit plan.md');
+		expect(screen.getByRole('button', { name: /Clean up/ })).toHaveTextContent('Asks to run a command');
+		expect(screen.getByTitle('2 waiting on you')).toBeInTheDocument();
 	});
 
 	it('shows the hand before the dot, with what the task waits for or does', () => {

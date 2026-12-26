@@ -1,7 +1,9 @@
 import type { Chat, ChatEvent, ChatPage, ClaudeTurn } from '../../lib/types';
+import { chatAnswers } from './chatDisplay';
+import type { AskedQuestion } from './question';
 
 /**
- * What the Chat page holds of one chat. A finished turn is added once and then stays, so a stopped answer, which the
+ * What a page holds of one chat. A finished turn is added once and then stays, so a stopped answer, which the
  * transcript does not have, is still there when a later turn is read back from the transcript.
  */
 export interface Conversation {
@@ -18,6 +20,8 @@ export interface Conversation {
 	ended?: { stopped: boolean };
 	/** Where an answer was stopped: the position after its last entry, without `older`. */
 	stops: number[];
+	/** The questions of the turns that this page saw, oldest first. The transcript has none of them. */
+	questions: AskedQuestion[];
 	/** The engine's own words about the last failed turn. */
 	error?: string;
 }
@@ -35,11 +39,11 @@ export function historyOf(chat?: Pick<Chat, 'origin' | 'turns'>): string | undef
 	return chat?.turns === 0 ? chat.origin?.session : undefined;
 }
 
-export const emptyConversation: Conversation = { older: 0, before: 0, stops: [] };
+export const emptyConversation: Conversation = { older: 0, before: 0, stops: [], questions: [] };
 
 export function conversationReducer(state: Conversation, action: ConversationAction): Conversation {
 	switch (action.type) {
-		case 'chat': return { ...state, chat: action.chat };
+		case 'chat': return { ...state, chat: action.chat, questions: heldQuestions(state.questions, action.chat) };
 		case 'started': return {
 			...state,
 			chat: state.chat && { ...state.chat, state: 'answering', failure: undefined, transcriptMissing: false },
@@ -53,10 +57,20 @@ export function conversationReducer(state: Conversation, action: ConversationAct
 			return { ...state, live: last.role === 'assistant' ? [...state.live.slice(0, -1), { ...last, text: last.text + action.text }] : [...state.live, { role: 'assistant', text: action.text, at: action.at }] };
 		}
 		case 'tool': return state.live ? { ...state, live: [...state.live, { role: 'tool', text: action.text, at: action.at }] } : state;
+		case 'question': return {
+			...state,
+			chat: action.chat ?? (state.chat && { ...state.chat, state: 'asking', question: action.question }),
+			questions: [...state.questions.filter(({ question }) => question.id !== action.question.id), { question: action.question, at: action.at }]
+		};
+		case 'answered': return {
+			...state,
+			chat: action.chat ?? state.chat,
+			questions: state.questions.map((asked) => (asked.question.id === action.answer.questionId ? { ...asked, closed: undefined, answer: { decision: action.answer.decision, timedOut: action.answer.timedOut } } : asked))
+		};
 		case 'link':
 		case 'task': return { ...state, chat: action.chat ?? state.chat };
 		case 'ended': {
-			const next = { ...state, chat: action.chat ?? state.chat, error: action.error };
+			const next = { ...state, chat: action.chat ?? state.chat, questions: closeQuestions(state.questions), error: action.error };
 			if (!state.live) return next;
 			if (!state.turns) return { ...next, ended: { stopped: Boolean(action.stopped) } };
 			return close(next, state.turns, state.live, Boolean(action.stopped));
@@ -64,7 +78,7 @@ export function conversationReducer(state: Conversation, action: ConversationAct
 		case 'loaded': {
 			const { page } = action;
 			const next = { ...state, turns: page.turns, older: 0, before: page.before, stops: [] };
-			const over = state.ended ?? (state.live && state.chat?.state !== 'answering' ? { stopped: false } : undefined);
+			const over = state.ended ?? (state.live && !chatAnswers(state.chat) ? { stopped: false } : undefined);
 			if (!state.live || !over) return next;
 			const at = turnAt(page.turns, state.live);
 			if (at < 0) return close(next, page.turns, state.live, over.stopped);
@@ -82,6 +96,16 @@ export function conversationReducer(state: Conversation, action: ConversationAct
 		// A page that was open before an update may get an event it does not know.
 		default: return state;
 	}
+}
+
+function closeQuestions(questions: AskedQuestion[]): AskedQuestion[] {
+	return questions.map((asked) => (asked.answer || asked.closed ? asked : { ...asked, closed: true }));
+}
+
+/** The questions after the chat was read again. An open question of a chat that asks may be one that no event told of. */
+function heldQuestions(questions: AskedQuestion[], { state, question }: Chat): AskedQuestion[] {
+	if (state !== 'asking') return closeQuestions(questions);
+	return !question || questions.some((asked) => asked.question.id === question.id) ? questions : [...questions, { question }];
 }
 
 function close(state: Conversation, turns: ClaudeTurn[], live: ClaudeTurn[], stopped: boolean): Conversation {
@@ -112,7 +136,7 @@ export function shownTurns({ turns, live, ended }: Conversation): ClaudeTurn[] |
 
 /** What the page says about how the last turn left the chat, besides a stop it saw itself. */
 export function chatNotice({ chat, turns, live, stops, older, error }: Conversation): { tone: 'plain' | 'warning'; text: string; detail?: string } | undefined {
-	if (!chat || live || chat.state === 'answering') return undefined;
+	if (!chat || live || chatAnswers(chat)) return undefined;
 	if (chat.transcriptMissing) return { tone: 'warning', text: 'The text of this chat is gone, because Claude Code removed its transcript. A new message starts a new conversation.' };
 	switch (chat.state) {
 		case 'interrupted': return { tone: 'warning', text: 'The server stopped during the last turn, so its answer may not be complete. Send a message to go on.' };

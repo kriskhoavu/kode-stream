@@ -81,7 +81,7 @@ describe('the workspace in the header of a chat', () => {
 
 	it('moves and removes a link, and leaves the current one alone', async () => {
 		const chats = header(chat('a', { workspace: { id: 'w1', name: 'Docs', linkedBy: 'agent' } }));
-		expect(chip()).toHaveTextContent('Reads only');
+		expect(chip()).toHaveTextContent('Read only');
 		await pick('menuitemradio', /Docs/);
 		expect(chats.link).not.toHaveBeenCalled();
 		await pick('menuitemradio', /Shop/);
@@ -102,6 +102,18 @@ describe('the workspace in the header of a chat', () => {
 		await pick('menuitemradio', /Shop/);
 		expect(chats.pick).toHaveBeenCalledWith('w2');
 		expect(chats.link).not.toHaveBeenCalled();
+	});
+
+	it('says what the chat may do in its workspace', () => {
+		header(chat('a', { level: 'edit', workspace: { id: 'w1', name: 'Docs', linkedBy: 'person' } }));
+		expect(chip()).toHaveTextContent('Edit');
+		fireEvent.click(chip());
+		expect(screen.getByRole('menu')).toHaveTextContent('Edit: It edits the files of the checkout');
+	});
+
+	it('shows the usual level of a new chat with a workspace', () => {
+		header(undefined, { picked: 'w1' });
+		expect(chip()).toHaveTextContent('Ask before edits');
 	});
 
 	it('closes with Escape and gives the focus back', () => {

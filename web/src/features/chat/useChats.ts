@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Chat } from '../../lib/types';
+import type { Chat, ChatLevel } from '../../lib/types';
 import { api } from '../../shared/api';
+import { closeWindowChat } from '../ai-session/terminalSessions';
 import { onHarnessMoved } from '../harness/moved';
 import { chatWorks } from './chatDisplay';
 
@@ -20,6 +21,9 @@ export interface Chats {
 	/** The workspace that the person picked for the new chat, which the server does not know yet. */
 	picked?: string;
 	pick: (workspaceId?: string) => void;
+	/** The level that the person picked for the new chat. */
+	pickedLevel?: ChatLevel;
+	pickLevel: (level?: ChatLevel) => void;
 	/** What the person typed and did not send, by chat. A new chat has the key ''. */
 	drafts: Map<string, string>;
 }
@@ -30,6 +34,7 @@ const lastActiveFirst = (a: Chat, b: Chat) => Date.parse(b.updatedAt) - Date.par
 export function useChats(enabled: boolean): Chats {
 	const [list, setList] = useState<Chat[]>();
 	const [picked, pick] = useState<string>();
+	const [pickedLevel, pickLevel] = useState<ChatLevel>();
 	const version = useRef(0);
 	const drafts = useRef(new Map<string, string>()).current;
 
@@ -48,6 +53,7 @@ export function useChats(enabled: boolean): Chats {
 	const remove = useCallback(async (id: string) => {
 		await api.deleteChat(id);
 		drafts.delete(id);
+		closeWindowChat(id);
 		change((chats) => chats.filter((chat) => chat.id !== id));
 	}, [change, drafts]);
 
@@ -66,5 +72,5 @@ export function useChats(enabled: boolean): Chats {
 		};
 	}, [enabled, refresh, working]);
 
-	return useMemo(() => ({ list: enabled ? list : undefined, refresh, put, rename, link, remove, picked, pick, drafts }), [drafts, enabled, link, list, picked, put, refresh, remove, rename]);
+	return useMemo(() => ({ list: enabled ? list : undefined, refresh, put, rename, link, remove, picked, pick, pickedLevel, pickLevel, drafts }), [drafts, enabled, link, list, picked, pickedLevel, put, refresh, remove, rename]);
 }

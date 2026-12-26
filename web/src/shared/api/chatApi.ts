@@ -1,4 +1,4 @@
-import type { Chat, ChatNote, ChatPage, ChatTimelineEvent, ClaudeSession } from '../../lib/types';
+import type { Chat, ChatDecision, ChatLevel, ChatNote, ChatPage, ChatTimelineEvent, ClaudeSession } from '../../lib/types';
 import { request } from './http';
 
 const sessions = '/api/chat/sessions';
@@ -16,12 +16,17 @@ export const chatApi = {
     return Array.isArray(chats) ? chats as Chat[] : [];
   },
   chat: (id: string) => request<Chat>(session(id), undefined, false),
-  createChat: () => request<Chat>(sessions, { method: 'POST' }, false),
+  /** An empty chat. Without a workspace it reads only. An item key needs the workspace of its card. */
+  createChat: (chat?: { workspaceId: string; level?: ChatLevel; itemKey?: string }) => request<Chat>(sessions, { method: 'POST', ...(chat && { body: JSON.stringify(chat) }) }, false),
   /** A new chat that goes on from a Claude session. Refused with 404 for a session that is not in the list. */
   continueClaudeSession: (id: string) => request<Chat>(sessions, { method: 'POST', body: JSON.stringify({ fromClaudeSession: id }) }, false),
   renameChat: (id: string, title: string) => request<Chat>(session(id), { method: 'PATCH', body: JSON.stringify({ title }) }, false),
   /** Links the chat, moves its link, or removes it with null. A change of a link ends the answer that works on the old one. */
   linkChat: (id: string, workspaceId: string | null) => request<Chat>(session(id), { method: 'PATCH', body: JSON.stringify({ workspaceId }) }, false),
+  /** Refused with 409 `turn_running` while the chat answers. Every choice takes back what the person allowed for the whole chat. */
+  setChatLevel: (id: string, level: ChatLevel) => request<Chat>(`${session(id)}/level`, { method: 'PUT', body: JSON.stringify({ level }) }, false),
+  /** Refused with 409 `question_closed` for a question that was answered, ran out of time or ended with its turn. */
+  answerQuestion: (id: string, questionId: string, decision: ChatDecision) => request<Chat>(`${session(id)}/questions/${encodeURIComponent(questionId)}`, { method: 'POST', body: JSON.stringify({ decision }) }, false),
   chatTimeline: async (id: string, signal?: AbortSignal): Promise<ChatTimelineEvent[]> => (await request<{ events?: ChatTimelineEvent[] }>(`${session(id)}/timeline`, { signal }, false)).events ?? [],
   /** The person's chat that created a task. Refused with 404 when no chat of theirs did. */
   taskChat: (taskId: string, signal?: AbortSignal) => request<Chat>(`/api/chat/tasks/${encodeURIComponent(taskId)}`, { signal }, false),

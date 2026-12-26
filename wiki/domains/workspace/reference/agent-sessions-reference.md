@@ -52,7 +52,7 @@ A terminal card is a Claude Code conversation in the person's own terminal. It r
 <!-- chunkId: workspace-agent-sessions-reference-detail -->
 <!-- keywords: session row, conversation tab, changes source, run page -->
 
-[live] Interactive and harness sessions share the Changes panel. A harness session shows it in its detail, and an interactive session in a tab of the session window. Evidence: `web/src/features/ai-session/SessionWindow.tsx:97`, `web/src/features/sessions/HarnessSessionDetail.tsx:70`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
+[live] Interactive and harness sessions share the Changes panel. A harness session shows it in its detail, and an interactive session in a tab of the session window. Evidence: `web/src/features/ai-session/SessionWindow.tsx:119`, `web/src/features/sessions/HarnessSessionDetail.tsx:70`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
 
 |            | Interactive                                                                    | Harness                                                                                                         |
 |------------|--------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|

@@ -8,7 +8,9 @@ import { useModalDialog } from '../../components/overlay';
 import { useDismiss } from '../../components/useDismiss';
 import { useToast } from '../../components/Toasts';
 import { isPlainClick } from '../ai-session/keyLinks';
+import { useCapability } from '../../app/runtimeCapabilities';
 import { ChatWorkspaceChip } from './ChatWorkspaceChip';
+import { newChatLevel } from './chatLevels';
 import { chatTitle, claudeSources } from './chatDisplay';
 import type { Chats } from './useChats';
 import './chat-nav.css';
@@ -16,13 +18,15 @@ import './chat-nav.css';
 const maxTitle = 80;
 
 /** The top bar of the Chat page: the chat's workspace in place of the workspace menu, its title, and what can be done to it. */
-export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenSession }: { /** Unset for a new chat. */ chatId?: string; /** Unset until the list is read. */ chat?: Chat; chats: Pick<Chats, 'rename' | 'link' | 'remove' | 'picked' | 'pick'>; workspaces: WorkspaceConfig[]; onDeleted: () => void; /** Opens the page of the Claude session that the chat continues. */ onOpenSession: (sessionId: string) => void }) {
+export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenSession }: { /** Unset for a new chat. */ chatId?: string; /** Unset until the list is read. */ chat?: Chat; chats: Pick<Chats, 'rename' | 'link' | 'remove' | 'picked' | 'pick' | 'pickedLevel'>; workspaces: WorkspaceConfig[]; onDeleted: () => void; /** Opens the page of the Claude session that the chat continues. */ onOpenSession: (sessionId: string) => void }) {
 	const [menu, setMenu] = useState(false);
 	const [dialog, setDialog] = useState<'rename' | 'delete'>();
 	const [busy, setBusy] = useState(false);
 	const menuRef = useRef<HTMLDivElement>(null);
 	const toast = useToast();
 	const title = chatId && !chat ? 'Chat' : chatTitle(chat);
+	const picked = workspaces.find((workspace) => workspace.id === chats.picked);
+	const level = newChatLevel(chats.pickedLevel, { workspace: picked, mayEdit: useCapability('ai') });
 	useDismiss(menuRef, menu, () => setMenu(false));
 
 	const ask = (next: 'rename' | 'delete') => { setMenu(false); setDialog(next); };
@@ -45,7 +49,7 @@ export function ChatHeader({ chatId, chat, chats, workspaces, onDeleted, onOpenS
 
 	return (
 		<div className="chat-head">
-			<ChatWorkspaceChip workspace={chatId ? chat?.workspace : workspaces.find((workspace) => workspace.id === chats.picked)} workspaces={workspaces} disabled={busy || Boolean(chatId && !chat)} onChange={link} />
+			<ChatWorkspaceChip workspace={chatId ? chat?.workspace : picked} level={chatId ? chat?.level ?? 'read' : level} workspaces={workspaces} disabled={busy || Boolean(chatId && !chat)} onChange={link} />
 			<div className="chat-head-text">
 				{/* The title of a chat is the button of its actions: one thing to read and to press. */}
 				{chat

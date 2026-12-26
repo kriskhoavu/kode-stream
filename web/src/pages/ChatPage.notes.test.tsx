@@ -20,7 +20,7 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	FakeEventSource.instances = [];
 	vi.stubGlobal('EventSource', FakeEventSource);
-	chats = { list: [], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), drafts: new Map() };
+	chats = { list: [], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), pickLevel: vi.fn(), drafts: new Map() };
 	vi.spyOn(api, 'chatTimeline').mockResolvedValue([]);
 	vi.spyOn(api, 'chatTurns').mockResolvedValue({ turns: [], before: 0 });
 });

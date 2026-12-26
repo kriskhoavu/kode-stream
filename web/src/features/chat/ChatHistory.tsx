@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FolderGit2, Hand, MessageSquare, Plus, Search, X } from 'lucide-react';
 import type { Chat } from '../../lib/types';
 import type { Route } from '../../app/router';
-import { byWorkspace, chatAge, chatTaskLine, chatTitle, chatWorks, waitingTask } from './chatDisplay';
+import { byWorkspace, chatAge, chatTaskLine, chatTitle, chatWaits, chatWorks } from './chatDisplay';
 import { ClaudeSessionsSection } from './ClaudeSessionsSection';
 import { HistoryGroup, Match, useMinute } from './HistoryGroup';
 import type { ClaudeSessions } from './useClaudeSessions';
@@ -78,7 +78,7 @@ function WaitingCount({ count }: { count: number }) {
 
 function ChatGroup({ name, linked, chats, query, openId, folded, onFold, navigate }: { name: string; /** The group is a workspace. */ linked: boolean; chats: Chat[]; query: string; openId?: string; folded: boolean; onFold: (folded: boolean) => void; navigate: (route: Route) => void }) {
 	useMinute();
-	const mark = chats.some(waitingTask) ? <WaitingMark /> : chats.some(chatWorks) && <RunningDot />;
+	const mark = chats.some(chatWaits) ? <WaitingMark /> : chats.some(chatWorks) && <RunningDot />;
 	return (
 		<HistoryGroup name={name} icon={linked ? <FolderGit2 size={13} aria-hidden="true" /> : <MessageSquare size={13} aria-hidden="true" />} count={chats.length} mark={mark} open={!folded || query !== ''} onFold={onFold}>
 			{chats.length === 0
@@ -88,8 +88,8 @@ function ChatGroup({ name, linked, chats, query, openId, folded, onFold, navigat
 					return <li key={chat.id}>
 						<button type="button" className={chat.id === openId ? 'chat-item active' : 'chat-item'} aria-current={chat.id === openId ? 'page' : undefined} title={chatTitle(chat)} onClick={() => navigate({ name: 'chat', chatId: chat.id })}>
 							<span className="chat-item-title"><Match title={chatTitle(chat)} query={query} /></span>
-							{waitingTask(chat) ? <WaitingMark /> : chatWorks(chat) ? <RunningDot /> : <span className="chat-item-age">{chatAge(chat.updatedAt)}</span>}
-							{line && <span className={waitingTask(chat) ? 'chat-item-task is-waiting' : 'chat-item-task'}>{line}</span>}
+							{chatWaits(chat) ? <WaitingMark /> : chatWorks(chat) ? <RunningDot /> : <span className="chat-item-age">{chatAge(chat.updatedAt)}</span>}
+							{line && <span className={chatWaits(chat) ? 'chat-item-task is-waiting' : 'chat-item-task'}>{line}</span>}
 						</button>
 					</li>;
 				})}</ul>}

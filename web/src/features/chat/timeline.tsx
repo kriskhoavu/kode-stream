@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link2, Undo2, Unlink } from 'lucide-react';
 import type { TranscriptInsert } from '../ai-session/TranscriptTurns';
-import type { Chat, ChatTimelineEvent, ClaudeTurn, HarnessApproval, WorkspaceConfig } from '../../lib/types';
+import type { Chat, ChatDecision, ChatTimelineEvent, ClaudeTurn, HarnessApproval, WorkspaceConfig } from '../../lib/types';
 import { api } from '../../shared/api';
 import { GateCard } from '../harness/GateCard';
 import type { Conversation } from './conversation';
+import { QuestionCard } from './QuestionCard';
 import { TaskCard, type TaskPlaces, type TaskStream } from './TaskCard';
 import type { ChatTasksView } from './useChatTasks';
 
@@ -62,6 +63,18 @@ export function linkLines(events: ChatTimelineEvent[], conversation: Conversatio
 			<span>{text.before}{text.name && <strong>{text.name}</strong>}</span>
 			{undo && <button type="button" disabled={busy} onClick={onUndo}><Undo2 size={13} aria-hidden="true" />Undo</button>}
 		</span></li> }];
+	});
+}
+
+/** The agent's questions, each under the tool call that it stopped. */
+export function questionCards(conversation: Conversation, onAnswer: (questionId: string, decision: ChatDecision) => Promise<boolean>): TimedInsert[] {
+	const end = (conversation.turns?.length ?? 0) + (conversation.live?.length ?? 0) - conversation.older;
+	return conversation.questions.flatMap((asked) => {
+		const { id } = asked.question;
+		const at = asked.at === undefined ? undefined : eventPosition(conversation, asked.at);
+		// An open question shows wherever it stands, because the agent waits for its answer.
+		if (at === undefined && (asked.answer || asked.closed)) return [];
+		return [{ id: `question-${id}`, at: at ?? end, time: asked.at === undefined ? Number.MAX_SAFE_INTEGER : Date.parse(asked.at), node: <li className="chat-card"><QuestionCard asked={asked} onAnswer={onAnswer} /></li> }];
 	});
 }
 

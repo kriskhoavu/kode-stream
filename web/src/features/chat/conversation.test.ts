@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ClaudeTurn } from '../../lib/types';
 import { chatNotice, conversationReducer, emptyConversation, shownTurns, stoppedText, type Conversation, type ConversationAction } from './conversation';
-import { chat } from './testData';
+import { questionChange, changeSize } from './question';
+import { chat, question } from './testData';
 
 const user = (text: string): ClaudeTurn => ({ role: 'user', text });
 const claude = (text: string): ClaudeTurn => ({ role: 'assistant', text });
@@ -79,5 +80,48 @@ describe('chatNotice', () => {
 		expect(shown({}, { stops: [1] })).toBeUndefined();
 		expect(shown({}, { turns: [user('Hello'), claude('Hi')] })).toBeUndefined();
 		expect(shown({ state: 'answering' })).toBeUndefined();
+	});
+});
+
+describe('the questions of a conversation', () => {
+	const asking = chat('a', { state: 'asking', question: question('q1') });
+	const running: ConversationAction[] = [{ type: 'chat', chat: idle }, { type: 'loaded', page: { turns: [], before: 0 } }, { type: 'started', message: 'Hello' }, { type: 'tool', tool: 'Edit', text: 'Edit · plan.md' }];
+
+	it('waits with an open question, and goes on with its answer', () => {
+		const open = after(...running, { type: 'question', question: question('q1'), chat: asking });
+		expect(open.chat?.state).toBe('asking');
+		const answered = conversationReducer(open, { type: 'answered', answer: { questionId: 'q1', decision: 'deny', timedOut: true }, chat: answering });
+		expect(answered.chat?.state).toBe('answering');
+		expect(answered.questions[0].answer).toEqual({ decision: 'deny', timedOut: true });
+		// The answer stays when the turn ends and its text comes from the transcript.
+		const ended = conversationReducer(answered, { type: 'ended', chat: idle });
+		expect(ended.questions[0]).toMatchObject({ answer: { decision: 'deny' } });
+		expect(ended.questions[0].closed).toBeUndefined();
+	});
+
+	it('closes a question that its turn left without an answer', () => {
+		expect(after(...running, { type: 'question', question: question('q1'), chat: asking }, { type: 'ended', chat: idle, stopped: true }).questions[0].closed).toBe(true);
+		expect(after(...running, { type: 'question', question: question('q1'), chat: asking }, { type: 'chat', chat: idle }).questions[0].closed).toBe(true);
+	});
+
+	it('takes the open question from the chat, and holds it once when the stream sends it too', () => {
+		const loaded = after({ type: 'chat', chat: asking });
+		expect(loaded.questions).toHaveLength(1);
+		const replayed = [{ type: 'started', message: 'Hello' }, { type: 'question', question: question('q1'), at: '2026-01-01T00:00:00.000Z', chat: asking }].reduce((held, event) => conversationReducer(held, event as ConversationAction), loaded);
+		expect(replayed.questions).toEqual([{ question: question('q1'), at: '2026-01-01T00:00:00.000Z' }]);
+		expect(replayed.chat?.state).toBe('asking');
+	});
+});
+
+describe('the change of a question', () => {
+	it('sets the lines that differ apart from the ones around them', () => {
+		const change = questionChange(question('q', { input: { file_path: 'a', old_string: 'a\nb\nc', new_string: 'a\nB\nB2\nc' } }));
+		expect(change).toEqual([[{ type: 'same', text: 'a' }, { type: 'removed', text: 'b' }, { type: 'added', text: 'B' }, { type: 'added', text: 'B2' }, { type: 'same', text: 'c' }]]);
+		expect(changeSize(change)).toBe('2 lines added, 1 line removed');
+	});
+
+	it('is the whole text of a new file, and nothing for a command', () => {
+		expect(questionChange(question('q', { tool: 'Write', input: { file_path: 'a', content: 'one\ntwo\n' } }))[0].map((line) => line.text)).toEqual(['one', 'two']);
+		expect(questionChange(question('q', { tool: 'Bash', input: { command: 'ls' } }))).toEqual([]);
 	});
 });

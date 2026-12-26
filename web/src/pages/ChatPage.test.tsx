@@ -23,7 +23,7 @@ const write = (text: string) => fireEvent.change(screen.getByRole('textbox', { n
 beforeEach(() => {
 	FakeEventSource.instances = [];
 	vi.stubGlobal('EventSource', FakeEventSource);
-	chats = { list: [], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), drafts: new Map() };
+	chats = { list: [], refresh: vi.fn(), put: vi.fn(), rename: vi.fn(), remove: vi.fn(), link: vi.fn(), pick: vi.fn(), pickLevel: vi.fn(), drafts: new Map() };
 	vi.spyOn(api, 'chatNotes').mockResolvedValue([]);
 	vi.spyOn(api, 'chatTimeline').mockResolvedValue([]);
 	onCreated.mockReset();
@@ -250,20 +250,19 @@ describe('ChatPage', () => {
 			expect(chats.put).toHaveBeenLastCalledWith(linked);
 			await screen.findByRole('button', { name: 'Undo' });
 			expect(lines()).toEqual(['·', '·', 'The agent linked this chat to DocsUndo', '·']);
-			expect(screen.getByText('Reads only')).toBeInTheDocument();
+			expect(screen.getByRole('button', { name: 'What this chat may do: Read only' })).toBeInTheDocument();
 		});
 
 		it('is made for a new chat before its first message', async () => {
 			chats.picked = 'w1';
 			const calls: string[] = [];
-			vi.spyOn(api, 'createChat').mockImplementation(async () => { calls.push('create'); return chat('n'); });
-			vi.spyOn(api, 'linkChat').mockImplementation(async (id, workspaceId) => { calls.push(`link ${id} ${workspaceId}`); return chat('n'); });
+			vi.spyOn(api, 'createChat').mockImplementation(async (asked) => { calls.push(`create ${asked?.workspaceId} ${asked?.level}`); return chat('n'); });
 			vi.spyOn(api, 'sendChatMessage').mockImplementation(async () => { calls.push('send'); return chat('n', { state: 'answering' }); });
 			open();
-			expect(screen.getByText(/This chat is linked to/)).toHaveTextContent('Docs');
+			expect(screen.getByText(/This chat is linked to/)).toHaveTextContent('Docs. It asks you before each edit');
 			write('Hello');
 			await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send' })); });
-			expect(calls).toEqual(['create', 'link n w1', 'send']);
+			expect(calls).toEqual(['create w1 ask', 'send']);
 			expect(chats.pick).toHaveBeenCalledWith(undefined);
 			expect(onCreated).toHaveBeenCalledWith('n');
 		});

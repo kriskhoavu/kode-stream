@@ -40,6 +40,9 @@
 	font-weight: 600;
 }
 
+/* A chat that waits for the person. */
+.session-window-waits { color: var(--warning); }
+
 /* Changes lies over the terminal, which keeps its size under it: a new size would redraw the agent's screen. */
 .embedded-terminal-shell .embedded-terminal-canvas,
 .embedded-terminal-cover,

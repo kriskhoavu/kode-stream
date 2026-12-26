@@ -286,7 +286,7 @@ export function App() {
         {route.name === 'not-found' && <section className="empty-state" role="alert"><h1>Page not found</h1><p>This link is not a Kode Stream route.</p><button type="button" className="primary" onClick={() => navigate({ name: 'workstream' })}>Go to Workstream</button></section>}
       </main>
 
-		<SessionWindow workspaces={workspaces} />
+		<SessionWindow workspaces={workspaces} chat={chatOn ? { chats, pageChatId: onChat ? route.chatId : undefined, onOpenPage: (chatId) => navigate({ name: 'chat', chatId }), onOpenItem: (itemId, view) => navigate({ name: 'item', itemId, view }) } : undefined} />
     </div>
     </ToastProvider>
     </RuntimeContextProvider>
