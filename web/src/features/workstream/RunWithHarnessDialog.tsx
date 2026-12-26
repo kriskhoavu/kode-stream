@@ -63,7 +63,10 @@ export function RunWithHarnessDialog({ item, task: queued, workspace, harness, o
 	const startsFrom = planPath ? ready.plan : queued?.plan;
 	const adopts = Boolean(planPath || queued?.plan);
 	const planBlocks = Boolean(planPath) && (!ready.plan || conflicted || (uncommitted.length > 0 && !message.trim()));
-	const asks = askQuestions ?? queued?.askQuestions ?? settings?.askQuestions ?? true;
+	// As the server decides it when the run starts: the task's own choice, then the workspace's, then the one for every task.
+	const workspaceId = queued?.workspaceId ?? item?.workspaceId;
+	const own = settings?.workspaces.find((candidate) => candidate.workspaceId === workspaceId);
+	const asks = askQuestions ?? queued?.askQuestions ?? own?.askQuestions ?? settings?.askQuestions ?? true;
 	const submit = async () => {
 		setBusy(true);
 		setError('');

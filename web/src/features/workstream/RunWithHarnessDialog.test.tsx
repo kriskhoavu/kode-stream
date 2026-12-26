@@ -6,7 +6,7 @@ import { apiHarnessClient } from '../harness/harnessClient';
 import { task } from '../harness/testData';
 import { useHarness } from '../harness/useHarness';
 import type { HarnessController } from '../harness/useHarness';
-import type { GitChange, HarnessSettings, ItemSummary } from '../../lib/types';
+import type { GitChange, HarnessSettings, HarnessTask, ItemSummary } from '../../lib/types';
 import { api, ApiError } from '../../shared/api';
 import { openRuntimeContext, RuntimeContextProvider } from '../../app/runtimeCapabilities';
 
@@ -82,6 +82,25 @@ describe('RunWithHarnessDialog', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Add to the Task Queue' }));
 		await waitFor(() => expect(onStarted).toHaveBeenCalled());
 		expect(harness.createTask).toHaveBeenCalledWith(expect.objectContaining({ startNow: false, askQuestions: false }));
+	});
+
+	it('shows Questions as the server decides it: the task, then its workspace, then the setting for every task', async () => {
+		const workspace = (workspaceId: string, askQuestions?: boolean | null) => ({ workspaceId, askQuestions, verificationCommands: [], scope: [], models: {}, procedure: {} });
+		const shows = async (props: { item: ItemSummary } | { task: HarnessTask }, patch: Partial<HarnessSettings>) => {
+			const harness = controller();
+			vi.mocked(harness.client.settings).mockResolvedValue({ ...settings, ...patch });
+			render(<RunWithHarnessDialog {...props} harness={harness} onClose={vi.fn()} onStarted={vi.fn()} />);
+			await screen.findByText((_, element) => element?.tagName === 'LI' && (element.textContent?.startsWith('Writes the planPlanner · ') ?? false));
+			const { checked } = screen.getByRole<HTMLInputElement>('switch', { name: /may stop and ask me/ });
+			cleanup();
+			return checked;
+		};
+		expect(await shows({ item }, { workspaces: [workspace('ws', false)] })).toBe(false);
+		expect(await shows({ item }, { askQuestions: false, workspaces: [workspace('ws', true)] })).toBe(true);
+		expect(await shows({ task: task('PM-7') }, { workspaces: [workspace('ws', false)] })).toBe(false);
+		expect(await shows({ task: task('PM-7', { askQuestions: true }) }, { workspaces: [workspace('ws', false)] })).toBe(true);
+		// A workspace without its own value, and another workspace's, leave the setting for every task.
+		expect(await shows({ item }, { askQuestions: false, workspaces: [workspace('ws', null), workspace('other', true)] })).toBe(false);
 	});
 
 	it('starts a task that is already queued, and offers no queueing', async () => {
