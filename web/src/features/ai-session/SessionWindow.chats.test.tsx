@@ -7,7 +7,7 @@ import type { Chats } from '../chat/useChats';
 import { run, status, task } from '../harness/testData';
 import { readPreference, writePreference } from '../../shared/preferences/store';
 import { SessionWindow } from './SessionWindow';
-import { chatRecordId, closeWindowChat, closeWindowSession, openEmbeddedSession, restoreSessionWindow, setWindowMode, showChatWindow, useDockedWindowWidth, useSessionPlace } from './terminalSessions';
+import { chatRecordId, closeWindowChat, closeWindowSession, openEmbeddedSession, restoreSessionWindow, setWindowMode, setWindowShape, showChatWindow, useDockedWindowWidth, useSessionPlace } from './terminalSessions';
 
 vi.mock('./EmbeddedTerminal', async (original) => ({
 	...await original<typeof import('./EmbeddedTerminal')>(),
@@ -49,6 +49,16 @@ afterEach(() => {
 });
 
 describe('a chat in the session window', () => {
+	it('draws what only asks for its place or its width once for a drag of the window', () => {
+		let drawn = 0;
+		const Reader = () => { drawn++; useDockedWindowWidth(); useSessionPlace(chatRecordId('a')); return null; };
+		render(<Reader />);
+		act(() => showChatWindow('a'));
+		const before = drawn;
+		for (let x = 1; x <= 5; x++) act(() => setWindowShape({ place: { x: 100 + x, y: 100, width: 700, height: 500 } }, false));
+		expect(drawn).toBe(before);
+	});
+
 	it('stands beside a terminal as a tab, with its conversation, its question and its composer', async () => {
 		render(shown());
 		act(() => { openEmbeddedSession(terminal); });

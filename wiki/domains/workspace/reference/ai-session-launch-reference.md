@@ -38,7 +38,7 @@ The service revalidates context before the process starts. A mismatch blocks the
 
 [live] The embedded adapter starts a bounded PTY, supports resize, streams through a session channel and tracks exit state. Evidence: `internal/ai/ai_terminal_repository.go:105`, `internal/ai/ai_terminal_repository.go:289`.
 
-[live] The **X** of a running terminal asks "Cancel the running AI session and close the terminal?", and then calls `DELETE /api/ai/sessions/{id}`. The **X** of an ended terminal only takes its tab away. A Canvas node's terminal is hidden, never cancelled. A chat's tab calls no route when it closes. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:116`, `web/src/features/ai-session/SessionTerminal.tsx:83`, `web/src/features/ai-session/terminalSessions.ts:109`.
+[live] The **X** of a running terminal asks "Cancel the running AI session and close the terminal?", and then calls `DELETE /api/ai/sessions/{id}`. The **X** of an ended terminal only takes its tab away. A Canvas node's terminal is hidden, never cancelled. A chat's tab calls no route when it closes. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:116`, `web/src/features/ai-session/SessionTerminal.tsx:83`, `web/src/features/ai-session/terminalSessions.ts:114`.
 
 ## Presentation Modes
 <!-- chunkId: workspace-ai-launch-reference-presentation -->
@@ -53,10 +53,10 @@ The service revalidates context before the process starts. A mismatch blocks the
 | `maximized`  | Over the whole viewport                                                                |
 | `minimized`  | As a corner chip, with every terminal connected. It restores to the last expanded mode |
 
-- The browser stores the mode, place, size and docked width in `localStorage`, under `kodeStream.sessionWindow.shape`. The window keeps them inside the viewport when it loads and when the viewport changes. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:34`, `web/src/features/ai-session/terminalSessions.ts:225`.
+- The browser stores the mode, place, size and docked width in `localStorage`, under `kodeStream.sessionWindow.shape`. The window keeps them inside the viewport when it loads and when the viewport changes. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:34`, `web/src/features/ai-session/terminalSessions.ts:230`.
 - A docked window leaves 484 px for the card's drawer. A viewport too narrow for both draws the window maximized. Evidence: `web/src/features/ai-session/sessionWindowShape.ts:21`, `web/src/features/ai-session/sessionWindowShape.ts:68`.
-- The app's shell reads the docked window's width and leaves it as padding on the right, so the header and the page stand beside the window. A page wider than what is left scrolls sideways. The card's drawer and the drawer of a task without a plan take their right edge from the same width. Evidence: `web/src/App.tsx:139`, `web/src/features/ai-session/terminalSessions.ts:261`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`, `web/src/features/harness/RunDrawer.tsx:65`.
-- A browser tab keeps the records of the live sessions its window holds in `sessionStorage`, under `kodeStream.sessionWindow.sessions`. A reload connects each with a fresh grant and drops one that has ended. The ids of the chats that the window holds and the tab in front stand there too. Evidence: `web/src/features/ai-session/terminalSessions.ts:233`, `web/src/features/ai-session/terminalSessions.ts:279`.
+- The app's shell reads the docked window's width and leaves it as padding on the right, so the header and the page stand beside the window. A page wider than what is left scrolls sideways. The card's drawer and the drawer of a task without a plan take their right edge from the same width. Evidence: `web/src/App.tsx:139`, `web/src/features/ai-session/terminalSessions.ts:271`, `web/src/features/workstream/plan-drawer/PlanPreviewDrawer.tsx:52`, `web/src/features/harness/RunDrawer.tsx:65`.
+- A browser tab keeps the records of the live sessions its window holds in `sessionStorage`, under `kodeStream.sessionWindow.sessions`. A reload connects each with a fresh grant and drops one that has ended. The ids of the chats that the window holds and the tab in front stand there too. Evidence: `web/src/features/ai-session/terminalSessions.ts:238`, `web/src/features/ai-session/terminalSessions.ts:288`.
 
 ## Not supported
 <!-- chunkId: workspace-ai-launch-reference-not-supported -->

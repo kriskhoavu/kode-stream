@@ -57,7 +57,12 @@ function subscribe(listener: () => void) {
 }
 
 export function useSessionWindow(): SessionWindowState {
-	return useSyncExternalStore(subscribe, () => state);
+	return useWindowFact((window) => window);
+}
+
+/** Reads one fact of the window. The component is drawn again when that fact changes, not with each step of a drag. */
+function useWindowFact<Fact>(read: (window: SessionWindowState) => Fact): Fact {
+	return useSyncExternalStore(subscribe, () => read(state));
 }
 
 function patch(id: string, change: Partial<WindowSession>) {
@@ -250,17 +255,21 @@ export type SessionPlace = 'window' | 'docked' | 'minimized' | 'node' | 'none';
 export const sessionPlaces: Record<SessionPlace, string> = { window: 'In its window', docked: 'Docked on the right', minimized: 'Minimized', node: 'In its Canvas node', none: 'No window open' };
 
 export function useSessionPlace(id: string): { place: SessionPlace; activity?: string } {
-	const held = useSessionWindow();
-	if (held.inNodes.includes(id)) return { place: 'node' };
-	if (!shownTabs(held).includes(id)) return { place: 'none' };
-	const mode = drawnMode(held.shape);
-	return { place: mode === 'minimized' ? 'minimized' : mode === 'side_panel' ? 'docked' : 'window', activity: heldSession(id)?.activity };
+	const place = useWindowFact((window) => placeIn(window, id));
+	const activity = useWindowFact(() => heldSession(id)?.activity);
+	return { place, activity };
+}
+
+function placeIn(window: SessionWindowState, id: string): SessionPlace {
+	if (window.inNodes.includes(id)) return 'node';
+	if (!shownTabs(window).includes(id)) return 'none';
+	const mode = drawnMode(window.shape);
+	return mode === 'minimized' ? 'minimized' : mode === 'side_panel' ? 'docked' : 'window';
 }
 
 /** The width the docked window takes at the right of the page, else 0. The card's drawer stands beside it. */
 export function useDockedWindowWidth(): number {
-	const held = useSessionWindow();
-	return frontTab(held) && drawnMode(held.shape) === 'side_panel' ? held.shape.sideWidth : 0;
+	return useWindowFact((window) => (frontTab(window) && drawnMode(window.shape) === 'side_panel' ? window.shape.sideWidth : 0));
 }
 
 function recordOf({ session }: EmbeddedAISessionResult): SafeSessionRecord {

@@ -113,7 +113,7 @@ The Chat page holds up to three panes, and the URL holds them.
       chat when it was the only pane.
 - [x] The strip of tabs for a page whose panes do not fit.
 - [x] The Agent Stream panel covers the pane in focus when the page has more than one pane.
-- [x] `setChatPlace` takes every chat that a pane shows (`web/src/features/ai-session/terminalSessions.ts:96`,
+- [x] `setChatPlace` takes every chat that a pane shows (`web/src/features/ai-session/terminalSessions.ts:101`,
       `web/src/features/ai-session/SessionWindow.tsx:47`). `showChatWindow` gives such a chat's pane the focus.
 - [x] Tests: the panes' rules, the header, the place rule of the window, and the Chat page with one, two and three
       panes.

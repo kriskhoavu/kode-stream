@@ -162,7 +162,7 @@ opens only when the person asks, as on a narrow window (`web/src/features/chat/c
 ### One conversation, one place
 
 A chat is drawn in a pane or in the session window, never in both. The window's store learns every chat that a pane
-shows, where it learns one today (`web/src/features/ai-session/terminalSessions.ts:96`). A request to show such a
+shows, where it learns one today (`web/src/features/ai-session/terminalSessions.ts:101`). A request to show such a
 chat in the window gives its pane the focus.
 
 ### The page holds one stream of the harness

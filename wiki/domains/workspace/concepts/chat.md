@@ -135,7 +135,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] **New session** on a card or a plan starts a chat with Claude Code. The chat has the card's workspace and key and the level **Ask before edits**. Its first message is the card's context, in the words that a terminal gets as its prompt. When the server refuses the message, no chat stays. Evidence: `web/src/features/chat/chatSessions.ts:38`, `web/src/features/chat/chatSessions.ts:26`, `web/src/features/ai-session/AISessionLaunchControl.tsx:30`.
 
-[live] A chat on a card is in the lists of sessions: on the card, in the Agents tab, and in Agent Space's Sessions and Crew. Its row says **Needs you** with what it asks for, and a click shows the chat's window, also between its turns. Evidence: `internal/chat/sessions.go:43`, `web/src/features/chat/chatSessions.ts:17`, `web/src/features/ai-session/terminalSessions.ts:130`. See [[workspace-card-agent-sessions]].
+[live] A chat on a card is in the lists of sessions: on the card, in the Agents tab, and in Agent Space's Sessions and Crew. Its row says **Needs you** with what it asks for, and a click shows the chat's window, also between its turns. Evidence: `internal/chat/sessions.go:43`, `web/src/features/chat/chatSessions.ts:17`, `web/src/features/ai-session/terminalSessions.ts:135`. See [[workspace-card-agent-sessions]].
 
 ## The Panes Of The Page
 <!-- chunkId: workspace-chat-panes -->
@@ -169,9 +169,9 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] The session window shows a chat as it shows a terminal, as one of its tabs. It has the same conversation, question cards, Run headless bar and composer as the Chat page, at the window's width. The Agent Stream panel and the notes are on the Chat page only, so **Show the run** in the window opens that page with the panel. Evidence: `web/src/features/chat/ChatWindow.tsx:30`, `web/src/features/chat/ChatConversation.tsx:22`.
 
-[live] **Open as the Chat page** stands in place of **Maximize**. It opens the chat as a click on its row does, in the pane in focus. The window leaves out every chat that has a pane on the Chat page, also a pane that only has a tab. It shows such a chat again when the person goes to another page or closes the pane. A click that asks for the window of such a chat gives its pane the focus. So a chat is live in one place. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:139`, `web/src/App.tsx:297`, `web/src/features/ai-session/terminalSessions.ts:83`, `web/src/features/ai-session/terminalSessions.ts:103`, `web/src/features/ai-session/SessionWindow.tsx:47`.
+[live] **Open as the Chat page** stands in place of **Maximize**. It opens the chat as a click on its row does, in the pane in focus. The window leaves out every chat that has a pane on the Chat page, also a pane that only has a tab. It shows such a chat again when the person goes to another page or closes the pane. A click that asks for the window of such a chat gives its pane the focus. So a chat is live in one place. Evidence: `web/src/features/ai-session/EmbeddedTerminal.tsx:139`, `web/src/App.tsx:297`, `web/src/features/ai-session/terminalSessions.ts:88`, `web/src/features/ai-session/terminalSessions.ts:108`, `web/src/features/ai-session/SessionWindow.tsx:47`.
 
-[live] A viewport under 904 px has no room for the window, so a chat opens on the Chat page there. Evidence: `web/src/features/ai-session/terminalSessions.ts:103`, `web/src/features/ai-session/sessionWindowShape.ts:63`.
+[live] A viewport under 904 px has no room for the window, so a chat opens on the Chat page there. Evidence: `web/src/features/ai-session/terminalSessions.ts:108`, `web/src/features/ai-session/sessionWindowShape.ts:63`.
 
 [[workspace-ai-session-launch]] describes the window, and what closing a tab does.
 
