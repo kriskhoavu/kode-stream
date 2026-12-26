@@ -137,11 +137,11 @@ harness, the search, the items, the wiki and the workspace registry.
 A chat's turn runs without Claude Code's feature flags (`internal/chat/adapters/claudecode/tools.go`). They can change
 the system prompt between two turns, and the next turn then pays for the whole conversation again.
 
-The Chat page also lists **Claude sessions**, the person's own Claude Code conversations from a terminal or Claude
-Desktop. `internal/ai` reads them from Claude Code's transcripts and its registry of live processes, and `internal/chat`
-adds the workspace. Kode Stream stores nothing about them. A person continues one as a chat, whose first turn forks it:
-the chat has the history, and the session stays as it was. See
-[the chat page](../../wiki/domains/workspace/concepts/chat.md).
+The left nav and the page **All conversations** list the chats together with the **Claude sessions**, the person's own
+Claude Code conversations from a terminal or Claude Desktop. `internal/ai` reads the sessions from Claude Code's
+transcripts and its registry of live processes, and `internal/chat` adds the workspace. Kode Stream stores nothing
+about them. A person continues one as a chat, whose first turn forks it: the chat has the history, and the session
+stays as it was. See [the chat page](../../wiki/domains/workspace/concepts/chat.md).
 
 ## Data Ownership
 

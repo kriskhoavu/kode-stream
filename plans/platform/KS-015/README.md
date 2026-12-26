@@ -68,16 +68,16 @@ The section is named **Conversations**. It holds three bands, and a band without
 - A Claude session that a process holds without working (`open`) shows a hollow mark, in **Recent**.
 - **Recent** leaves out a Claude session that another listed session started. That session is under its parent on
   the page **All conversations**. **Working** lists it.
-- A conversation that the page shows is always in the list, also when it is older than the six.
+- A conversation that has a pane on the open Chat page is always in the list, also when it is older than the six.
 - The collapsed nav keeps its two buttons (`ChatHistory.tsx:32`).
 
 ### One scope switch
 
-A switch above the list has two values: the name of the workspace that the top bar's menu selects, and
-**Everywhere**. The first value lists the conversations of that workspace. **Everywhere** lists all of them, also the
-ones outside every workspace. The browser keeps the choice, and **Everywhere** is the value without a choice. With no
-workspace selected, the switch is not drawn. **Needs you** holds every conversation that waits on the person, whatever
-the scope.
+A switch above the list has two values: the name of the workspace that the top bar's menu selects, and **Everywhere**.
+The first value lists the conversations of that workspace. **Everywhere** lists all of them, also the ones outside
+every workspace. The browser keeps the choice, and **Everywhere** is the value without a choice. With no workspace
+selected, or with words in the find field, the switch is not drawn. **Needs you** holds every conversation that waits
+on the person, whatever the scope.
 
 On the Chat page the top bar shows the workspace menu, as on every other page. The chat's own workspace is in its
 pane's header.
@@ -97,7 +97,8 @@ stands under it, folded, as the nav's tree draws it today.
 - Columns: the conversation, where it started, its state, its size and its last activity.
 - Filters: the title, the origin (All, Kode Stream, Desktop, CLI) and the state (Any state, Live, Needs you).
   **Live** is a conversation that works or that a process holds.
-- The page says that Claude sessions older than 14 days are not listed.
+- The page says that a Claude session whose file did not change in the last 14 days is not listed. The server also
+  stops at 50 sessions (`internal/ai/claude_transcripts.go:26`).
 - The nav's line **All conversations** opens the page and shows the count.
 
 ### The Chat page holds up to three panes
@@ -127,7 +128,9 @@ The header holds the origin mark, the title, and for a chat the workspace chip w
 holds what `ClaudeSessionHeader` shows today.
 
 A session's pane keeps today's line with its directory and size (`web/src/features/chat/SessionPane.tsx:57`). Its
-button is named **Continue here**. It makes the fork as today and puts the new chat in that pane.
+button is named **Continue here**. It creates a chat in that pane, and the chat's first message makes the fork, as
+today. The conversation of a card has a button with the same name, which goes on in the session itself in a terminal
+(`internal/ai/ai_embedded_service.go:198`). This plan does not change that one.
 
 ### The URL holds the panes
 
@@ -171,18 +174,20 @@ stream for each chat, three panes and the window would hold eight, and no other 
 
 ### The list of Claude sessions is read while someone sees it
 
-The nav reads the list while the nav is on the screen, and the page **All conversations** reads it while it is open.
-The interval is the idle one of the chats, 15 seconds (`web/src/features/chat/useChats.ts:9`).
+The list is read while the nav is on the screen and not collapsed, while a pane shows a Claude session, and while the
+page **All conversations** is open. The interval is the idle one of the chats, 15 seconds
+(`web/src/features/chat/useChats.ts:9`).
 
 ## Non-Goals
 
 - A change to a route of the server, to the store or to what Kode Stream keeps about a Claude session.
-- A Claude session that takes a message in place. **Continue here** makes a fork, as today.
+- A Claude session that takes a message in place on the Chat page. **Continue here** in a pane leads to a fork, as
+  today.
 - More than three panes, a pane with a width of its own, and panes that a person drags to a new order.
 - A search of the text of the messages. The find field reads titles.
 - A new chat that takes the selected workspace by itself.
 - A change to the session window other than the rule of one place.
-- Claude sessions older than 14 days.
+- Claude sessions whose file did not change in the last 14 days, and more than 50 of them.
 
 ## Risks
 
@@ -194,7 +199,8 @@ The interval is the idle one of the chats, 15 seconds (`web/src/features/chat/us
   table (`internal/ai/claude_sessions.go:58`). P1 measures one read on the owner's machine.
 - **The top bar changes on the Chat page.** A person who looks there for the chat's title finds the workspace menu.
   The pane's header is directly under it.
-- **Two counts can differ.** The nav counts chats and the sessions of 14 days. The page says so.
+- **Two counts can differ.** The nav counts the chats and the listed sessions: at most 50, whose files changed in the
+  last 14 days. The page names the 14 days.
 
 ## Glossary
 
@@ -209,6 +215,7 @@ The interval is the idle one of the chats, 15 seconds (`web/src/features/chat/us
 ## Documents
 
 - `implementation-plan.md`: the phases, their deliverables and the stop points.
-- `wiki/domains/workspace/concepts/chat.md` and `reference/chat-reference.md`: **The Chat History**, **Claude
-  Sessions** and **Reading A Claude Session**, which this ticket rewrites.
+- `wiki/domains/workspace/concepts/chat.md` and `reference/chat-reference.md`: **The Panes Of The Page**, **The
+  List Of Conversations**, **Claude Sessions**, **Reading A Claude Session** and **Addresses Of The Page**.
 - `wiki/domains/workspace/concepts/ai-session-launch.md`: the rule of one place.
+- `wiki/e2e-testing/workspace/conversations-and-panes.md`: the runbook.

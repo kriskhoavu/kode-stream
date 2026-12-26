@@ -23,7 +23,7 @@ The phases run one after the other. P2 changes the rows that P1 draws.
 |-------|------------------|-----------------|---------|-------------------------------|
 | P1    | One list         | web, wiki       | Done    | `make verify`, a browser pass |
 | P2    | Panes            | web, wiki       | Done    | `make verify`, a browser pass |
-| P3    | Wiki and runbook | wiki, `plans/`  | Pending | `make verify`                 |
+| P3    | Wiki and runbook | wiki, `plans/`  | Done    | `make verify`                 |
 
 ## Terminology Lock
 
@@ -137,11 +137,11 @@ narrow and use the tabs. Show a chat in the session window, then open it in a pa
 
 ### Deliverables
 
-- [ ] Reconcile `chat.md`, `chat-reference.md` and `ai-session-launch.md` with the code, with evidence at
+- [x] Reconcile `chat.md`, `chat-reference.md` and `ai-session-launch.md` with the code, with evidence at
       `file:line`.
-- [ ] A runbook under `wiki/e2e-testing/workspace/` for the list, the page and the panes, linked from the e2e README
+- [x] A runbook under `wiki/e2e-testing/workspace/` for the list, the page and the panes, linked from the e2e README
       and the index.
-- [ ] `plan.yaml`: `wiki_enriched` and `e2e-runbook` are true, and every phase is marked done.
+- [x] `plan.yaml`: `wiki_enriched` and `e2e-runbook` are true, and every phase is marked done.
 
 ## Stop Points
 

@@ -15,7 +15,8 @@ sourceRef: |
   PM-012 (plan retired) | Workstream card movement
   PM-028 (plan retired) | Unified Workstream and Explorer
   KS-011 (plan retired) | The page
-lastVerified: 2026-12-22
+  KS-015 plan | The nav is ordered by attention and is short
+lastVerified: 2026-12-26
 ---
 
 # Workstream, Explorer, And Search
@@ -56,13 +57,13 @@ It picks a safe view for Markdown, structured text, images, HTML and source. Lar
 
 ## The Left Nav
 <!-- chunkId: workspace-workstream-explorer-left-nav -->
-<!-- keywords: navigation, sidebar, chats, manage workspaces, drawer -->
+<!-- keywords: navigation, sidebar, conversations, manage workspaces, drawer -->
 
 [live] The left nav has a **Workspace** section with Workstream, Agent Space and Knowledge, then **Conversations** where the server serves chats, then **Manage Workspaces**. It folds to icons, and the browser keeps that choice. A person drags its right edge to make it between 232 and 520 px wide, and a double click on the edge gives the usual 272 px back. The browser keeps the width. The drawer of a narrow window has its own width. Settings opens from the user menu. Evidence: `web/src/app/AppNavigation.tsx:35`, `web/src/App.tsx:101`, `web/src/App.tsx:212`, `web/src/app/useLeftNavWidth.ts:9`, `web/src/App.tsx:147`.
 
 [live] A drag all the way in collapses a side panel, as its collapse button does, and a drag out opens it again. The panel collapses when the pointer passes the half between its collapsed width and its narrowest width. A collapsed panel keeps the width that it had. This holds for the left nav, the files panel and the inspector of the explorer and of an item's page, and the Workbench beside the Canvas. Evidence: `web/src/components/usePanelResize.ts:33`, `web/src/app/useLeftNavWidth.ts:20`, `web/src/features/workstream-explorer/useExplorerPanels.ts:30`, `web/src/features/canvas/CanvasWorkbench.tsx:172`.
 
-[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:110`, `web/src/App.tsx:147`.
+[live] At a width of 1020 px or less, the left nav is a drawer over the page. The menu button in the header opens it and shows how many chats wait on the person. The drawer closes with Escape, a click beside it, or a move to another page. It also closes when a row gives a pane of the Chat page the focus. Evidence: `web/src/app/useNarrow.ts:4`, `web/src/App.tsx:120`, `web/src/App.tsx:124`, `web/src/App.tsx:148`, `web/src/App.tsx:151`.
 
 ## Not supported
 <!-- chunkId: workspace-workstream-explorer-not-supported -->

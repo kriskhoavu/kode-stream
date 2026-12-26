@@ -3,7 +3,7 @@ slug: workspace-chat-reference
 title: Chat Reference
 pageType: REFERENCE
 topics: chat, api, server-sent events, chat tools, claude code, storage
-summary: Reference for the Chat API and its error codes, the levels and the questions of a chat, the list of Claude sessions, the stream events, the chat tools and their refusals, the arguments of a turn and of a fork, the facts about Claude Code that a chat rests on, the three tables, the settings, and what stays after a delete.
+summary: Reference for the Chat API and its error codes, the addresses of the Chat page, the levels and the questions of a chat, the list of Claude sessions, the stream events, the chat tools and their refusals, the arguments of a turn and of a fork, the facts about Claude Code that a chat rests on, the three tables, the settings, and what stays after a delete.
 sourceRef: |
   KS-011 (plan retired) | One engine process per turn
   KS-011 (plan retired) | The chat tools
@@ -22,6 +22,8 @@ sourceRef: |
   KS-014 plan | A chat is the interactive session
   KS-014 plan | The permission question
   KS-014 plan | Headless is started, never talked to
+  KS-015 plan | The URL holds the panes
+  KS-015 plan | The list of Claude sessions is read while someone sees it
 lastVerified: 2026-12-26
 ---
 
@@ -78,6 +80,25 @@ Evidence: `internal/server/api/chat_controller.go:92`, `internal/server/api/chat
 [live] The entries of a running turn are not in `turns`, because the stream carries that turn from its start. Evidence: `internal/chat/service.go:219`.
 
 [live] A chat belongs to one owner. Another person's chat answers 404. A server without sign-in has one owner, `local`. Evidence: `internal/chat/ports.go:12`, `internal/server/api/chat_controller.go:36`.
+
+## Addresses Of The Page
+<!-- chunkId: workspace-chat-reference-addresses -->
+<!-- keywords: url, beside, claude session address, all conversations, panes -->
+
+[live] The browser's address holds the panes of the Chat page, left to right. A pane's **key** is a chat's id, `claude:<session id>` or `new`. Evidence: `web/src/app/router.ts:38`, `web/src/app/router.ts:42`, `web/src/app/router.ts:118`.
+
+| Address                                     | Shows                                                        |
+|---------------------------------------------|--------------------------------------------------------------|
+| `/chat`                                     | One pane with a new chat                                     |
+| `/chat/<chat id>`                           | One pane with that chat                                      |
+| `/chat/claude/<session id>`                 | One pane with that Claude session                            |
+| Any of the three with `?beside=<key>,<key>` | That pane, and one pane for each key at its right            |
+| `/chat/all`                                 | The page **All conversations**                               |
+| `/chat/all?q=<words>`                       | The same page, with the words in the field **Search titles** |
+
+[live] A key that stands twice gives one pane, an empty key gives none, and a key after the third is left out. Any other path under `/chat` is "Page not found". Evidence: `web/src/app/router.ts:48`, `web/src/app/router.ts:74`, `web/src/app/router.ts:75`.
+
+[live] A key that names nothing keeps its pane, and the pane says so: "This chat does not exist", or "This session is no longer on this machine." Evidence: `web/src/features/chat/ChatPane.tsx:84`, `web/src/features/chat/SessionPane.tsx:48`.
 
 ## Error Codes
 <!-- chunkId: workspace-chat-reference-errors -->
@@ -169,7 +190,7 @@ Evidence: `internal/chat/adapters/claudecode/host.go:120`, `internal/chat/questi
 
 [live] A Claude session is `id`, `title`, `source` (`desktop` or `cli`), `directory`, `parentId`, `workspace` (`id`, `name`), `state` (`working` or `open`), `messages` and `updatedAt`. `parentId`, `workspace` and `state` are absent when there is none. Evidence: `internal/chat/claude_sessions.go:26`.
 
-[live] The server scans every folder under `<config dir>/projects` for transcripts with a UUID as name that changed in the last 14 days, newest file first, until it has 50 sessions. The configuration directory is `CLAUDE_CONFIG_DIR`, else `~/.claude`. A scan is kept per file until its size or time changes. Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.go:83`, `internal/ai/claude_transcripts.go:182`, `internal/ai/claude_transcript_scan.go:27`.
+[live] The server scans every folder under `<config dir>/projects` for transcripts with a UUID as name that changed in the last 14 days, the file changed last first, until it has 50 sessions. The answer is in the order of `updatedAt`, which is the time of the last message. The configuration directory is `CLAUDE_CONFIG_DIR`, else `~/.claude`. A scan is kept per file until its size or time changes. Evidence: `internal/ai/claude_transcripts.go:25`, `internal/ai/claude_transcripts.go:26`, `internal/ai/claude_sessions.go:123`, `internal/ai/claude_sessions.go:145`, `internal/ai/claude_sessions.go:83`, `internal/ai/claude_transcripts.go:83`, `internal/ai/claude_transcripts.go:182`, `internal/ai/claude_transcript_scan.go:27`.
 
 | Field       | Comes from                                                                                                       |
 |-------------|------------------------------------------------------------------------------------------------------------------|
@@ -185,7 +206,7 @@ Evidence: `internal/chat/adapters/claudecode/host.go:120`, `internal/chat/questi
 Evidence: `internal/ai/claude_sessions.go:72`, `internal/ai/claude_transcript_scan.go:52`, `internal/server/chat.go:78`, `internal/chat/claude_sessions.go:68`, `internal/ai/claude_registry.go:68`.
 
 - The scan leaves out a transcript in `<data dir>/chats` or in the harness's worktree root, one that is a chat's, one that a session record names, one whose `entrypoint` is `sdk-cli`, and one without a message. Clones in the data directory are listed. Evidence: `internal/server/chat.go:103`, `internal/ai/claude_sessions.go:139`, `internal/ai/claude_sessions.go:152`, `internal/ai/claude_sessions.go:157`.
-- The scan leaves out a session whose record in Claude Desktop has `isArchived` set, before it counts the 50. Its page then answers as for an id that is not listed. Evidence: `internal/ai/claude_sessions.go:152`, `internal/ai/claude_sessions.go:95`.
+- The scan leaves out a session whose record in Claude Desktop has `isArchived` set, before it counts the 50. Its pane then says what it says for an id that is not listed. Evidence: `internal/ai/claude_sessions.go:152`, `internal/ai/claude_sessions.go:95`.
 - When two project folders hold one id, the file that changed last is the session. Evidence: `internal/ai/claude_sessions.go:114`.
 - An id never becomes a path. The server looks it up in its own scan. Evidence: `internal/ai/claude_sessions.go:90`.
 
@@ -336,7 +357,7 @@ Evidence: `scripts/chat-engine-facts.sh:478`, `scripts/chat-engine-facts.sh:515`
 | A fork's first turn takes the brief, the added directory and the chat tools                                                          | A linked chat from its first message                                    | `scripts/chat-engine-facts.sh:697` |
 | A fork whose first turn was cut goes on under its own id, with the history                                                           | A stopped first reply                                                   | `scripts/chat-engine-facts.sh:704` |
 
-[live] With `--long`, the script also forks a session of about 200,000 tokens. Evidence: `scripts/chat-engine-facts.sh:725`. The first turn of a fork reads the whole session, so the session's page shows its size before the person continues.
+[live] With `--long`, the script also forks a session of about 200,000 tokens. Evidence: `scripts/chat-engine-facts.sh:725`. The first turn of a fork reads the whole session, so the session's pane shows the number of messages before the person continues.
 
 [open] What does the first turn of a long fork cost on the model of the chat? These numbers are one measurement on Haiku 5.5, and no check holds them. Other models have other prices.
 

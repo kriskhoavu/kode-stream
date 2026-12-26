@@ -11,6 +11,7 @@ sourceRef: |
   KS-011 (plan retired) | The page
   KS-012 (plan retired) | Kode Stream never writes to a Claude session
   KS-014 plan | A chat is the interactive session
+  KS-015 plan | A pane has its own header
 lastVerified: 2026-12-26
 ---
 
@@ -62,7 +63,7 @@ Each chip is its own button, and never previews or drags the card. A live sessio
 
 An embedded Claude session is named after its conversation, so Kode Stream's own conversations never show as the user's.
 
-[live] **Continue here** runs `claude --resume <id>`, as a person would in a terminal of their own. It makes no fork: the conversation goes on under its own id, in its own transcript. Evidence: `internal/ai/ai_embedded_service.go:198`. A conversation written in the last two minutes may still be open elsewhere, so the pane asks the person to close it there first. When another process holds the conversation, a turn can be lost, because neither process sees the other's turns. Evidence: `web/src/features/workstream/AgentsPanel.tsx:189`, `web/src/features/workstream/AgentsPanel.tsx:207`, `scripts/chat-engine-facts.sh:649`. To leave the conversation as it is, continue it from the left nav's **Claude sessions**, which makes a chat. See [[workspace-chat]].
+[live] **Continue here** runs `claude --resume <id>`, as a person would in a terminal of their own. It makes no fork: the conversation goes on under its own id, in its own transcript. Evidence: `internal/ai/ai_embedded_service.go:198`. A conversation written in the last two minutes may still be open elsewhere, so the pane asks the person to close it there first. When another process holds the conversation, a turn can be lost, because neither process sees the other's turns. Evidence: `web/src/features/workstream/AgentsPanel.tsx:189`, `web/src/features/workstream/AgentsPanel.tsx:207`, `scripts/chat-engine-facts.sh:649`. To leave the conversation as it is, open it from **Conversations** in the left nav or from **All conversations**. The **Continue here** of its pane makes a chat, which forks the conversation. Evidence: `web/src/features/chat/SessionPane.tsx:61`, `internal/chat/turn.go:201`. See [[workspace-chat]].
 
 ## Across The Workbench
 <!-- chunkId: workspace-card-agent-sessions-workbench -->

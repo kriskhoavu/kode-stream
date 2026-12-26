@@ -19,10 +19,11 @@ Run each journey with Playwright MCP in a fresh browser context, against non-pro
 
 ## Pages
 <!-- chunkId: e2e-testing-index-pages -->
-<!-- keywords: journey list, session window, chat, canvas, quality -->
+<!-- keywords: journey list, session window, conversations, canvas, quality -->
 
 - [[e2e-testing-workspace-other-branch-checkout]]: a read-only plan on another branch, and checkout.
 - [[e2e-testing-workspace-session-window-chat]]: one terminal in the session window, a chat that asks before it edits, and a headless run from a ready plan.
+- [[e2e-testing-workspace-conversations-panes]]: the list of conversations, the page **All conversations**, up to three panes on the Chat page, and **Continue here**.
 - [[e2e-testing-workspace-terminal-canvas]]: Canvas, launch safety, verification freshness and Focus.
 - [[e2e-testing-quality-coverage]]: E2E coverage, results, evidence and agent handoff.
 
@@ -30,9 +31,9 @@ Behavior and reference pages: [[workspace-index]].
 
 ## Not written yet
 <!-- chunkId: e2e-testing-index-not-written -->
-<!-- keywords: harness gates, claude sessions, sign-in coverage -->
+<!-- keywords: harness gates, journey gaps, sign-in coverage -->
 
-[open] Which features still need a reusable browser journey, such as the harness's gates or the list of Claude sessions?
+[open] Which features still need a reusable browser journey, such as the harness's gates or a Claude session that works?
 
 ## Open questions
 <!-- chunkId: e2e-testing-index-open-questions -->

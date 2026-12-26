@@ -149,9 +149,10 @@ code of the workspace it is linked to. You choose what it may do there: **Read o
 **Plan**. It can also write a request, and the harness works on it after you press **Start**. See
 [Chat](wiki/domains/workspace/concepts/chat.md).
 
-The Chat page also lists your **Claude sessions**: the Claude Code conversations you had in a terminal or in Claude
-Desktop in the last 14 days. Open one to read it, also while it runs. **Continue here** starts a chat with its whole
-history, and your original conversation stays as it was. The page shows up to three conversations side by side.
+**Conversations** in the left nav lists your chats and your **Claude sessions** together. A Claude session is a Claude
+Code conversation you had in a terminal or in Claude Desktop. The list holds the ones whose file changed in the last 14
+days, 50 at most. Open one to read it, also while it runs. **Continue here** starts a chat with its whole history, and
+your original conversation stays as it was. The Chat page shows up to three conversations side by side.
 
 ## Where your data lives
 
