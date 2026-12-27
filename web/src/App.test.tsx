@@ -157,6 +157,7 @@ describe('All conversations', () => {
     vi.spyOn(api, 'claudeSessions').mockResolvedValue([claudeSession('a', { title: 'Cart work' })]);
     window.history.replaceState(null, '', '/workstream');
     render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Find a conversation' }));
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Find a conversation' }), { target: { value: 'voucher' } });
     fireEvent.click(await screen.findByRole('button', { name: /^All conversations with/ }));
     const filter = await screen.findByRole('searchbox', { name: 'Search titles' }, { timeout: 4000 });

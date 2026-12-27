@@ -161,6 +161,23 @@ describe('useAppState runtime context', () => {
     main.remove();
   });
 
+  it('takes the focus without a scroll, starts another page at its top and keeps the place inside a page', async () => {
+    const main = document.createElement('main'); main.id = 'app-main'; main.tabIndex = -1; document.body.append(main);
+    const focus = vi.spyOn(main, 'focus');
+    vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [] })));
+    const { result } = renderHook(() => useAppState());
+    await waitFor(() => expect(result.current.dataStatus).toBe('ready'));
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    document.documentElement.scrollTop = 120;
+    act(() => result.current.navigate({ name: 'workstream', focusedItemId: 'p1' }));
+    expect(focus).toHaveBeenCalledTimes(2);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    expect(document.documentElement.scrollTop).toBe(120);
+    act(() => result.current.navigate({ name: 'settings' }));
+    expect(document.documentElement.scrollTop).toBe(0);
+    main.remove();
+  });
+
 	it('sends an old harness link to the board and keeps the board when a workspace is chosen', async () => {
 		window.history.replaceState(null, '', '/harness/queue');
 		vi.stubGlobal('fetch', vi.fn((path: string) => Promise.resolve({ ok: true, json: async () => path === '/api/state' ? {} : [

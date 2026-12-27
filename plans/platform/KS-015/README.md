@@ -10,7 +10,7 @@ by side.
 ```text
 today                                               after KS-015
 left nav   Chats, by workspace               ──▶    left nav   Conversations: Needs you, Working, Recent
-           Claude sessions, by workspace                       one scope switch: <workspace> | Everywhere
+           Claude sessions, by workspace                       one scope switch: <workspace> | Workspaces
            (43 sessions under 1 chat)                          All conversations ──▶ its own page
 
 Chat page  one chat, or one Claude session   ──▶    Chat page  up to three panes, each a chat or a session
@@ -57,11 +57,11 @@ In a URL and in the page's state, a conversation's key is the chat's id, or `cla
 
 The section is named **Conversations**. It holds three bands, and a band without rows is not drawn.
 
-| Band          | Holds                                                                                   |
-|---------------|-----------------------------------------------------------------------------------------|
-| **Needs you** | A chat that asks a question, or whose task waits at a gate (`chatDisplay.ts:42`).        |
+| Band          | Holds                                                                                     |
+|---------------|-------------------------------------------------------------------------------------------|
+| **Needs you** | A chat that asks a question, or whose task waits at a gate (`chatDisplay.ts:42`).         |
 | **Working**   | A chat whose turn or task works (`chatDisplay.ts:32`), and a Claude session in `working`. |
-| **Recent**    | The six conversations last active that are in neither band above.                       |
+| **Recent**    | The conversations of the last 14 days that are in neither band above, 14 at most.         |
 
 - A row shows the origin mark, the title, and the age or the state mark. A chat's second line is what it shows today
   (`chatDisplay.ts:53`). A working Claude session's second line is its directory.
@@ -73,9 +73,9 @@ The section is named **Conversations**. It holds three bands, and a band without
 
 ### One scope switch
 
-A switch above the list has two values: the name of the workspace that the top bar's menu selects, and **Everywhere**.
-The first value lists the conversations of that workspace. **Everywhere** lists all of them, also the ones outside
-every workspace. The browser keeps the choice, and **Everywhere** is the value without a choice. With no workspace
+A switch above the list has two values: the name of the workspace that the top bar's menu selects, and **Workspaces**.
+The first value lists the conversations of that workspace. **Workspaces** lists all of them, also the ones outside
+every workspace. The browser keeps the choice, and **Workspaces** is the value without a choice. With no workspace
 selected, or with words in the find field, the switch is not drawn. **Needs you** holds every conversation that waits
 on the person, whatever the scope.
 
@@ -84,9 +84,11 @@ pane's header.
 
 ### The find field looks at every conversation
 
-The field filters the titles of every conversation, not only the rows that the nav shows. It lists the first eight
-matches as rows, and a line under them opens **All conversations** with the same words. The field has no shortcut,
-because Global Search owns `⌘K` (`web/src/features/search/hooks.ts:10`).
+A find button in the section's head opens the field in place of the section's name, and the field closes when the
+person leaves it empty. The field filters the titles of every conversation, not only the rows that the nav shows.
+It lists the first eight matches as rows, and the line at the foot of the section opens **All conversations** with
+the same words. The field has no shortcut, because Global Search owns `⌘K`
+(`web/src/features/search/hooks.ts:10`).
 
 ### All conversations is a page
 
@@ -115,7 +117,7 @@ A **pane** is one conversation on the Chat page: a chat with its composer, a Cla
   with `⌘` then changes nothing and shows the same line.
 - While the pointer is on a row, the page shows what a click changes: the pane it replaces, the pane it gives the
   focus to, or the edge where a pane is added.
-- **New chat** opens a new chat in the pane in focus, and beside it with `⌘` or `Ctrl`. A page holds one new chat.
+- **New** opens a new chat in the pane in focus, and beside it with `⌘` or `Ctrl`. A page holds one new chat.
 - A pane's header has a close button when the page has more than one pane. To close a pane stops nothing.
 
 The **focus** is the pane that the person last clicked or typed in. Every header has the same line on top. With more than
@@ -158,7 +160,7 @@ them. A strip above them lists every pane as a tab, and a tab gives its pane the
 ### The Agent Stream panel follows the pane in focus
 
 With one pane, the panel stands beside the conversation as today. With more than one, it covers the pane in focus and
-opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:502`).
+opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:503`).
 
 ### One conversation, one place
 

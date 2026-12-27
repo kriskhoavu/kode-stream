@@ -16,7 +16,7 @@ lastVerified: 2026-12-26
 
 [live] The current Git checkout is the only operational context. Workstream, Item Workspace, Canvas, Knowledge, editing, a terminal's launch and verification all read the checkout from Git. A load or a Canvas that names another branch is refused. Evidence: `internal/workstream/workstream_service.go:79`, `internal/server/api/canvas.go:37`, `internal/knowledge/knowledge_service.go:277`.
 
-[live] When the window gets the focus or becomes visible, the pages pick up Git changes made outside Kode Stream. Evidence: `web/src/app/useAppState.ts:107`, `web/src/features/workstream-explorer/useWorkspaceBranches.ts:75`.
+[live] When the window gets the focus or becomes visible, the pages pick up Git changes made outside Kode Stream. Evidence: `web/src/app/useAppState.ts:112`, `web/src/features/workstream-explorer/useWorkspaceBranches.ts:75`.
 
 [live] The Workstream's **Refresh** fetches the remote and indexes the checkout in one request. A thin bar under the toolbar shows while it runs, and the button stays off until it ends. Evidence: `internal/workstream/workstream_service.go:53`, `web/src/pages/WorkstreamPage.tsx:351`, `web/src/pages/WorkstreamPage.tsx:359`.
 

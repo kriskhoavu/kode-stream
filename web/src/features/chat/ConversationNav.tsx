@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { Hand, MessageSquare, Plus } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Hand, MessageSquare, Plus, Search } from 'lucide-react';
 import { newChatKey, type Route } from '../../app/router';
 import { readStringPreference, writePreference } from '../../shared/preferences/store';
 import { noRoomForPane, usePanePreview, usePointedRow, wantsBeside, type ChatPanes } from './chatPanes';
-import { chatsUnread, conversationBands, conversationStates, findConversations, shownConversations, type Conversation } from './conversations';
+import { chatsUnread, conversationBands, conversationStates, findConversations, recentDays, shownConversations, type Conversation } from './conversations';
 import { ConversationRow, useMinute } from './ConversationRow';
 import { FindField } from './FindField';
 import './chat-nav.css';
@@ -12,7 +12,7 @@ const foundShown = 8;
 const scopeKey = 'conversationScope';
 type Scope = 'workspace' | 'everywhere';
 
-/** The left nav's Conversations: New chat, the find field, the scope, the three bands and All conversations. Collapsed, it is two buttons. */
+/** The left nav's Conversations: the find button, New, the scope, the three bands and All conversations. Collapsed, it is two buttons. */
 export function ConversationNav({ conversations, problem, waiting = 0, workspace, route, navigate, panes, collapsed }: {
 	/** Last active first. Unset while the chats load. */
 	conversations?: Conversation[];
@@ -28,6 +28,16 @@ export function ConversationNav({ conversations, problem, waiting = 0, workspace
 	collapsed: boolean;
 }) {
 	const [query, setQuery] = useState('');
+	// The find field takes the place of the section's name while it is open, so it costs the list no row.
+	const [finding, setFinding] = useState(false);
+	const findButton = useRef<HTMLButtonElement>(null);
+	const backToButton = useRef(false);
+	useEffect(() => {
+		if (finding || !backToButton.current) return;
+		backToButton.current = false;
+		findButton.current?.focus();
+	}, [finding]);
+	const closeFind = (asked: boolean) => { backToButton.current = asked; setFinding(false); };
 	const [scope, setScope] = useState<Scope>(() => (readStringPreference(scopeKey) === 'workspace' ? 'workspace' : 'everywhere'));
 	const shown = shownConversations(route);
 	// A click that found no room says why until the panes change.
@@ -64,6 +74,9 @@ export function ConversationNav({ conversations, problem, waiting = 0, workspace
 	})}</ul>;
 	const scoped = scope === 'workspace' ? workspace : undefined;
 	const bands = conversationBands(conversations ?? [], { workspaceId: scoped?.id, shown });
+	// The scope has conversations, and each one is older than Recent takes or stands under the session that started it.
+	const older = (conversations ?? []).some((conversation) => !scoped || conversation.workspace?.id === scoped.id);
+	const none = `${scoped ? `No conversation in ${scoped.name}` : older ? 'No conversation' : 'No conversation yet'}${older ? ` in the last ${recentDays} days` : ''}`;
 	const drawn = [
 		{ id: 'needs-you', name: conversationStates['needs-you'], list: bands.needsYou },
 		{ id: 'working', name: conversationStates.working, list: bands.working },
@@ -72,14 +85,15 @@ export function ConversationNav({ conversations, problem, waiting = 0, workspace
 	return (
 		<section className="conversations" aria-label="Conversations">
 			<div className="conversations-head">
-				<span className="nav-section-label">Conversations</span>
-				<button type="button" className="chat-new" title="New chat. ⌘ or Ctrl and a click opens it beside." {...newChatPointer.row} onClick={newChat}><Plus size={14} />New chat</button>
+				{finding || asked
+					? <FindField label="Find a conversation" value={query} onChange={setQuery} onClose={closeFind} />
+					: <><span className="nav-section-label">Conversations</span><button ref={findButton} type="button" className="conversations-find" aria-label="Find a conversation" title="Find a conversation" onClick={() => setFinding(true)}><Search size={14} /></button></>}
+				<button type="button" className="chat-new" aria-label="New chat" title="New chat. ⌘ or Ctrl and a click opens it beside." {...newChatPointer.row} onClick={newChat}><Plus size={14} />New</button>
 			</div>
-			<FindField label="Find a conversation" value={query} onChange={setQuery} />
 			{/* The field looks at every conversation, so no scope holds while it has words. */}
 			{workspace && !asked && <div className="conversations-scope" role="group" aria-label="Scope">
 				<button type="button" aria-pressed={scope === 'workspace'} title={workspace.name} onClick={() => choose('workspace')}>{workspace.name}</button>
-				<button type="button" aria-pressed={scope === 'everywhere'} onClick={() => choose('everywhere')}>Everywhere</button>
+				<button type="button" aria-pressed={scope === 'everywhere'} title="Every workspace, and the conversations outside one" onClick={() => choose('everywhere')}>Workspaces</button>
 			</div>}
 			{!conversations && problem && <p className="conversations-empty" role="alert">{chatsUnread(problem)}</p>}
 			{conversations && <div className="conversations-list">
@@ -87,7 +101,7 @@ export function ConversationNav({ conversations, problem, waiting = 0, workspace
 					? found.length > 0 ? rows(found.slice(0, foundShown)) : <p className="conversations-empty">{`No conversation matches “${query.trim()}”.`}</p>
 					: drawn.length > 0
 						? drawn.map(({ id, name, list }) => <section key={id} className={`conversations-band is-${id}`} aria-label={name}><p className="conversations-band-head"><strong>{name}</strong>{list.length}</p>{rows(list)}</section>)
-						: <p className="conversations-empty">{scoped ? `No conversation in ${scoped.name}` : 'No conversation yet'}</p>}
+						: <p className="conversations-empty">{none}</p>}
 			</div>}
 			<div className="conversations-hint" role="status">{(refused || pointedFull) && <p>{noRoomForPane}</p>}</div>
 			{conversations && <button type="button" className="conversations-all" aria-current={route.name === 'conversations' ? 'page' : undefined} onClick={() => navigate(asked ? { name: 'conversations', q: query.trim() } : { name: 'conversations' })}>

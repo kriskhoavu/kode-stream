@@ -70,24 +70,29 @@ function fromSession(session: ClaudeSession, parentId?: string): Conversation {
 
 export interface ConversationBands { needsYou: Conversation[]; working: Conversation[]; recent: Conversation[]; }
 
-export const recentShown = 6;
+/** Recent holds what was active in the last `recentDays` days, and `recentShown` of them at most. */
+export const recentShown = 14;
+export const recentDays = 14;
+const day = 24 * 60 * 60 * 1000;
 
 /**
  * The nav's three bands for a list that comes last active first. `workspaceId` leaves out what belongs elsewhere,
- * except what waits on the person. A conversation of `shown`, which the page shows, is always in the bands.
+ * except what waits on the person. A conversation of `shown`, which the page shows, is in the bands whatever its age
+ * and its parent, when the scope holds it.
  */
-export function conversationBands(list: Conversation[], { workspaceId, shown }: { workspaceId?: string; shown: string[] }): ConversationBands {
+export function conversationBands(list: Conversation[], { workspaceId, shown, now = Date.now() }: { workspaceId?: string; shown: string[]; now?: number }): ConversationBands {
 	const bands: ConversationBands = { needsYou: [], working: [], recent: [] };
+	const since = now - recentDays * day;
 	let recent = 0;
 	for (const conversation of list) {
 		const onPage = shown.includes(conversation.key);
 		const inScope = !workspaceId || conversation.workspace?.id === workspaceId;
 		if (conversation.state === 'needs-you') bands.needsYou.push(conversation);
-		else if (!inScope && !onPage) continue;
+		else if (!inScope) continue;
 		else if (conversation.state === 'working') bands.working.push(conversation);
 		else {
 			// A session that another one started stands under that one on All conversations.
-			const counts = inScope && !conversation.parentKey && recent < recentShown;
+			const counts = !conversation.parentKey && recent < recentShown && lastActive(conversation) >= since;
 			if (counts) recent++;
 			if (counts || onPage) bands.recent.push(conversation);
 		}

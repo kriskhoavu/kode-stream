@@ -474,17 +474,17 @@ button:disabled {
   background: transparent;
   color: inherit;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 15px;
   justify-content: flex-start;
-  min-height: 44px;
-  margin-bottom: 18px;
+  min-height: 36px;
+  margin-bottom: 6px;
 }
 
 .left-nav-brand-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 18px;
+  margin-bottom: 6px;
 }
 
 .left-nav-brand-row .brand {
@@ -514,9 +514,9 @@ button:disabled {
 }
 
 .brand svg {
-  width: 30px;
-  height: 30px;
-  padding: 6px;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
   border-radius: calc(8px * var(--radius-scale));
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 82%, var(--surface)) 58%, color-mix(in srgb, var(--accent) 62%, var(--success)));
   color: var(--on-accent);
@@ -1992,7 +1992,8 @@ select {
   max-height: 100vh;
   background: var(--nav-bg);
   color: var(--nav-text);
-  padding: 18px 14px;
+  /* 16px on top, so the brand row is centred on the top bar beside it. */
+  padding: 16px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2017,9 +2018,10 @@ select {
   justify-content: flex-start;
   color: inherit;
   background: transparent;
-  padding: 0 12px;
-  min-height: 42px;
+  padding: 0 10px;
+  min-height: 32px;
   color: var(--nav-text);
+  font-size: 14px;
   font-weight: 650;
 }
 
@@ -2030,12 +2032,13 @@ select {
 .nav-button.active {
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, var(--surface)));
   color: var(--on-accent);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
+/* The destinations stand close together, so the conversations below them get the height of the nav. */
 .nav-section {
   display: grid;
-  gap: 6px;
+  gap: 2px;
 }
 
 .nav-section-label {
@@ -2044,7 +2047,7 @@ select {
   font-weight: 800;
   letter-spacing: 0;
   text-transform: uppercase;
-  padding: 0 4px 4px;
+  padding: 0 4px 2px;
 }
 
 /* A box at the foot of the left nav. Kode Stream shows none. The console vendors this rule for its sign-in box. */
@@ -2062,7 +2065,7 @@ select {
 .add-repository-button {
   border: 1px solid color-mix(in srgb, var(--nav-text) 48%, var(--nav-bg));
   border-radius: calc(8px * var(--radius-scale));
-  min-height: 42px;
+  min-height: 34px;
   margin-top: auto;
   padding: 0 12px;
   background: color-mix(in srgb, var(--nav-text) 15%, var(--nav-bg));
@@ -2071,11 +2074,8 @@ select {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  /*
-   * 14px, not the inherited 16, so the button stands a step below the three
-   * nav destinations.
-   */
-  font-size: 14px;
+  /* 13px, so the button stands a step below the three nav destinations. */
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -2105,7 +2105,7 @@ select {
 
 .left-nav-collapsed .left-nav {
   align-items: center;
-  padding: 18px 10px;
+  padding: 16px 10px 14px;
 }
 
 .left-nav-collapsed .left-nav-brand-row,
@@ -2116,7 +2116,7 @@ select {
 
 .left-nav-collapsed .left-nav-brand-row {
   justify-content: center;
-  margin-bottom: 18px;
+  margin-bottom: 6px;
 }
 
 .left-nav-collapsed .brand,
@@ -8599,7 +8599,7 @@ body.is-resizing-panel {
     width: min(320px, 86vw);
     height: auto;
     max-height: none;
-    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
     transform: translateX(-102%);
     visibility: hidden;
     transition: transform 240ms cubic-bezier(.2, .8, .2, 1), visibility 0s 240ms;
@@ -8609,6 +8609,12 @@ body.is-resizing-panel {
     transform: none;
     visibility: visible;
     transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  /* A finger needs a taller row than a pointer does. */
+  .app-shell .left-nav .nav-button,
+  .app-shell .left-nav .add-repository-button {
+    min-height: 40px;
   }
 
   .app-shell > .nav-scrim {

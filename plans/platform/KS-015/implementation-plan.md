@@ -31,7 +31,7 @@ The phases run one after the other. P2 changes the rows that P1 draws.
   defines them.
 - The section of the nav is **Conversations**. The page is **All conversations**. Never "history", "library" or
   "archive" in the interface.
-- The three bands: **Needs you**, **Working**, **Recent**. The scope's second value is **Everywhere**.
+- The three bands: **Needs you**, **Working**, **Recent**. The scope's second value is **Workspaces**.
 - The origins in the interface: **Kode Stream**, **Claude Desktop**, **Claude CLI**. In code: `ks`, `desktop`, `cli`.
 - A pane is never a "tab", a "split" or a "column". The strip of a page without room has **tabs**, and each tab names
   a pane.

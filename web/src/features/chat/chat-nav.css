@@ -9,8 +9,8 @@
 	--conversation-live: color-mix(in srgb, var(--success) 64%, var(--nav-text));
 	--conversation-muted: var(--nav-muted);
 	--conversation-rule: color-mix(in srgb, var(--nav-text) 14%, var(--nav-bg));
-	margin-top: 6px;
-	padding-top: 12px;
+	margin-top: 2px;
+	padding-top: 10px;
 	border-top: 1px solid var(--conversation-rule);
 }
 
@@ -29,7 +29,45 @@
 	padding: 0 0 8px 4px;
 }
 
-.conversations-head .nav-section-label { padding: 0; }
+.conversations-head .nav-section-label { margin-right: auto; padding: 0; }
+
+/* The find button. The field that it opens takes the place of the section's name. */
+.conversations-find {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: calc(7px * var(--radius-scale));
+	background: transparent;
+	color: var(--conversation-muted);
+}
+
+.conversations-find:hover,
+.conversations-find:focus-visible {
+	border-color: var(--conversation-rule);
+	background: var(--nav-active);
+	color: var(--nav-text);
+}
+
+.conversations-head .conversation-find {
+	flex: 1;
+	min-width: 0;
+	height: 28px;
+	margin-left: -4px;
+	transform-origin: right center;
+	animation: conversation-find-open 140ms cubic-bezier(.2, .8, .2, 1);
+}
+
+@keyframes conversation-find-open {
+	from { opacity: 0; transform: scaleX(.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.conversations-head .conversation-find { animation: none; }
+}
 
 /* The one solid button of the left nav: a new chat is where most work starts. */
 .chat-new,
@@ -49,7 +87,7 @@
 .chat-rail .nav-button.chat-new svg { color: inherit; }
 
 .conversations-head .chat-new {
-	margin-left: auto;
+	flex: none;
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -162,8 +200,9 @@
 .conversations-scope button:hover { color: var(--nav-text); }
 .conversations-scope button[aria-pressed="true"] { background: color-mix(in srgb, var(--nav-text) 20%, var(--nav-bg)); color: var(--nav-text); }
 
+/* The list takes the height that is left, so All conversations stands at the foot of the section. */
 .conversations-list {
-	flex: 0 1 auto;
+	flex: 1 1 auto;
 	min-height: 0;
 	margin: 0 -6px;
 	padding: 10px 6px 2px;
@@ -310,12 +349,15 @@
 	max-width: 1120px;
 }
 
-.conversations-page-head { margin-bottom: 14px; }
-.conversations-page-head h1 { margin: 0 0 4px; }
-.conversations-page-head p { margin: 0; color: var(--muted); }
+/* One row: the title and its count, then the filters. A narrow page gives the filters a row of their own. */
+.conversations-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 12px; }
+.conversations-page-head h1 { flex: none; margin: 0; font-size: 20px; line-height: 38px; }
+.conversations-page-count { flex: none; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.conversations-page-note { margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
 
-.conversations-page-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-.conversations-page-filters .conversation-find { flex: 1 1 240px; height: 38px; }
+/* 720px holds the three filters on one line, so they stand beside the title whole or under it whole. */
+.conversations-page-filters { flex: 1 1 720px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.conversations-page-filters .conversation-find { flex: 1 1 200px; max-width: 420px; height: 38px; }
 .conversations-page-filters .segmented-control { display: inline-grid; grid-auto-flow: column; grid-auto-columns: max-content; grid-template-columns: none; padding: 2px; }
 /* The drop's copy of a label is as wide as its button in whole pixels, which can cut a short label by a fraction. */
 .conversations-page-filters .sliding-marker-labels span { text-overflow: clip; }
@@ -476,11 +518,11 @@
 	flex: none;
 	position: relative;
 	box-sizing: border-box;
-	min-height: max(52px, var(--chat-band, 0px));
+	min-height: max(48px, var(--chat-band, 0px));
 	display: flex;
 	align-items: center;
 	gap: 6px 10px;
-	padding: 6px 14px 6px 18px;
+	padding: 4px 14px 4px 18px;
 	/* The band's lines run behind the header. */
 	background: color-mix(in srgb, var(--canvas) 80%, transparent);
 }
@@ -496,10 +538,13 @@
 }
 
 .chat-head-text { min-width: 0; }
-.chat-head-tools { flex: none; min-height: 38px; display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.chat-head-tools { flex: none; min-height: 32px; display: flex; align-items: center; gap: 6px; margin-left: auto; }
+/* The header is one low row, so its buttons are lower than the buttons of a page. */
+.chat-head-tools :is(.secondary, .icon-button) { min-height: 32px; padding-block: 0; }
+.chat-head-tools .icon-button { width: 32px; height: 32px; }
 .chat-pane-close { border-color: transparent; background: transparent; }
 
-/* The title of a chat opens its actions. It reads as the title, and shows its edge under the pointer and while open. */
+/* The title of a chat opens its actions. It is one group with the workspace button beside it: one surface, one height, one edge between them. */
 .chat-head h1.has-menu { overflow: visible; }
 .chat-title {
 	display: flex;
@@ -508,22 +553,27 @@
 	max-width: 100%;
 	min-width: 0;
 	min-height: 32px;
-	padding: 0 8px;
-	border: 1px solid transparent;
+	padding: 0 9px 0 11px;
+	border: 1px solid var(--line);
 	border-radius: calc(8px * var(--radius-scale));
-	background: transparent;
-	box-shadow: none;
+	background: var(--surface);
+	box-shadow: var(--shadow-soft);
 	color: inherit;
 	font: inherit;
+	font-size: 14px;
 	cursor: pointer;
 }
 .chat-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-title > svg { flex: none; color: var(--muted); }
+/* The button under the pointer stands over the edge that the two share. */
 .chat-title:hover,
-.chat-title[aria-expanded="true"] { border-color: var(--line-strong); background: var(--surface); }
+.chat-title[aria-expanded="true"] { position: relative; z-index: 1; border-color: var(--accent-text); color: var(--accent-text); }
 .chat-title:hover > svg,
-.chat-title[aria-expanded="true"] > svg { color: var(--text); }
+.chat-title[aria-expanded="true"] > svg { color: inherit; }
 .chat-title[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.chat-head-text:has(.chat-title) + .chat-workspace-wrapper { margin-left: -11px; }
+.chat-head-text:has(.chat-title) + .chat-workspace-wrapper > .chat-workspace { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.chat-head-text:has(+ .chat-workspace-wrapper) .chat-title { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .chat-origin { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 17px; }
 
 .chat-origin a {
@@ -539,13 +589,17 @@
 
 .chat-head .workspace-title.chat-workspace {
 	max-width: 100%;
+	min-height: 32px;
+	gap: 7px;
+	padding: 0 10px;
 	border-style: dashed;
+	font-size: 14px;
 	color: var(--muted);
 	font-weight: 500;
 }
 
 .chat-head .workspace-title.chat-workspace:hover:not(:disabled),
-.chat-head .workspace-title.chat-workspace[aria-expanded="true"] { border-color: var(--accent-text); color: var(--accent-text); }
+.chat-head .workspace-title.chat-workspace[aria-expanded="true"] { position: relative; z-index: 1; border-color: var(--accent-text); color: var(--accent-text); }
 .chat-head .workspace-title.chat-workspace:disabled { cursor: default; }
 
 .chat-head .workspace-title.chat-workspace.is-linked { border-style: solid; color: var(--text); font-weight: 600; }
@@ -605,7 +659,8 @@
 
 @media (max-width: 1020px) {
 	.conversation-row { min-height: 40px; font-size: 14px; }
-	.conversations-head .chat-new { height: 34px; }
+	.conversations-head :is(.chat-new, .conversation-find) { height: 34px; }
+	.conversations-find { width: 34px; height: 34px; }
 	.conversations-scope button { min-height: 34px; }
 	.conversations-all { min-height: 40px; }
 	.conversation-find,
@@ -615,19 +670,19 @@
 	.conversation-find button { width: 32px; height: 32px; }
 }
 
-/* In a narrow pane the workspace stands under the title, as text. */
+/* In a narrow pane the workspace stands beside the title, as text, so every pane's header is one row of one height. */
 @container chat-pane (max-width: 620px) {
-	.chat-head { flex-wrap: wrap; align-content: center; row-gap: 0; padding: 3px 8px 3px 12px; }
-	.chat-head > :is(h1, .chat-head-text) { flex: 1 1 0; }
-	.chat-workspace-wrapper { order: 1; position: static; flex: 1 1 100%; max-width: 100%; padding-left: 26px; }
-	/* The pane's number and its gap stand before the title too. */
-	.chat-pane:not(.is-alone) .chat-workspace-wrapper { padding-left: 54px; }
+	.chat-head { gap: 6px 8px; padding: 4px 8px 4px 12px; }
+	.chat-head > :is(h1, .chat-head-text) { flex: 0 1 auto; }
+	/* The menu opens under the header, as wide as the pane allows. */
+	.chat-workspace-wrapper { position: static; flex: 0 2 auto; max-width: 50%; }
 	.chat-workspace-wrapper .workspace-menu { top: calc(100% - 4px); left: 12px; width: min(340px, calc(100% - 24px)); }
 
 	.chat-head .workspace-title.chat-workspace,
 	.chat-head .workspace-title.chat-workspace.is-linked {
 		position: relative;
-		min-height: 20px;
+		min-width: 0;
+		min-height: 24px;
 		gap: 5px;
 		padding: 0;
 		border: 0;
@@ -637,12 +692,22 @@
 	}
 
 	/* A small window hides the names in such a button. This one keeps them. */
-	.chat-head .workspace-title.chat-workspace .chat-workspace-name { display: inline; }
+	.chat-head .workspace-title.chat-workspace .chat-workspace-name { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.chat-head .workspace-title.chat-workspace svg { width: 13px; height: 13px; }
 	.chat-head .chat-workspace-mode { display: inline-flex; padding-left: 6px; }
 	/* The row is low, so the button takes the touches around it. */
-	.chat-head .workspace-title.chat-workspace::after { content: ''; position: absolute; inset: -4px -8px -8px; }
-	.chat-title { min-height: 26px; }
+	.chat-head .workspace-title.chat-workspace::after { content: ''; position: absolute; inset: -8px -6px; }
+	/* The title is text here too, and shows its edge under the pointer and while open. */
+	.chat-title,
+	.chat-head-text:has(+ .chat-workspace-wrapper) .chat-title { min-height: 28px; padding: 0 8px; border-color: transparent; border-radius: calc(8px * var(--radius-scale)); background: transparent; box-shadow: none; font-size: inherit; }
+	.chat-title:hover,
+	.chat-title[aria-expanded="true"] { border-color: var(--line-strong); background: var(--surface); color: inherit; }
+	.chat-head-text:has(.chat-title) + .chat-workspace-wrapper { margin-left: 0; }
+}
+
+/* The narrowest pane keeps the lock or the pen of the level, without its words. */
+@container chat-pane (max-width: 460px) {
+	.chat-head .chat-workspace-mode > span { display: none; }
 }
 
 @media (max-width: 640px) {

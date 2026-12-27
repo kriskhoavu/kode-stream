@@ -35,7 +35,12 @@ const rows = (list: HTMLElement[]) => list.filter((button) => button.classList.c
 const band = (name: string) => within(section().getByRole('region', { name }));
 const bandNames = () => [...document.querySelectorAll('.conversations-band')].map((element) => element.getAttribute('aria-label'));
 const titles = () => [...document.querySelectorAll('.conversation-title')].map((title) => title.textContent);
-const find = (value: string) => fireEvent.change(section().getByRole('searchbox', { name: 'Find a conversation' }), { target: { value } });
+const field = () => section().queryByRole('searchbox', { name: 'Find a conversation' });
+const findButton = () => section().getByRole('button', { name: 'Find a conversation' });
+const find = (value: string) => {
+	if (!field()) fireEvent.click(findButton());
+	fireEvent.change(field()!, { target: { value } });
+};
 
 describe('the Conversations section of the left nav', () => {
 	it('is not there without the chat capability', () => {
@@ -69,7 +74,7 @@ describe('the Conversations section of the left nav', () => {
 		expect(within(row(/Cart work/)).getByRole('img', { name: 'Open' })).toBeInTheDocument();
 		expect(row(/Cart work/)).not.toHaveTextContent('/work/o');
 		expect(within(row(/Invoice export/)).getAllByRole('img')).toHaveLength(1);
-		expect(row(/Invoice export/)).toHaveTextContent(/ d$/);
+		expect(row(/Invoice export/)).toHaveTextContent(/(now| m)$/);
 	});
 
 	it('shows the hand on a chat that asks or whose task waits, with what it waits for', () => {
@@ -101,10 +106,10 @@ describe('the Conversations section of the left nav', () => {
 		expect(screen.getAllByRole('button', { current: 'page' })).toEqual([row(/Cart work/)]);
 	});
 
-	it('switches between the selected workspace and Everywhere, and keeps the choice', () => {
+	it('switches between the selected workspace and Workspaces, and keeps the choice', () => {
 		const { show } = nav({ workspace: shop });
 		const scope = () => within(section().getByRole('group', { name: 'Scope' }));
-		expect(scope().getByRole('button', { name: 'Everywhere' })).toHaveAttribute('aria-pressed', 'true');
+		expect(scope().getByRole('button', { name: 'Workspaces' })).toHaveAttribute('aria-pressed', 'true');
 		expect(titles()).toHaveLength(4);
 		fireEvent.click(scope().getByRole('button', { name: 'Shop' }));
 		expect(titles().sort()).toEqual(['Cart work', 'Invoice export']);
@@ -139,6 +144,48 @@ describe('the Conversations section of the left nav', () => {
 		expect(section().getByText('No conversation matches “tax”.')).toBeInTheDocument();
 		fireEvent.keyDown(section().getByRole('searchbox'), { key: 'Escape' });
 		expect(titles()).toEqual(['Cart work']);
+	});
+
+	it('opens the find field in place of the section name, and closes it on Escape, on the cross and when it is left empty', () => {
+		nav();
+		expect(field()).not.toBeInTheDocument();
+		expect(section().getByText('Conversations')).toBeInTheDocument();
+		fireEvent.click(findButton());
+		expect(field()).toHaveFocus();
+		expect(section().queryByText('Conversations')).not.toBeInTheDocument();
+		expect(section().getByRole('button', { name: 'New chat' })).toHaveTextContent(/^New$/);
+		// Escape clears the words first, and closes the empty field.
+		find('garden');
+		fireEvent.keyDown(field()!, { key: 'Escape' });
+		expect(field()).toHaveValue('');
+		fireEvent.keyDown(field()!, { key: 'Escape' });
+		expect(field()).not.toBeInTheDocument();
+		expect(findButton()).toHaveFocus();
+		// The cross closes a field that has words.
+		find('garden');
+		fireEvent.click(section().getByRole('button', { name: 'Clear the field' }));
+		expect(field()).not.toBeInTheDocument();
+		expect(titles()).toHaveLength(4);
+		// A field with words stays when the person leaves it, and an empty one closes.
+		find('garden');
+		fireEvent.blur(field()!);
+		expect(field()).toHaveValue('garden');
+		find('');
+		fireEvent.blur(field()!);
+		expect(field()).not.toBeInTheDocument();
+	});
+
+	it('holds 14 conversations of the last 14 days in Recent, and says so when each one is older', () => {
+		const old = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString();
+		const { show } = nav({ chats: Array.from({ length: 16 }, (_, index) => chat(`r${index}`, { title: `Recent ${index}` })), sessions: [] });
+		expect(titles()).toHaveLength(14);
+		show({ chats: [chat('fresh', { title: 'This week' }), chat('old', { title: 'Last month', updatedAt: old })], sessions: [] });
+		expect(titles()).toEqual(['This week']);
+		show({ chats: [chat('old', { title: 'Last month', updatedAt: old })], sessions: [] });
+		expect(section().getByText('No conversation in the last 14 days')).toBeInTheDocument();
+		expect(section().getByRole('button', { name: /^All conversations/ })).toHaveTextContent('1');
+		show({ chats: [], sessions: [] });
+		expect(section().getByText('No conversation yet')).toBeInTheDocument();
 	});
 
 	it('opens All conversations with its count, and marks it on that page', () => {

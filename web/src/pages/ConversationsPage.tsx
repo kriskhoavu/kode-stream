@@ -78,20 +78,20 @@ export function ConversationsPage({ conversations, problem, location, panes }: {
 
 	return (
 		<section className="conversations-page">
+			{/* The title, the count and the filters are one row. */}
 			<header className="conversations-page-head">
 				<h1>All conversations</h1>
-				<p>Your chats and your Claude sessions, by workspace. Of your Claude sessions, the page lists the 50 whose files changed last, in the last 14 days.</p>
-				<p>A click opens a conversation in the pane in focus. The icon at the end of a line, or a click with ⌘ or Ctrl, opens it beside.</p>
+				{conversations && <span className="conversations-page-count" title={filtered ? `${found.length} of ${conversations.length} conversations match the filters` : `${conversations.length} conversations`}>{filtered ? `${found.length} of ${conversations.length}` : conversations.length}</span>}
+				<div className="conversations-page-filters">
+					<FindField label="Search titles" value={query} onChange={ask} />
+					<SlidingGroup className="segmented-control" role="group" aria-label="Started in">
+						{originFilters.map(({ id, label }) => <button key={id} type="button" className={id === origin ? 'active' : ''} aria-pressed={id === origin} onClick={() => setOrigin(id)}>{label}</button>)}
+					</SlidingGroup>
+					<SlidingGroup className="segmented-control" role="group" aria-label="State">
+						{stateFilters.map(({ id, label }) => <button key={id} type="button" className={id === state ? 'active' : ''} aria-pressed={id === state} onClick={() => setState(id)}>{label}</button>)}
+					</SlidingGroup>
+				</div>
 			</header>
-			<div className="conversations-page-filters">
-				<FindField label="Search titles" value={query} onChange={ask} />
-				<SlidingGroup className="segmented-control" role="group" aria-label="Started in">
-					{originFilters.map(({ id, label }) => <button key={id} type="button" className={id === origin ? 'active' : ''} aria-pressed={id === origin} onClick={() => setOrigin(id)}>{label}</button>)}
-				</SlidingGroup>
-				<SlidingGroup className="segmented-control" role="group" aria-label="State">
-					{stateFilters.map(({ id, label }) => <button key={id} type="button" className={id === state ? 'active' : ''} aria-pressed={id === state} onClick={() => setState(id)}>{label}</button>)}
-				</SlidingGroup>
-			</div>
 			<div role="status">{(refused || (full && panes.keys.length > 1)) && <p className="conversations-page-full">{noRoomForPane}</p>}</div>
 			{!conversations
 				? problem ? <p className="empty-state" role="alert">{chatsUnread(problem)}</p> : <p className="empty-state">Reading the conversations…</p>
@@ -106,6 +106,7 @@ export function ConversationsPage({ conversations, problem, location, panes }: {
 							</tbody>
 						))}
 					</table>}
+			{conversations && <p className="conversations-page-note">Of your Claude sessions, the page lists the 50 whose files changed last, in the last 14 days.</p>}
 		</section>
 	);
 }

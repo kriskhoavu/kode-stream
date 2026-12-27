@@ -27,16 +27,16 @@ export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle,
     <aside className="left-nav" id="left-nav" aria-label="Main navigation" inert={drawer ? !drawer.open : undefined}>
       <div className="left-nav-brand-row">
         <button className="brand" onClick={() => navigate({ name: 'workstream' })} aria-label="Kode Stream home">
-          <Boxes size={20} />
+          <Boxes size={16} />
           <span>Kode Stream</span>
         </button>
         <button className="left-nav-toggle" type="button" onClick={drawer ? drawer.onClose : onToggle} aria-label={label} title={label}>{drawer ? <X size={17} /> : collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button>
       </div>
       <div className="nav-section">
         <span className="nav-section-label">Workspace</span>
-        <NavButton active={route.name === 'workstream'} onClick={() => navigate({ name: 'workstream' })} icon={<WorkstreamIcon size={18} />} label="Workstream" />
-        <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspace?.id } })} icon={<Bot size={18} />} label="Agent Space" />
-        <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={18} />} label="Knowledge" />
+        <NavButton active={route.name === 'workstream'} onClick={() => navigate({ name: 'workstream' })} icon={<WorkstreamIcon size={16} />} label="Workstream" />
+        <NavButton active={route.name === 'canvas'} onClick={() => navigate({ name: 'canvas', location: { workspaceId: activeWorkspace?.id } })} icon={<Bot size={16} />} label="Agent Space" />
+        <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={16} />} label="Knowledge" />
       </div>
       {conversations && <ConversationNav conversations={conversations.list} problem={conversations.problem} waiting={conversations.waiting} workspace={activeWorkspace} route={route} navigate={navigate} panes={conversations.panes} collapsed={collapsed} />}
       <button className="add-repository-button" type="button" onClick={() => navigate({ name: 'workspaces' })} aria-label="Manage workspaces" title="Manage workspaces">

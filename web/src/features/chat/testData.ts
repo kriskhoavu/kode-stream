@@ -1,11 +1,14 @@
 import type { Chat, ChatEvent, ChatQuestion, ClaudeSession } from '../../lib/types';
 import type { ChatPanes } from './chatPanes';
 
+/** A time inside the days that Recent takes. Every row without a time of its own has this one, so they keep their order. */
+const fresh = new Date().toISOString();
+
 export function chat(id: string, change: Partial<Chat> = {}): Chat {
 	return {
 		id, title: `Chat ${id}`, engine: 'claude', state: 'idle', level: 'read', turns: 1,
 		usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
-		transcriptMissing: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...change
+		transcriptMissing: false, createdAt: fresh, updatedAt: fresh, ...change
 	};
 }
 
@@ -18,7 +21,7 @@ export function question(id: string, change: Partial<ChatQuestion> = {}): ChatQu
 }
 
 export function claudeSession(id: string, change: Partial<ClaudeSession> = {}): ClaudeSession {
-	return { id, title: `Session ${id}`, source: 'desktop', directory: `/work/${id}`, messages: 2, updatedAt: '2026-01-01T00:00:00.000Z', ...change };
+	return { id, title: `Session ${id}`, source: 'desktop', directory: `/work/${id}`, messages: 2, updatedAt: fresh, ...change };
 }
 
 /** Panes that a test holds still, with the first one in focus and room for three. */

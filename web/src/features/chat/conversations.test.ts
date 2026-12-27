@@ -48,14 +48,22 @@ describe('conversationList', () => {
 
 describe('conversationBands', () => {
 	const bands = (list: Conversation[], options: { workspaceId?: string; shown?: string[] } = {}) => {
-		const { needsYou, working, recent } = conversationBands(list, { shown: [], ...options });
+		const { needsYou, working, recent } = conversationBands(list, { shown: [], now: Date.parse(at(60)), ...options });
 		return { needsYou: keys(needsYou), working: keys(working), recent: keys(recent) };
 	};
-	const many = Array.from({ length: 8 }, (_, index) => chat(`r${index}`, { updatedAt: at(30 - index) }));
+	const many = Array.from({ length: 16 }, (_, index) => chat(`r${index}`, { updatedAt: at(30 - index) }));
+	const first = (count: number) => many.slice(0, count).map(({ id }) => id);
 
-	it('puts what waits first, then what works, then the six last active of the rest', () => {
+	it('puts what waits first, then what works, then the 14 last active of the rest', () => {
 		const list = conversationList([chat('w', { state: 'answering' }), chat('q', { state: 'asking' }), ...many], [claudeSession('s', { state: 'working' }), claudeSession('o', { state: 'open', updatedAt: at(40) })]);
-		expect(bands(list)).toEqual({ needsYou: ['q'], working: ['w', 'claude:s'], recent: ['claude:o', 'r0', 'r1', 'r2', 'r3', 'r4'] });
+		expect(bands(list)).toEqual({ needsYou: ['q'], working: ['w', 'claude:s'], recent: ['claude:o', ...first(13)] });
+	});
+
+	it('leaves what was last active more than 14 days ago out of Recent', () => {
+		const days = (count: number) => new Date(Date.parse(at(60)) - count * 24 * 60 * 60 * 1000).toISOString();
+		const list = conversationList([chat('week', { updatedAt: days(7) }), chat('edge', { updatedAt: days(14) }), chat('old', { updatedAt: days(15) }), chat('asks', { state: 'asking', updatedAt: days(40) })], [claudeSession('held', { state: 'working', updatedAt: days(30) })]);
+		expect(bands(list)).toEqual({ needsYou: ['asks'], working: ['claude:held'], recent: ['week', 'edge'] });
+		expect(bands(list, { shown: ['old'] }).recent).toEqual(['week', 'edge', 'old']);
 	});
 
 	it('leaves a session that another one started out of Recent, and lists it while it works', () => {
@@ -63,12 +71,14 @@ describe('conversationBands', () => {
 		expect(bands(conversationList([], family))).toEqual({ needsYou: [], working: ['claude:busy'], recent: ['claude:top', 'claude:lost'] });
 	});
 
-	it('always holds the conversation that the page shows: an old one, a started one and one outside the scope', () => {
-		const list = conversationList(many, [claudeSession('top', { workspace: shop }), claudeSession('kid', { parentId: 'top' })]);
-		expect(bands(list, { shown: ['r7'] }).recent).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r7']);
-		expect(bands(list, { shown: ['claude:kid'] }).recent).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'claude:kid']);
-		expect(bands(list, { shown: ['r2'] }).recent).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5']);
-		expect(bands(list, { workspaceId: shop.id, shown: ['r7'] }).recent).toEqual(['r7', 'claude:top']);
+	it('holds the conversation that the page shows, an old one and a started one, and not one outside the scope', () => {
+		const list = conversationList(many, [claudeSession('top', { workspace: shop, updatedAt: at(0) }), claudeSession('kid', { parentId: 'top', updatedAt: at(0) })]);
+		expect(bands(list, { shown: ['r15'] }).recent).toEqual([...first(14), 'r15']);
+		expect(bands(list, { shown: ['claude:kid'] }).recent).toEqual([...first(14), 'claude:kid']);
+		expect(bands(list, { shown: ['r2'] }).recent).toEqual(first(14));
+		expect(bands(list, { workspaceId: shop.id, shown: ['r15'] }).recent).toEqual(['claude:top']);
+		const busy = conversationList([chat('here', { state: 'answering', workspace: { ...shop, linkedBy: 'person' } }), chat('elsewhere', { state: 'answering' })]);
+		expect(bands(busy, { workspaceId: shop.id, shown: ['elsewhere'] }).working).toEqual(['here']);
 	});
 
 	it('holds the conversations of one workspace, or all of them', () => {

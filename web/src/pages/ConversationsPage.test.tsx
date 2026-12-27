@@ -37,9 +37,19 @@ describe('the page All conversations', () => {
 		expect(screen.getByText(/the 50 whose files changed last, in the last 14 days/)).toBeInTheDocument();
 	});
 
+	it('counts the conversations beside its title, and the matches of a filter', () => {
+		page();
+		const count = () => document.querySelector('.conversations-page-count');
+		expect(count()).toHaveTextContent(/^5$/);
+		choose('Started in', 'CLI');
+		expect(count()).toHaveTextContent(/^1 of 5$/);
+		expect(count()).toHaveAttribute('title', '1 of 5 conversations match the filters');
+		expect(screen.queryByText(/A click opens a conversation/)).not.toBeInTheDocument();
+	});
+
 	it('shows where each one started, its state, its size and its age', () => {
 		page();
-		expect([...line('Voucher codes').cells].slice(1, 5).map((cell) => cell.textContent)).toEqual(['Kode Stream', 'Needs you', '3 turns', expect.stringMatching(/ d$/)]);
+		expect([...line('Voucher codes').cells].slice(1, 5).map((cell) => cell.textContent)).toEqual(['Kode Stream', 'Needs you', '3 turns', expect.stringMatching(/(now| m)$/)]);
 		expect([...line('Cart work').cells].slice(1, 4).map((cell) => cell.textContent)).toEqual(['Claude Desktop', 'Working', '2 messages']);
 		expect([...line('Release page').cells][2]).toHaveTextContent('Open');
 		expect([...line('Garden notes').cells].slice(1, 3).map((cell) => cell.textContent)).toEqual(['Claude CLI', '']);

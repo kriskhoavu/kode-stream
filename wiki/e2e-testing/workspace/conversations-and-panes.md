@@ -29,7 +29,7 @@ Supply at run time:
 - two registered local workspaces, **W1** and **W2**, with the harness on for W1. W1 is a clean, disposable Git checkout with a text file that a turn may change
 - three chats with one short answer each: **A**, linked to W1 and started on a card of W1, **B**, linked to W2, and **C**, without a workspace
 - a short Claude session **S** that no process holds, from a folder that is no workspace, written in the last 14 days
-- three older conversations of any kind outside W1, so that **Recent** has more than its six rows, with A, B, C and S among them
+- a chat **O** outside W1 that was last active more than 14 days ago. A, B, C and S were active in the last 14 days
 - when Claude Desktop runs on the server's machine, a session there that started another one
 
 **Steps that call a model** have the mark **[model call]**, and each one costs money. Each chat that is not supplied costs one more. All other steps call no model. Ask the owner of the runtime before you start.
@@ -39,17 +39,17 @@ Supply at run time:
 <!-- keywords: bands, recent, scope switch, find field, origin mark -->
 
 1. Select W1 in the workspace menu and open **Workstream**. Assert the left nav has one section **Conversations**, and each row has the mark of its origin.
-2. Assert **Recent** has six rows, last active first, and no band without a row shows.
-3. Choose W1 in the scope switch. Assert **Recent** holds A, and neither B, C nor S. Reload the page. Assert W1 is still chosen. Choose **Everywhere**.
-4. Type a part of S's title in **Find a conversation**. Assert S shows, at most eight rows show, and the scope switch is not drawn.
-5. Assert the line under the list reads **All conversations with** and the words, and its number is the number of matches.
+2. Assert **Recent** has 14 rows at most, last active first, with A, B, C and S among them and without O. Assert no band without a row shows.
+3. Choose W1 in the scope switch. Assert **Recent** holds A, and neither B, C nor S. Reload the page. Assert W1 is still chosen. Choose **Workspaces**.
+4. Choose the find button beside **Conversations**. Assert the field **Find a conversation** stands in place of the name. Type a part of S's title. Assert S shows, at most eight rows show, and the scope switch is not drawn.
+5. Assert the line at the foot of the section reads **All conversations with** and the words, and its number is the number of matches.
 6. Choose that line. Assert the address is `/chat/all?q=` with the words.
 
 ## The Page All Conversations
 <!-- chunkId: e2e-testing-workspace-conversations-panes-all -->
 <!-- keywords: filters, no workspace, nested session, 14 days, groups -->
 
-1. Assert the field **Search titles** holds the words, and the page says that it lists the 50 Claude sessions whose files changed last, in the last 14 days.
+1. Assert the field **Search titles** holds the words, and the count beside the title reads as the matches of the total. Assert the line under the table says that the page lists the 50 Claude sessions whose files changed last, in the last 14 days.
 2. Empty the field. Assert the address is `/chat/all`, W1 and W2 each have a group, and **No workspace** is the last group with C and S.
 3. Choose **CLI** or **Desktop**, as S's origin is. Assert only sessions of that origin show. Choose **All**.
 4. Choose **Live**. Assert each row left is **Needs you**, **Working** or **Open**, or the page says "No conversation matches these filters." Choose **Any state**.
@@ -135,7 +135,7 @@ The widths are those of the browser's viewport. After each change of the width, 
 
 The setting of the last section is still on. Its step 3 checks the dot of a working chat.
 
-1. Choose **Expand navigation** and **Everywhere**. Open C alone and choose **Notes** in its header. Assert the panel stands beside the conversation at once, and it does not slide in. Close it.
+1. Choose **Expand navigation** and **Workspaces**. Open C alone and choose **Notes** in its header. Assert the panel stands beside the conversation at once, and it does not slide in. Close it.
 2. Open B beside C and choose **Notes** in the header of B. Assert the panel covers B and not C. Click in C. Assert the panel closes.
 3. Point at the row of S. Assert the page still says what a click changes.
 4. On **All conversations**, unfold a session that started another one, when there is one. Assert the arrow turns at once.

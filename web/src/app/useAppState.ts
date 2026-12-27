@@ -48,11 +48,16 @@ export function useAppState() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  const page = useRef(route.name);
   useEffect(() => {
     const descriptor = routeDescriptors[route.name];
     document.title = descriptor.title;
-    const main = document.getElementById(descriptor.mainId);
-    main?.focus();
+    // The page is taller than the window. A focus that may scroll moves the window until the top bar is out of sight.
+    document.getElementById(descriptor.mainId)?.focus({ preventScroll: true });
+    // Another page starts at its top. A change inside a page, such as an item that opens, keeps the place.
+    if (page.current === route.name) return;
+    page.current = route.name;
+    document.documentElement.scrollTop = 0;
   }, [route]);
 
   const navigate = useCallback((next: Route) => {
