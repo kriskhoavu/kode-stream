@@ -14,31 +14,36 @@ import { useIntegrations } from './useIntegrations';
 import './integrations.css';
 
 /** The Integrations tab of a workspace: where its tasks come from, one card for each system, the workspace's own settings, and one bar that saves. */
-export function IntegrationsTab({ workspace, onWorkspaceSaved, onDirtyChange }: {
+export function IntegrationsTab({ workspace, onWorkspaceSaved, onDirtyChange, onSavingChange }: {
 	workspace: WorkspaceConfig;
 	onWorkspaceSaved: () => void | Promise<void>;
 	onDirtyChange: (dirty: boolean) => void;
+	/** The page keeps the tab in place while a save runs, so no call goes on behind a person who left. */
+	onSavingChange: (saving: boolean) => void;
 }) {
 	const harness = useBoardHarness();
 	const integrations = useIntegrations({ workspace, client: harness.client, onWorkspaceSaved, onHeadlessSaved: () => void harness.refresh() });
-	const { draft, saved, dirty } = integrations;
+	const { draft, saved, dirty, saving } = integrations;
 	const panel = useRef<HTMLElement>(null);
 
 	useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
 	useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+	useEffect(() => { onSavingChange(saving); }, [saving, onSavingChange]);
+	useEffect(() => () => onSavingChange(false), [onSavingChange]);
 
-	if (!draft || !saved) return <p className="ig-loading" role="status" aria-busy="true">Reading the settings of Headless…</p>;
+	if (!draft || !saved) return <p className="ig-loading" role="status">Reading the settings of Headless…</p>;
 
 	// The bar stands after the panel, not in it: the panel is a container, and a fixed bar inside it could not reach the window's foot.
 	return <>
 		<section ref={panel} className="ig-tab" aria-label={`Integrations of ${workspace.name}`}>
-			<fieldset className="ig-body" disabled={integrations.saving}>
-				<Systems workspace={workspace} draft={draft} saved={saved} harness={harness} headless={integrations.headless} headlessError={integrations.headlessError} onReadHeadless={integrations.readHeadless} onChange={integrations.update} />
+			<fieldset className="ig-body" disabled={saving}>
+				{/* The cards choose how they stand from what is saved. The sources arrive with the settings of Headless, so the cards choose again then. */}
+				<Systems key={String(integrations.headless)} workspace={workspace} draft={draft} saved={saved} harness={harness} headless={integrations.headless} headlessError={integrations.headlessError} onReadHeadless={integrations.readHeadless} onChange={integrations.update} />
 				<GroupHeading name="This workspace" says="Settings of the workspace itself. They connect to nothing." />
 				<OwnSettings draft={draft} onChange={integrations.update} />
 			</fieldset>
 		</section>
-		<SaveBar panel={panel} dirty={dirty} saving={integrations.saving} failure={integrations.failure} notice={integrations.notice} onUndo={integrations.undo} onSave={() => void integrations.save()} />
+		<SaveBar panel={panel} dirty={dirty} saving={saving} failure={integrations.failure} notice={integrations.notice} onUndo={integrations.undo} onSave={() => void integrations.save()} />
 	</>;
 }
 

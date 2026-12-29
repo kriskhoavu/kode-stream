@@ -76,7 +76,10 @@ No route of the server and no stored setting changes. A card reads and writes tw
   not connected, and the line beside it says "Connect Jira first."
 - The first time the switch goes on, the card makes the source with the default search of the project
   (`settingsSources.tsx:7`). Off keeps the source with `enabled: false`, so the search and the ready rule stay.
-- **Disconnect Jira** removes the connection and turns the task intake off. It keeps the search.
+- A source that only repeats what the tab shows for no source is no change and is not saved: an empty GitHub
+  connection, a Jira switch that is off with the default search, and the default folder alone and off.
+- **Disconnect Jira** removes the connection and turns the task intake off. It keeps the search. The card does not
+  offer it while the settings of Headless cannot be read, and it says why.
 - **GitHub is Connected** when its source has a repository. **Disconnect GitHub** removes the source.
 - **Local folder** has one row for each folder, with a switch, the folder and its name. **Add another folder** adds
   a row, and a row that is not the only one can be removed.
@@ -85,13 +88,15 @@ No route of the server and no stored setting changes. A card reads and writes tw
 
 - The search of Jira, **Which tickets (JQL)**, shows while the switch is on. It is not under **Advanced**.
 - **Start ready tickets on their own** is a second switch. **Ready statuses** and its help show only while it is on.
-  The statuses are tags: Enter adds one, and each has a button that removes it.
+  The statuses are tags: Enter adds one, one press of Backspace in an empty field removes the last, and each has a
+  button that removes it.
 - The line beside the switch says when Headless last looked and what it found. A failed look shows its error in the
   part, with `role="alert"`.
 
 ### The first line names where tasks come from
 
-- **Tasks come from** lists every source that is on, with its last look. A click on one moves to its card.
+- **Tasks come from** lists every source that is on, with its last look. A click on one moves to its card. The line
+  is no live region, because a last look changes every minute.
 - With no source on, it reads "nowhere yet. Connect a system, or turn on a local folder."
 - **Clear the Task Queue** stands on this line, once, behind a "more" button. It clears the queue of the workspace,
   and it asks before it does, as today.
@@ -106,12 +111,23 @@ No route of the server and no stored setting changes. A card reads and writes tw
 
 - Any change shows a bar: "Changes not saved", **Undo changes** and **Save**. The bar stays at the foot of the window,
   in line with the tab, while a draft differs from what is saved or a save failed. The tab keeps free room at its foot
-  for the bar, so the bar covers nothing.
+  for the bar, so the bar covers nothing. The page keeps the same room clear when it scrolls to a control that takes
+  the focus, so a menu of a card does not open under the bar.
 - **Save** sends only the documents that changed, in this order: the workspace's settings, Runtime, the settings of
   Headless. A connection is saved before the source that needs it.
-- When a call fails, the bar names the part that was not saved and keeps its changes. The parts before it are saved.
+- When a call fails, the bar names the part that was not saved and keeps its changes. The parts before it are saved,
+  and the bar names the parts after it, which it did not send. The message goes when the draft is what is saved again.
 - When the settings of Headless changed elsewhere since the tab read them, the tab says so and reads them again.
-- A person who leaves the tab with changes is asked first, as today (`useWorkspaceEdit.ts:57`).
+- A person who leaves the tab with changes is asked first, as today (`useWorkspaceEdit.ts:57`). A draft is never lost
+  without the question: a workspace that a person registers is selected only when the tab has no changes.
+- While a save runs, the page keeps the tab and the workspace, so no call goes on behind a person who left.
+
+### Focus stays in the tab
+
+- A control that goes away when a person uses it hands the focus on. After a disconnect it goes to the fold button of
+  the card, after **Connect Jira** and **Edit** to the site of Jira, and after **Done** to **Edit**.
+- After a tag is removed the focus goes to the field of the tags, and after a folder is removed to the switch of a
+  neighbour.
 
 ## Non-Goals
 
@@ -121,7 +137,7 @@ No route of the server and no stored setting changes. A card reads and writes tw
 - A token typed in the browser. The fields name the setting of the environment that holds it, as today.
 - A read-only view of the settings that a workspaces file declares (`internal/harness/declared.go:13`). The server
   refuses such a change, and the bar shows its answer.
-- The dialog **Add workspace**. Its Jira step keeps its fields (`web/src/pages/WorkspacesPage.tsx:687`).
+- The dialog **Add workspace**. Its Jira step keeps its fields (`web/src/pages/WorkspacesPage.tsx:690`).
 - A move of **Task intake** to the tab **AI and headless**.
 
 ## Risks

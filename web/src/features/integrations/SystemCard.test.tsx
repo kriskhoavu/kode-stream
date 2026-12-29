@@ -22,6 +22,8 @@ describe('SystemCard', () => {
 		expect(screen.getByText('Needs attention')).toBeInTheDocument();
 		const fold = screen.getByRole('button', { name: 'Unfold GitHub' });
 		expect(fold).toHaveAttribute('aria-expanded', 'false');
+		// The parts are not drawn while folded, so the button names no element that is absent.
+		expect(fold).not.toHaveAttribute('aria-controls');
 		expect(screen.queryByRole('region', { name: 'Connection' })).not.toBeInTheDocument();
 		fireEvent.click(fold);
 		expect(screen.getByRole('button', { name: 'Fold GitHub' })).toHaveAttribute('aria-expanded', 'true');
@@ -40,6 +42,17 @@ describe('SystemCard', () => {
 		fireEvent.click(item);
 		expect(onDisconnect).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+		// The action can remove its own menu, so the focus goes to the fold button of the card.
+		expect(screen.getByRole('button', { name: 'Unfold GitHub' })).toHaveFocus();
+	});
+
+	it('closes the menu when Tab leaves it', () => {
+		render(<Card />);
+		const more = screen.getByRole('button', { name: 'More for GitHub' });
+		fireEvent.click(more);
+		fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Disconnect GitHub' }), { key: 'Tab' });
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+		expect(more).toHaveFocus();
 	});
 
 	it('closes the menu on Escape, with the focus back on its button, and on a click outside', () => {

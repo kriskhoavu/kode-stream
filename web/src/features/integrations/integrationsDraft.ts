@@ -43,9 +43,27 @@ export function draftOf(workspace: WorkspaceConfig, sources: HarnessSourceSettin
 	return { workspaceId: workspace.id, ...ownParts(workspace), sources: sources.filter((source) => source.workspaceId === workspace.id) };
 }
 
-/** The whole settings of Headless, with this workspace's sources as the draft has them. */
+/** The row that the tab shows for a workspace with no folder. */
+const defaultFolder = (workspaceId: string): HarnessSourceSettings => ({ workspaceId, kind: 'local', enabled: false, query: defaultSourceQuery('local') });
+/** The source that the first change of a GitHub field makes. */
+const emptyRepository = (workspaceId: string): HarnessSourceSettings => ({ workspaceId, kind: 'github', enabled: false, query: '', tokenEnvVar: 'GITHUB_TOKEN' });
+/** The source that the first turn of the Jira switch makes, off again. */
+const idleJiraIntake = (draft: IntegrationsDraft): HarnessSourceSettings => ({ workspaceId: draft.workspaceId, kind: 'jira', enabled: false, query: defaultSourceQuery('jira', draft.jira?.projectKey.trim()) });
+
+/**
+ * The sources that say something. For a workspace with no source the tab shows an empty GitHub connection, a Jira
+ * switch that is off and one default folder that is off. A source that only repeats one of them is no change, so the
+ * tab neither compares nor sends it. The default folder says nothing only while it is the only folder.
+ */
+export function toldSources(draft: IntegrationsDraft): HarnessSourceSettings[] {
+	const onlyFolder = draft.sources.filter((source) => source.kind === 'local').length === 1;
+	const nothing = [emptyRepository(draft.workspaceId), idleJiraIntake(draft), ...(onlyFolder ? [defaultFolder(draft.workspaceId)] : [])];
+	return draft.sources.filter((source) => !nothing.some((made) => same(source, made)));
+}
+
+/** The whole settings of Headless, with the sources of this workspace that say something, as the draft has them. */
 export function withDraftSources(settings: HarnessSettings, draft: IntegrationsDraft): HarnessSettings {
-	return { ...settings, sources: [...settings.sources.filter((source) => source.workspaceId !== draft.workspaceId), ...draft.sources] };
+	return { ...settings, sources: [...settings.sources.filter((source) => source.workspaceId !== draft.workspaceId), ...toldSources(draft)] };
 }
 
 export function jiraConnected(jira: JiraConnection | null): boolean {
@@ -92,7 +110,7 @@ export function changedDocuments(saved: IntegrationsDraft, draft: IntegrationsDr
 	const documents: SavedDocument[] = [];
 	if (!same(saved.jira, draft.jira) || !same(saved.knowledge, draft.knowledge)) documents.push('workspace');
 	if (!same(saved.runtime, draft.runtime)) documents.push('runtime');
-	if (!same(saved.sources, draft.sources)) documents.push('headless');
+	if (!same(toldSources(saved), toldSources(draft))) documents.push('headless');
 	return documents;
 }
 
@@ -103,6 +121,16 @@ export function notSaved(document: SavedDocument, saved: IntegrationsDraft, draf
 	if (same(saved.knowledge, draft.knowledge)) return 'The connection of Jira was not saved.';
 	if (same(saved.jira, draft.jira)) return 'Knowledge was not saved.';
 	return 'The connection of Jira and Knowledge were not saved.';
+}
+
+const documentNames: Record<Exclude<SavedDocument, 'workspace'>, string> = { runtime: 'Runtime and verification', headless: 'Task intake' };
+
+/** The sentence that names the changed documents after the one that failed. The save stops at a failure, so it did not send them. */
+export function notSent(document: SavedDocument, saved: IntegrationsDraft, draft: IntegrationsDraft): string {
+	const changed = changedDocuments(saved, draft);
+	const later = changed.slice(changed.indexOf(document) + 1).filter((next) => next !== 'workspace').map((next) => documentNames[next]);
+	if (!later.length) return '';
+	return `${later.join(' and ')} ${later.length > 1 ? 'were' : 'was'} not sent.`;
 }
 
 /** What the workspace holds now becomes the saved state. A part of the draft that a person did not change follows it. */
@@ -141,7 +169,7 @@ export function disconnectJira(draft: IntegrationsDraft): IntegrationsDraft {
 export function patchSource(draft: IntegrationsDraft, kind: 'jira' | RepositoryKind, patch: Partial<HarnessSourceSettings>): IntegrationsDraft {
 	if (draft.sources.some((source) => source.kind === kind)) return { ...draft, sources: draft.sources.map((source) => source.kind === kind ? { ...source, ...patch } : source) };
 	if (kind !== 'github') return draft;
-	return { ...draft, sources: [...draft.sources, { workspaceId: draft.workspaceId, kind, enabled: false, query: '', labels: [], tokenEnvVar: 'GITHUB_TOKEN', ...patch }] };
+	return { ...draft, sources: [...draft.sources, { ...emptyRepository(draft.workspaceId), ...patch }] };
 }
 
 /** The connection of a repository is its source, so a disconnect removes the source. */
@@ -156,7 +184,7 @@ export function picksByLabels(kind: RepositoryKind): boolean {
 
 export function localFolders(draft: IntegrationsDraft): HarnessSourceSettings[] {
 	const folders = draft.sources.filter((source) => source.kind === 'local');
-	return folders.length ? folders : [{ workspaceId: draft.workspaceId, kind: 'local', enabled: false, query: defaultSourceQuery('local') }];
+	return folders.length ? folders : [defaultFolder(draft.workspaceId)];
 }
 
 const withFolders = (draft: IntegrationsDraft, folders: HarnessSourceSettings[]): IntegrationsDraft => ({ ...draft, sources: [...draft.sources.filter((source) => source.kind !== 'local'), ...folders] });

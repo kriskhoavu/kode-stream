@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { HarnessSettings, HarnessSourceSettings, JiraConnection, WorkspaceConfig, WorkspaceRuntimeConfig } from '../../lib/types';
 import { defaultRuntimeConfig } from '../workspaces/workspaceDraft';
 import {
-	activeSources, addFolder, cardState, changedDocuments, disconnectJira, disconnectRepository, draftOf, folderNameProblem, localFolders, notSaved, opensUnfolded,
-	patchFolder, patchSource, picksByLabels, rebased, removeFolder, setJiraIntake, systemCards, withDraftSources, type IntegrationsDraft
+	activeSources, addFolder, cardState, changedDocuments, disconnectJira, disconnectRepository, draftOf, folderNameProblem, localFolders, notSaved, notSent,
+	opensUnfolded, patchFolder, patchSource, picksByLabels, rebased, removeFolder, setJiraIntake, systemCards, toldSources, withDraftSources, type IntegrationsDraft
 } from './integrationsDraft';
 
 const jira: JiraConnection = { deploymentType: 'cloud', baseUrl: 'https://example.atlassian.net', projectKey: 'DI', accountEmail: 'a@example.com', tokenEnvVar: 'JIRA_TOKEN' };
@@ -90,7 +90,7 @@ describe('the task intake of Jira', () => {
 
 describe('a repository', () => {
 	it('gets its GitHub source, off, from the first change of a field', () => {
-		expect(patchSource(draft(), 'github', { query: 'owner/name' }).sources).toEqual([{ workspaceId: 'ws', kind: 'github', enabled: false, query: 'owner/name', labels: [], tokenEnvVar: 'GITHUB_TOKEN' }]);
+		expect(patchSource(draft(), 'github', { query: 'owner/name' }).sources).toEqual([{ workspaceId: 'ws', kind: 'github', enabled: false, query: 'owner/name', tokenEnvVar: 'GITHUB_TOKEN' }]);
 	});
 
 	it('gets no Bitbucket source from the browser', () => {
@@ -167,6 +167,15 @@ describe('the save', () => {
 		expect(notSaved('headless', saved, setJiraIntake(saved, true))).toBe('Task intake was not saved.');
 	});
 
+	it('names the changed documents after the one that failed, which it did not send', () => {
+		const saved = draft({ jira });
+		const all = { ...setJiraIntake(saved, true), jira: { ...jira, projectKey: 'OPS' }, runtime };
+		expect(notSent('workspace', saved, all)).toBe('Runtime and verification and Task intake were not sent.');
+		expect(notSent('runtime', saved, all)).toBe('Task intake was not sent.');
+		expect(notSent('headless', saved, all)).toBe('');
+		expect(notSent('workspace', saved, { ...saved, jira: { ...jira, projectKey: 'OPS' } })).toBe('');
+	});
+
 	it('sends the sources of the other workspaces as they are', () => {
 		const other = { ...source('github'), workspaceId: 'other' };
 		const settings = { revision: 4, sources: [source('jira'), other] } as HarnessSettings;
@@ -190,5 +199,59 @@ describe('the save', () => {
 		expect(next.saved).toMatchObject({ knowledge: { ...knowledge, enrichExecutable: 'wiki-enrich' }, runtime: { type: 'makefile' } });
 		expect(next.draft.knowledge).toEqual(edited.knowledge);
 		expect(next.draft.runtime).toMatchObject({ type: 'makefile' });
+	});
+});
+
+describe('a change that says nothing', () => {
+	const github = { workspaceId: 'ws', kind: 'github', enabled: true, query: 'owner/name', tokenEnvVar: 'GITHUB_TOKEN' } as HarnessSourceSettings;
+	const defaultRow = { workspaceId: 'ws', kind: 'local', enabled: false, query: '.harness/tasks' } as HarnessSourceSettings;
+
+	it('is a label that a person adds and removes: the server omits an empty list', () => {
+		const saved = draft({ sources: [github] });
+		const added = patchSource(saved, 'github', { labels: ['harness'] });
+		expect(changedDocuments(saved, added)).toEqual(['headless']);
+		expect(changedDocuments(saved, patchSource(added, 'github', { labels: undefined }))).toEqual([]);
+	});
+
+	it('is the default folder that goes on and off again', () => {
+		const saved = draft();
+		const on = patchFolder(saved, 0, { enabled: true });
+		expect(changedDocuments(saved, on)).toEqual(['headless']);
+		expect(changedDocuments(saved, patchFolder(on, 0, { enabled: false }))).toEqual([]);
+		// A workspace that holds the default folder as a source has no change either.
+		const held = draft({ sources: [defaultRow] });
+		expect(changedDocuments(held, patchFolder(patchFolder(held, 0, { enabled: true }), 0, { enabled: false }))).toEqual([]);
+	});
+
+	it('is another folder that a person adds and removes', () => {
+		const saved = draft();
+		expect(changedDocuments(saved, removeFolder(addFolder(saved), 1))).toEqual([]);
+	});
+
+	it('is a GitHub repository that a person types and clears', () => {
+		const saved = draft();
+		const typed = patchSource(saved, 'github', { query: 'o' });
+		expect(changedDocuments(saved, typed)).toEqual(['headless']);
+		expect(changedDocuments(saved, patchSource(typed, 'github', { query: '' }))).toEqual([]);
+	});
+
+	it('is the task intake of Jira that goes on and off again with the default search', () => {
+		const saved = draft({ jira });
+		expect(changedDocuments(saved, setJiraIntake(setJiraIntake(saved, true), false))).toEqual([]);
+		// A search that a person wrote stays, so it is a change.
+		const written = patchSource(setJiraIntake(saved, true), 'jira', { query: 'project = DI' });
+		expect(changedDocuments(saved, setJiraIntake(written, false))).toEqual(['headless']);
+	});
+
+	it('keeps the default folder beside another folder, where it is a row of its own', () => {
+		const two = draft({ sources: [defaultRow, { ...defaultRow, enabled: true, query: 'ops/tasks', name: 'ops' }] });
+		expect(toldSources(two)).toHaveLength(2);
+	});
+
+	it('is not sent to the server', () => {
+		const settings = { revision: 1, sources: [], workspaces: [] } as unknown as HarnessSettings;
+		const made = patchSource(patchFolder(setJiraIntake(setJiraIntake(draft({ jira }), true), false), 0, { enabled: true }), 'github', { tokenEnvVar: 'GITHUB_TOKEN' });
+		expect(made.sources.map((item) => item.kind)).toEqual(['jira', 'local', 'github']);
+		expect(withDraftSources(settings, made).sources).toEqual([{ workspaceId: 'ws', kind: 'local', enabled: true, query: '.harness/tasks' }]);
 	});
 });

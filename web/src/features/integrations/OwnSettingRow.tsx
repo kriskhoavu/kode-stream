@@ -15,7 +15,7 @@ export function OwnSettingRow({ name, facts, open, onToggle, children }: {
 			<header className="ig-own-head">
 				<h3>{name}</h3>
 				<div className="ig-own-facts">{facts}</div>
-				<button type="button" className="icon-button ig-fold" aria-expanded={open} aria-controls={fields} aria-label={open ? `Fold ${name}` : `Unfold ${name}`} onClick={onToggle}>
+				<button type="button" className="icon-button ig-fold" aria-expanded={open} aria-controls={open ? fields : undefined} aria-label={open ? `Fold ${name}` : `Unfold ${name}`} onClick={onToggle}>
 					<ChevronDown size={16} aria-hidden="true" />
 				</button>
 			</header>

@@ -54,6 +54,7 @@ export function WorkspacesPage({ workspaces, runtimeContext = openRuntimeContext
   const [activeDetailTab, setActiveDetailTab] = useState<WorkspaceDetailTab>('overview');
   const [collapsedOverviewSections, setCollapsedOverviewSections] = useState<Record<OverviewSectionKey, boolean>>({ general: false, sources: false });
   const [integrationsDirty, setIntegrationsDirty] = useState(false);
+  const [integrationsSaving, setIntegrationsSaving] = useState(false);
   const draft = useWorkspaceRegistrationDraft();
   const { name, setName, registrationMode, setRegistrationMode, path, setPath, remoteUrl, setRemoteUrl, cloneRoot, setCloneRoot, baselineBranch, setBaselineBranch, sources, setSources, jira, setJira, registrationStep, setRegistrationStep, registrationNameEdited, setRegistrationNameEdited } = draft;
   const selectAllRef = useRef<HTMLInputElement | null>(null);
@@ -161,7 +162,8 @@ const busy = pendingOperations.length > 0;
       setRegistrationStep(1);
       setRegistrationNameEdited(false);
       setRegistrationOpen(false);
-      setSelectedWorkspaceId(result.workspace.id);
+      // The new workspace is selected only when that drops no draft of the Integrations tab.
+      if (!integrationsDirty) setSelectedWorkspaceId(result.workspace.id);
       onChanged();
     } catch (err) {
       setNotice({ tone: 'error', title: registrationMode === 'remote_clone' ? 'Remote workspace registration failed' : 'Local workspace registration failed', details: [errorMessage(err)] });
@@ -228,8 +230,9 @@ const busy = pendingOperations.length > 0;
   };
 
 
+  // A save of the Integrations tab sends its documents one after the other. The tab stays until the last one answers.
   const selectWorkspace = (workspaceId: string) => {
-    if (workspaceId === selectedWorkspaceId) return;
+    if (workspaceId === selectedWorkspaceId || integrationsSaving) return;
     if (!confirmLeave()) return;
     discardEdit();
     setSelectedWorkspaceId(workspaceId);
@@ -237,7 +240,7 @@ const busy = pendingOperations.length > 0;
   };
 
   const selectDetailTab = (tab: WorkspaceDetailTab) => {
-    if (tab === activeDetailTab) return;
+    if (tab === activeDetailTab || integrationsSaving) return;
     if (!confirmLeave()) return;
     discardEdit();
     setActiveDetailTab(tab);
@@ -589,7 +592,7 @@ const busy = pendingOperations.length > 0;
                   <WorkspaceHealthPanel workspaceId={repo.id} embedded />
                 </section>}
 
-                {activeDetailTab === 'integrations' && <IntegrationsTab key={`${repo.id}:${settingsImports}`} workspace={repo} onWorkspaceSaved={onChanged} onDirtyChange={setIntegrationsDirty} />}
+                {activeDetailTab === 'integrations' && <IntegrationsTab key={`${repo.id}:${settingsImports}`} workspace={repo} onWorkspaceSaved={onChanged} onDirtyChange={setIntegrationsDirty} onSavingChange={setIntegrationsSaving} />}
 
                 {activeDetailTab === 'agents' && <WorkspaceOwnSettings key={`${repo.id}:${settingsImports}`} workspace={repo} />}
 

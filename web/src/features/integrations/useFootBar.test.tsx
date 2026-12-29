@@ -55,6 +55,14 @@ describe('a bar at the foot of the window', () => {
 		expect(view.getByTestId('panel').style.getPropertyValue('--ig-savebar-room')).toBe('52px');
 	});
 
+	it('keeps its height clear when the page scrolls to a control that takes the focus, so a menu does not open under it', () => {
+		stubLayout({ left: 300, width: 900 }, 52);
+		const view = render(<Harness shown />);
+		expect(document.documentElement.style.scrollPaddingBottom).toBe('52px');
+		view.rerender(<Harness shown={false} />);
+		expect(document.documentElement.style.scrollPaddingBottom).toBe('');
+	});
+
 	it('follows the panel and the window with one observer and one listener', () => {
 		const rect = stubLayout({ left: 300, width: 900 }, 52);
 		const listen = vi.spyOn(window, 'addEventListener');

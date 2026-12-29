@@ -5,7 +5,7 @@ import { workspaceSources } from '../../lib/sources';
 import { useToast } from '../../components/Toasts';
 import type { HarnessClient } from '../harness/harnessClient';
 import { normalizeKnowledgeSettings, workspaceInputWithSources } from '../workspaces/workspaceDraft';
-import { changedDocuments, draftOf, notSaved, rebased, withDraftSources, type IntegrationsDraft, type SavedDocument } from './integrationsDraft';
+import { changedDocuments, draftOf, notSaved, notSent, rebased, withDraftSources, type IntegrationsDraft, type SavedDocument } from './integrationsDraft';
 
 interface Held {
 	/** The settings of Headless as the tab read them. Absent: they could not be read, and the tab shows no task intake. */
@@ -71,6 +71,12 @@ export function useIntegrations({ workspace, client, onWorkspaceSaved, onHeadles
 		setHeld((current) => current && { ...current, ...rebased(current.saved, current.draft, latest.current) });
 	}, [workspaceSettings]);
 
+	const dirty = Boolean(held && changedDocuments(held.saved, held.draft).length);
+	// A failure is about a draft. When the draft is what is saved again, nothing is left to save or to undo.
+	useEffect(() => {
+		if (!dirty) setFailure(undefined);
+	}, [dirty]);
+
 	const update = (change: (draft: IntegrationsDraft) => IntegrationsDraft) => {
 		setNotice('');
 		setHeld((current) => current && { ...current, draft: change(current.draft) });
@@ -118,7 +124,7 @@ export function useIntegrations({ workspace, client, onWorkspaceSaved, onHeadles
 			toast({ tone: 'success', title: 'Integrations saved.' });
 		} catch (caught) {
 			if (part === 'headless' && oldRevision(caught)) await readAgain();
-			else setFailure({ part: notSaved(part, held.saved, draft), message: refusal(caught, 'The server did not answer.') });
+			else setFailure({ part: notSaved(part, held.saved, draft), message: [refusal(caught, 'The server did not answer.'), notSent(part, held.saved, draft)].filter(Boolean).join(' ') });
 		} finally {
 			setSaving(false);
 		}
@@ -131,9 +137,9 @@ export function useIntegrations({ workspace, client, onWorkspaceSaved, onHeadles
 		headless: Boolean(held?.settings),
 		headlessError,
 		readHeadless: () => setReads((count) => count + 1),
-		dirty: Boolean(held && changedDocuments(held.saved, held.draft).length),
+		dirty,
 		saving,
-		failure,
+		failure: dirty ? failure : undefined,
 		notice,
 		update,
 		undo,

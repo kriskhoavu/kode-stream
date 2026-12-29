@@ -37,6 +37,28 @@ describe('TagsField', () => {
 		expect(onChange).toHaveBeenCalledWith(['Ready']);
 	});
 
+	it('ignores a Backspace that a person holds, so the tags do not all go', () => {
+		const { onChange, field } = setup(['Ready', 'Next']);
+		fireEvent.keyDown(field, { key: 'Backspace', repeat: true });
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('leaves Enter to the input method while a person composes', () => {
+		const { onChange, field } = setup(['Ready']);
+		fireEvent.change(field, { target: { value: 'じゅんび' } });
+		fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
+		expect(onChange).not.toHaveBeenCalled();
+		expect(field).toHaveValue('じゅんび');
+	});
+
+	it('moves the focus to the field when a tag is removed, because its button goes with it', () => {
+		setup(['Ready', 'Next']);
+		const button = screen.getByRole('button', { name: 'Remove Ready' });
+		button.focus();
+		fireEvent.click(button);
+		expect(screen.getByRole('textbox', { name: 'Add a status' })).toHaveFocus();
+	});
+
 	it('gives each tag a button with its name, and names the group', () => {
 		const { onChange } = setup(['Ready', 'Next']);
 		expect(screen.getByRole('group', { name: 'Ready statuses' })).toBeInTheDocument();

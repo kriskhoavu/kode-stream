@@ -9,7 +9,7 @@ export interface MenuAction {
 	onSelect: () => void;
 }
 
-/** The actions that remove something stand behind one button. The menu closes on Escape and on a click outside. */
+/** The actions that remove something stand behind one button. The menu closes on Escape, on Tab and on a click outside. */
 export function MoreMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
 	const [open, setOpen] = useState(false);
 	const trigger = useRef<HTMLButtonElement | null>(null);
@@ -31,7 +31,7 @@ export function MoreMenu({ label, actions }: { label: string; actions: MenuActio
 				<MoreHorizontal size={16} aria-hidden="true" />
 			</button>
 			{open && (
-				<div ref={menu} className="ig-menu-pop" role="menu" aria-label={label}>
+				<div ref={menu} className="ig-menu-pop" role="menu" aria-label={label} onKeyDown={(event) => { if (event.key === 'Tab') close(); }}>
 					{actions.map((action) => (
 						<button key={action.label} type="button" role="menuitem" className={action.danger ? 'danger' : undefined} disabled={action.disabled} onClick={() => { close(); action.onSelect(); }}>{action.label}</button>
 					))}

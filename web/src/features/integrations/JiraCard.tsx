@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { HarnessSourceSettings } from '../../lib/types';
 import { JiraConnectionInputs } from '../workspaces/JiraConnectionInputs';
@@ -8,6 +8,7 @@ import { lastLook } from './lastLook';
 import { Part, SystemCard } from './SystemCard';
 import { Switch } from './Switch';
 import { TagsField } from './TagsField';
+import { useFocusAfter } from './useFocusAfter';
 
 type Change = (change: (draft: IntegrationsDraft) => IntegrationsDraft) => void;
 
@@ -25,16 +26,21 @@ export function JiraCard({ card, workspaceId, intake, open, now, onToggle, onCha
 	onChange: Change;
 }) {
 	const [editing, setEditing] = useState(false);
+	const baseUrl = useRef<HTMLInputElement>(null);
+	const edit = useRef<HTMLButtonElement>(null);
+	const focusAfter = useFocusAfter();
 	const { connection, connected } = card;
+	// A disconnect also turns the task intake off. Without the settings of Headless the tab cannot, so it does not offer the action.
+	const disconnect = { label: 'Disconnect Jira', danger: true, onSelect: () => { setEditing(false); onChange(disconnectJira); } };
 
 	return (
 		<SystemCard system="jira" name="Jira" mark="Ji" state={cardState(card)} open={open} onToggle={onToggle}
 			facts={connection && connected ? `${connection.projectKey} · ${deployment[connection.deploymentType]}` : 'Tickets on items, and tickets as tasks'}
-			actions={connection ? [{ label: 'Disconnect Jira', danger: true, onSelect: () => { setEditing(false); onChange(disconnectJira); } }] : []}>
+			actions={connection && intake ? [disconnect] : []}>
 			<Part name="Connection" says="How Kode Stream reaches Jira.">
 				{!connection && <div className="ig-line">
 					<span className="ig-muted ig-grow">A site, a project key and the name of the setting that holds the token.</span>
-					<button type="button" className="primary" onClick={() => { setEditing(true); onChange((draft) => ({ ...draft, jira: emptyJiraConnection() })); }}>Connect Jira</button>
+					<button type="button" className="primary" onClick={() => { setEditing(true); onChange((draft) => ({ ...draft, jira: emptyJiraConnection() })); focusAfter(() => baseUrl.current); }}>Connect Jira</button>
 				</div>}
 				{connection && connected && !editing && <div className="ig-line">
 					<dl className="ig-facts ig-grow">
@@ -42,12 +48,13 @@ export function JiraCard({ card, workspaceId, intake, open, now, onToggle, onCha
 						<div><dt>Project</dt><dd>{connection.projectKey}</dd></div>
 						<div><dt>Token setting</dt><dd>{connection.tokenEnvVar}</dd></div>
 					</dl>
-					<button type="button" className="secondary" aria-label="Edit the connection of Jira" onClick={() => setEditing(true)}>Edit</button>
+					<button ref={edit} type="button" className="secondary" aria-label="Edit the connection of Jira" onClick={() => { setEditing(true); focusAfter(() => baseUrl.current); }}>Edit</button>
 				</div>}
 				{connection && (editing || !connected) && <div className="ig-connection jira-connection-fields">
-					<JiraConnectionInputs value={connection} workspaceId={workspaceId} onChange={(jira) => onChange((draft) => ({ ...draft, jira }))} />
-					{connected && <div className="ig-line"><span className="ig-grow" /><button type="button" className="secondary" onClick={() => setEditing(false)}>Done</button></div>}
+					<JiraConnectionInputs value={connection} workspaceId={workspaceId} baseUrlRef={baseUrl} onChange={(jira) => onChange((draft) => ({ ...draft, jira }))} />
+					{connected && <div className="ig-line"><span className="ig-grow" /><button type="button" className="secondary" onClick={() => { setEditing(false); focusAfter(() => edit.current); }}>Done</button></div>}
 				</div>}
+				{connection && !intake && <p className="ig-muted ig-help">Jira cannot be disconnected now. A disconnect also turns the task intake off, and the settings of Headless could not be read.</p>}
 			</Part>
 			<Part name="Tickets" says="What an item shows.">
 				{connected

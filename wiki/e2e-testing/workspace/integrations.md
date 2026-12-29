@@ -47,18 +47,18 @@ Stop at the first failed assertion of a save.
 
 ## Turn It Off And Save
 <!-- chunkId: e2e-testing-workspace-integrations-off -->
-<!-- keywords: switch off, kept folder, leave with changes, confirm -->
+<!-- keywords: switch off, default folder, leave with changes, confirm -->
 
 1. Turn **Find tasks in a folder** off. Assert the state is **Off** and the first line reads "nowhere yet. Connect a system, or turn on a local folder."
 2. Choose the tab **Overview**. Assert the browser asks "Discard unsaved workspace changes?" Dismiss the question. Assert the tab **Integrations** is still selected and the bar still reads "Changes not saved".
 3. Choose **Save**. Assert the notification reads "Integrations saved."
 4. Reload the page and open the tab again. Assert the Local folder card is folded with the state **Off**.
-5. Choose **Unfold Local folder**. Assert the row still names the folder `.harness/tasks`, because off keeps the source.
+5. Choose **Unfold Local folder**. Assert the row names the folder `.harness/tasks`: the save keeps no source for the default folder that is off, and the card shows that folder for a workspace with none.
 
 ## Cleanup, Evidence, And Limits
 <!-- chunkId: e2e-testing-workspace-integrations-cleanup -->
 <!-- keywords: cleanup, evidence, result, coverage limit -->
 
-Capture the tab before the first change, with the bar, after each save and after each reload. The journey leaves `sandbox` with one local source that is off. Restore the disposable workspace through its normal cleanup and stop only processes this run started. Record passed, failed, blocked and not-run sections in the ticket-local result.
+Capture the tab before the first change, with the bar, after each save and after each reload. The journey leaves `sandbox` with no source. Restore the disposable workspace through its normal cleanup and stop only processes this run started. Record passed, failed, blocked and not-run sections in the ticket-local result.
 
 The journey does not cover a connection of Jira, the task intake of Jira or of a repository, a second folder, **Clear the Task Queue**, the rows **Knowledge** and **Runtime and verification**, or a save that a server refuses. The unit tests of the tab cover those rules.

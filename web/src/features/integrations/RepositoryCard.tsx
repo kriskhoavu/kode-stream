@@ -41,7 +41,7 @@ export function RepositoryCard({ card, open, now, onToggle, onChange }: {
 				</div>
 				{source && on && <>
 					{source.lastError && <p className="ig-alert" role="alert">{source.lastError}</p>}
-					{picksByLabels(system) && <TagsField label="Labels to pick up" addLabel="Add a label" placeholder="Add a label, then Enter" values={source.labels ?? []} onChange={(labels) => patch({ labels })} />}
+					{picksByLabels(system) && <TagsField label="Labels to pick up" addLabel="Add a label" placeholder="Add a label, then Enter" values={source.labels ?? []} onChange={(labels) => patch({ labels: labels.length ? labels : undefined })} />}
 				</>}
 			</Part>
 		</SystemCard>

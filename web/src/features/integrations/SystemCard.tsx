@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { CardState, SystemId } from './integrationsDraft';
 import { MoreMenu, type MenuAction } from './MoreMenu';
@@ -21,14 +21,17 @@ export function SystemCard({ system, name, mark, facts, state, open, onToggle, a
 	children: ReactNode;
 }) {
 	const parts = useId();
+	const fold = useRef<HTMLButtonElement>(null);
+	// An action of a card removes something, and its menu can go with it. Focus then moves to the fold button of the card, not to the page.
+	const acted = actions.map((action) => ({ ...action, onSelect: () => { action.onSelect(); fold.current?.focus(); } }));
 	return (
 		<article className="ig-card" id={cardId(system)} data-state={state}>
 			<header className="ig-card-head">
 				<span className="ig-card-mark" aria-hidden="true">{mark}</span>
 				<div className="ig-card-name"><h3>{name}</h3><span>{facts}</span></div>
 				<span className="ig-pill">{stateLabels[state]}</span>
-				{actions.length > 0 && <MoreMenu label={`More for ${name}`} actions={actions} />}
-				<button id={foldId(system)} type="button" className="icon-button ig-fold" aria-expanded={open} aria-controls={parts} aria-label={open ? `Fold ${name}` : `Unfold ${name}`} onClick={onToggle}>
+				{acted.length > 0 && <MoreMenu label={`More for ${name}`} actions={acted} />}
+				<button ref={fold} id={foldId(system)} type="button" className="icon-button ig-fold" aria-expanded={open} aria-controls={open ? parts : undefined} aria-label={open ? `Fold ${name}` : `Unfold ${name}`} onClick={onToggle}>
 					<ChevronDown size={16} aria-hidden="true" />
 				</button>
 			</header>

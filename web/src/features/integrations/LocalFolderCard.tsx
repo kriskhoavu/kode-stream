@@ -1,10 +1,11 @@
-import { useId } from 'react';
+import { useId, useRef, type Ref } from 'react';
 import { Folder, Plus, Trash2 } from 'lucide-react';
 import type { HarnessSourceSettings } from '../../lib/types';
 import { addFolder, cardState, folderNameProblem, patchFolder, removeFolder, type IntegrationsDraft, type SystemCard as Card } from './integrationsDraft';
 import { lastLook } from './lastLook';
 import { Part, SystemCard } from './SystemCard';
 import { Switch } from './Switch';
+import { useFocusAfter } from './useFocusAfter';
 
 type Change = (change: (draft: IntegrationsDraft) => IntegrationsDraft) => void;
 
@@ -17,6 +18,13 @@ export function LocalFolderCard({ card, open, now, onToggle, onChange }: {
 	onChange: Change;
 }) {
 	const { folders } = card;
+	const switches = useRef<(HTMLInputElement | null)[]>([]);
+	const focusAfter = useFocusAfter();
+	// The button that removes a row goes with it. Focus moves to the switch of the row that takes its place, or of the last row.
+	const remove = (index: number) => {
+		onChange((draft) => removeFolder(draft, index));
+		focusAfter(() => switches.current[Math.min(index, folders.length - 2)]);
+	};
 	const failed = folders.find((folder) => folder.enabled && folder.lastError);
 	const on = folders.filter((folder) => folder.enabled).length;
 	return (
@@ -26,7 +34,8 @@ export function LocalFolderCard({ card, open, now, onToggle, onChange }: {
 				{failed && <p className="ig-alert" role="alert">{failed.lastError}</p>}
 				{folders.map((folder, index) => (
 					<FolderRow key={index} folder={folder} problem={folderNameProblem(folders, index)} removable={folders.length > 1} now={now}
-						onChange={(patch) => onChange((draft) => patchFolder(draft, index, patch))} onRemove={() => onChange((draft) => removeFolder(draft, index))} />
+						switchRef={(element) => { switches.current[index] = element; }}
+						onChange={(patch) => onChange((draft) => patchFolder(draft, index, patch))} onRemove={() => remove(index)} />
 				))}
 				<p className="ig-muted ig-help">One Markdown file for each task. Its file name is the key, and its first heading is the title. A folder with a name starts each key with that name and a dot. Hand-off pushes the branch and opens no pull request.</p>
 				<div><button type="button" className="ghost" onClick={() => onChange(addFolder)}><Plus size={15} aria-hidden="true" /> Add another folder</button></div>
@@ -35,13 +44,13 @@ export function LocalFolderCard({ card, open, now, onToggle, onChange }: {
 	);
 }
 
-function FolderRow({ folder, problem, removable, now, onChange, onRemove }: { folder: HarnessSourceSettings; problem: string; removable: boolean; now: number; onChange: (patch: Partial<HarnessSourceSettings>) => void; onRemove: () => void }) {
+function FolderRow({ folder, problem, removable, now, switchRef, onChange, onRemove }: { folder: HarnessSourceSettings; problem: string; removable: boolean; now: number; switchRef: Ref<HTMLInputElement>; onChange: (patch: Partial<HarnessSourceSettings>) => void; onRemove: () => void }) {
 	const facts = useId();
 	const shown = folder.name ? `${folder.query} (${folder.name})` : folder.query;
 	return (
 		<div className="ig-folder">
 			<div className="ig-line">
-				<span className="ig-grow"><Switch label="Find tasks in a folder" checked={folder.enabled} describedBy={facts} onChange={(enabled) => onChange({ enabled })} /></span>
+				<span className="ig-grow"><Switch label="Find tasks in a folder" checked={folder.enabled} describedBy={facts} inputRef={switchRef} onChange={(enabled) => onChange({ enabled })} /></span>
 				<span id={facts} className="ig-muted"><span className="sr-only">{shown}. </span>{folder.enabled ? lastLook(folder, now) : ''}</span>
 				{removable && <button type="button" className="icon-button" aria-label={`Remove the folder ${shown}`} onClick={onRemove}><Trash2 size={15} aria-hidden="true" /></button>}
 			</div>

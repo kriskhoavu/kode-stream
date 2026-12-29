@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../shared/api';
 import { WorkspacesPage } from '../../pages/WorkspacesPage';
 
 vi.mock('../../shared/api', () => ({
-  api: { systemConfigPaths: vi.fn(), workspaceHealth: vi.fn() },
+  api: { systemConfigPaths: vi.fn(), workspaceHealth: vi.fn(), updateWorkspace: vi.fn(), createWorkspace: vi.fn() },
   ApiError: class ApiError extends Error { recoveryHint?: string }
 }));
 
@@ -136,6 +136,58 @@ describe('workspace detail settings', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Overview' }));
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps the tab in place while its save runs, so no call goes on behind a person who left', async () => {
+    vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
+    let answer: (value: typeof workspace) => void = () => undefined;
+    vi.mocked(api.updateWorkspace).mockImplementation(() => new Promise((resolve) => { answer = resolve as typeof answer; }));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Integrations' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit the connection of Jira' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Jira project key' }), { target: { value: 'OPS' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('button', { name: 'Saving…' });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByRole('tab', { name: 'Integrations' })).toHaveAttribute('aria-selected', 'true');
+
+    answer({ ...workspace, jira: { ...workspace.jira, projectKey: 'OPS' } });
+    await waitFor(() => expect(screen.queryByText('Changes not saved')).not.toBeInTheDocument());
+    // The page learns that the save ended one render after the bar goes, so the click is tried until the tab lets go.
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+      expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    });
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('keeps the selection and the draft of the Integrations tab when a person registers another workspace', async () => {
+    vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
+    const added = { ...workspace, id: 'workspace-2', name: 'new-repo', path: '/repos/new-repo', jira: undefined };
+    vi.mocked(api.createWorkspace).mockResolvedValue({ workspace: added, operationLog: '' } as never);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { rerender } = render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Integrations' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit the connection of Jira' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Jira project key' }), { target: { value: 'OPS' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add workspace' }));
+    fireEvent.change(screen.getByLabelText('Local Path'), { target: { value: '/repos/new-repo' } });
+    fireEvent.click(screen.getByRole('button', { name: /Next: Jira/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Register workspace' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add workspace' })).not.toBeInTheDocument());
+    rerender(<WorkspacesPage workspaces={[workspace, added]} onChanged={vi.fn()} />);
+
+    // No question was asked, so the draft must still be there.
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByRole('tab', { name: 'Integrations' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('textbox', { name: 'Jira project key' })).toHaveValue('OPS');
+    expect(screen.getByText('Changes not saved')).toBeInTheDocument();
   });
 
   it('shows runtime and verification tabs with automation settings grouped under verification', async () => {

@@ -40,7 +40,7 @@ export function TaskSummary({ sources, now, workspaceId, workspaceName, client, 
 
 	return (
 		<div className="ig-summary">
-			<div className="ig-summary-sources" role="status">
+			<div className="ig-summary-sources">
 				<strong>Tasks come from</strong>
 				{sources.length === 0 && <span className="ig-muted">nowhere yet. Connect a system, or turn on a local folder.</span>}
 				{sources.map(({ system, source }, index) => (

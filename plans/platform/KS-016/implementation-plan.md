@@ -66,7 +66,7 @@ Knowledge and Runtime stand in the group **This workspace** and keep the editor 
       button, with the question that it asks today (`web/src/features/harness/HarnessSettings.tsx:297`).
 - [x] `SaveBar.tsx`: "Changes not saved", **Undo changes** and **Save**, at the foot of the window while a draft
       differs from what is saved or a save failed. It names the part that a failed save left.
-- [x] `IntegrationsTab.tsx` draws the tab, and `WorkspacesPage.tsx:591` renders it. The page asks before a person
+- [x] `IntegrationsTab.tsx` draws the tab, and `WorkspacesPage.tsx:595` renders it. The page asks before a person
       leaves the tab with changes.
 - [x] Removed: the Jira card of `WorkspaceIntegrations`, `WorkspaceTaskSources`, `SourceRow`, `ReadyCheckFields`,
       the part `sources` of `HarnessSettings` with its state for the list **Look in**, and the edit section `jira`.
@@ -105,7 +105,7 @@ Knowledge and Runtime unfold in place and join the save bar. No editor replaces 
       Runtime (`web/src/features/workspaces/useWorkspaceEdit.ts:64`), then the settings of Headless.
 - [x] Removed: the edit sections `knowledge` and `runtime`, `isIntegrationEditSection`, `integrationSaveLabel`, what
       is left of `WorkspaceIntegrations`, and the **Back** button that the tab shows for them
-      (`web/src/pages/WorkspacesPage.tsx:559`).
+      (`web/src/pages/WorkspacesPage.tsx:562`).
 - [x] Tests: a row unfolds, a change of each row shows the bar, and a save that stops at Runtime names it.
 
 ### Verification
