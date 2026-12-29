@@ -113,7 +113,7 @@ A gate can be decided on the Workstream board, in a chat that holds the task, or
 
 [live] On a server with sign-in, an agent run whose output shows a refused credential stops its profile, not its engine: a run on another profile of the same engine still starts. No run starts on that profile until a restart, and the chat bot receives `engine.unavailable`. A server nobody signs in to stops nothing. Evidence: `internal/harness/credentials.go:160`.
 
-[live] Settings list every profile of the catalog with its engine, its billing, its state and the fields the providers file gives, never a value. A role's editor offers the profiles of its engine. Evidence: `web/src/features/harness/HarnessSettings.tsx:160`.
+[live] Settings list every profile of the catalog with its engine, its billing, its state and the fields the providers file gives, never a value. A role's editor offers the profiles of its engine. Evidence: `web/src/features/harness/HarnessSettings.tsx:109`.
 
 ## What It Will Not Do
 <!-- chunkId: platform-harness-boundaries -->

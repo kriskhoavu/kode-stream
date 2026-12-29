@@ -85,7 +85,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - A `blocked` report blocks the run with its summary. So does `needs_info`.
 - The readiness check adds nothing to a brief, and no `clarify` gate opens.
 
-[live] Clarify gate: a Jira source's `checkReady` (absent means off) and `readyStatuses` (empty means `READY`, any case) appear under Integrations as "Start ready tickets on their own" and "Ready statuses". Evidence: `internal/harness/clarify.go:12`, `internal/harness/domain/settings.go:44`, `web/src/features/harness/settingsSources.tsx:62`.
+[live] Clarify gate: a Jira source's `checkReady` (absent means off) and `readyStatuses` (empty means `READY`, any case) appear in the Jira card of a workspace's **Integrations** tab, under **Task intake**, as "Start ready tickets on their own" and "Ready statuses". Evidence: `internal/harness/clarify.go:12`, `internal/harness/domain/settings.go:44`, `web/src/features/integrations/JiraCard.tsx:76`.
 
 - A ticket in a ready status starts on its own, whatever Auto-start says.
 - The rest of this list needs the question gate on.

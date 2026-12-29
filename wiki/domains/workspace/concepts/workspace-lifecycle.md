@@ -2,8 +2,8 @@
 slug: workspace-lifecycle
 title: Workspace Lifecycle And Safe Changes
 pageType: CONCEPT
-topics: workspace registration, import, source structure, editing, git, safety
-summary: Workspaces enter Kode Stream through local registration, managed cloning, or import, then expose guarded content and Git changes against the current checkout.
+topics: workspace registration, import, source structure, integrations, git, safety
+summary: Workspaces enter Kode Stream through local registration, managed cloning, or import, name the systems they connect to on the Integrations tab, then expose guarded content and Git changes against the current checkout.
 sourceRef: |
   PM-001 (plan retired) | Read-only workspace model
   PM-002 (plan retired) | Guarded editing and Git operations
@@ -13,7 +13,13 @@ sourceRef: |
   PM-024 (plan retired) | Existing workspace import
   PM-044 (plan retired) | Sources say where they show
   KS-011 (plan retired) | A chat belongs to at most one workspace
-lastVerified: 2026-12-22
+  KS-016 plan | A system is one card
+  KS-016 plan | The states of a card follow from the two documents
+  KS-016 plan | Task intake shows its main setting
+  KS-016 plan | The first line names where tasks come from
+  KS-016 plan | The workspace's own settings are rows
+  KS-016 plan | One bar saves the tab
+lastVerified: 2026-12-29
 ---
 
 # Workspace Lifecycle And Safe Changes
@@ -26,7 +32,7 @@ lastVerified: 2026-12-22
 
 Registering, importing and removing a workspace need the `workspace_registration` capability. A server with sign-in turns it off. Its workspaces come from the workspaces file, and an admin adds more from the allowed remotes. See [[platform-sign-in-reference]].
 
-[live] **Add workspace** on the Workspaces page is one form on every server. Where people register, it takes a local path, a Git URL or a registry file to import. On a server with sign-in an admin gives a Git URL of the allowed remotes, the other two choices are off, and the server clones and hosts the workspace. The form's second step connects Jira: a whole connection where people register, and a Jira integration of the server with a project key on a server with sign-in. Evidence: `web/src/pages/WorkspacesPage.tsx:76`, `web/src/pages/WorkspacesPage.tsx:331`, `web/src/features/workspaces/HostedWorkspaces.tsx:67`.
+[live] **Add workspace** on the Workspaces page is one form on every server. Where people register, it takes a local path, a Git URL or a registry file to import. On a server with sign-in an admin gives a Git URL of the allowed remotes, the other two choices are off, and the server clones and hosts the workspace. The form's second step connects Jira: a whole connection where people register, and a Jira integration of the server with a project key on a server with sign-in. Evidence: `web/src/pages/WorkspacesPage.tsx:78`, `web/src/pages/WorkspacesPage.tsx:335`, `web/src/features/workspaces/HostedWorkspaces.tsx:67`.
 
 A managed clone records its origin and managed root, so removal can tell Kode Stream's clone from a user's checkout. Import starts with a preview of candidates, duplicates and invalid records. A person then picks which to register.
 
@@ -40,7 +46,48 @@ A managed clone records its origin and managed root, so removal can tell Kode St
 
 The accepted settings say where items are found and how new item paths and fields are made. They are configuration, not a copy of repository content.
 
-[live] Each source says where it shows: Workstream, Knowledge or both, set by its **Shown in** ticks on the workspace page. A source without a choice takes a default: `plans` shows in Workstream, `wiki` in Knowledge, any other folder in both. The board scans only Workstream sources, and Knowledge reads only Knowledge sources. Evidence: `internal/common/models/workspace_source.go:45`, `internal/knowledge/detector.go:55`, `internal/workspace/workspace_file_service.go:294`, `web/src/features/workspaces/WorkspaceDetailSections.tsx:65`.
+[live] Each source says where it shows: Workstream, Knowledge or both, set by its **Shown in** ticks on the workspace page. A source without a choice takes a default: `plans` shows in Workstream, `wiki` in Knowledge, any other folder in both. The board scans only Workstream sources, and Knowledge reads only Knowledge sources. Evidence: `internal/common/models/workspace_source.go:45`, `internal/knowledge/detector.go:55`, `internal/workspace/workspace_file_service.go:294`, `web/src/features/workspaces/WorkspaceDetailSections.tsx:63`.
+
+## The Integrations Tab
+<!-- chunkId: workspace-lifecycle-integrations-tab -->
+<!-- keywords: system card, jira, local folder, task intake, save bar -->
+
+[live] The **Integrations** tab of a workspace's page answers three questions: what Kode Stream connects to, what it does with each system, and where the tasks of the workspace come from. It edits three documents: the workspace's settings (the connection of Jira and Knowledge), the workspace's Runtime, and this workspace's sources in the settings of Headless. Evidence: `web/src/features/integrations/IntegrationsTab.tsx:17`, `web/src/features/integrations/integrationsDraft.ts:42`, `web/src/pages/WorkspacesPage.tsx:592`.
+
+[live] The group **Systems** has one card for each system: Jira, GitHub and Local folder. Bitbucket has a card only where a Bitbucket source exists, because the browser cannot add one. A card names its parts, and each part says in one line what it is. Evidence: `web/src/features/integrations/integrationsDraft.ts:56`, `web/src/features/integrations/SystemCard.tsx:41`.
+
+| Card         | Parts                            | States                                    |
+|--------------|----------------------------------|-------------------------------------------|
+| Jira         | Connection, Tickets, Task intake | Connected, Not connected, Needs attention |
+| GitHub       | Connection, Task intake          | Connected, Not connected, Needs attention |
+| Bitbucket    | Connection, Task intake          | Connected, Not connected, Needs attention |
+| Local folder | Task intake                      | On, Off, Needs attention                  |
+
+[live] Jira is connected when it has a site and a project key, and a repository is connected when it names a repository. Local folder is on when a folder is on. A card needs attention when the last look of a source that is on failed. When the tab opens, the Jira card is unfolded, and another card is unfolded when it is connected or on. Evidence: `web/src/features/integrations/integrationsDraft.ts:51`, `web/src/features/integrations/integrationsDraft.ts:69`, `web/src/features/integrations/integrationsDraft.ts:80`, `web/src/features/integrations/SystemCard.tsx:6`.
+
+[live] **Task intake** is one switch for each source. Evidence: `web/src/features/integrations/JiraCard.tsx:70`, `web/src/features/integrations/RepositoryCard.tsx:39`, `web/src/features/integrations/LocalFolderCard.tsx:44`.
+
+- **Find tasks in Jira** and the switch of a repository are locked until the system is connected. The first turn of the Jira switch makes the source with the default search of the project. Off keeps the source, so its search and its ready rule stay. Evidence: `web/src/features/integrations/integrationsDraft.ts:129`.
+- **Disconnect Jira** removes the connection and turns the task intake off. **Disconnect GitHub** and **Disconnect Bitbucket** remove the source. These actions stand behind the "more" button of the card. Evidence: `web/src/features/integrations/integrationsDraft.ts:136`, `web/src/features/integrations/integrationsDraft.ts:148`.
+- Each local folder is a row with its own switch, its folder and its name. A workspace with no folder shows the default folder `.harness/tasks`, off. Only one folder may have an empty name. Evidence: `web/src/features/integrations/integrationsDraft.ts:157`, `web/src/features/integrations/integrationsDraft.ts:190`.
+- The ready statuses of Jira and the labels of GitHub are tags: Enter adds one, and Backspace in an empty field removes the last. Evidence: `web/src/features/integrations/TagsField.tsx:5`.
+- The task intake of Bitbucket is its switch alone. The server keeps no labels for a Bitbucket source, so the card shows no field for them. Evidence: `web/src/features/integrations/integrationsDraft.ts:153`, `internal/harness/dashboard_settings.go:95`.
+
+[live] The first line of the tab reads "Tasks come from" and names each source that is on, with its last look. A name moves to its card. With no source on, the line reads "nowhere yet. Connect a system, or turn on a local folder." **Clear the Task Queue** stands on this line, behind a "more" button, and asks before it clears the queue of the workspace. Evidence: `web/src/features/integrations/integrationsDraft.ts:86`, `web/src/features/integrations/TaskSummary.tsx:45`, `web/src/features/integrations/TaskSummary.tsx:54`.
+
+[live] The group **This workspace** holds the settings that connect to nothing: **Knowledge** and **Runtime and verification**. Each is a row that unfolds its fields in place. Evidence: `web/src/features/integrations/OwnSettings.tsx:9`, `web/src/features/integrations/OwnSettingRow.tsx:5`.
+
+[live] One bar saves the tab. Any change shows it with "Changes not saved", **Undo changes** and **Save**. Evidence: `web/src/features/integrations/SaveBar.tsx:9`.
+
+[live] The bar stays at the foot of the window, in line with the tab, while a draft differs from what is saved or a save failed. The tab keeps free room at its foot for the height of the bar, so the bar covers nothing. The bar comes after the tab's content in the focus order, and it stands under every overlay and notification. Evidence: `web/src/features/integrations/useFootBar.ts:16`, `web/src/features/integrations/integrations.css:520`.
+
+- **Save** sends only the documents that changed, in this order: the workspace's settings, Runtime, the settings of Headless. A connection is saved before the source that needs it. Evidence: `web/src/features/integrations/integrationsDraft.ts:91`, `web/src/features/integrations/useIntegrations.ts:103`.
+- When a call fails, the bar names the part that was not saved and keeps its changes. The parts before it are saved. Evidence: `web/src/features/integrations/integrationsDraft.ts:100`.
+- When the settings of Headless changed elsewhere since the tab read them, the tab reads them again, says so, and asks for the change again. Evidence: `web/src/features/integrations/useIntegrations.ts:120`.
+- A server whose settings of Headless cannot be read shows the Jira card and the group **This workspace** alone, with **Try again**. Evidence: `web/src/features/integrations/IntegrationsTab.tsx:75`.
+- The page asks before a person leaves the tab, or the workspace, with changes. Evidence: `web/src/pages/WorkspacesPage.tsx:100`.
+
+The tab calls the routes that the workspace's settings, Runtime and the settings of Headless have, so the server decides who may save, and the bar shows a refusal. See [[platform-sign-in-reference]]. The sources themselves are described in [[platform-harness-reference]].
 
 ## Changes Stay Attached To The Checkout
 <!-- chunkId: workspace-lifecycle-safe-changes -->

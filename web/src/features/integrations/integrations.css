@@ -1,0 +1,585 @@
+/* The Integrations tab of a workspace. Every colour is a role token of styles/app.css. */
+
+.ig-tab {
+	display: grid;
+	gap: 0;
+	/* Free room for the save bar while it shows, so the bar covers no part of the tab. */
+	padding-bottom: var(--ig-savebar-room, 0);
+	container: integrations / inline-size;
+}
+
+.ig-body {
+	display: grid;
+	gap: 10px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.ig-loading {
+	margin: 0;
+	color: var(--muted);
+}
+
+.ig-muted {
+	color: var(--muted);
+}
+
+.ig-mono {
+	font-family: var(--font-label);
+	font-size: 12.5px;
+}
+
+.ig-grow {
+	margin-right: auto;
+}
+
+.ig-ok {
+	flex: none;
+	color: var(--success);
+}
+
+.ig-link {
+	border: 0;
+	padding: 0;
+	background: transparent;
+	color: var(--accent-text);
+	font-weight: 600;
+	text-decoration: underline;
+}
+
+.ig-alert {
+	margin: 0;
+	padding: 8px 12px;
+	border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line));
+	border-radius: calc(8px * var(--radius-scale));
+	background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+	color: var(--text);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+
+/* What the tab answers first: where this workspace's tasks come from. */
+.ig-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+	padding: 8px 8px 8px 12px;
+	border: 1px solid var(--line);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface-2);
+}
+
+.ig-summary-sources {
+	display: flex;
+	flex: 1 1 240px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+	min-width: 0;
+}
+
+.ig-summary .ig-alert {
+	flex-basis: 100%;
+}
+
+.ig-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 28px;
+	padding: 0 10px;
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--text);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.ig-chip:hover {
+	border-color: var(--accent-text);
+}
+
+.ig-chip small {
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.ig-dot {
+	width: 7px;
+	height: 7px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--success);
+}
+
+.ig-dot[data-failed] {
+	background: var(--danger);
+}
+
+.ig-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 12px;
+	margin-top: 12px;
+}
+
+.ig-group h2 {
+	margin: 0;
+	font: 600 16px var(--font-display);
+}
+
+.ig-group p {
+	margin: 0;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+/* One card for each system. Its parts say what Kode Stream does with it. */
+.ig-card {
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: calc(10px * var(--radius-scale));
+	background: var(--surface);
+	scroll-margin-top: 12px;
+}
+
+.ig-card-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px 10px 14px;
+}
+
+.ig-card-mark {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	flex: none;
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface-2);
+	color: var(--info);
+	font: 700 13px var(--font-display);
+}
+
+.ig-card-name {
+	display: grid;
+	min-width: 0;
+	margin-right: auto;
+}
+
+.ig-card-name h3 {
+	margin: 0;
+	font: 600 15px var(--font-display);
+}
+
+.ig-card-name span {
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 12.5px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ig-pill {
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: var(--surface-2);
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.ig-card[data-state='connected'] .ig-pill,
+.ig-card[data-state='on'] .ig-pill {
+	background: color-mix(in srgb, var(--success) 12%, var(--surface));
+	color: var(--success);
+}
+
+.ig-card[data-state='attention'] .ig-pill {
+	background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+	color: var(--danger);
+}
+
+.ig-fold svg {
+	transition: transform 150ms;
+}
+
+.ig-fold[aria-expanded='false'] svg {
+	transform: rotate(-90deg);
+}
+
+.ig-part {
+	display: grid;
+	grid-template-columns: 168px minmax(0, 1fr);
+	gap: 6px 20px;
+	padding: 14px;
+	border-top: 1px solid var(--line);
+}
+
+.ig-part-name h4 {
+	margin: 0;
+	font: 600 13.5px var(--font-display);
+}
+
+.ig-part-name p {
+	margin: 2px 0 0;
+	color: var(--muted);
+	font-size: 12.5px;
+}
+
+.ig-part-body {
+	display: grid;
+	gap: 10px;
+	min-width: 0;
+}
+
+.ig-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	min-height: 32px;
+	font-size: 13px;
+}
+
+.ig-help {
+	margin: 0;
+	font-size: 12.5px;
+}
+
+.ig-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 22px;
+	margin: 0;
+}
+
+.ig-facts div {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+}
+
+.ig-facts dt {
+	color: var(--muted);
+}
+
+.ig-facts dd {
+	margin: 0;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.ig-connection {
+	display: grid;
+	gap: 10px;
+}
+
+.ig-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	align-items: end;
+	gap: 10px 14px;
+}
+
+.ig-nest {
+	display: grid;
+	gap: 10px;
+	padding-left: 14px;
+	border-left: 2px solid var(--line);
+}
+
+.ig-folder {
+	display: grid;
+	gap: 8px;
+}
+
+.ig-folder + .ig-folder {
+	padding-top: 10px;
+	border-top: 1px dashed var(--line);
+}
+
+/* The switch is a checkbox that a screen reader names. The track beside it is what a person sees. */
+.ig-switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.ig-switch input {
+	position: absolute;
+	width: 34px;
+	height: 20px;
+	margin: 0;
+	opacity: 0;
+	cursor: inherit;
+}
+
+.ig-switch-track {
+	position: relative;
+	width: 34px;
+	height: 20px;
+	flex: none;
+	border-radius: 999px;
+	background: var(--line-strong);
+	transition: background 150ms;
+}
+
+.ig-switch-track::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--surface);
+	transition: transform 150ms;
+}
+
+.ig-switch input:checked + .ig-switch-track {
+	background: var(--accent);
+}
+
+.ig-switch input:checked + .ig-switch-track::after {
+	transform: translateX(14px);
+}
+
+.ig-switch input:focus-visible + .ig-switch-track {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.ig-switch:has(input:disabled) {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.ig-field {
+	display: grid;
+	gap: 6px;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.ig-field small {
+	font-size: 12.5px;
+	line-height: 1.45;
+}
+
+.ig-tags {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	min-height: 40px;
+	padding: 4px 6px;
+	border: 1px solid var(--line);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--surface);
+}
+
+.ig-tags:focus-within {
+	border-color: var(--focus);
+}
+
+.ig-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 2px 1px 8px;
+	border-radius: calc(5px * var(--radius-scale));
+	background: var(--surface-2);
+	color: var(--text);
+	font: 500 12px var(--font-label);
+}
+
+.ig-tag button {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	border-radius: calc(4px * var(--radius-scale));
+	background: transparent;
+	color: var(--muted);
+}
+
+.ig-tag button:hover {
+	color: var(--text);
+}
+
+.ig-tags input {
+	flex: 1 1 120px;
+	min-width: 80px;
+	min-height: 26px;
+	padding: 0 4px;
+	border: 0;
+	background: transparent;
+	color: var(--text);
+	outline: 0;
+}
+
+/* The actions that remove something stand behind one button. */
+.ig-menu {
+	position: relative;
+	flex: none;
+}
+
+.ig-menu-pop {
+	position: absolute;
+	z-index: 2;
+	top: calc(100% + 4px);
+	right: 0;
+	display: grid;
+	min-width: 210px;
+	padding: 4px;
+	border: 1px solid var(--line-strong);
+	border-radius: calc(8px * var(--radius-scale));
+	background: var(--raised);
+	box-shadow: var(--shadow-soft);
+}
+
+.ig-menu-pop button {
+	min-height: 32px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: calc(5px * var(--radius-scale));
+	background: transparent;
+	color: var(--text);
+	font-size: 13px;
+	text-align: left;
+}
+
+.ig-menu-pop button:hover:not(:disabled) {
+	background: var(--surface-2);
+}
+
+.ig-menu-pop .danger {
+	color: var(--danger);
+}
+
+/* The settings of the workspace itself: one list, a row for each, with its fields under a fold. */
+.ig-own {
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: calc(10px * var(--radius-scale));
+	background: var(--surface);
+}
+
+.ig-own-row + .ig-own-row {
+	border-top: 1px solid var(--line);
+}
+
+.ig-own-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 14px;
+	padding: 10px 12px 10px 14px;
+}
+
+.ig-own-head h3 {
+	flex: 0 0 200px;
+	margin: 0;
+	font: 600 14px var(--font-display);
+}
+
+.ig-own-facts {
+	display: grid;
+	flex: 1 1 200px;
+	min-width: 0;
+	color: var(--muted);
+	font-size: 12.5px;
+	overflow-wrap: anywhere;
+}
+
+.ig-own-fields {
+	padding: 14px;
+	border-top: 1px solid var(--line);
+}
+
+/*
+ * One way to save for the whole tab. The bar stands at the foot of the window, in the place that useFootBar measures
+ * from the tab. It ranks over the tab and under every overlay and toast, which stand at 20 or above. Its card touches
+ * the window's foot, so no content shows under it, and the clear strip over the card keeps the tab's last line apart.
+ */
+.ig-savebar {
+	position: fixed;
+	bottom: 0;
+	left: var(--ig-savebar-left, 0);
+	z-index: 4;
+	box-sizing: border-box;
+	width: var(--ig-savebar-width, 100%);
+	padding-top: 12px;
+	pointer-events: none;
+}
+
+.ig-savebar-card {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+	pointer-events: auto;
+	border: 1px solid var(--line-strong);
+	border-bottom: 0;
+	border-radius: calc(8px * var(--radius-scale)) calc(8px * var(--radius-scale)) 0 0;
+	background: var(--raised);
+	box-shadow: var(--shadow-soft);
+}
+
+.ig-savebar-message {
+	flex: 1 1 280px;
+	margin: 0;
+	color: var(--danger);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+
+.ig-savebar-actions {
+	display: flex;
+	gap: 8px;
+	margin-left: auto;
+}
+
+/* A narrow tab puts the name of a part over its content. */
+@container integrations (max-width: 640px) {
+	.ig-part {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.ig-card-head {
+		flex-wrap: wrap;
+	}
+
+	.ig-own-head h3 {
+		flex-basis: calc(100% - 46px);
+	}
+
+	.ig-own-facts {
+		order: 1;
+		flex-basis: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ig-fold svg,
+	.ig-switch-track,
+	.ig-switch-track::after {
+		transition: none;
+	}
+}

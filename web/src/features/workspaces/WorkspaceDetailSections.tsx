@@ -2,9 +2,7 @@ import { ExternalLink, Pencil, SlidersHorizontal } from 'lucide-react';
 import { SectionIconButton } from './workspaceFields';
 import type { SourceSurface, WorkspaceConfig } from '../../lib/types';
 import { sourcePaths, sourceSurfaces, workspaceSources } from '../../lib/sources';
-import { HarnessSettingsSection } from '../workstream/HarnessSettingsSection';
-import { BranchField, JiraConnectionFields, KnowledgeRoots, KnowledgeSettingsFields, RuntimeSettingsFields, SourcesField } from './workspaceFields';
-import { integrationSaveLabel, isIntegrationEditSection } from './workspaceDetailTabs';
+import { BranchField, SourcesField } from './workspaceFields';
 import type { useWorkspaceEdit } from './useWorkspaceEdit';
 
 type WorkspaceEdit = ReturnType<typeof useWorkspaceEdit>;
@@ -76,26 +74,4 @@ export function WorkspaceSourcesSection({ repo, edit, busy, canWrite, onShownIn,
       </>}
     </>
   );
-}
-
-export function WorkspaceIntegrations({ repo, edit, busy }: { repo: WorkspaceConfig; edit: WorkspaceEdit; busy: boolean }) {
-  return (
-    <>
-      {edit.editingId === repo.id && isIntegrationEditSection(edit.editingSection) ? <>
-        {edit.editingSection === 'jira' && <JiraConnectionFields value={edit.editDraft.jira} onChange={(value) => edit.setEditDraft({ ...edit.editDraft, jira: value })} workspaceId={repo.id} />}
-        {edit.editingSection === 'knowledge' && <KnowledgeSettingsFields value={edit.editDraft.knowledge} onChange={(value) => edit.setEditDraft({ ...edit.editDraft, knowledge: value })} />}
-        {edit.editingSection === 'runtime' && <RuntimeSettingsFields value={edit.editDraft.runtime} onChange={(value) => edit.setEditDraft({ ...edit.editDraft, runtime: value })} />}
-        <div className="repo-row-actions"><button className="secondary" type="button" onClick={edit.discardEdit} disabled={busy}>Cancel</button><button className="primary" type="button" onClick={() => edit.saveEdit(repo)} disabled={busy}>{integrationSaveLabel(edit.editingSection)}</button></div>
-      </> : <><div className="workspace-integration-card">
-        <div><strong>Jira</strong><span>{repo.jira ? `${repo.jira.projectKey} · ${repo.jira.deploymentType === 'cloud' ? 'Cloud' : 'Server / Data Center'}` : 'Not configured'}</span></div>
-        <button className="secondary" type="button" onClick={() => edit.startEdit(repo, 'jira')}>{repo.jira ? 'Configure' : 'Connect Jira'}</button>
-      </div><div className="workspace-integration-card"><div><strong>Knowledge</strong><span>{repo.knowledge?.enabled === false ? 'Disabled' : repo.knowledge?.enrichExecutable ? `Enabled · ${repo.knowledge.enrichExecutable}` : 'Enabled · Enrichment not configured'}</span><KnowledgeRoots workspaceId={repo.id} enabled={repo.knowledge?.enabled !== false} /></div><button className="secondary" type="button" onClick={() => edit.startEdit(repo, 'knowledge')}>Configure</button></div><div className="workspace-integration-card"><div><strong>Runtime and verification</strong><span>{repo.runtime ? `${repo.runtime.type} · ${repo.runtime.rebuildPolicy ?? 'changed-only'}` : 'Not configured'}</span></div><button className="secondary" type="button" onClick={() => edit.startEdit(repo, 'runtime')}>{repo.runtime ? 'Configure' : 'Set runtime'}</button></div>
-      </>}
-    </>
-  );
-}
-
-/** Where Headless finds this workspace's tasks: Jira, a tracker, or a local task folder. */
-export function WorkspaceTaskSources({ repo, settingsKey }: { repo: WorkspaceConfig; settingsKey: string }) {
-  return <div className="workspace-task-sources"><HarnessSettingsSection key={settingsKey} workspaceId={repo.id} part="sources" /></div>;
 }

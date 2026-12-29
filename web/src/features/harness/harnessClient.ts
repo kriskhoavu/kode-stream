@@ -26,12 +26,6 @@ export interface HarnessFeedHandlers {
 	onError: () => void;
 }
 
-export interface HarnessWorkspaceOption {
-	id: string;
-	name: string;
-	jiraProjectKey?: string;
-}
-
 export interface HarnessClient {
 	status(signal?: AbortSignal): Promise<HarnessStatus>;
 	tasks(signal?: AbortSignal): Promise<HarnessTask[]>;
@@ -62,7 +56,6 @@ export interface HarnessClient {
 	saveSettings(settings: HarnessSettings): Promise<HarnessSettings>;
 	clearQueue(workspaceId?: string): Promise<{ removed: number }>;
 	cancelRun(run: HarnessRun, reason?: string): Promise<HarnessRun>;
-	workspaces?(signal?: AbortSignal): Promise<HarnessWorkspaceOption[]>;
 	pollScouts?(workspaceId?: string): Promise<{ started: boolean; sources?: HarnessSourcePoll[] }>;
 	subscribe?(afterSeq: number, handlers: HarnessFeedHandlers): () => void;
 	readonly fixture?: boolean;
@@ -97,7 +90,6 @@ export const apiHarnessClient: HarnessClient = {
 	saveSettings: (settings) => api.saveHarnessSettings(settings),
 	clearQueue: (workspaceId) => api.clearHarnessQueue(workspaceId),
 	cancelRun: (run, reason) => api.cancelHarnessRun(run.id, run.revision, reason),
-	workspaces: async (signal) => (await api.workspaces(signal)).map((workspace) => ({ id: workspace.id, name: workspace.name, jiraProjectKey: workspace.jira?.projectKey || undefined })),
 	pollScouts: (workspaceId) => api.pollHarnessScouts(workspaceId),
 	subscribe: (afterSeq, handlers) => typeof EventSource === 'undefined'
 		? (handlers.onError(), () => undefined)

@@ -49,11 +49,14 @@ The mockup is `prototypes/ks-integrations.html` in the workspace root, outside t
 - A card folds. Jira is unfolded when the tab opens. Another card is unfolded when it is connected or on.
 - The parts of a card, each with its name and one line that says what it is:
 
-| Part            | Says                       | Jira                      | GitHub, Bitbucket      | Local folder        |
-|-----------------|----------------------------|---------------------------|------------------------|---------------------|
-| **Connection**  | How Kode Stream reaches it | Site, project, token name | Repository, token name | None                |
-| **Tickets**     | What an item shows         | The item's Jira tab       | None                   | None                |
-| **Task intake** | Where Headless finds tasks | Search, ready rule        | Labels to pick up      | Folders, with names |
+| Part            | Says                       | Jira                 | GitHub            | Bitbucket | Local folder  |
+|-----------------|----------------------------|----------------------|-------------------|-----------|---------------|
+| **Connection**  | How Kode Stream reaches it | Site, project, token | Repo, token       | As GitHub | None          |
+| **Tickets**     | What an item shows         | The item's Jira tab  | None              | None      | None          |
+| **Task intake** | Where Headless finds tasks | Search, ready rule   | Labels to pick up | None      | Named folders |
+
+A token is the name of the environment setting that holds it. Each task intake has its switch. Bitbucket has no
+labels, because the server keeps none for a Bitbucket source (`internal/harness/dashboard_settings.go:95`).
 
 ### What a card keeps is where it is kept today
 
@@ -101,7 +104,9 @@ No route of the server and no stored setting changes. A card reads and writes tw
 
 ### One bar saves the tab
 
-- Any change shows a bar at the foot of the tab: "Changes not saved", **Undo changes** and **Save**.
+- Any change shows a bar: "Changes not saved", **Undo changes** and **Save**. The bar stays at the foot of the window,
+  in line with the tab, while a draft differs from what is saved or a save failed. The tab keeps free room at its foot
+  for the bar, so the bar covers nothing.
 - **Save** sends only the documents that changed, in this order: the workspace's settings, Runtime, the settings of
   Headless. A connection is saved before the source that needs it.
 - When a call fails, the bar names the part that was not saved and keeps its changes. The parts before it are saved.

@@ -91,24 +91,6 @@
 	color: var(--text);
 }
 
-.hx-ready-check {
-	display: grid;
-	gap: 8px;
-	padding: 10px 12px;
-	border: 1px solid var(--line);
-	border-radius: calc(8px * var(--radius-scale));
-	background: var(--surface-2);
-}
-
-.hx-ready-check .hx-field {
-	max-width: 360px;
-}
-
-.hx-ready-check p {
-	margin: 0;
-	font-size: 12.5px;
-}
-
 /* A workspace's own choices: every control on the right is the same width, so the rows line up. */
 .hx-settings .settings-toggle-row > .hx-select {
 	flex: none;

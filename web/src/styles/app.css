@@ -5237,10 +5237,6 @@ body.is-resizing-drawer {
   border-bottom-color: var(--accent);
 }
 
-.workspace-detail-back-button {
-  margin-left: auto;
-}
-
 .settings-subtabs {
   display: flex;
   align-items: center;
@@ -5385,8 +5381,7 @@ body.is-resizing-drawer {
   gap: 8px;
 }
 
-.workspace-source-row,
-.workspace-integration-card {
+.workspace-source-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -5397,15 +5392,13 @@ body.is-resizing-drawer {
   border-radius: calc(8px * var(--radius-scale));
 }
 
-.workspace-source-row > div,
-.workspace-integration-card > div {
+.workspace-source-row > div {
   min-width: 0;
   display: grid;
   gap: 3px;
 }
 
-.workspace-source-row span,
-.workspace-integration-card span {
+.workspace-source-row span {
   color: var(--muted);
   font-size: 12px;
 }
@@ -5537,25 +5530,6 @@ body.is-resizing-drawer {
   display: grid;
   gap: 14px;
   padding: 2px 4px 18px;
-}
-
-/* Inside the Task sources section the section names itself, so the harness's own panel drops its frame and title
- * and keeps its one-line description. */
-.workspace-task-sources .settings-section {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  padding: 0;
-}
-
-.workspace-task-sources .settings-section > header {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .workspace-health-embedded {

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { api } from '../../shared/api';
-import type { JiraConnection, KnowledgeSettings, SourceSurface, WorkspaceConfig, WorkspaceRuntimeConfig } from '../../lib/types';
+import type { JiraConnection, KnowledgeSettings, SourceSurface, WorkspaceConfig } from '../../lib/types';
 import { sourcePaths, workspaceSources } from '../../lib/sources';
 import { parseSources } from './sourceSettings';
-import { cloneRuntimeConfig, errorMessage, normalizeKnowledgeSettings, shownInByPath, sourcesFromDraft } from './workspaceDraft';
+import { errorMessage, normalizeKnowledgeSettings, shownInByPath, sourcesFromDraft } from './workspaceDraft';
 import type { WorkspaceEditSection } from './workspaceDetailTabs';
 import type { WorkspaceNotice } from './workspaceNotice';
 
@@ -15,10 +15,9 @@ export interface WorkspaceEditDraft {
 	shownIn: Record<string, SourceSurface[]>;
 	jira: JiraConnection | null;
 	knowledge: KnowledgeSettings;
-	runtime: WorkspaceRuntimeConfig | null;
 }
 
-const emptyDraft: WorkspaceEditDraft = { name: '', path: '', baselineBranch: '', sources: '', shownIn: {}, jira: null, knowledge: {}, runtime: null };
+const emptyDraft: WorkspaceEditDraft = { name: '', path: '', baselineBranch: '', sources: '', shownIn: {}, jira: null, knowledge: {} };
 
 function draftFromWorkspace(repo: WorkspaceConfig): WorkspaceEditDraft {
 	return {
@@ -28,8 +27,7 @@ function draftFromWorkspace(repo: WorkspaceConfig): WorkspaceEditDraft {
 		sources: sourcePaths(repo).join(', '),
 		shownIn: shownInByPath(repo),
 		jira: repo.jira ? { ...repo.jira } : null,
-		knowledge: { enabled: repo.knowledge?.enabled ?? true, enrichExecutable: repo.knowledge?.enrichExecutable ?? '', enrichArgs: [...(repo.knowledge?.enrichArgs ?? [])] },
-		runtime: cloneRuntimeConfig(repo.runtime)
+		knowledge: { enabled: repo.knowledge?.enabled ?? true, enrichExecutable: repo.knowledge?.enrichExecutable ?? '', enrichArgs: [...(repo.knowledge?.enrichArgs ?? [])] }
 	};
 }
 
@@ -54,26 +52,20 @@ export function useWorkspaceEdit({ setBusy, onNotice, onChanged }: {
 		setEditingSection('');
 	};
 
-	const confirmDiscardEdit = () => !editingId || window.confirm('Discard unsaved workspace changes?');
-
 	const saveEdit = async (repo: WorkspaceConfig) => {
 		setBusy(true);
 		onNotice(null);
 		try {
-			if (editingSection === 'runtime') {
-				await api.saveWorkspaceRuntime(repo.id, editDraft.runtime);
-			} else {
-				await api.updateWorkspace(repo.id, {
-					name: editDraft.name,
-					path: editDraft.path,
-					baselineBranch: editDraft.baselineBranch,
-					sources: sourcesFromDraft(parseSources(editDraft.sources), editDraft.shownIn, workspaceSources(repo)),
-					registrationMode: repo.registrationMode,
-					remoteUrl: repo.remoteUrl,
-					jira: editDraft.jira ?? undefined,
-					knowledge: normalizeKnowledgeSettings(editDraft.knowledge)
-				});
-			}
+			await api.updateWorkspace(repo.id, {
+				name: editDraft.name,
+				path: editDraft.path,
+				baselineBranch: editDraft.baselineBranch,
+				sources: sourcesFromDraft(parseSources(editDraft.sources), editDraft.shownIn, workspaceSources(repo)),
+				registrationMode: repo.registrationMode,
+				remoteUrl: repo.remoteUrl,
+				jira: editDraft.jira ?? undefined,
+				knowledge: normalizeKnowledgeSettings(editDraft.knowledge)
+			});
 			discardEdit();
 			onNotice({ tone: 'success', title: 'Workspace updated', details: [editDraft.name || repo.name] });
 			void onChanged();
@@ -84,5 +76,5 @@ export function useWorkspaceEdit({ setBusy, onNotice, onChanged }: {
 		}
 	};
 
-	return { editingId, editingSection, editDraft, setEditDraft, startEdit, discardEdit, confirmDiscardEdit, saveEdit };
+	return { editingId, editingSection, editDraft, setEditDraft, startEdit, discardEdit, saveEdit };
 }

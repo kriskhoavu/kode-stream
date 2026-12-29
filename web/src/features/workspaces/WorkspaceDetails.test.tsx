@@ -9,6 +9,9 @@ vi.mock('../../shared/api', () => ({
 }));
 
 vi.mock('../workstream/HarnessSettingsSection', () => ({ HarnessSettingsSection: () => null }));
+// The Integrations tab reads the settings of Headless. This server holds no source.
+const harness = vi.hoisted(() => ({ client: { settings: () => Promise.resolve({ revision: 1, sources: [], workspaces: [] }) }, refresh: () => Promise.resolve() }));
+vi.mock('../workstream/useBoardHarness', () => ({ useBoardHarness: () => harness }));
 
 const workspace = {
   id: 'workspace-1',
@@ -44,7 +47,7 @@ describe('workspace detail settings', () => {
     expect(screen.getByRole('button', { name: 'Export settings' })).toBeInTheDocument();
   });
 
-  it('keeps overview focused on general and sources while health has its own tab', () => {
+  it('keeps overview focused on general and sources while health has its own tab', async () => {
     vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
     render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
 
@@ -64,10 +67,11 @@ describe('workspace detail settings', () => {
     expect(screen.getByLabelText('Workspace health')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Integrations' }));
-    expect(screen.getByText('DI · Cloud')).toBeInTheDocument();
-    const jiraCard = screen.getByText('Jira').closest('.workspace-integration-card');
-    expect(jiraCard).not.toBeNull();
-    expect(within(jiraCard as HTMLElement).getByRole('button', { name: 'Configure' })).toBeInTheDocument();
+    expect(await screen.findByText('DI · Cloud')).toBeInTheDocument();
+    const jiraCard = within(document.getElementById('integration-jira') as HTMLElement);
+    expect(jiraCard.getByText('Connected')).toBeInTheDocument();
+    expect(jiraCard.getByRole('button', { name: 'Edit the connection of Jira' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'This workspace' })).toBeInTheDocument();
   });
 
   it('guards tab navigation while a settings draft is open', () => {
@@ -96,32 +100,50 @@ describe('workspace detail settings', () => {
     expect(screen.getByRole('tab', { name: 'Integrations' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('opens only the selected integration settings and provides a back action', () => {
+  it('unfolds the settings of Knowledge in place, and no editor replaces the tab', async () => {
     vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
     render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('tab', { name: 'Integrations' }));
-    const knowledgeCard = screen.getByText('Knowledge').closest('.workspace-integration-card');
-    expect(knowledgeCard).not.toBeNull();
-    fireEvent.click(within(knowledgeCard as HTMLElement).getByRole('button', { name: 'Configure' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unfold Knowledge' }));
 
-    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
     expect(screen.getByLabelText('Knowledge Wiki detection')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Jira integration')).not.toBeInTheDocument();
     expect(screen.queryByText('Runtime tests')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    expect(document.getElementById('integration-jira')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    const restoredKnowledgeCard = screen.getByText('Knowledge').closest('.workspace-integration-card');
-    expect(restoredKnowledgeCard).not.toBeNull();
-    expect(within(restoredKnowledgeCard as HTMLElement).getByRole('button', { name: 'Configure' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fold Knowledge' }));
+    expect(screen.queryByLabelText('Knowledge Wiki detection')).not.toBeInTheDocument();
   });
 
-  it('shows runtime and verification tabs with automation settings grouped under verification', () => {
+  it('asks before a person leaves the Integrations tab with changes', async () => {
+    vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Integrations' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit the connection of Jira' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Jira project key' }), { target: { value: 'OPS' } });
+    expect(screen.getByText('Changes not saved')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+
+    expect(confirm).toHaveBeenCalledWith('Discard unsaved workspace changes?');
+    expect(screen.getByRole('tab', { name: 'Integrations' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('textbox', { name: 'Jira project key' })).toHaveValue('OPS');
+
+    // After Undo changes the tab holds nothing to lose, and nobody is asked.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo changes' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows runtime and verification tabs with automation settings grouped under verification', async () => {
     vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
     render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('tab', { name: 'Integrations' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Set runtime' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unfold Runtime and verification' }));
 
     expect(screen.getByRole('tab', { name: 'Runtime' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Verification' })).toHaveAttribute('aria-selected', 'false');

@@ -1,5 +1,5 @@
 import { type DragEvent, type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Download, ExternalLink, FolderGit2, FolderOpen, HardDrive, Plus, RotateCw, Trash2, Upload, X } from 'lucide-react';
+import { CheckCircle2, Download, ExternalLink, FolderGit2, FolderOpen, HardDrive, Plus, RotateCw, Trash2, Upload, X } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { WorkspaceHealthPanel } from '../components/ReliabilityPanels';
 import { api } from '../shared/api';
@@ -19,11 +19,12 @@ import { WorkspaceImportReview, WorkspaceImportResults } from '../features/works
 import { SourceSettingsDialog } from '../features/workspaces/SourceSettingsDialog';
 import { AllowedRemotes, HostedJiraFields, type HostedJiraChoice, addsHostedWorkspaces, useHostedWorkspaces } from '../features/workspaces/HostedWorkspaces';
 import { useWorkspaceEdit } from '../features/workspaces/useWorkspaceEdit';
-import { GeneralSectionActions, SourcesSectionActions, sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceIntegrations, WorkspaceSourcesSection, WorkspaceTaskSources } from '../features/workspaces/WorkspaceDetailSections';
+import { GeneralSectionActions, SourcesSectionActions, sourceSurfaceLabels, WorkspaceGeneralSection, WorkspaceSourcesSection } from '../features/workspaces/WorkspaceDetailSections';
+import { IntegrationsTab } from '../features/integrations/IntegrationsTab';
 import { type WorkspaceNotice, WorkspaceNoticePanel, scanNotice, scanSummary, scanWarnings } from '../features/workspaces/workspaceNotice';
 import { errorMessage, buildWorkspaceInput, normalizeKnowledgeSettings, inferWorkspaceNameFromRemoteURL, workspaceRemovalMessage, pathFromDrop, settingsEditorFromResult, toggleSourceSurface, type SettingsEditorState } from '../features/workspaces/workspaceDraft';
 import { SourcesField, BranchField, JiraConnectionFields, OverviewSection } from '../features/workspaces/workspaceFields';
-import { type WorkspaceDetailTab, detailTabs, detailTabLabels, type OverviewSectionKey, isIntegrationEditSection } from '../features/workspaces/workspaceDetailTabs';
+import { type WorkspaceDetailTab, detailTabs, detailTabLabels, type OverviewSectionKey } from '../features/workspaces/workspaceDetailTabs';
 
 
 
@@ -51,7 +52,8 @@ export function WorkspacesPage({ workspaces, runtimeContext = openRuntimeContext
   const [bulkMode, setBulkMode] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [activeDetailTab, setActiveDetailTab] = useState<WorkspaceDetailTab>('overview');
-  const [collapsedOverviewSections, setCollapsedOverviewSections] = useState<Record<OverviewSectionKey, boolean>>({ general: false, sources: false, connections: false, taskSources: false });
+  const [collapsedOverviewSections, setCollapsedOverviewSections] = useState<Record<OverviewSectionKey, boolean>>({ general: false, sources: false });
+  const [integrationsDirty, setIntegrationsDirty] = useState(false);
   const draft = useWorkspaceRegistrationDraft();
   const { name, setName, registrationMode, setRegistrationMode, path, setPath, remoteUrl, setRemoteUrl, cloneRoot, setCloneRoot, baselineBranch, setBaselineBranch, sources, setSources, jira, setJira, registrationStep, setRegistrationStep, registrationNameEdited, setRegistrationNameEdited } = draft;
   const selectAllRef = useRef<HTMLInputElement | null>(null);
@@ -93,7 +95,9 @@ const busy = pendingOperations.length > 0;
       : current.filter((item) => item !== operation));
   };
   const edit = useWorkspaceEdit({ setBusy, onNotice: setNotice, onChanged });
-  const { editingId, editingSection, discardEdit, confirmDiscardEdit } = edit;
+  const { editingId, discardEdit } = edit;
+  // A person who leaves an open editor, or the Integrations tab with changes, is asked first.
+  const confirmLeave = () => (!editingId && !integrationsDirty) || window.confirm('Discard unsaved workspace changes?');
 
 
   useEffect(() => {
@@ -226,7 +230,7 @@ const busy = pendingOperations.length > 0;
 
   const selectWorkspace = (workspaceId: string) => {
     if (workspaceId === selectedWorkspaceId) return;
-    if (!confirmDiscardEdit()) return;
+    if (!confirmLeave()) return;
     discardEdit();
     setSelectedWorkspaceId(workspaceId);
     setActiveDetailTab('overview');
@@ -234,7 +238,7 @@ const busy = pendingOperations.length > 0;
 
   const selectDetailTab = (tab: WorkspaceDetailTab) => {
     if (tab === activeDetailTab) return;
-    if (!confirmDiscardEdit()) return;
+    if (!confirmLeave()) return;
     discardEdit();
     setActiveDetailTab(tab);
   };
@@ -556,9 +560,6 @@ const busy = pendingOperations.length > 0;
                 </button>
               ))}
             </div>
-            {editingId === selectedWorkspaceId && activeDetailTab === 'integrations' && isIntegrationEditSection(editingSection) && (
-              <button className="secondary workspace-detail-back-button" type="button" onClick={discardEdit} disabled={busy}><ArrowLeft size={15} /> Back</button>
-            )}
           </div>}
           <div className="repo-list">
             {workspaces.filter((repo) => repo.id === selectedWorkspaceId).map((repo) => (
@@ -588,14 +589,7 @@ const busy = pendingOperations.length > 0;
                   <WorkspaceHealthPanel workspaceId={repo.id} embedded />
                 </section>}
 
-                {activeDetailTab === 'integrations' && <section className="workspace-overview-sections">
-                  <OverviewSection title="Connections" collapsed={collapsedOverviewSections.connections} onToggle={() => toggleOverviewSection('connections')}>
-                    <WorkspaceIntegrations repo={repo} edit={edit} busy={busy} />
-                  </OverviewSection>
-                  <OverviewSection title="Task sources" collapsed={collapsedOverviewSections.taskSources} onToggle={() => toggleOverviewSection('taskSources')}>
-                    <WorkspaceTaskSources repo={repo} settingsKey={`${repo.id}:${settingsImports}`} />
-                  </OverviewSection>
-                </section>}
+                {activeDetailTab === 'integrations' && <IntegrationsTab key={`${repo.id}:${settingsImports}`} workspace={repo} onWorkspaceSaved={onChanged} onDirtyChange={setIntegrationsDirty} />}
 
                 {activeDetailTab === 'agents' && <WorkspaceOwnSettings key={`${repo.id}:${settingsImports}`} workspace={repo} />}
 

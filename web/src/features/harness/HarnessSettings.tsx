@@ -1,17 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { HarnessAgentRole, HarnessRoleHealth, HarnessRoleId, HarnessRoleModel, HarnessSettings as Settings, HarnessSourceKind, HarnessSourceSettings, HarnessStatus, HarnessWorkspaceSettings } from '../../lib/types';
+import type { HarnessAgentRole, HarnessRoleHealth, HarnessRoleId, HarnessRoleModel, HarnessSettings as Settings, HarnessStatus, HarnessWorkspaceSettings } from '../../lib/types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import type { HarnessClient, HarnessWorkspaceOption } from './harnessClient';
+import type { HarnessClient } from './harnessClient';
 import { plainError } from './useHarness';
-import { useNow } from './useNow';
-import { engineLabel, plural, roleLabels, roleOrder, sourceLabels } from './vocabulary';
+import { engineLabel, plural, roleLabels, roleOrder } from './vocabulary';
 import { Override, Toggle, EngineSelect, ModelInput, ProfileSelect, profileStateLabels } from './settingsFields';
-import { SourceRow, defaultSourceQuery, nextFolderName } from './settingsSources';
 import { useToast } from '../../components/Toasts';
 import { effectiveRoleModel, ownSettings, withOwnSettings, withRoleSkill } from './settingsDraft';
-
-// Bitbucket Server has no issue tracker, so its work comes in through Jira.
-const addableKinds: HarnessSourceKind[] = ['jira', 'github', 'local'];
 
 // The Builder also fixes a failed test: the server gives the fixer the Builder's tool, profile, model and skill.
 const policyRows: { role: HarnessAgentRole; name: string; does: string }[] = [
@@ -32,11 +27,10 @@ const pauseConsequence: Record<HarnessRoleId, string> = {
 
 export type HarnessSettingsView = 'choices' | 'models';
 
-export function HarnessSettings({ client, status, workspaceId, part = 'workspace', view, onPause, onResume, onSaved }: {
+export function HarnessSettings({ client, status, workspaceId, view, onPause, onResume, onSaved }: {
 	client: HarnessClient;
 	status?: HarnessStatus;
 	workspaceId?: string;
-	part?: 'workspace' | 'sources';
 	view?: HarnessSettingsView;
 	onPause: (role: HarnessRoleId) => Promise<void>;
 	onResume: (role: HarnessRoleId) => Promise<void>;
@@ -45,28 +39,15 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 	const [saved, setSaved] = useState<Settings | undefined>();
 	const [draft, setDraft] = useState<Settings | undefined>();
 	const [error, setError] = useState('');
-	const [notice, setNotice] = useState('');
 	const toast = useToast();
 	const [saving, setSaving] = useState(false);
 	const [confirmPause, setConfirmPause] = useState<HarnessRoleHealth | undefined>();
-	const [confirmClear, setConfirmClear] = useState<string | undefined>();
-	const [clearing, setClearing] = useState(false);
-	const [workspaces, setWorkspaces] = useState<HarnessWorkspaceOption[]>([]);
-	const [addKind, setAddKind] = useState<HarnessSourceKind>('jira');
-	const [addWorkspace, setAddWorkspace] = useState('');
-	const now = useNow(60_000);
 
 	const load = () => {
 		setError('');
 		client.settings().then((settings) => { setSaved(settings); setDraft(settings); }).catch((caught) => setError(plainError(caught, 'Headless settings could not be loaded.')));
 	};
 	useEffect(load, [client]);
-	useEffect(() => {
-		if (!client.workspaces) return;
-		const controller = new AbortController();
-		client.workspaces(controller.signal).then((list) => { setWorkspaces(list); setAddWorkspace((current) => current || list[0]?.id || ''); }).catch(() => setWorkspaces([]));
-		return () => controller.abort();
-	}, [client]);
 
 	if (!draft || !saved) {
 		return error
@@ -75,29 +56,10 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 	}
 
 	const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-	const update = (patch: Partial<Settings>) => { setDraft({ ...draft, ...patch }); setNotice(''); };
-	const updateSource = (index: number, patch: Partial<HarnessSourceSettings>) => update({ sources: draft.sources.map((source, position) => position === index ? { ...source, ...patch } : source) });
-	const removeSource = (index: number) => update({ sources: draft.sources.filter((_, position) => position !== index) });
-	const clearQueue = async (workspaceId: string) => {
-		setConfirmClear(undefined);
-		setClearing(true);
-		setError('');
-		try {
-			const { removed } = await client.clearQueue(workspaceId);
-			toast(removed === 0 ? { title: 'The Task Queue had nothing to clear.' } : { tone: 'success', title: `Cleared ${plural(removed, 'task')} from the Task Queue.`, description: 'The Finder adds back what it still finds.' });
-			onSaved();
-		} catch (caught) {
-			setError(plainError(caught, 'The Task Queue could not be cleared.'));
-		} finally {
-			setClearing(false);
-		}
-	};
+	const update = (patch: Partial<Settings>) => setDraft({ ...draft, ...patch });
 	const engines = status?.engines ?? [];
 	const profiles = status?.profiles ?? [];
 	const roles = new Map((status?.roles ?? []).map((role) => [role.role, role]));
-	const workspaceNames = new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
-	const addTarget = workspaces.find((workspace) => workspace.id === (workspaceId ?? addWorkspace));
-	const addWorkspaceId = workspaceId ?? addTarget?.id ?? addWorkspace.trim();
 	const own = ownSettings(draft, workspaceId);
 	const updateOwn = (patch: Partial<HarnessWorkspaceSettings>) => update({ workspaces: withOwnSettings(draft, own, patch) });
 	const roleModel = (role: HarnessAgentRole) => effectiveRoleModel(draft, own, role);
@@ -105,18 +67,6 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 		updateOwn({ models: { ...own.models, [role]: { ...roleModel(role), ...patch } } });
 	};
 	const updateSkill = (role: HarnessAgentRole, patch: Partial<{ skill: string; track: string }>) => updateOwn({ procedure: withRoleSkill(own.procedure, role, patch) });
-	const shownSources = draft.sources.map((source, index) => ({ source, index })).filter(({ source }) => !workspaceId || source.workspaceId === workspaceId);
-	const sameKind = draft.sources.filter((source) => source.workspaceId === addWorkspaceId && source.kind === addKind);
-	const duplicateSource = addKind !== 'local' && sameKind.length > 0;
-	const addSource = () => {
-		if (!addWorkspaceId || duplicateSource) return;
-		const source: HarnessSourceSettings = { workspaceId: addWorkspaceId, kind: addKind, enabled: true, query: sameKind.length ? '' : defaultSourceQuery(addKind, addTarget) };
-		if (addKind === 'local' && sameKind.length) source.name = nextFolderName(sameKind);
-		if (addKind === 'github') { source.labels = []; source.tokenEnvVar = 'GITHUB_TOKEN'; }
-		update({ sources: [...draft.sources, source] });
-		setNotice(source.query ? 'Added. Save to let the Finder look there.' : addKind === 'local' ? 'Added. Fill in the folder under Advanced, then save.' : 'Added. Fill in the repository under Advanced, then save.');
-	};
-
 	const save = async () => {
 		setSaving(true);
 		setError('');
@@ -124,7 +74,6 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 			const next = await client.saveSettings(draft);
 			setSaved(next);
 			setDraft(next);
-			setNotice('');
 			toast({ tone: 'success', title: 'Headless settings saved.' });
 			onSaved();
 		} catch (caught) {
@@ -154,7 +103,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 					<Toggle label="Review before hand-off" hint="When on, a person tries each change in a session of their own once its tests pass, then hands it off or sends it back to Build or Plan. When off, the draft pull request opens at once." checked={draft.requireReview} onChange={(requireReview) => update({ requireReview })} />
 					<Toggle label="Let an agent stop and ask you" hint="When on, an agent that cannot decide alone stops its round and waits for your answer. When off, it takes the best option itself, and its choices show at plan approval and at Review. A workspace or a task can say otherwise." checked={draft.askQuestions} onChange={(askQuestions) => update({ askQuestions })} />
 				</div>
-				<p className="hx-muted">Every workspace starts from these. A workspace's own choices, models, tests and role skills are on its page under Workspaces, in AI and headless. Its sources are in Integrations.</p>
+				<p className="hx-muted">Every workspace starts from these. A workspace's own choices, models, tests and role skills are on its page under Workspaces, in AI and headless. Where its tasks come from is in Integrations.</p>
 			</section>
 
 			{profiles.length > 0 && (
@@ -181,7 +130,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 
 			</>}
 
-			{workspaceId && part === 'workspace' && view !== 'models' && (
+			{workspaceId && view !== 'models' && (
 			<section className="settings-section">
 				<header><div><span className="settings-group-label">Headless</span><h2>Headless in this workspace</h2><p>Each choice follows the defaults until you set it here.</p></div></header>
 				<div className="settings-toggle-list">
@@ -201,7 +150,7 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 			</section>
 			)}
 
-			{workspaceId && part === 'workspace' && view !== 'choices' && <>
+			{workspaceId && view !== 'choices' && <>
 			<section className="settings-section hx-settings-policy">
 				<header><div><span className="settings-group-label">Roles</span><h2>Who does what here</h2><p>Each role runs a coding tool already on this machine. A role given a skill follows that skill of the repository, and the track of it when one is named. Without a skill it keeps the headless run's own instructions. These are this workspace's own: a new workspace starts from Kode Stream's defaults, and changing them here changes no other workspace. The Tester runs the project's own tests and uses no model.</p></div></header>
 				<div className="hx-table-card">
@@ -243,26 +192,6 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 			</section>
 			</>}
 
-			{workspaceId && part === 'sources' && <>
-			<section className="settings-section">
-				<header><div><span className="settings-group-label">Sources</span><h2>Where work comes from</h2></div></header>
-				<div className="hx-sources">
-					{shownSources.length === 0 && <p className="hx-muted">No sources yet. Add one below.</p>}
-					{shownSources.map(({ source, index }) => (
-						<SourceRow key={`${source.workspaceId}-${source.kind}-${index}`} folderNames={source.kind === 'local' ? draft.sources.filter((other, position) => position < index && other.workspaceId === source.workspaceId && other.kind === 'local').map((other) => (other.name ?? '').toLowerCase()) : undefined} source={source} workspaceName={workspaceNames.get(source.workspaceId)} now={now} onChange={(patch) => updateSource(index, patch)} onRemove={() => removeSource(index)} onClear={() => setConfirmClear(source.workspaceId)} clearing={clearing} />
-					))}
-				</div>
-				<form className="hx-add-source" aria-label="Add a source" onSubmit={(event) => { event.preventDefault(); addSource(); }}>
-					<label className="hx-field"><span>Look in</span>
-						<select value={addKind} onChange={(event) => setAddKind(event.target.value as HarnessSourceKind)}>{addableKinds.map((kind) => <option key={kind} value={kind}>{sourceLabels[kind]}</option>)}</select>
-					</label>
-					<button type="submit" className="secondary" disabled={!addWorkspaceId || duplicateSource}>Add source</button>
-					{duplicateSource && <span className="hx-muted">{sourceLabels[addKind]} is already set for this workspace.</span>}
-					{!duplicateSource && addKind === 'jira' && addTarget && !addTarget.jiraProjectKey && <span className="hx-muted">This workspace has no Jira connection yet. Connect Jira above, or type a search under Advanced after adding.</span>}
-				</form>
-			</section>
-			</>}
-
 			{!workspaceId && <section className="settings-section">
 				<header><div><span className="settings-group-label">Roles</span><h2>Pause a role</h2><p>A paused role starts nothing new. Pausing takes effect at once.</p></div></header>
 				<div className="settings-toggle-list hx-role-list">
@@ -288,19 +217,8 @@ export function HarnessSettings({ client, status, workspaceId, part = 'workspace
 			<div className="settings-actions hx-settings-actions">
 				<button type="button" className="primary" disabled={!dirty || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</button>
 				<button type="button" className="secondary" disabled={!dirty || saving} onClick={() => { setDraft(saved); setError(''); }}>Undo changes</button>
-				<span role="status" className="hx-muted">{notice}</span>
 				{error && <p className="hx-banner" role="alert">{error} <button type="button" className="hx-link" onClick={load}>Reload</button></p>}
 			</div>
-
-			{confirmClear !== undefined && (
-				<ConfirmDialog
-					title={`Clear the Task Queue for ${workspaceNames.get(confirmClear) ?? confirmClear}?`}
-					message="Every task that has not started yet is deleted from the Task Queue, including stale and dismissed ones. Work that is running, waiting on you or done stays. The Finder adds back whatever its search still returns on its next look."
-					confirmLabel="Clear the Task Queue"
-					onCancel={() => setConfirmClear(undefined)}
-					onConfirm={() => void clearQueue(confirmClear)}
-				/>
-			)}
 
 			{confirmPause && (
 				<ConfirmDialog

@@ -21,9 +21,9 @@ The phases run one after the other. P2 adds two documents to the save bar that P
 
 | Phase | Name             | Changes        | Status  | Verification                  |
 |-------|------------------|----------------|---------|-------------------------------|
-| P1    | Systems          | web, wiki      | Pending | `make verify`, a browser pass |
-| P2    | This workspace   | web, wiki      | Pending | `make verify`, a browser pass |
-| P3    | Wiki and runbook | wiki, `plans/` | Pending | `make verify`                 |
+| P1    | Systems          | web, wiki      | Done    | `make verify`, a browser pass |
+| P2    | This workspace   | web, wiki      | Done    | `make verify`, a browser pass |
+| P3    | Wiki and runbook | wiki, `plans/` | Done    | `make verify`                 |
 
 ## Terminology Lock
 
@@ -46,37 +46,37 @@ Knowledge and Runtime stand in the group **This workspace** and keep the editor 
 
 ### Deliverables
 
-- [ ] `web/src/features/integrations/integrationsDraft.ts`: the type of the tab's draft and four pure functions. One
+- [x] `web/src/features/integrations/integrationsDraft.ts`: the type of the tab's draft and four pure functions. One
       builds the cards of a workspace from its settings and its sources. One answers the state of a card. One
       answers the sources that are on, for the first line. One answers which documents a draft changed. Each rule of
       the README has a test: the source that the first turn makes, off keeps the search, **Disconnect Jira** turns the
       task intake off, **Disconnect GitHub** removes the source, a Bitbucket card only with a Bitbucket source.
-- [ ] `useIntegrations.ts`: reads the settings of Headless once for the tab, holds the draft, and saves. The save
+- [x] `useIntegrations.ts`: reads the settings of Headless once for the tab, holds the draft, and saves. The save
       sends the workspace's settings first, then the settings of Headless, and only what changed. It answers the part
       that failed. A refusal for an old revision reads the settings again and says so.
-- [ ] `SystemCard.tsx`: the head, the state, the fold and the "more" menu of a card, and `Part` for a part with its
+- [x] `SystemCard.tsx`: the head, the state, the fold and the "more" menu of a card, and `Part` for a part with its
       name and its line. The fold button has `aria-expanded`, and the menu closes on Escape and on a click outside.
-- [ ] `JiraCard.tsx`, `RepositoryCard.tsx` for GitHub and Bitbucket, and `LocalFolderCard.tsx`. The fields of the
+- [x] `JiraCard.tsx`, `RepositoryCard.tsx` for GitHub and Bitbucket, and `LocalFolderCard.tsx`. The fields of the
       Jira connection are the ones of `JiraConnectionFields`, with **Test Jira connection**
       (`web/src/features/workspaces/workspaceFields.tsx:204`). The dialog **Add workspace** keeps its tick, so the
       fields move to a component that both use.
-- [ ] `TagsField.tsx`: the statuses and the labels as tags. Enter adds one, Backspace in an empty field removes the
+- [x] `TagsField.tsx`: the statuses and the labels as tags. Enter adds one, Backspace in an empty field removes the
       last, and each tag has a button with a name.
-- [ ] `TaskSummary.tsx`: the first line, its links to the cards, and **Clear the Task Queue** behind the "more"
+- [x] `TaskSummary.tsx`: the first line, its links to the cards, and **Clear the Task Queue** behind the "more"
       button, with the question that it asks today (`web/src/features/harness/HarnessSettings.tsx:297`).
-- [ ] `SaveBar.tsx`: "Changes not saved", **Undo changes** and **Save**, at the foot of the tab while a draft differs
-      from what is saved. It names the part that a failed save left.
-- [ ] `IntegrationsTab.tsx` draws the tab, and `WorkspacesPage.tsx:591` renders it. The page asks before a person
+- [x] `SaveBar.tsx`: "Changes not saved", **Undo changes** and **Save**, at the foot of the window while a draft
+      differs from what is saved or a save failed. It names the part that a failed save left.
+- [x] `IntegrationsTab.tsx` draws the tab, and `WorkspacesPage.tsx:591` renders it. The page asks before a person
       leaves the tab with changes.
-- [ ] Removed: the Jira card of `WorkspaceIntegrations`, `WorkspaceTaskSources`, `SourceRow`, `ReadyCheckFields`,
+- [x] Removed: the Jira card of `WorkspaceIntegrations`, `WorkspaceTaskSources`, `SourceRow`, `ReadyCheckFields`,
       the part `sources` of `HarnessSettings` with its state for the list **Look in**, and the edit section `jira`.
       `defaultSourceQuery` and `nextFolderName` move to `integrationsDraft.ts`.
-- [ ] `integrations.css`: tokens only, no raw colour. A narrow tab puts the name of a part over its content, with a
+- [x] `integrations.css`: tokens only, no raw colour. A narrow tab puts the name of a part over its content, with a
       container query. The fold and the switch do not move under `prefers-reduced-motion`.
-- [ ] Tests: the cards and their states, the two switches of Jira, the tags, the first line, the save in its order
+- [x] Tests: the cards and their states, the two switches of Jira, the tags, the first line, the save in its order
       and each place where it can stop. The cases of `HarnessSettings.test.tsx` for the sources move.
       `WorkspacesPage.hosted.test.tsx` keeps what a hosted workspace shows and may change.
-- [ ] Wiki, in the same commit: the row of the clarify gate in `harness-reference.md`, and each citation of a file
+- [x] Wiki, in the same commit: the row of the clarify gate in `harness-reference.md`, and each citation of a file
       that moved.
 
 ### Stop Point
@@ -99,14 +99,14 @@ Knowledge and Runtime unfold in place and join the save bar. No editor replaces 
 
 ### Deliverables
 
-- [ ] `OwnSettingRow.tsx`: a row with its name, one line of facts and a fold. The fields are the ones of
+- [x] `OwnSettingRow.tsx`: a row with its name, one line of facts and a fold. The fields are the ones of
       `KnowledgeSettingsFields` and `RuntimeSettingsFields`.
-- [ ] The draft holds the Knowledge settings and the Runtime settings. The save sends the workspace's settings, then
+- [x] The draft holds the Knowledge settings and the Runtime settings. The save sends the workspace's settings, then
       Runtime (`web/src/features/workspaces/useWorkspaceEdit.ts:64`), then the settings of Headless.
-- [ ] Removed: the edit sections `knowledge` and `runtime`, `isIntegrationEditSection`, `integrationSaveLabel`, what
+- [x] Removed: the edit sections `knowledge` and `runtime`, `isIntegrationEditSection`, `integrationSaveLabel`, what
       is left of `WorkspaceIntegrations`, and the **Back** button that the tab shows for them
       (`web/src/pages/WorkspacesPage.tsx:559`).
-- [ ] Tests: a row unfolds, a change of each row shows the bar, and a save that stops at Runtime names it.
+- [x] Tests: a row unfolds, a change of each row shows the bar, and a save that stops at Runtime names it.
 
 ### Verification
 
@@ -119,13 +119,13 @@ Knowledge and Runtime unfold in place and join the save bar. No editor replaces 
 
 ### Deliverables
 
-- [ ] `wiki/domains/workspace/concepts/workspace-lifecycle.md`: a section for the Integrations tab with the cards,
+- [x] `wiki/domains/workspace/concepts/workspace-lifecycle.md`: a section for the Integrations tab with the cards,
       the parts, the states, the first line and the save bar, each with its evidence.
-- [ ] `wiki/e2e-testing/workspace/integrations.md`: a runbook on the workspace `sandbox` with a local folder. It
+- [x] `wiki/e2e-testing/workspace/integrations.md`: a runbook on the workspace `sandbox` with a local folder. It
       turns a folder on, saves, reads the first line, turns it off and saves. It calls no model and touches no
       connection of Jira.
-- [ ] `wiki/index.md` and the README of `wiki/e2e-testing` list the runbook.
-- [ ] `plan.yaml`: `wiki_enriched: true` and `e2e-runbook: true`.
+- [x] `wiki/index.md` and the README of `wiki/e2e-testing` list the runbook.
+- [x] `plan.yaml`: `wiki_enriched: true` and `e2e-runbook: true`.
 
 ### Verification
 

@@ -19,11 +19,12 @@ Run each journey with Playwright MCP in a fresh browser context, against non-pro
 
 ## Pages
 <!-- chunkId: e2e-testing-index-pages -->
-<!-- keywords: journey list, session window, conversations, canvas, quality -->
+<!-- keywords: journey list, session window, conversations, integrations, canvas -->
 
 - [[e2e-testing-workspace-other-branch-checkout]]: a read-only plan on another branch, and checkout.
 - [[e2e-testing-workspace-session-window-chat]]: one terminal in the session window, a chat that asks before it edits, and a headless run from a ready plan.
 - [[e2e-testing-workspace-conversations-panes]]: the list of conversations, the page **All conversations**, up to three panes on the Chat page, and **Continue here**.
+- [[e2e-testing-workspace-integrations]]: the Integrations tab, a local task folder that goes on and off, and the one save bar.
 - [[e2e-testing-workspace-terminal-canvas]]: Canvas, launch safety, verification freshness and Focus.
 - [[e2e-testing-quality-coverage]]: E2E coverage, results, evidence and agent handoff.
 
