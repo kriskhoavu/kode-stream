@@ -64,7 +64,7 @@ The section is named **Conversations**. It holds three bands, and a band without
 | **Recent**    | The conversations of the last 14 days that are in neither band above, 14 at most.         |
 
 - A row shows the origin mark, the title, and the age or the state mark. A chat's second line is what it shows today
-  (`chatDisplay.ts:53`). A working Claude session's second line is its directory.
+  (`chatDisplay.ts:53`). A Claude session has one line, and its directory is in the row's tooltip.
 - A Claude session that a process holds without working (`open`) shows a hollow mark, in **Recent**.
 - **Recent** leaves out a Claude session that another listed session started. That session is under its parent on
   the page **All conversations**. **Working** lists it.

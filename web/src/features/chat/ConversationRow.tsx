@@ -29,9 +29,7 @@ export function ConversationRow({ conversation, query, pane, held, full, onOpen 
 				{state && <StateMark state={state} />}
 				{pane?.number ? <span className="conversation-pane" role="img" aria-label={`Pane ${pane.number}`}>{pane.number}</span> : (!state || state === 'open') && <span className="conversation-age">{chatAge(updatedAt)}</span>}
 			</span>
-			{line
-				? <span className={state === 'needs-you' ? 'conversation-line is-waiting' : 'conversation-line'}>{line}</span>
-				: state === 'working' && directory && <span className="conversation-line is-path"><bdi>{directory}</bdi></span>}
+			{line && <span className={state === 'needs-you' ? 'conversation-line is-waiting' : 'conversation-line'}>{line}</span>}
 		</button>
 		{!held && <BesideButton title={title} full={full} pointer={pointer.icon} onOpen={() => onOpen(true)} />}
 	</div>;

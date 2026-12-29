@@ -295,11 +295,9 @@
 .conversation-when { display: flex; align-items: center; gap: 6px; }
 .conversation-age { color: var(--nav-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
-/* What a chat's task waits for or does, or where a Claude session works, under the title. */
+/* What a chat's task waits for or does, under the title. */
 .conversation-line { grid-column: 2 / -1; overflow: hidden; color: var(--nav-muted); font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .conversation-line.is-waiting { color: var(--conversation-waiting); }
-/* A path is cut at its start, because its end tells the folders apart. */
-.conversation-line.is-path { direction: rtl; text-align: left; }
 
 /* Where a conversation started. */
 .conversation-origin { flex: none; display: grid; place-items: center; width: 16px; height: 16px; color: var(--conversation-muted); }

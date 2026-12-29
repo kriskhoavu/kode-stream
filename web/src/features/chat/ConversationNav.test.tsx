@@ -70,7 +70,9 @@ describe('the Conversations section of the left nav', () => {
 		nav();
 		expect(within(row(/Voucher codes/)).getByRole('img', { name: 'Working' })).toBeInTheDocument();
 		expect(within(row(/Garden notes/)).getByRole('img', { name: 'Working' })).toBeInTheDocument();
-		expect(row(/Garden notes/)).toHaveTextContent('/home/garden');
+		// The session's directory is in the tooltip, and the row has one line.
+		expect(row(/Garden notes/)).not.toHaveTextContent('/home/garden');
+		expect(row(/Garden notes/)).toHaveAttribute('title', expect.stringContaining('/home/garden'));
 		expect(within(row(/Cart work/)).getByRole('img', { name: 'Open' })).toBeInTheDocument();
 		expect(row(/Cart work/)).not.toHaveTextContent('/work/o');
 		expect(within(row(/Invoice export/)).getAllByRole('img')).toHaveLength(1);
