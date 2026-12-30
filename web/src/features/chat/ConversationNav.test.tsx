@@ -248,6 +248,13 @@ describe('the Conversations section of the left nav', () => {
 		expect(section().queryByRole('img', { name: /^Pane/ })).not.toBeInTheDocument();
 	});
 
+	it('offers nothing beside when the page has room for one pane', () => {
+		nav({ route: { name: 'chat', panes: ['b'] }, panes: { fit: 1 } });
+		expect(section().queryByRole('button', { name: /^Open beside/ })).not.toBeInTheDocument();
+		expect(section().getByRole('button', { name: 'New chat' })).toHaveAttribute('title', 'New chat');
+		expect(section().getByRole('status')).toBeEmptyDOMElement();
+	});
+
 	it('says why it opens nothing beside when there is no room', () => {
 		const { open, show } = nav({ route: { name: 'chat', panes: ['b', 'claude:o'] }, panes: { fit: 2 } });
 		open.mockReturnValue(false);

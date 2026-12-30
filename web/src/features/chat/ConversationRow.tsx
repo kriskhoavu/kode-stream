@@ -7,7 +7,7 @@ import { conversationOrigins, conversationStates, type Conversation, type Conver
 import { OriginMark } from './OriginMark';
 
 /** One conversation of the left nav: its origin, its title, its state or its age, and a second line while it waits or works. */
-export function ConversationRow({ conversation, query, pane, held, full, onOpen }: {
+export function ConversationRow({ conversation, query, pane, held, full, single = false, onOpen }: {
 	conversation: Conversation;
 	/** What the find field asks for, in lower case. */
 	query: string;
@@ -17,11 +17,14 @@ export function ConversationRow({ conversation, query, pane, held, full, onOpen 
 	held: boolean;
 	/** There is no room for another pane. */
 	full: boolean;
+	/** The page has room for one pane, so the row offers nothing beside. */
+	single?: boolean;
 	onOpen: (beside: boolean) => void;
 }) {
 	const { key, origin, title, line, directory, workspace, state, updatedAt } = conversation;
 	const pointer = usePointedRow(key);
-	return <div className={held ? 'conversation-item' : 'conversation-item has-beside'} {...pointer.row}>
+	const beside = !held && !single;
+	return <div className={beside ? 'conversation-item has-beside' : 'conversation-item'} {...pointer.row}>
 		<button type="button" className={pane ? pane.inFocus ? 'conversation-row active' : 'conversation-row is-shown' : 'conversation-row'} aria-current={pane ? pane.inFocus ? 'page' : 'true' : undefined} title={[title, conversationOrigins[origin], workspace?.name, directory].filter(Boolean).join('\n')} onClick={(event) => onOpen(wantsBeside(event))}>
 			<OriginMark origin={origin} />
 			<span className="conversation-title"><Match title={title} query={query} /></span>
@@ -31,7 +34,7 @@ export function ConversationRow({ conversation, query, pane, held, full, onOpen 
 			</span>
 			{line && <span className={state === 'needs-you' ? 'conversation-line is-waiting' : 'conversation-line'}>{line}</span>}
 		</button>
-		{!held && <BesideButton title={title} full={full} pointer={pointer.icon} onOpen={() => onOpen(true)} />}
+		{beside && <BesideButton title={title} full={full} pointer={pointer.icon} onOpen={() => onOpen(true)} />}
 	</div>;
 }
 

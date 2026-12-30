@@ -58,7 +58,7 @@ one conversation that the page shows.
       the scope switch, the bands and the line **All conversations** with its count. `ClaudeSessionsSection.tsx` and
       `HistoryGroup` go. `Match` and `useMinute` stay.
 - [x] The scope switch reads the selected workspace, which the nav receives already
-      (`web/src/app/AppNavigation.tsx:41`), and keeps its value with `writePreference`.
+      (`web/src/app/AppNavigation.tsx:43`), and keeps its value with `writePreference`.
 - [x] `useClaudeSessions`: `open` and `setOpen` go. The list is read while the nav is on the screen, or while a page
       that shows a Claude session or **All conversations** is open (`useClaudeSessions.ts:20`).
 - [x] The route `conversations` for `/chat/all`, with `q`. The router tests `all` before it reads a chat's id, as it
@@ -103,7 +103,7 @@ The Chat page holds up to three panes, and the URL holds them.
 - [x] `ChatPage.tsx` draws the panes. Today's body becomes `ChatPane`, and the body of `ClaudeSessionPage.tsx`
       becomes `SessionPane`. Only the pane in focus takes the keyboard focus when the page loads.
 - [x] `PaneHeader`: the origin mark, the title, the close button, and for a chat the workspace chip, the level and the
-      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:154`).
+      menu of `ChatHeader.tsx`. The top bar shows the workspace menu on the Chat page (`web/src/App.tsx:171`).
 - [x] A row of the nav and of **All conversations**: the split icon, a click with `⌘` or `Ctrl`, the pane's number,
       and the icon's off state with its reason.
 - [x] The page shows what a click changes while the pointer is on a row. Nothing moves.

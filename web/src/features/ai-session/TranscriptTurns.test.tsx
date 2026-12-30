@@ -22,6 +22,22 @@ const turns: ClaudeTurn[] = [
 ];
 
 describe('TranscriptTurns', () => {
+	it('can fold a long message of the person, and leaves a short one as it is', () => {
+		const pasted = Array.from({ length: 30 }, (_, line) => `line ${line}`).join('\n');
+		render(<TranscriptTurns turns={[{ role: 'user', text: 'Short.' }, { role: 'user', text: pasted }, { role: 'user', text: 'x'.repeat(901) }]} label="Conversation" />);
+		expect(screen.getByText('Short.')).not.toHaveClass('agent-turn-long');
+		const buttons = screen.getAllByRole('button', { name: 'Show all' });
+		expect(buttons).toHaveLength(2);
+		const text = screen.getByText(/^line 0/);
+		expect(text).toHaveClass('agent-turn-long', 'is-folded');
+		expect(buttons[0]).toHaveAttribute('aria-expanded', 'false');
+		fireEvent.click(buttons[0]);
+		expect(text).not.toHaveClass('is-folded');
+		expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
+		// The whole text stays in the page, so a search of the page finds it folded too.
+		expect(text).toHaveTextContent('line 29');
+	});
+
 	it('folds the work before an answer into it, and leaves unanswered work open', () => {
 		expect(transcriptBlocks(turns).map((block) => [block.work.length, block.turn?.role])).toEqual([[0, 'user'], [3, 'assistant'], [1, undefined]]);
 		render(<TranscriptTurns turns={turns} label="Planner conversation" names={{ user: 'Headless', assistant: 'Planner' }} />);

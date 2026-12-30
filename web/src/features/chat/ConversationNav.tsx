@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Hand, MessageSquare, Plus, Search } from 'lucide-react';
 import { newChatKey, type Route } from '../../app/router';
 import { readStringPreference, writePreference } from '../../shared/preferences/store';
-import { noRoomForPane, usePanePreview, usePointedRow, wantsBeside, type ChatPanes } from './chatPanes';
+import { noRoomForPane, offersBeside, usePanePreview, usePointedRow, wantsBeside, type ChatPanes } from './chatPanes';
 import { chatsUnread, conversationBands, conversationStates, findConversations, recentDays, shownConversations, type Conversation } from './conversations';
 import { ConversationRow, useMinute } from './ConversationRow';
 import { FindField } from './FindField';
@@ -70,7 +70,7 @@ export function ConversationNav({ conversations, problem, waiting = 0, workspace
 	const full = panes.keys.length >= panes.fit;
 	const rows = (list: Conversation[]) => <ul>{list.map((conversation) => {
 		const at = panes.keys.indexOf(conversation.key);
-		return <li key={conversation.key}><ConversationRow conversation={conversation} query={asked} held={at >= 0} full={full} pane={panes.onPage && at >= 0 ? { number: panes.keys.length > 1 ? at + 1 : undefined, inFocus: at === panes.focus } : undefined} onOpen={(beside) => open(conversation.key, beside)} /></li>;
+		return <li key={conversation.key}><ConversationRow conversation={conversation} query={asked} held={at >= 0} full={full} single={!offersBeside(panes.fit)} pane={panes.onPage && at >= 0 ? { number: panes.keys.length > 1 ? at + 1 : undefined, inFocus: at === panes.focus } : undefined} onOpen={(beside) => open(conversation.key, beside)} /></li>;
 	})}</ul>;
 	const scoped = scope === 'workspace' ? workspace : undefined;
 	const bands = conversationBands(conversations ?? [], { workspaceId: scoped?.id, shown });
@@ -88,7 +88,7 @@ export function ConversationNav({ conversations, problem, waiting = 0, workspace
 				{finding || asked
 					? <FindField label="Find a conversation" value={query} onChange={setQuery} onClose={closeFind} />
 					: <><span className="nav-section-label">Conversations</span><button ref={findButton} type="button" className="conversations-find" aria-label="Find a conversation" title="Find a conversation" onClick={() => setFinding(true)}><Search size={14} /></button></>}
-				<button type="button" className="chat-new" aria-label="New chat" title="New chat. ⌘ or Ctrl and a click opens it beside." {...newChatPointer.row} onClick={newChat}><Plus size={14} />New</button>
+				<button type="button" className="chat-new" aria-label="New chat" title={offersBeside(panes.fit) ? 'New chat. ⌘ or Ctrl and a click opens it beside.' : 'New chat'} {...newChatPointer.row} onClick={newChat}><Plus size={14} />New</button>
 			</div>
 			{/* The field looks at every conversation, so no scope holds while it has words. */}
 			{workspace && !asked && <div className="conversations-scope" role="group" aria-label="Scope">

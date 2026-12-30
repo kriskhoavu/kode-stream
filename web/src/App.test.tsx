@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { closeWindowChat, setWindowMode, showChatWindow } from './features/ai-session/terminalSessions';
@@ -190,7 +190,8 @@ describe('Continue here', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Continue here' }, { timeout: 4000 }));
     await waitFor(() => expect(window.location.pathname).toBe('/chat/made'));
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus(), { timeout: 4000 });
-    fireEvent.click(screen.getByRole('link', { name: 'Continued from a Claude session' }));
+    fireEvent.click(within(screen.getByRole('heading', { name: 'Cart work' })).getByRole('button'));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Open its Claude session/ }));
     await waitFor(() => expect(window.location.pathname).toBe('/chat/claude/a'));
   });
 });

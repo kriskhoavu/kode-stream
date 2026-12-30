@@ -17,7 +17,7 @@ lastVerified: 2026-12-26
 2. Under **Show plans from**, choose **All branches**.
 3. Open the card of a plan that names another branch.
 
-[live] The plan page shows the plan's files as its branch committed them, read only. An interactive agent is off on that page, with the reason that the plan is on another branch. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:15`, `web/src/pages/ItemWorkspacePage.tsx:68`, `web/src/pages/ItemWorkspacePage.tsx:654`.
+[live] The plan page shows the plan's files as its branch committed them, read only. An interactive agent is off on that page, with the reason that the plan is on another branch. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:22`, `web/src/pages/ItemWorkspacePage.tsx:68`, `web/src/pages/ItemWorkspacePage.tsx:654`.
 
 ## See A Branch The Board Does Not Read
 <!-- chunkId: workspace-other-branch-workflows-patterns -->
@@ -29,7 +29,7 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-other-branch-workflows-activate -->
 <!-- keywords: switch workspace, dirty tree, stash, move changes -->
 
-[live] Use the **Checkout** branch picker. If the working tree has changes, choose **Move changes and switch**, or enter a stash message and choose **Stash and switch**. The page that holds the picker then loads the new checkout. A switch never resets, cleans or discards files. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:66`, `internal/git/git_service.go:341`.
+[live] Use the **Checkout** branch picker. If the working tree has changes, choose **Move changes and switch**, or enter a stash message and choose **Stash and switch**. The page that holds the picker then loads the new checkout. A switch never resets, cleans or discards files. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:76`, `internal/git/git_service.go:341`.
 
 ## Not supported
 <!-- chunkId: workspace-other-branch-workflows-not-supported -->

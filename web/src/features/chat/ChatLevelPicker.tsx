@@ -19,7 +19,7 @@ export function ChatLevelPicker({ level, refusal, disabled, onChange }: { level:
 	return (
 		<div className="chat-level" ref={menu}>
 			<button ref={button} type="button" className="chat-level-button" aria-label={`What this chat may do: ${label}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={toggle}>
-				<LevelIcon level={level} />{label}<ChevronDown size={13} aria-hidden="true" />
+				<LevelIcon level={level} /><span className="chat-level-label">{label}</span><ChevronDown size={13} aria-hidden="true" />
 			</button>
 			{open && <div className="workspace-menu chat-level-menu" role="menu" aria-label="What this chat may do">
 				<div className="workspace-menu-list">

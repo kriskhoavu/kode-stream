@@ -163,7 +163,7 @@ export function TranscriptTurns({ turns, label, placeholder, names = { user: 'Yo
 						<span className="agent-turn-role">{names.user}</span>
 						{block.turn && (userFoldLabel
 							? <details className="agent-brief"><summary>{`${userFoldLabel} · ${plural(block.turn.text.split('\n').length, 'line')}`}</summary><p>{block.turn.text}</p></details>
-							: <p>{block.turn.text}</p>)}
+							: <UserText text={block.turn.text} />)}
 					</li>
 				);
 				return (
@@ -229,6 +229,20 @@ const TurnText = memo(function TurnText({ text, onDrawn }: { text: string; onDra
 	if (!html || !text.startsWith(html.source)) return <p className="agent-turn-text">{text}</p>;
 	return <div className="agent-turn-text content-viewer-markdown" onClick={click} dangerouslySetInnerHTML={inner} />;
 });
+
+// A message past these sizes, such as pasted text, takes screens of a phone.
+const longLines = 12;
+const longChars = 900;
+
+/** What a person wrote. A long message can fold where the stylesheet shows the button: in a chat on a phone. */
+function UserText({ text }: { text: string }) {
+	const [open, setOpen] = useState(false);
+	if (text.length <= longChars && text.split('\n').length <= longLines) return <p>{text}</p>;
+	return <>
+		<p className={open ? 'agent-turn-long' : 'agent-turn-long is-folded'}>{text}</p>
+		<button type="button" className="agent-turn-fold" aria-expanded={open} onClick={() => setOpen((shown) => !shown)}>{open ? 'Show less' : 'Show all'}</button>
+	</>;
+}
 
 const fileTools = new Set(['Read', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 

@@ -26,18 +26,23 @@ const pick = (role: 'menuitemradio' | 'menuitem', name: RegExp) => {
 };
 
 describe('the origin in the header of a chat', () => {
-	it('names the Claude session\'s source and opens its page', () => {
-		header(chat('a', { origin: { session: 's 1', source: 'cli' } }));
-		const link = screen.getByRole('link', { name: 'Continued from a Claude session' });
-		expect(link).toHaveAttribute('href', '/chat/claude/s%201');
-		expect(screen.getByText('CLI')).toBeInTheDocument();
-		fireEvent.click(link);
-		expect(onOpenSession).toHaveBeenCalledWith('s 1');
+	it('is not there for a chat that started as a chat', () => {
+		header(chat('a', { title: 'Hello' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Hello' }));
+		expect(screen.queryByRole('menuitem', { name: /Claude session/ })).not.toBeInTheDocument();
 	});
 
-	it('is not there for a chat that started as a chat', () => {
-		header(chat('a'));
-		expect(screen.queryByText(/Continued from/)).not.toBeInTheDocument();
+	it('is an action of the title\'s menu that names the session\'s source, and the header keeps one row', () => {
+		onOpenSession.mockClear();
+		header(chat('a', { title: 'Hello', origin: { session: 's 1', source: 'cli' } }));
+		expect(screen.queryByRole('link')).not.toBeInTheDocument();
+		expect(screen.queryByText('CLI')).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'Hello' }));
+		const action = screen.getByRole('menuitem', { name: /^Open its Claude session/ });
+		expect(within(action).getByText('CLI')).toBeInTheDocument();
+		fireEvent.click(action);
+		expect(onOpenSession).toHaveBeenCalledWith('s 1');
+		expect(screen.queryByRole('menu', { name: 'Chat actions' })).not.toBeInTheDocument();
 	});
 });
 

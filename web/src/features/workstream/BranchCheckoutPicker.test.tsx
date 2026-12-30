@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { GitStatus } from '../../lib/types';
-import { BranchCheckoutPicker } from './BranchCheckoutPicker';
+import { BranchCheckoutPicker, menuLeft } from './BranchCheckoutPicker';
 
 describe('BranchCheckoutPicker Git status', () => {
   it.each([
@@ -12,6 +12,22 @@ describe('BranchCheckoutPicker Git status', () => {
 
     expect(screen.getByRole('img', { name })).toHaveClass(className);
     expect(screen.queryByText(text)).not.toBeInTheDocument();
+  });
+});
+
+describe('BranchCheckoutPicker menu in a narrow window', () => {
+  it('starts the menu at the edge of the window, wherever the name of the branch stands', () => {
+    expect(menuLeft(123)).toBe(-111);
+    expect(menuLeft(12)).toBe(0);
+    expect(menuLeft(137.6)).toBe(-126);
+  });
+
+  it('measures the name before the menu draws', () => {
+    renderPicker(gitStatus({}));
+    const trigger = screen.getByRole('button', { name: 'Select checkout branch' });
+    vi.spyOn(trigger.parentElement as HTMLElement, 'getBoundingClientRect').mockReturnValue({ left: 123 } as DOMRect);
+    fireEvent.click(trigger);
+    expect(document.querySelector<HTMLElement>('.branch-picker-menu')?.style.getPropertyValue('--branch-menu-left')).toBe('-111px');
   });
 });
 

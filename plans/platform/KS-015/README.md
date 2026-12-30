@@ -36,7 +36,7 @@ KS-014.
 - The page shows one conversation. The route holds one chat id or one session id (`web/src/app/router.ts:15`,
   `:17`), and a second conversation means leaving the first. The session window shows a chat over another page, but
   it is one window with tabs, so it shows one chat at a time too.
-- The chat's title, workspace and actions are in the top bar (`web/src/App.tsx:152`), where they take the workspace
+- The chat's title, workspace and actions are in the top bar (`web/src/App.tsx:169`), where they take the workspace
   menu's place. One top bar cannot name three conversations.
 
 ## Decisions
@@ -113,21 +113,22 @@ A **pane** is one conversation on the Chat page: a chat with its composer, a Cla
 - A conversation that is on the page already is never opened a second time. Both actions give its pane the focus,
   and its row has no split icon.
 - The page holds as many panes as fit at 380 pixels each (`web/src/features/chat/useChatStreamWidth.ts:9`), and three
-  at most. When the page is full, the split icon is off and says "No room for another pane. Close one first." A click
-  with `⌘` then changes nothing and shows the same line.
+  at most. A page with room for one pane offers nothing beside: no row has the split icon, and such a click opens as a
+  click does. When a wider page is full, the split icon is off and says "No room for another pane. Close one first." A
+  click with `⌘` then changes nothing and shows the same line.
 - While the pointer is on a row, the page shows what a click changes: the pane it replaces, the pane it gives the
   focus to, or the edge where a pane is added.
 - **New** opens a new chat in the pane in focus, and beside it with `⌘` or `Ctrl`. A page holds one new chat.
 - A pane's header has a close button when the page has more than one pane. To close a pane stops nothing.
 
-The **focus** is the pane that the person last clicked or typed in. Every header has the same line on top. With more than
-one pane, a header starts with the number of its pane, filled for the pane in focus and hollow for the others, and a
+The **focus** is the pane that the person last clicked or typed in. A header has no fill and no line on top. With more
+than one pane, a header starts with the number of its pane, filled for the pane in focus and hollow for the others, and a
 row of the nav shows the number of the pane that holds its conversation.
 
 ### A pane has its own header
 
 The header holds the origin mark, the title, and for a chat the workspace chip with its level and the menu with
-**Rename** and **Delete**. These leave the top bar (`web/src/features/chat/ChatHeader.tsx:21`). A session's header
+**Rename** and **Delete**. These leave the top bar (`web/src/features/chat/ChatHeader.tsx:19`). A session's header
 holds what `ClaudeSessionHeader` shows today.
 
 A session's pane keeps today's line with its directory and size (`web/src/features/chat/SessionPane.tsx:57`). Its
@@ -160,7 +161,7 @@ them. A strip above them lists every pane as a tab, and a tab gives its pane the
 ### The Agent Stream panel follows the pane in focus
 
 With one pane, the panel stands beside the conversation as today. With more than one, it covers the pane in focus and
-opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:503`).
+opens only when the person asks, as on a narrow window (`web/src/features/chat/chat.css:537`).
 
 ### One conversation, one place
 

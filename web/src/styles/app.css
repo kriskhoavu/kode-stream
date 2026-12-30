@@ -2475,7 +2475,7 @@ select {
 
 .branch-picker-options {
   max-height: 260px;
-  overflow: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   margin-top: 6px;
   display: grid;
@@ -2498,8 +2498,10 @@ select {
   gap: 10px;
 }
 
+/* A long name takes a second line. The chip sets one line for its own text, and the list scrolls one way only. */
 .branch-option-label {
   min-width: 0;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
@@ -2595,6 +2597,13 @@ select {
   .branch-context-chip:has(.branch-selector-wrap) {
     width: min(100%, calc(100vw - 48px));
     min-width: 0;
+  }
+
+  /* No room to centre the menu on the branch's name: it starts at the window's edge, which the picker measures. */
+  .branch-picker-menu {
+    left: var(--branch-menu-left, 0px);
+    transform: none;
+    width: min(440px, calc(100vw - 24px));
   }
 }
 

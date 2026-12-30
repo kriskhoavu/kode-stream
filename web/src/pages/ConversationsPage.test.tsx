@@ -74,10 +74,16 @@ describe('the page All conversations', () => {
 	});
 
 	it('says why it opens nothing beside when there is no room', () => {
-		page({ panes: { keys: ['b'], fit: 1 } });
+		page({ panes: { keys: ['b', 'claude:o'], fit: 2 } });
 		const icon = screen.getByRole('button', { name: 'Open beside: Cart work' });
 		expect(icon).toHaveAttribute('aria-disabled', 'true');
 		expect(icon).toHaveAttribute('title', noRoomForPane);
+	});
+
+	it('offers nothing beside when the page has room for one pane', () => {
+		page({ panes: { keys: ['b'], fit: 1 } });
+		expect(screen.queryByRole('button', { name: /^Open beside/ })).not.toBeInTheDocument();
+		expect(screen.queryByText(noRoomForPane)).not.toBeInTheDocument();
 	});
 
 	it('filters by title, and keeps the words in the address', () => {

@@ -7,12 +7,15 @@ export const noRoomForPane = 'No room for another pane. Close one first.';
 /** What a click on a conversation changes. `at` counts the panes from 0. */
 export type PaneChange = { kind: 'focus' | 'replace' | 'add'; at: number } | { kind: 'full' };
 
+/** A page with room for one pane has no beside: no row offers it, and a click that asks for it opens as a click does. */
+export function offersBeside(fit: number): boolean { return fit > 1; }
+
 /** Open puts a conversation in the pane in focus, and Open beside adds a pane. One that has a pane only gets the focus. */
 export function paneChange({ keys, focus, fit }: { keys: string[]; focus: number; /** How many panes there is room for. */ fit: number }, key: string, beside: boolean): PaneChange {
 	const at = keys.indexOf(key);
 	if (at >= 0) return { kind: 'focus', at };
 	if (keys.length === 0) return { kind: 'add', at: 0 };
-	if (!beside) return { kind: 'replace', at: focus };
+	if (!beside || !offersBeside(fit)) return { kind: 'replace', at: focus };
 	return keys.length >= fit ? { kind: 'full' } : { kind: 'add', at: keys.length };
 }
 

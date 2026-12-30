@@ -107,6 +107,9 @@
 
 .agent-file-chip:hover { border-color: var(--accent); }
 
+/* A long message of the person folds only where a stylesheet shows this button. */
+.agent-turn-fold { display: none; }
+
 /* Shown once the person has scrolled up and new turns arrived below. */
 .agent-transcript-jump {
 	position: sticky;

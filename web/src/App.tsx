@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDismiss } from './components/useDismiss';
 import { LeftNav, WorkspaceMenu } from './app/AppNavigation';
 import { Bell, ChevronDown, Globe, GripVertical, KanbanSquare as WorkstreamIcon, LogOut, Menu, Moon, Search, Sun, Settings } from 'lucide-react';
@@ -6,6 +6,7 @@ import type { WorkspaceConfig } from './lib/types';
 import { useAppState } from './app/useAppState';
 import { useLeftNavWidth } from './app/useLeftNavWidth';
 import { useNarrow } from './app/useNarrow';
+import { NavDrawerContext } from './app/navDrawer';
 import { claudeSessionOf, routeDescriptors, routeFromPath, type Route } from './app/router';
 import { api } from './shared/api';
 import { ActivityPanel } from './components/ReliabilityPanels';
@@ -60,6 +61,7 @@ export function App() {
   const narrow = useNarrow();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const drawerOpener = useRef<HTMLElement | null>(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [appSettings, setAppSettings] = useAppSettings();
@@ -110,10 +112,24 @@ export function App() {
 
   // On a narrow window the left nav is a drawer. It closes with every move to another page, Back included.
   const drawer = narrow && drawerOpen;
+  // A phone's Chat page has no top bar, so the header of a pane opens the drawer. The focus returns to the button that opened it.
+  const openDrawer = useCallback((opener: HTMLElement) => {
+    drawerOpener.current = opener;
+    setDrawerOpen(true);
+  }, []);
   const closeDrawer = () => {
     setDrawerOpen(false);
-    window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+    window.setTimeout(() => (drawerOpener.current?.isConnected ? drawerOpener.current : menuButtonRef.current)?.focus(), 0);
   };
+  // What the top bar offers, for the drawer of a page that has no top bar.
+  const drawerTools = {
+    mode: theme,
+    onSearch: () => { setDrawerOpen(false); setActivityOpen(false); quickSwitcher.setOpen(true); },
+    onActivity: () => { setDrawerOpen(false); quickSwitcher.close(); setActivityOpen(true); },
+    onMode: () => setTheme(theme === 'light' ? 'dark' : 'light'),
+    onSettings: () => navigateFromNav({ name: 'settings' })
+  };
+  const navDrawer = useMemo(() => (narrow ? { open: openDrawer, waiting } : undefined), [narrow, openDrawer, waiting]);
   const navigateFromNav = (next: Route) => {
     setDrawerOpen(false);
     navigate(next);
@@ -143,14 +159,15 @@ export function App() {
     <RuntimeContextProvider value={runtimeContext}>
     <ChatsContext.Provider value={chats.list}>
     <ToastProvider>
+    <NavDrawerContext.Provider value={navDrawer}>
     <div className={shellClasses} ref={leftNav.shellRef} style={shellStyle}>
       {band && <HeaderBackdrop variant={bandOf(appSettings.theme)} />}
-      <LeftNav route={route} navigate={navigateFromNav} activeWorkspace={activeRepo} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} conversations={chatOn ? { list: conversations, problem: chats.problem, waiting, panes } : undefined} />
+      <LeftNav route={route} navigate={navigateFromNav} activeWorkspace={activeRepo} collapsed={leftNavCollapsed && !narrow} onToggle={toggleLeftNav} drawer={narrow ? { open: drawerOpen, onClose: closeDrawer } : undefined} tools={narrow ? drawerTools : undefined} conversations={chatOn ? { list: conversations, problem: chats.problem, waiting, panes } : undefined} />
       {navResizable && <button className="panel-resize-handle left-nav-resize-handle" type="button" aria-label="Resize the navigation" title="Drag to resize. Double-click for the usual width." onPointerDown={leftNav.startResize} onDoubleClick={leftNav.reset}><GripVertical size={16} /></button>}
       {drawer && <div className="nav-scrim" onClick={closeDrawer} />}
 
       <header className="topbar" inert={drawer}>
-        {narrow && <button ref={menuButtonRef} className="icon-button topbar-icon nav-menu-button" type="button" aria-label={waiting > 0 ? `Open the navigation, ${waiting} ${waiting === 1 ? 'chat waits' : 'chats wait'} on you` : 'Open the navigation'} aria-controls="left-nav" aria-expanded={drawer} onClick={() => setDrawerOpen(true)}><Menu size={20} />{waiting > 0 && <span className="chat-menu-count" aria-hidden="true">{waiting}</span>}</button>}
+        {narrow && <button ref={menuButtonRef} className="icon-button topbar-icon nav-menu-button" type="button" aria-label={waiting > 0 ? `Open the navigation, ${waiting} ${waiting === 1 ? 'chat waits' : 'chats wait'} on you` : 'Open the navigation'} aria-controls="left-nav" aria-expanded={drawer} onClick={(event) => openDrawer(event.currentTarget)}><Menu size={20} />{waiting > 0 && <span className="chat-menu-count" aria-hidden="true">{waiting}</span>}</button>}
         <div className="workspace-switcher" ref={workspaceMenuRef}>
           <button className="workspace-title" type="button" onClick={() => {
             setProfileMenuOpen(false);
@@ -296,6 +313,7 @@ export function App() {
 
 		<SessionWindow workspaces={workspaces} chat={chatOn ? { chats, pageChats: shownConversations(route).filter((key) => claudeSessionOf(key) === undefined), onOpenPage: (chatId, run) => { panes.open(chatId, { run }); }, onOpenItem: (itemId, view) => navigate({ name: 'item', itemId, view }) } : undefined} />
     </div>
+    </NavDrawerContext.Provider>
     </ToastProvider>
     </ChatsContext.Provider>
     </RuntimeContextProvider>

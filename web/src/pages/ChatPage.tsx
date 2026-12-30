@@ -6,6 +6,7 @@ import type { Conversation } from '../features/chat/conversations';
 import { OriginMark } from '../features/chat/OriginMark';
 import { SessionPane } from '../features/chat/SessionPane';
 import type { Chats } from '../features/chat/useChats';
+import { useViewportHeight } from '../features/chat/useViewportHeight';
 import type { ClaudeSession, WorkspaceConfig } from '../lib/types';
 import '../features/chat/chat.css';
 
@@ -29,6 +30,7 @@ export function ChatPage({ panes, chats, sessions, conversations, workspaces, co
 }) {
 	const { keys, focus, fit, request } = panes;
 	const page = useRef<HTMLDivElement>(null);
+	useViewportHeight();
 	const first = useRef(0);
 	first.current = firstDrawn(first.current, { count: keys.length, focus, fit });
 	const drawn = keys.slice(first.current, first.current + fit);

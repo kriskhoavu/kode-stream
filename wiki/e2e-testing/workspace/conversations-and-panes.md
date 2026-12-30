@@ -93,15 +93,17 @@ The widths are those of the browser's viewport. After each change of the width, 
 5. Set 1,020 px. Assert the left nav is a drawer behind the menu button, and two panes show. Set 759 px. Assert one pane.
 6. At 759 px, open the menu and click the row of a conversation that has a tab. Assert the drawer closes and that conversation shows.
 7. Set 1,212 px and choose **Collapse navigation**. Assert three panes. Choose **Expand navigation**. Assert two panes and the strip.
+8. Set 402 px by 874 px and open a chat. Assert the page has no top bar, the header of the pane is one row with the menu button, and the composer is one row.
+9. Open the menu from that button. Assert the drawer has the buttons Global search, Recent activity, the mode and Settings, and no row has a split icon. Close it. Assert the focus is on the menu button.
 
 ## Continue Here
 <!-- chunkId: e2e-testing-workspace-conversations-panes-continue -->
 <!-- keywords: fork, history, back, new chat, unchanged session -->
 
-1. Set 1,600 px, open the three panes and choose **Continue here** in S. Assert a chat with S's title takes S's place, its header says **Continued from a Claude session**, and it shows S's messages. The button makes the chat and calls no model.
+1. Set 1,600 px, open the three panes and choose **Continue here** in S. Assert a chat with S's title takes S's place, the menu of its title has **Open its Claude session** with S's source, and it shows S's messages. The button makes the chat and calls no model.
 2. Assert the composer has the keyboard, the level is **Read only**, and the other two panes did not change.
 3. Go back in the browser. Assert S has the pane again. Go forward.
-4. Click **Continued from a Claude session**. Assert S opens in the pane in focus, in place of the chat. Go back.
+4. Open the title's menu and choose **Open its Claude session**. Assert S opens in the pane in focus, in place of the chat. Go back.
 5. **[model call]** Optional: send one short message in the new chat. Assert the answer knows S's history. Open S again. Assert S holds neither the message nor the answer. This first turn reads the whole session, so its price grows with S.
 
 ## A Docked Window Beside The Panes

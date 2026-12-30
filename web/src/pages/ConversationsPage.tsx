@@ -5,7 +5,7 @@ import { SlidingGroup } from '../components/SlidingMarker';
 import { Match, StateMark, useMinute } from '../features/chat/ConversationRow';
 import { FindField } from '../features/chat/FindField';
 import { BesideButton } from '../features/chat/BesideButton';
-import { noRoomForPane, usePointedRow, wantsBeside, type ChatPanes } from '../features/chat/chatPanes';
+import { noRoomForPane, offersBeside, usePointedRow, wantsBeside, type ChatPanes } from '../features/chat/chatPanes';
 import { OriginMark } from '../features/chat/OriginMark';
 import { chatAge, claudeSources } from '../features/chat/chatDisplay';
 import { conversationTree } from '../features/chat/claudeSessionTree';
@@ -59,7 +59,7 @@ export function ConversationsPage({ conversations, problem, location, panes }: {
 		const unfoldedHere = filtered || unfolded.has(conversation.key);
 		const at = panes.keys.indexOf(conversation.key);
 		return [
-			<PointedLine key={conversation.key} conversation={conversation} place={at < 0 ? undefined : panes.keys.length > 1 ? `Pane ${at + 1}` : 'On the page'} full={full} onOpen={(beside) => open(conversation.key, beside)}>
+			<PointedLine key={conversation.key} conversation={conversation} place={at < 0 ? undefined : panes.keys.length > 1 ? `Pane ${at + 1}` : 'On the page'} full={full} single={!offersBeside(panes.fit)} onOpen={(beside) => open(conversation.key, beside)}>
 				<td className="conversations-page-title" style={{ '--conversation-depth': depth } as CSSProperties}>
 					<div>
 						<OriginMark origin={conversation.origin} />
@@ -112,12 +112,12 @@ export function ConversationsPage({ conversations, problem, location, panes }: {
 }
 
 /** The line of a conversation. A page keeps the pointer's place for each line, so a line is a component. */
-function PointedLine({ conversation, place, full, onOpen, children }: { conversation: Conversation; /** The pane that holds it. */ place?: string; full: boolean; onOpen: (beside: boolean) => void; children: ReactNode }) {
+function PointedLine({ conversation, place, full, single, onOpen, children }: { conversation: Conversation; /** The pane that holds it. */ place?: string; full: boolean; /** The page has room for one pane. */ single: boolean; onOpen: (beside: boolean) => void; children: ReactNode }) {
 	const pointer = usePointedRow(conversation.key);
 	return (
 		<tr {...pointer.row} onClick={(event) => onOpen(wantsBeside(event))}>
 			{children}
-			<td className="conversations-page-beside">{place ? <span className="conversations-page-pane">{place}</span> : <BesideButton title={conversation.title} full={full} pointer={pointer.icon} onOpen={() => onOpen(true)} />}</td>
+			<td className="conversations-page-beside">{place ? <span className="conversations-page-pane">{place}</span> : !single && <BesideButton title={conversation.title} full={full} pointer={pointer.icon} onOpen={() => onOpen(true)} />}</td>
 		</tr>
 	);
 }

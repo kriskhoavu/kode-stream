@@ -1,5 +1,8 @@
-/* The Chat page fills the window below the top bar. The conversation scrolls, and the composer stays at the bottom. */
-.app-shell:has(.chat-page) { min-height: 100dvh; --chat-band: 0px; }
+/*
+ * The Chat page fills the window below the top bar. The conversation scrolls, and the composer stays at the bottom.
+ * On a touch screen the page is as high as what the keyboard leaves (useViewportHeight), so the header stays in sight.
+ */
+.app-shell:has(.chat-page) { --chat-height: var(--viewport-height, 100dvh); min-height: var(--chat-height); --chat-band: 0px; }
 /*
  * This page has no title row. Its header band goes on below the top bar for the height of a pane's header, one low
  * row, so the conversation gets the height. A conversation starts under the band, behind a line, and never scrolls
@@ -11,7 +14,7 @@
 
 .chat-page {
 	--chat-gutter: max(24px, calc((100% - 860px) / 2));
-	height: calc(100dvh - 68px);
+	height: calc(var(--chat-height) - 68px);
 	box-sizing: border-box;
 	min-width: 0;
 	display: flex;
@@ -32,8 +35,6 @@
 /* A pane's own width decides its layout, not the page's. */
 .chat-pane { container: chat-pane / inline-size; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: 0; box-shadow: none; }
 .chat-pane + .chat-pane { border-left: 1px solid var(--line-strong); }
-/* Every pane has the same line on top, the only pane too: the line that also stands under its header. */
-.chat-pane > .chat-head { box-shadow: inset 0 1px 0 var(--line-strong); }
 /* With more than one pane, a header starts with the pane's number, as the pane's row in the nav shows it. The number is
    filled for the pane in focus and hollow for the others, whose titles also step back. */
 .chat-pane:not(.is-alone) > .chat-head::before { content: counter(chat-pane); flex: none; min-width: 18px; box-sizing: border-box; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: calc(4px * var(--radius-scale)); color: var(--muted); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -447,7 +448,7 @@ p.chat-task-text { white-space: pre-wrap; }
 
 @media (max-width: 1020px) {
 	.app-shell.header-band:has(.chat-page) { --band-height: calc(58px + var(--chat-tabs, 0px) + var(--chat-band)); }
-	.chat-page { height: calc(100dvh - 58px); }
+	.chat-page { height: calc(var(--chat-height) - 58px); }
 }
 
 @media (max-width: 640px) {
@@ -473,6 +474,20 @@ p.chat-task-text { white-space: pre-wrap; }
 	.claude-session-line .primary { min-height: 42px; }
 	.chat-composer textarea { font-size: 16px; }
 	.primary.chat-send { width: 40px; height: 40px; }
+
+	/* A phone's Chat page has no top bar. The header of a pane opens the left nav, and the drawer holds what the top bar offers. */
+	.app-shell:has(.chat-page) { grid-template-rows: 0 1fr; }
+	.app-shell:has(.chat-page) .topbar { display: none; }
+	.app-shell.header-band:has(.chat-page) { --band-height: calc(var(--chat-tabs, 0px) + var(--chat-band)); }
+	.chat-page { height: var(--chat-height); }
+
+	/* Pasted text takes screens of a phone, so a long message of the person shows its start. */
+	:is(.chat-page, .chat-window) .agent-turn.role-user .agent-turn-long.is-folded { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+	:is(.chat-page, .chat-window) .agent-turn-fold { display: inline-flex; align-items: center; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--accent-text); font-size: 13px; font-weight: 600; }
+	/* A table scrolls sideways, as a code block does, so a column keeps the width of a word. */
+	:is(.chat-page, .chat-window) .content-viewer-markdown :is(th, td) { min-width: 132px; }
+	:is(.chat-page, .chat-window) .content-viewer-markdown :is(th, td) code { white-space: nowrap; }
+	:is(.chat-page, .chat-window) .agent-transcript-jump button { min-height: 36px; padding-inline: 14px; font-size: 13px; }
 }
 
 /* A chat in the session window. The window's width decides the layout, not the page's. */
@@ -490,6 +505,25 @@ p.chat-task-text { white-space: pre-wrap; }
 	.claude-session-line .claude-session-directory { flex-basis: 60%; }
 	.claude-session-line .claude-session-size { flex: 1; }
 	.chat-stream-bar button > span { display: none; }
+}
+/* On a phone the composer is one row: what the chat may do, the text, and the button that sends. */
+@container chat-pane (max-width: 460px) {
+	.chat-composer { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; }
+	.chat-composer-row { display: contents; }
+	.chat-composer textarea { grid-area: 1 / 2; padding: 11px 6px 9px; }
+	.chat-composer-facts { grid-area: 1 / 1; flex: none; flex-wrap: nowrap; gap: 0; padding: 0 0 2px 2px; }
+	.chat-composer-facts > .chat-composer-hint { display: none; }
+	.chat-level-label { display: none; }
+	.chat-level-button,
+	.chat-more .chat-level-button { min-width: 40px; min-height: 40px; justify-content: center; gap: 2px; padding: 0 4px; border-color: transparent; background: transparent; }
+	/* The same room above, below and beside the button, so it stands in the middle of a composer of one line. */
+	.primary.chat-send { grid-area: 1 / 3; margin: 2px 2px 2px 0; border-radius: max(0px, calc(11px * var(--radius-scale) - 2px)); }
+	/* The menus open over the composer, as wide as it allows. */
+	.chat-level { position: static; }
+	.chat-level-menu { left: 0; width: min(340px, 100%); }
+	/* The button of the panel keeps its mark, and the mark of the side goes. */
+	.chat-stream-bar button { min-width: 40px; justify-content: center; }
+	.chat-stream-bar button > svg:last-child:not(:first-child) { display: none; }
 }
 @container chat-window (max-width: 620px) {
 	.chat-line, .chat-card { margin-left: 0; }

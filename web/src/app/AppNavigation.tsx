@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Bot, BookOpen, Boxes, FolderGit2, KanbanSquare as WorkstreamIcon, PanelLeftClose, PanelLeftOpen, Settings, X } from 'lucide-react';
+import { Bell, Bot, BookOpen, Boxes, FolderGit2, Globe, KanbanSquare as WorkstreamIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, SlidersHorizontal, Sun, X } from 'lucide-react';
 import type { WorkspaceConfig } from '../lib/types';
 import { ConversationNav } from '../features/chat/ConversationNav';
 import type { ChatPanes } from '../features/chat/chatPanes';
@@ -11,7 +11,7 @@ import type { Route } from './router';
  * The header's workspace menu switches workspaces; the nav only links to Manage Workspaces. On a narrow window the nav
  * is a drawer over the page.
  */
-export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle, drawer, conversations }: {
+export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle, drawer, tools, conversations }: {
   route: Route;
   navigate: (route: Route) => void;
   activeWorkspace?: { id: string; name: string };
@@ -19,6 +19,8 @@ export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle,
   onToggle: () => void;
   /** Set on a narrow window. */
   drawer?: { open: boolean; onClose: () => void };
+  /** What the top bar offers. The drawer shows it on a page that has no top bar: the Chat page of a phone. */
+  tools?: DrawerTools;
   /** Unset without the chat capability. */
   conversations?: { list?: Conversation[]; /** Why there is no list yet. */ problem?: string; /** How many chats wait on the person. */ waiting: number; panes: ChatPanes };
 }) {
@@ -39,12 +41,27 @@ export function LeftNav({ route, navigate, activeWorkspace, collapsed, onToggle,
         <NavButton active={route.name === 'knowledge'} onClick={() => navigate({ name: 'knowledge' })} icon={<BookOpen size={16} />} label="Knowledge" />
       </div>
       {conversations && <ConversationNav conversations={conversations.list} problem={conversations.problem} waiting={conversations.waiting} workspace={activeWorkspace} route={route} navigate={navigate} panes={conversations.panes} collapsed={collapsed} />}
+      {tools && <div className="nav-drawer-tools" role="group" aria-label="Kode Stream">
+        <button type="button" aria-label="Global search" title="Global search" onClick={tools.onSearch}><span className="global-search-icon" aria-hidden="true"><Globe size={18} /><Search size={10} strokeWidth={2.6} /></span></button>
+        <button type="button" aria-label="Recent activity" title="Recent activity" onClick={tools.onActivity}><Bell size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label={tools.mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={tools.mode === 'light' ? 'Dark mode' : 'Light mode'} onClick={tools.onMode}>{tools.mode === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}</button>
+        <button type="button" aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined} onClick={tools.onSettings}><SlidersHorizontal size={18} aria-hidden="true" /></button>
+      </div>}
       <button className="add-repository-button" type="button" onClick={() => navigate({ name: 'workspaces' })} aria-label="Manage workspaces" title="Manage workspaces">
         <Settings size={16} />
         <span>Manage Workspaces</span>
       </button>
     </aside>
   );
+}
+
+export interface DrawerTools {
+  /** Light or dark. */
+  mode: string;
+  onSearch: () => void;
+  onActivity: () => void;
+  onMode: () => void;
+  onSettings: () => void;
 }
 
 export function WorkspaceMenu({ workspaces, activeWorkspaceId, onSelect, onManage }: {

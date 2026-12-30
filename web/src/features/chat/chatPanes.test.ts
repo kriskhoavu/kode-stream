@@ -40,9 +40,15 @@ describe('paneChange', () => {
 		expect(paneChange(at([]), 'a', false)).toEqual({ kind: 'add', at: 0 });
 	});
 
+	it('opens in the pane in focus when the page has room for one pane, also when the click asks for beside', () => {
+		expect(paneChange(at(['a'], 0, 1), 'd', true)).toEqual({ kind: 'replace', at: 0 });
+		expect(paneChange(at(['a', 'b'], 1, 1), 'd', true)).toEqual({ kind: 'replace', at: 1 });
+		expect(paneChange(at(['a', 'b'], 1, 1), 'a', true)).toEqual({ kind: 'focus', at: 0 });
+	});
+
 	it('has no room beside when the page is full, and still opens in the pane in focus', () => {
 		expect(paneChange(at(['a', 'b', 'c']), 'd', true)).toEqual({ kind: 'full' });
-		expect(paneChange(at(['a'], 0, 1), 'd', true)).toEqual({ kind: 'full' });
+		expect(paneChange(at(['a', 'b'], 0, 2), 'd', true)).toEqual({ kind: 'full' });
 		expect(paneChange(at(['a', 'b', 'c'], 2), 'd', false)).toEqual({ kind: 'replace', at: 2 });
 	});
 });

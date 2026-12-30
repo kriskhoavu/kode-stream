@@ -521,8 +521,8 @@
 	align-items: center;
 	gap: 6px 10px;
 	padding: 4px 14px 4px 18px;
-	/* The band's lines run behind the header. */
-	background: color-mix(in srgb, var(--canvas) 80%, transparent);
+	/* The band runs behind the header as it runs behind the top bar, with no wash over it. */
+	background: transparent;
 }
 
 .chat-head h1 {
@@ -536,6 +536,10 @@
 }
 
 .chat-head-text { min-width: 0; }
+/* The button that opens the left nav, on a phone's Chat page. */
+.chat-head-nav { display: none; }
+/* What the top bar offers, in the drawer of a phone's Chat page. */
+.nav-drawer-tools { display: none; }
 .chat-head-tools { flex: none; min-height: 32px; display: flex; align-items: center; gap: 6px; margin-left: auto; }
 /* The header is one low row, so its buttons are lower than the buttons of a page. */
 .chat-head-tools :is(.secondary, .icon-button) { min-height: 32px; padding-block: 0; }
@@ -572,19 +576,6 @@
 .chat-head-text:has(.chat-title) + .chat-workspace-wrapper { margin-left: -11px; }
 .chat-head-text:has(.chat-title) + .chat-workspace-wrapper > .chat-workspace { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .chat-head-text:has(+ .chat-workspace-wrapper) .chat-title { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.chat-origin { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 17px; }
-
-.chat-origin a {
-	min-width: 0;
-	overflow: hidden;
-	color: var(--muted);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.chat-origin a:hover,
-.chat-origin a:focus-visible { color: var(--accent-text); }
-
 .chat-head .workspace-title.chat-workspace {
 	max-width: 100%;
 	min-height: 32px;
@@ -639,8 +630,10 @@
 
 /* The button's text stands where a plain title does, so its box starts to the left of it. */
 .chat-menu-wrapper { position: relative; width: fit-content; max-width: calc(100% + 9px); min-width: 0; margin-left: -9px; }
-.chat-menu-wrapper .chat-menu { right: auto; left: 0; min-width: 150px; gap: 2px; }
-.chat-menu .profile-menu-item { justify-content: flex-start; font-size: 14px; font-weight: 600; }
+.chat-menu-wrapper .chat-menu { right: auto; left: 0; width: max-content; min-width: 150px; gap: 2px; }
+.chat-menu .profile-menu-item { justify-content: flex-start; font-size: 14px; font-weight: 600; white-space: nowrap; }
+/* Where the Claude session ran stands at the end of its action. */
+.chat-menu-origin .claude-source { margin-left: auto; color: var(--muted); }
 .chat-menu .profile-menu-item.is-danger { color: var(--danger); }
 
 .chat-rename { display: grid; gap: 14px; }
@@ -703,13 +696,43 @@
 	.chat-head-text:has(.chat-title) + .chat-workspace-wrapper { margin-left: 0; }
 }
 
-/* The narrowest pane keeps the lock or the pen of the level, without its words. */
+/* The narrowest pane keeps the lock or the pen of the level, without its words. Its header is one row a finger can use. */
 @container chat-pane (max-width: 460px) {
 	.chat-head .chat-workspace-mode > span { display: none; }
+	.chat-head { flex-wrap: nowrap; }
+	.chat-menu .profile-menu-item { min-height: 44px; }
+	.chat-menu { max-width: calc(100cqw - 24px); }
+	.chat-menu .profile-menu-item { text-align: start; }
+	/* A chat with no workspace says so with the dashed mark alone, and a linked one keeps its workspace's name. */
+	.chat-head .workspace-title.chat-workspace:not(.is-linked) .chat-workspace-name { display: none; }
+	/* The button is a box as high as the row, so what a touch marks is where its marks stand. */
+	.chat-workspace-wrapper { min-width: 40px; }
+	.chat-workspace-wrapper:has(.is-linked) { min-width: 104px; }
+	.chat-head .workspace-title.chat-workspace,
+	.chat-head .workspace-title.chat-workspace.is-linked { min-width: 40px; min-height: 40px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale)); }
+	.chat-head .workspace-title.chat-workspace::after { content: none; }
+	.chat-head .workspace-title.chat-workspace:is(:active, [aria-expanded="true"]) { background: var(--surface-2); }
+	.chat-title,
+	.chat-head-text:has(+ .chat-workspace-wrapper) .chat-title { min-height: 40px; }
+	.chat-head-tools :is(.secondary, .icon-button) { min-height: 40px; }
+	.chat-head-tools .icon-button { width: 40px; height: 40px; }
 }
 
 @media (max-width: 640px) {
 	.chat-rename input { font-size: 16px; }
+	.chat-page .chat-head { padding-left: 8px; }
+	.chat-page .chat-head-nav { position: relative; display: inline-grid; width: 40px; height: 40px; border-color: transparent; background: transparent; color: var(--text); }
+	.conversation-row { min-height: 44px; }
+	.conversation-item .conversation-beside { top: 4px; width: 36px; height: 36px; }
+	.conversation-item.has-beside .conversation-when { padding-right: 38px; }
+	.conversations-head :is(.chat-new, .conversation-find) { height: 40px; }
+	.conversations-find { width: 40px; height: 40px; }
+	.conversations-scope button { min-height: 40px; }
+	.conversations-all { min-height: 44px; }
+	.app-shell:has(.chat-page) .nav-drawer-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+	.nav-drawer-tools button { min-height: 44px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--nav-text) 16%, transparent); border-radius: calc(8px * var(--radius-scale)); background: transparent; color: var(--nav-text); }
+	.nav-drawer-tools button:hover,
+	.nav-drawer-tools button[aria-current] { background: color-mix(in srgb, var(--nav-text) 10%, transparent); }
 }
 
 /* Last, because a rule of the same weight that comes after it would start the motion again. */
