@@ -80,10 +80,16 @@
   --terminal-ansi-13: #ad7fa8;
   --terminal-ansi-14: #34e2e2;
   --terminal-ansi-15: #eeeeec;
-  /* The aurora band's three lights: amber, red and violet, deeper on a light page. */
-  --aurora-1: hsl(29 96% 58%);
-  --aurora-2: hsl(6 78% 54%);
-  --aurora-3: hsl(257 78% 62%);
+  /* The aurora band: four lights from green to violet, deeper on a light page, then its sky, rock, snow, ice and the edge of a mountain. */
+  --aurora-1: #00a862;
+  --aurora-2: #0a9a86;
+  --aurora-3: #1c66dc;
+  --aurora-4: #644fdc;
+  --aurora-sky: #a3c7ec;
+  --aurora-rock: #7fa9d3;
+  --aurora-snow: #ffffff;
+  --aurora-ice: #e6f3fb;
+  --aurora-edge: #2c5a92;
   /* The lantern river's paper, flame and leaves on a light page. */
   --lantern-vermilion: #ec5a35;
   --lantern-gold: #f2a91f;
@@ -409,9 +415,15 @@
   --scrim: rgba(0, 0, 0, 0.62);
   --shadow-ink: #000000;
   --on-match: #1f1300;
-  --aurora-1: hsl(32 100% 66%);
-  --aurora-2: hsl(4 88% 62%);
-  --aurora-3: hsl(262 90% 70%);
+  --aurora-1: #8dffbf;
+  --aurora-2: #2fe0c0;
+  --aurora-3: #2f8fff;
+  --aurora-4: #8c5cff;
+  --aurora-sky: #0a1b3f;
+  --aurora-rock: #27437f;
+  --aurora-snow: #dcfff6;
+  --aurora-ice: #58a9d4;
+  --aurora-edge: #081226;
   --tab-selected-text: var(--text);
   --tab-selected-mark: var(--accent-text);
   --shadow: 0 18px 44px rgba(0, 0, 0, 0.5);

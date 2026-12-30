@@ -1,35 +1,23 @@
-/* Adapted from SenUI's Aurora (https://senui.app/components/aurora/).
-   MIT License, Copyright (c) 2026 Nguyễn Văn Rin. See THIRD_PARTY_NOTICES.md.
-   Aurora variant: the shader's light. The band box itself is in header-backdrop.css. */
+/* Aurora variant: a polar night. The band box itself is in header-backdrop.css.
+   The sky is this gradient. AuroraBackdrop.tsx paints the stars, the light and the mountains,
+   and reads every colour from the --aurora-* tokens. */
 .aurora-field {
-	/* The three colours are --aurora-1 to --aurora-3, set by the theme. */
 	position: absolute;
 	inset: 0;
-	opacity: 0.85;
+	background: linear-gradient(to bottom, var(--aurora-sky) 0%, color-mix(in srgb, var(--aurora-sky) 70%, var(--canvas)) 46%, color-mix(in srgb, var(--aurora-sky) 30%, var(--canvas)) 82%, var(--canvas) 100%);
 }
 
+/* At night the sky is darkest at the top, and the light of the horizon stands behind the mountains. */
 :root[data-theme="dark"] .aurora-field {
-	opacity: 0.9;
+	background:
+		radial-gradient(70% 110% at 50% 105%, color-mix(in srgb, var(--aurora-3) 30%, transparent), transparent 70%),
+		linear-gradient(to bottom, color-mix(in srgb, var(--aurora-sky) 55%, var(--shadow-ink)) 0%, var(--aurora-sky) 42%, color-mix(in srgb, var(--aurora-sky) 85%, var(--aurora-3)) 80%, var(--canvas) 100%);
 }
 
-.aurora-glow,
 .aurora-light,
 .aurora-canvas {
 	position: absolute;
 	inset: 0;
-}
-
-/* Without WebGL2 the band keeps a still glow of the same colours. */
-.aurora-glow {
-	background:
-		radial-gradient(60% 70% at 25% 30%, color-mix(in srgb, var(--aurora-1) 30%, transparent), transparent),
-		radial-gradient(60% 70% at 50% 20%, color-mix(in srgb, var(--aurora-2) 30%, transparent), transparent),
-		radial-gradient(60% 70% at 75% 10%, color-mix(in srgb, var(--aurora-3) 30%, transparent), transparent);
-	transition: opacity 0.8s;
-}
-
-.aurora-glow[data-hidden] {
-	opacity: 0;
 }
 
 .aurora-canvas {
@@ -44,8 +32,8 @@
 	opacity: 1;
 }
 
+/* Reduced motion: the script draws one still frame, and the canvas appears without a fade. */
 @media (prefers-reduced-motion: reduce) {
-	.aurora-glow,
 	.aurora-canvas {
 		transition: none;
 	}

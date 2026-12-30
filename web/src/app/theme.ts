@@ -22,7 +22,7 @@ export const themeDetails: Record<ThemeId, { name: string; description: string; 
   plain: { name: 'Plain', description: 'Black, white and grey, with a cobalt accent. No header band.', band: 'none' },
   lattice: { name: 'Lattice', description: 'A blueprint grid in blue and copper, with sharp corners.', band: 'lattice' },
   neon: { name: 'Neon', description: 'Night signal: plum and soft cyan, with a soft glow on focus.', band: 'neon' },
-  aurora: { name: 'Aurora', description: 'Dusk: amber, dark red and violet, with soft corners.', band: 'aurora' },
+  aurora: { name: 'Aurora', description: 'Polar night: green and blue light over snow mountains, with soft corners.', band: 'aurora' },
   'lantern-river': { name: 'Lantern River', description: 'An indigo river with vermilion and gold lanterns.', band: 'lantern-river' }
 };
 
@@ -34,7 +34,7 @@ export const themeSwatches: Record<ThemeId, Record<ThemeMode, [string, string, s
   'plain': { light: ['#f8f9fb', '#f4f4f4', '#ffffff', '#285cc2'], dark: ['#1d1e20', '#17181a', '#242528', '#87b1fd'] },
   'lattice': { light: ['#f4f9fe', '#2d333b', '#ffffff', '#c05426'], dark: ['#131f2c', '#1d242c', '#1a2836', '#ef8956'] },
   'neon': { light: ['#faf6fd', '#34244d', '#ffffff', '#99278a'], dark: ['#1e1a25', '#1a1325', '#26222f', '#e666cb'] },
-  'aurora': { light: ['#fff6f2', '#fbede6', '#ffffff', '#b4423a'], dark: ['#1c1b26', '#151221', '#25222f', '#bd423a'] },
+  'aurora': { light: ['#e0e9f2', '#d4e1ed', '#f1f6fb', '#0f766e'], dark: ['#0d1626', '#091120', '#152136', '#2dd4bf'] },
   'lantern-river': { light: ['#fcf7f0', '#003343', '#ffffff', '#a24433'], dark: ['#111f24', '#031a23', '#17272d', '#d6aa56'] }
 };
 

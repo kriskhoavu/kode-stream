@@ -26,7 +26,7 @@ lastVerified: 2026-12-26
 
 [live] The checkout's load also reads the plans on the workspace's plan branches, each from its Git tree at the branch's commit, without a checkout. A source's plan branches are `harness/*` and `feature/*` unless the source names its own. Evidence: `internal/workstream/plan_branches.go:77`, `internal/workstream/plan_branches.go:230`, `internal/common/models/workspace_source.go:29`.
 
-[live] In a window of 680 px or less the checkout menu starts 12 px from the window's edge and ends 12 px before the other, on the board and on an item's page. A long name of a branch takes a second line in the list, and the list scrolls up and down only. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:20`, `web/src/features/workstream/BranchCheckoutPicker.tsx:66`, `web/src/styles/app.css:2604`, `web/src/styles/app.css:2501`.
+[live] In a window of 680 px or less the checkout menu starts 12 px from the window's edge and ends 12 px before the other, on the board and on an item's page. A long name of a branch takes a second line in the list, and the list scrolls up and down only. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:20`, `web/src/features/workstream/BranchCheckoutPicker.tsx:66`, `web/src/styles/app.css:2616`, `web/src/styles/app.css:2513`.
 
 [live] The board shows those plans when a person picks **All branches** in the checkout menu. Evidence: `web/src/features/workstream/BranchCheckoutPicker.tsx:22`, `web/src/pages/WorkstreamPage.tsx:167`.
 

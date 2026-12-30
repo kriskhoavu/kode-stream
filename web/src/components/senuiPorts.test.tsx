@@ -6,7 +6,6 @@ import { ToastProvider, useToast } from './Toasts';
 import { ToolSteps, stepDuration } from './ToolSteps';
 import { ViewSwitcher } from './ViewSwitcher';
 import { SlidingGroup, dropPath } from './SlidingMarker';
-import { AuroraBackdrop } from './AuroraBackdrop';
 import { FileKindIcon, FolderKindIcon, fileKind } from './FileKindIcon';
 import { Columns3, ListOrdered } from 'lucide-react';
 
@@ -229,14 +228,6 @@ describe('a remembered sliding group', () => {
 	});
 });
 
-describe('header backdrops', () => {
-	it('keeps the still aurora glow where WebGL2 is missing', () => {
-		const { container } = render(<AuroraBackdrop />);
-		expect(container.querySelector('.aurora-glow')).not.toHaveAttribute('data-hidden');
-		expect(container.querySelector('canvas')).toBeNull();
-	});
-});
-
 describe('FileKindIcon', () => {
 	it('colours a file by its kind and marks code, text and pictures', () => {
 		expect(['App.tsx', 'main.go', 'README.md', 'go.mod', 'build.gradle', '.env.local', 'logo.svg', 'notes.bin'].map((name) => fileKind(name).kind))
@@ -254,7 +245,7 @@ describe('the ported styles', () => {
 		// Read from disk by the repository path: Vitest gives a test an empty string for a CSS import, and a URL from
 		// import.meta.url names the test file itself.
 		const fs: { readFileSync(path: string, encoding: 'utf8'): string } = await import('node:fs' as string);
-		for (const file of ['thinking-indicator.css', 'tool-steps.css', 'toasts.css', 'number-flow.css', 'sliding-marker.css', 'aurora-backdrop.css', 'file-kind-icon.css']) {
+		for (const file of ['thinking-indicator.css', 'tool-steps.css', 'toasts.css', 'number-flow.css', 'sliding-marker.css', 'file-kind-icon.css']) {
 			const css = fs.readFileSync(`web/src/components/${file}`, 'utf8');
 			// #000 is only a mask's opaque stop, never a colour a reader sees.
 			expect(css.replace(/#000\b/g, '').match(/#[0-9a-f]{3,8}\b|rgba?\(/gi), file).toBeNull();

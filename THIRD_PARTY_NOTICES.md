@@ -13,7 +13,6 @@ Adapted files, restyled with Kode Stream's colour tokens:
 - `web/src/components/Toasts.tsx`, `web/src/components/toasts.css`
 - `web/src/components/NumberFlow.tsx`, `web/src/components/number-flow.css`
 - `web/src/components/SlidingMarker.tsx`, `web/src/components/sliding-marker.css` (from Liquid Tabs)
-- `web/src/components/AuroraBackdrop.tsx`, `web/src/components/aurora-backdrop.css` (from Aurora)
 - the sky lanterns in `web/src/components/RiverBackdrop.tsx` (from Lantern Rise)
 - `web/src/components/FileKindIcon.tsx`, `web/src/components/file-kind-icon.css` and the tree rows in `web/src/features/workstream-explorer/workstream-explorer.css` and `web/src/features/knowledge/knowledge.css` (from File Tree)
 

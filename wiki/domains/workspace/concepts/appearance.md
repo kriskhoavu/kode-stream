@@ -61,6 +61,8 @@ lastVerified: 2026-12-22
 
 [live] The lattice builds the same network of stars and connectors on every load, so it never shifts between visits. The stars twinkle and light runs along the connectors. Near stars lean to the pointer and link with it, a connector the pointer crosses swings like a string, and a press on the empty band sends light out from the nearest star. Reduced motion draws one still frame and ignores the pointer. Evidence: `web/src/components/LatticeBackdrop.tsx`, `web/src/components/LatticeBackdrop.test.tsx`.
 
+[live] The `aurora` band is a polar night. Three curtains of green and blue light drift over stars and a few snow mountains. The light leans toward the pointer, and the stars near it brighten. A press on the empty band sends one shooting star and a wave through the light. Reduced motion draws one still frame and ignores the pointer. Evidence: `web/src/components/AuroraBackdrop.tsx`, `web/src/components/AuroraBackdrop.test.tsx`.
+
 ## Not supported
 <!-- chunkId: workspace-appearance-not-supported -->
 <!-- keywords: per route variant, synchronization, density control -->
