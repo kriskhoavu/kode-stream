@@ -12,10 +12,7 @@
 
 </div>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-dark.webp">
-  <img src="docs/assets/tour-light.webp" alt="A tour of Kode Stream: the board with plans and tasks, Agent Space, a run's pipeline, and an agent at work">
-</picture>
+<img src="docs/assets/tour-light.webp" alt="Kode Stream at work: a task is dragged to Draft, a Planner writes its plan and a Checker reviews it, a person approves the plan, a Builder writes the code, a Checker and the tests verify it, and the person hands the change off. Then the person asks in a chat what waits on them, and the agent reads the plans and answers">
 
 Kode Stream runs on your machine and opens in the browser. It reads the Markdown plans and wiki pages that already
 live in your Git repositories and turns them into a board, an editor and a knowledge base. Every change is a file
@@ -42,36 +39,18 @@ change in Git, so your work stays reviewable, portable and yours.
 
 ## Install
 
-The latest release is on the [releases page](https://github.com/kriskhoavu/kode-stream/releases). The `main` branch
-is newer than the latest release. To get every feature shown here, use Docker or build from source.
+Pick one way. Each one ends with the server running on <http://localhost:4317>.
 
 ### Homebrew (macOS, Linux)
 
 ```bash
 brew tap kriskhoavu/homebrew-tap
 brew install kode-stream
+kode-stream serve
 ```
 
-### Download a binary
-
-Download the archive for your platform, unpack it, and put `kode-stream` on your `PATH`.
-
-| Platform              | Archive                                     |
-|-----------------------|---------------------------------------------|
-| macOS (Apple silicon) | `kode-stream_<version>_darwin_arm64.tar.gz` |
-| macOS (Intel)         | `kode-stream_<version>_darwin_amd64.tar.gz` |
-| Linux (x86-64)        | `kode-stream_<version>_linux_amd64.tar.gz`  |
-| Windows (x86-64)      | `kode-stream_<version>_windows_amd64.zip`   |
-
-```bash
-VERSION=2.0.0
-curl -LO "https://github.com/kriskhoavu/kode-stream/releases/download/v${VERSION}/kode-stream_${VERSION}_darwin_arm64.tar.gz"
-tar -xzf "kode-stream_${VERSION}_darwin_arm64.tar.gz"
-sudo mv kode-stream /usr/local/bin/
-```
-
-`SHA256SUMS` on the release page checks the download. If macOS blocks an unsigned binary, run
-`xattr -d com.apple.quarantine /usr/local/bin/kode-stream`. On Windows, unpack the zip and run `kode-stream.exe`.
+Homebrew installs the latest release from the [releases page](https://github.com/kriskhoavu/kode-stream/releases).
+The `main` branch is newer than the latest release. To get every feature shown here, use Docker or build from source.
 
 ### Docker
 
@@ -81,8 +60,8 @@ cd kode-stream
 KS_LOCAL_WORKSPACE=/absolute/path/to/your/repository make up
 ```
 
-The container mounts your repository at `/workspace`. `make logs` shows the output and `make down` stops it. See the
-[Docker stack without sign-in](deploy/docker/local/none/README.md).
+The container mounts your repository at `/workspace`, and that is the path you register in the app. `make logs` shows
+the output and `make down` stops it. See the [Docker stack without sign-in](deploy/docker/local/none/README.md).
 
 ### From source
 
@@ -93,21 +72,23 @@ git clone https://github.com/kriskhoavu/kode-stream.git
 cd kode-stream
 npm install && npm run build
 go build -o ./bin/kode-stream ./cmd/kode-stream
+./bin/kode-stream serve
 ```
+
+The binary stays in `bin/`. Where this page says `kode-stream`, run `./bin/kode-stream`, or put the binary on your
+`PATH`.
 
 ## Quick start
 
-1. Start the server:
-
-   ```bash
-   kode-stream serve
-   ```
-
-2. Open <http://localhost:4317>. Use `-port <n>` or `KS_PORT` for another port.
-3. Click **Manage Workspaces** and register a local Git repository, or clone one by URL.
-4. Choose the folders Kode Stream reads, such as `plans` for the board and `wiki` for Knowledge.
+1. Open <http://localhost:4317>.
+2. Click **Manage Workspaces** and register a local Git repository, or clone one by URL. In Docker, register
+   `/workspace`.
+3. Choose the folders Kode Stream reads, such as `plans` for the board and `wiki` for Knowledge.
 
 Your plans appear on the Workstream board. Click a card to open its item page.
+
+For another port, start the server with `kode-stream serve -port <n>` or set `KS_PORT`. In Docker, set
+`KS_LOCAL_PORT`.
 
 If something does not work, run `kode-stream doctor`. It checks Git, your repository's remote and your access to it.
 
