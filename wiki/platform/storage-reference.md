@@ -9,10 +9,12 @@ sourceRef: |
   PM-033 (plan retired) | Verification
   KS-004 (plan retired) | Storage
   KS-009 | One store
+  KS-009 | SQLite on a server with sign-in is measured first
+  KS-009 | Non-Goals
   KS-011 (plan retired) | What the store keeps
   KS-012 (plan retired) | What the store keeps
   KS-014 plan | A chat is the interactive session
-lastVerified: 2026-12-26
+lastVerified: 2027-01-01
 ---
 
 ## The Store
@@ -30,9 +32,23 @@ lastVerified: 2026-12-26
 
 [live] SQLite opens a pool of four connections with write-ahead logging and a busy timeout of five seconds. Reads run beside one write. Every transaction takes the write lock when it begins, so two claims never take one row. The file needs a local disk or block storage: SQLite's locks are not reliable on a network file system. Evidence: `internal/storage/storage.go:156`, `internal/storage/storage.go:161`.
 
-[live] `make measure-store` runs the harness's claim loops and ten people's board reads together on one store, seeded past the largest workspace preset, and fails below 52 claims per second or above a one-second board read. Evidence: `scripts/measure-store.sh:12`, `internal/storage/store_measure_test.go:36`.
+[live] The store sets no `synchronous` pragma, so a commit keeps SQLite's default durability. Evidence: `internal/storage/storage.go:162`.
 
 The data directory resolves in this order: `KS_DATA_DIR`, then `bootstrap.yaml` in the default OS directory, then the default OS directory. Changing `dataDir` needs a restart.
+
+## Store Measurement
+<!-- chunkId: platform-storage-reference-store-measurement -->
+<!-- keywords: claims per second, board read, write-ahead log, connection pool, block storage -->
+
+[live] `make measure-store` measures the store under the harness's claim loops and ten people's board reads together. It runs three rounds of 200 reads and fails a round below 52 claims per second or above a one-second board read. Evidence: `scripts/measure-store.sh:8`, `scripts/measure-store.sh:12`, `scripts/measure-store.sh:14`, `internal/storage/store_measure_test.go:36`.
+
+[live] Both limits come from what the harness and a person need. The harness asks for at most 52 claims in one second: every slot of its four role pools at the maximum (4 × 8) and a full stage cycle (20), at the shortest worker interval of one second. A board that takes longer than a second to refresh reads as a stall. Evidence: `scripts/measure-store.sh:10`, `scripts/measure-store.sh:13`.
+
+[live] The measurement seeds the store past the largest workspace preset: three workspaces of 500 plan items each, 1,000 tasks, 300 runs with five stages and eight agent runs each, 20,000 events, and ten people's filters and recent items. Five claim loops run with no interval and no agent work: the stage loop and the four role pools. Evidence: `internal/storage/store_measure_test.go:20`, `internal/storage/store_measure_test.go:32`.
+
+[live] The pool holds four connections because of this measurement. Eight connections claimed a little faster and made the slowest read slower. Evidence: `internal/storage/storage.go:154`.
+
+[open] How fast is the store on a cluster's block storage? The recorded numbers come from a laptop's disk (Apple M1 Pro), and no check holds them. One connection with a rollback journal reached 27 to 30 claims per second, and its slowest read took 719 to 3,496 ms. Four connections with write-ahead logging reached 132 to 134 claims per second, and the slowest read took 150 to 163 ms. Eight connections reached 157 claims per second with a slowest read of 258 ms. `synchronous=NORMAL` changed neither number.
 
 ## Repository Composition
 <!-- chunkId: platform-storage-reference-repository-composition -->
@@ -67,12 +83,22 @@ Repository source and Git history never enter the store. Canvas storage holds la
 
 [live] SQLite is the only store, and no setting chooses another. The store keeps no message of a chat and no text of a Claude session, but the title. It keeps a chat's notes. Evidence: `internal/storage/storage.go:64`, `internal/chat/chat.go:97`.
 
+[live] The server reads no PostgreSQL database and no file store. It has no import from either, no sync between stores and no route that chooses a store: `/api/storage/status` is the only storage route. A deployment that held its state in PostgreSQL starts with an empty store, and its workspaces file declares the workspaces again. Evidence: `internal/storage/storage.go:131`, `internal/server/api/gin_routes.go:266`.
+
+[live] The server ignores `KODE_STREAM_STORAGE_OPTION`, `KODE_STREAM_STORAGE_DRIVER`, `KODE_STREAM_DATABASE_URL` and `KODE_STREAM_MIGRATIONS`, as it ignores any variable it does not read. Evidence: `internal/storage/storage.go:64`.
+
+[live] The server makes no backup of the store. Whoever deploys it backs up the file or the claim. Evidence: no code under `internal/` or `cmd/` copies or dumps the store, and `internal/storage/status.go:24` only reports it.
+
+[open] Does a second server process on one store work? The store is one file with one writer at a time, the harness keeps its runs in one process, and no test runs two servers on one file.
+
 ## Known conflicts
 <!-- chunkId: platform-storage-reference-known-conflicts -->
 <!-- keywords: transcript location, session list, backup scope -->
 
 - "The list of Claude sessions comes from the store." The server reads it from Claude Code's files at each request. Evidence: `internal/ai/claude_sessions.go:36`.
 - "A backup of the store holds the chats." It holds their rows. The text is in Claude Code's transcripts.
+- "The store is files in the data directory, SQLite or PostgreSQL, by a setting." The store is one SQLite file on every server, since KS-009. Evidence: `internal/storage/storage.go:64`.
+- "A server with sign-in needs PostgreSQL." It runs on the same SQLite file as every other server, since KS-009. Its data claim needs block storage.
 
 ## Related pages
 

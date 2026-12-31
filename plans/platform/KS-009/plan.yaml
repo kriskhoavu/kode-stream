@@ -1,4 +1,4 @@
 plan:
   status: in-progress
-  wiki_enriched: false
+  wiki_enriched: true
   e2e-runbook: false

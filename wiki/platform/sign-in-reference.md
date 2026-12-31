@@ -15,6 +15,8 @@ sourceRef: |
   KS-009 | The mode becomes three settings
   KS-009 | A server with sign-in keeps its limits
   KS-009 | A route names its capability
+  KS-009 | The workspaces file works as it does now
+  KS-009 | Non-Goals
   KS-011 (plan retired) | The capability
   KS-012 (plan retired) | The image holds the engines it names
   KS-014 plan | A chat may edit where a terminal may start
@@ -134,11 +136,18 @@ Every child still runs as the server's user in the server's container. It reads 
 
 [live] App-owned OIDC. On a server with sign-in: a terminal or AI session, a chat, Git and file writes from the browser, and browser registration of a workspace. `hosted` is the only access mode of a declared workspace: no workspace is served by an agent on a person's machine or read through a Git provider's API. Evidence: `internal/system/runtime_config.go:174`, `internal/system/runtime_config.go:50`, `internal/common/models/workspace.go:133`.
 
+[live] A runtime mode. The server reads no `KODE_STREAM_MODE` and no profile variable of a mode, and ignores both as it ignores any variable it does not read. Evidence: `internal/system/runtime_config.go:169`.
+
+[live] An export of a whole workspaces file from a server's registry. The server exports one workspace's settings file, and `kode-stream workspaces` only checks a workspaces file. Evidence: `internal/server/api/gin_routes.go:375`, `cmd/kode-stream/main.go:78`.
+
 ## Known conflicts
 <!-- chunkId: platform-sign-in-reference-known-conflicts -->
-<!-- keywords: source disagreement, open conflict, unresolved claim -->
+<!-- keywords: local mode, cloud mode, kode_stream_mode, workspaces file refused -->
 
-None recorded.
+- "A server runs in Local mode or Cloud mode." No mode exists, since KS-009. `KS_AUTH_MODE`, `KS_DISABLE` and `KS_WORKSPACES_FILE` each change one thing, and `KS_ALLOWED_REMOTES` adds the remotes an admin may host. Evidence: `internal/system/runtime_config.go:169`.
+- "A workspaces file fails start on a server without sign-in." Every server accepts one, since KS-009. A server without sign-in clones its workspaces beside the ones registered in the browser. Evidence: `internal/server/server.go:294`.
+- "`KS_DISABLE` can turn a capability on for a server with sign-in." It only turns capabilities off. The fixed set of a server with sign-in stays off. Evidence: `internal/system/runtime_config.go:117`.
+- "A second gate refuses a changing request by its path." The route policy is the only gate, since KS-009. Evidence: `internal/server/api/gin_routes.go:165`.
 
 ## Related pages
 
