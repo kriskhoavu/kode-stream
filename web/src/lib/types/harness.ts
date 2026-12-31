@@ -334,6 +334,8 @@ export interface HarnessWorkspaceSettings {
   autoStart?: boolean | null;
   requireReview?: boolean | null;
   askQuestions?: boolean | null;
+  /** How many runs the workspace holds at once, 1 to 8. */
+  maxConcurrentRuns?: number;
   verificationCommands: string[];
   scope: string[];
   models: Partial<Record<HarnessAgentRole, HarnessRoleModel>>;

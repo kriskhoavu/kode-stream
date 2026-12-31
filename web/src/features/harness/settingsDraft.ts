@@ -1,5 +1,9 @@
 import type { HarnessAgentRole, HarnessRoleModel, HarnessSettings as Settings, HarnessWorkspaceSettings } from '../../lib/types';
 
+/** How many runs a workspace holds at once until a person sets its own number. The server holds the same default and most. */
+export const defaultRunsAtOnce = 3;
+export const mostRunsAtOnce = 8;
+
 export function emptyWorkspaceSettings(workspaceId: string): HarnessWorkspaceSettings {
 	return { workspaceId, verificationCommands: [], scope: [], models: {}, procedure: {} };
 }

@@ -81,7 +81,7 @@ func TestDashboardViewsCarryWhatTheScreensRead(t *testing.T) {
 		t.Fatalf("status = %#v err=%v", status, err)
 	}
 	// The board names the run a started task waits behind, so it needs each workspace's limit.
-	if limit := status.RunLimits[runs[0].WorkspaceID]; limit != 1 {
+	if limit := status.RunLimits[runs[0].WorkspaceID]; limit != domain.DefaultConcurrentRuns {
 		t.Fatalf("run limits = %#v", status.RunLimits)
 	}
 }
@@ -151,6 +151,34 @@ func TestDashboardSettingsCarryEachWorkspacesOwnChoices(t *testing.T) {
 	after, _ := service.Settings(ctx)
 	if workspace, _ := after.Workspace("ws"); len(workspace.Local) == 0 || len(workspace.VerificationCommands) != 1 || after.For("ws").RequireReview {
 		t.Fatalf("stored = %#v", workspace)
+	}
+}
+
+func TestAWorkspaceSetsHowManyRunsItHoldsAtOnce(t *testing.T) {
+	ctx := context.Background()
+	service, _ := newQueueService(t)
+	save := func(runs int) (DashboardSettings, error) {
+		view, err := service.DashboardSettings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		view.Workspaces[0].MaxConcurrentRuns = runs
+		return service.SaveDashboardSettings(ctx, view, domain.Actor{})
+	}
+	view, err := service.DashboardSettings(ctx)
+	if err != nil || view.Workspaces[0].MaxConcurrentRuns != 0 {
+		t.Fatalf("default = %#v err=%v", view.Workspaces, err)
+	}
+	if saved, err := save(5); err != nil || saved.Workspaces[0].MaxConcurrentRuns != 5 {
+		t.Fatalf("saved = %#v err=%v", saved.Workspaces, err)
+	}
+	if saved, err := save(0); err != nil || saved.Workspaces[0].MaxConcurrentRuns != 5 {
+		t.Fatalf("a save without the number = %#v err=%v", saved.Workspaces, err)
+	}
+	for _, runs := range []int{-1, 9} {
+		if _, err := save(runs); !IsInvalid(err) {
+			t.Fatalf("%d runs err = %v", runs, err)
+		}
 	}
 }
 

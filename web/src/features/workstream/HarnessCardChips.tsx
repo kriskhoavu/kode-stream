@@ -2,6 +2,7 @@ import { Hand } from 'lucide-react';
 import { HxStatusBadge } from '../harness/HxStatusBadge';
 import { WorkerChip } from '../harness/WorkerChip';
 import { agentRoleLabels, hxStatuses, stageKindWhere } from '../harness/vocabulary';
+import { queueText } from './harnessJoin';
 import type { CardWork } from './harnessJoin';
 
 export function HarnessCardChips({ work }: { work: CardWork }) {
@@ -12,7 +13,7 @@ export function HarnessCardChips({ work }: { work: CardWork }) {
 	return (
 		<div className="plan-card-harness" role="group" aria-label={cardLabel(work)}>
 			<span className="plan-card-harness-chips">
-				<HxStatusBadge status={status} size="sm" label={badgeLabel(work)} title={queueNote(work)} />
+				<HxStatusBadge status={work.waitsForRole ? 'queued' : status} size="sm" label={badgeLabel(work)} title={queueNote(work)} />
 				{agent
 					? <WorkerChip engine={agent.engine} model={agent.model} role={agentRoleLabels[agent.role]} />
 					: working && <WorkerChip role={run?.currentStage?.kind === 'qa' ? 'Tester' : 'Headless'} />}
@@ -30,7 +31,8 @@ export function HarnessCardChips({ work }: { work: CardWork }) {
 // What a card says about its run to a screen reader, whichever way the card draws it.
 export function cardLabel(work: CardWork): string {
 	const { status } = work;
-	const said = status === 'working' ? [`Headless: ${hxStatuses[status].label}`, work.stageLabel]
+	const said = work.waitsForRole ? [`Headless: ${hxStatuses.queued.label}`, work.stageLabel, roleNote(work)]
+		: status === 'working' ? [`Headless: ${hxStatuses[status].label}`, work.stageLabel]
 		: status === 'queued' ? [`Headless: ${hxStatuses[status].label}`, queueNote(work)]
 		: [`Headless: ${badgeLabel(work) ?? hxStatuses[status].label}`];
 	return [...said, work.synthetic ? planNote(work) : ''].filter(Boolean).join(', ');
@@ -45,6 +47,7 @@ export function badgeLabel(work: CardWork): string | undefined {
 	if (work.status === 'reporter' && work.task.waitingFor) return `Waiting for ${work.task.waitingFor}`;
 	// The badge names the run ahead, which is what a person can act on. Its icon says the card waits.
 	if (work.status === 'queued' && work.queuedBehind?.length) return `After ${work.queuedBehind[0]}${work.queuedBehind.length > 1 ? ` +${work.queuedBehind.length - 1}` : ''}`;
+	if (work.waitsForRole) return roleNote(work);
 	if (!work.stageLabel) return undefined;
 	if (work.status === 'working') return work.stageLabel;
 	const kind = work.run?.currentStage?.kind;
@@ -55,8 +58,12 @@ export function badgeLabel(work: CardWork): string | undefined {
 // Why a started task has no run yet, in full, for the tooltip and a screen reader.
 export function queueNote(work: CardWork): string | undefined {
 	if (work.status !== 'queued' || !work.queuedBehind?.length) return undefined;
-	const limit = work.runLimit ?? 1;
-	return `Starts when ${work.queuedBehind.join(' or ')} ends. This workspace runs ${limit === 1 ? 'one task' : `${limit} tasks`} at a time.`;
+	return queueText(work.queuedBehind, work.runLimit);
+}
+
+// What a run waits for while the role of its next step works for other runs.
+export function roleNote(work: CardWork): string | undefined {
+	return work.waitsForRole ? `Waits for the ${work.waitsForRole}` : undefined;
 }
 
 export function planNote(work: CardWork): string {

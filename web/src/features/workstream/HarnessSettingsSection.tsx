@@ -1,11 +1,11 @@
-import { HarnessSettings, type HarnessSettingsView } from '../harness/HarnessSettings';
+import { HarnessSettings } from '../harness/HarnessSettings';
 import { useBoardHarness } from './useBoardHarness';
 
-export function HarnessSettingsSection({ workspaceId, view }: { workspaceId?: string; view?: HarnessSettingsView }) {
+export function HarnessSettingsSection({ workspaceId }: { workspaceId?: string }) {
 	const harness = useBoardHarness();
 	return (
 		<div className="hx harness-settings-section">
-			<HarnessSettings client={harness.client} status={harness.state.status} workspaceId={workspaceId} view={view} onPause={harness.pauseRole} onResume={harness.resumeRole} onSaved={() => void harness.refresh()} />
+			<HarnessSettings client={harness.client} status={harness.state.status} workspaceId={workspaceId} onPause={harness.pauseRole} onResume={harness.resumeRole} onSaved={() => void harness.refresh()} />
 		</div>
 	);
 }

@@ -14,24 +14,24 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-settings-two-layers -->
 <!-- keywords: defaults, workspace override, workspaces page, own models -->
 
-[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the model of every chat and how many chats answer together, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (AI and headless tab), and the systems its tickets and tasks come from, one card for each (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:30`, `web/src/pages/SettingsPage.tsx:263`, `web/src/features/integrations/IntegrationsTab.tsx:17`.
+[live] **Settings** holds what is the same for every workspace on this machine: appearance, storage, the AI tools' executables, terminals and default provider, the model of every chat and how many chats answer together, the default harness switches, and the role pauses. A workspace's page under **Workspaces** holds its own provider, harness switches, models and role skills (**Harness** tab), and the systems its tickets and tasks come from, one card for each (Integrations tab). Evidence: `web/src/pages/SettingsPage.tsx:30`, `web/src/pages/SettingsPage.tsx:263`, `web/src/features/integrations/IntegrationsTab.tsx:17`.
 
 - A workspace's switches follow the defaults until it sets them. Each switch shows **On** and **Off**, with the default selected until the workspace chooses. Evidence: `web/src/features/harness/settingsFields.tsx:8`.
 - A workspace with no provider starts with Claude while Claude is enabled, else with the default provider.
-- Models belong to each workspace outright. On first start each workspace copies every role's engine or provider profile, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:230`, `internal/harness/teamfile.go:152`.
-- The harness resolves a run's settings as the defaults with the workspace's choices on top. Evidence: `internal/harness/domain/settings.go:189`.
+- Models belong to each workspace outright. On first start each workspace copies every role's engine or provider profile, model, hard model and most turns from the defaults. An empty hard model keeps hard work on the normal model. Evidence: `internal/harness/domain/settings.go:239`, `internal/harness/teamfile.go:152`.
+- The harness resolves a run's settings as the defaults with the workspace's choices on top. Evidence: `internal/harness/domain/settings.go:198`.
 
 ## What A Workspace Sets
 <!-- chunkId: workspace-settings-what-a-workspace-sets -->
 <!-- keywords: provider, test command, scope, role skills -->
 
-| Area           | The workspace's page                                             | Settings, for every workspace                                           |
-|----------------|------------------------------------------------------------------|-------------------------------------------------------------------------|
-| Chats          | —                                                                | The model, and the turns that run together                              |
-| Local AI tools | The provider a new session starts with                           | Executables, terminals and their arguments, the default provider        |
-| Harness        | Run here, start on its own, Review before hand-off, stop and ask | The same switches as defaults, role pauses, slots, intervals, retention |
-| Models         | Each role's engine or profile, model, hard model and most turns  | Tool permissions and allowed tools                                      |
-| Work           | Test command, paths the Builder may change, role skills, sources | —                                                                       |
+| Area           | The workspace's page                                                           | Settings, for every workspace                                           |
+|----------------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Chats          | —                                                                              | The model, and the turns that run together                              |
+| Local AI tools | The provider a new session starts with                                         | Executables, terminals and their arguments, the default provider        |
+| Harness        | Run here, start on its own, Review before hand-off, stop and ask, runs at once | The same switches as defaults, role pauses, slots, intervals, retention |
+| Models         | Each role's engine or profile, model, hard model and most turns                | Tool permissions and allowed tools                                      |
+| Work           | Test command, paths the Builder may change, role skills, sources               | —                                                                       |
 
 [live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings.go:50`.
 

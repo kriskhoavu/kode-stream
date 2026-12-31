@@ -274,6 +274,10 @@ DELETE FROM scan_warnings WHERE workspace_id NOT IN (SELECT id FROM workspaces);
 		Version: 23,
 		Name:    "chat_level",
 		SQL:     chatLevelSQL,
+	}, {
+		Version: 24,
+		Name:    "harness_default_run_limit",
+		SQL:     harnessDefaultRunLimitSQL,
 	}}
 }
 
@@ -338,3 +342,7 @@ CREATE TABLE IF NOT EXISTS harness_events (seq INTEGER PRIMARY KEY AUTOINCREMENT
 CREATE TABLE IF NOT EXISTS harness_outbox (id TEXT PRIMARY KEY, event_seq INTEGER NOT NULL, target TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_at TEXT NOT NULL, data_json TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS harness_outbox_due ON harness_outbox (state, next_at);
 CREATE TABLE IF NOT EXISTS harness_settings (id TEXT PRIMARY KEY, settings_json TEXT NOT NULL, revision INTEGER NOT NULL, updated_at TEXT NOT NULL);`
+
+// Every stored workspace holds the old default of 1 run at once, which nobody could change. Without the number, the
+// workspace takes the default of the code.
+const harnessDefaultRunLimitSQL = `UPDATE harness_settings SET settings_json = json_set(settings_json, '$.workspaces', json((SELECT json_group_array(json_remove(value, '$.maxConcurrentRuns')) FROM json_each(settings_json, '$.workspaces')))) WHERE json_type(settings_json, '$.workspaces') = 'array';`

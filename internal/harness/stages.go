@@ -27,34 +27,38 @@ func (s *Service) stageLoops(worker func() time.Duration) []scheduler.Loop {
 		worker = func() time.Duration { return time.Minute }
 	}
 	return []scheduler.Loop{
-		{Name: loopStages, Interval: worker, Wake: s.workWakes[loopStages], Run: s.stageCycle},
+		{Name: loopStages, Interval: worker, Wake: s.workWakes[loopStages], Run: s.testCycle},
+		// A hand-off has a loop of its own, so it never waits for another run's tests.
+		{Name: loopHandOff, Interval: worker, Wake: s.workWakes[loopHandOff], Run: s.handOffCycle},
 		{Name: "janitor", Interval: func() time.Duration { return janitorInterval }, Run: s.janitorCycle},
 	}
 }
 
-func (s *Service) stageCycle(ctx context.Context) error {
+func (s *Service) testCycle(ctx context.Context) error {
 	settings := s.settingsNow(ctx)
+	if settings.Paused[domain.RoleKeyQAFixer] {
+		return nil
+	}
+	return s.stageCycle(ctx, settings, loopStages, domain.StageQA, s.runQA)
+}
+
+func (s *Service) handOffCycle(ctx context.Context) error {
+	return s.stageCycle(ctx, s.settingsNow(ctx), loopHandOff, domain.StageDraftPR, s.runDraftPR)
+}
+
+func (s *Service) stageCycle(ctx context.Context, settings domain.Settings, owner string, kind domain.StageKind, work func(context.Context, domain.Settings, domain.Stage, time.Duration) error) error {
 	if !settings.Enabled {
 		return nil
 	}
 	lease := time.Duration(settings.Intervals.LeaseSeconds) * time.Second
-	kinds := []domain.StageKind{domain.StageDraftPR}
-	if !settings.Paused[domain.RoleKeyQAFixer] {
-		kinds = append(kinds, domain.StageQA)
-	}
 	var errs []error
 	for i := 0; i < 20; i++ {
 		now := s.now()
-		stage, found, err := s.repository.ClaimStage(ctx, kinds, domain.Claim{Owner: loopStages, LeaseUntil: now.Add(lease), Now: now})
+		stage, found, err := s.repository.ClaimStage(ctx, []domain.StageKind{kind}, domain.Claim{Owner: owner, LeaseUntil: now.Add(lease), Now: now})
 		if err != nil || !found {
 			return errors.Join(append(errs, err)...)
 		}
-		switch stage.Kind {
-		case domain.StageQA:
-			errs = append(errs, s.runQA(ctx, settings, stage, lease))
-		case domain.StageDraftPR:
-			errs = append(errs, s.runDraftPR(ctx, settings, stage))
-		}
+		errs = append(errs, work(ctx, settings, stage, lease))
 	}
 	return errors.Join(errs...)
 }
@@ -80,9 +84,10 @@ func (s *Service) runQA(ctx context.Context, settings domain.Settings, stage dom
 		return err
 	}
 	commands := s.qaCommands(settings, workspace)
-	gate := &domain.GateRun{Passed: true}
-	for pass := 0; pass < QAPasses && gate.Passed; pass++ {
-		gate = runGate(ctx, run.WorktreePath, commands, lease)
+	gate, ran := s.runTests(ctx, run, commands, QAPasses, lease, func() bool { return s.renewStage(ctx, stage.ID, loopStages, lease) })
+	if !ran {
+		// The run was stopped while it waited, or the recovery put the stage back for the next look.
+		return nil
 	}
 	commit := ""
 	if gate.Passed && stage.Round > 0 {
@@ -143,7 +148,7 @@ func (s *Service) decorateFix(_ context.Context, input brief.Input, stage domain
 	return input
 }
 
-func (s *Service) runDraftPR(ctx context.Context, settings domain.Settings, stage domain.Stage) error {
+func (s *Service) runDraftPR(ctx context.Context, settings domain.Settings, stage domain.Stage, _ time.Duration) error {
 	run, err := s.repository.GetRun(ctx, stage.RunID)
 	if err != nil {
 		return err
@@ -211,7 +216,7 @@ func (s *Service) finishDraftPR(ctx context.Context, settings domain.Settings, s
 		if err != nil {
 			return err
 		}
-		if st.stage.State != domain.StageRunning || st.stage.LeaseOwner != loopStages || st.run.State != domain.RunRunning {
+		if st.stage.State != domain.StageRunning || st.stage.LeaseOwner != loopHandOff || st.run.State != domain.RunRunning {
 			return nil
 		}
 		st.stage.LeaseOwner, st.stage.LeaseUntil = "", nil

@@ -21,6 +21,18 @@ describe('HarnessCardRail', () => {
 		expect(within(rail).getByRole('progressbar', { name: 'Run progress' })).toHaveAttribute('aria-valuenow', '42');
 	});
 
+	it('stands still and names the role while the step waits for a place', () => {
+		const queued = { ...building, activeAgentRun: { ...coder, state: 'queued' as const, progress: undefined } };
+		render(<HarnessCardRail work={work({ run: queued, waitsForRole: 'Builder' })} />);
+		const rail = screen.getByRole('group', { name: /Waits for the Builder/ });
+		expect(rail).toHaveClass('held');
+		expect(within(rail).getAllByRole('listitem')[1]).toHaveClass('held');
+		expect(within(rail).getByText('Waits for the Builder')).toBeInTheDocument();
+		expect(within(rail).queryByText('Starting…')).not.toBeInTheDocument();
+		expect(rail.querySelector('.card-rail-spin')).not.toBeInTheDocument();
+		expect(within(rail).queryByLabelText(/^Running for/)).not.toBeInTheDocument();
+	});
+
 	it('marks a skipped Plan with the sign of the Agent Stream, and says so', () => {
 		const checking = run('run-1', 'task-PM-1', { adoptedPlan: true, currentStage: stage('run-1', 'plan', { state: 'running' }), activeAgentRun: { ...coder, role: 'plan_reviewer', round: 1 } });
 		render(<HarnessCardRail work={work({ run: checking })} />);

@@ -24,11 +24,13 @@ type DashboardSource struct {
 }
 
 type DashboardWorkspace struct {
-	WorkspaceID          string                               `json:"workspaceId"`
-	Enabled              *bool                                `json:"enabled,omitempty"`
-	AutoStart            *bool                                `json:"autoStart,omitempty"`
-	RequireReview        *bool                                `json:"requireReview,omitempty"`
-	AskQuestions         *bool                                `json:"askQuestions,omitempty"`
+	WorkspaceID   string `json:"workspaceId"`
+	Enabled       *bool  `json:"enabled,omitempty"`
+	AutoStart     *bool  `json:"autoStart,omitempty"`
+	RequireReview *bool  `json:"requireReview,omitempty"`
+	AskQuestions  *bool  `json:"askQuestions,omitempty"`
+	// Absent until a person chooses a number. A save that omits it keeps the stored one.
+	MaxConcurrentRuns    int                                  `json:"maxConcurrentRuns,omitempty"`
 	VerificationCommands []string                             `json:"verificationCommands"`
 	Scope                []string                             `json:"scope"`
 	Models               map[domain.Role]domain.RoleModel     `json:"models"`
@@ -99,7 +101,7 @@ func (s *Service) DashboardSettings(ctx context.Context) (DashboardSettings, err
 		}
 	}
 	for _, workspace := range settings.Workspaces {
-		view.Workspaces = append(view.Workspaces, DashboardWorkspace{WorkspaceID: workspace.WorkspaceID, Enabled: workspace.Enabled, AutoStart: workspace.AutoStart, RequireReview: workspace.RequireReview, AskQuestions: workspace.AskQuestions,
+		view.Workspaces = append(view.Workspaces, DashboardWorkspace{WorkspaceID: workspace.WorkspaceID, Enabled: workspace.Enabled, AutoStart: workspace.AutoStart, RequireReview: workspace.RequireReview, AskQuestions: workspace.AskQuestions, MaxConcurrentRuns: workspace.MaxConcurrentRuns,
 			VerificationCommands: nonNil(workspace.VerificationCommands), Scope: nonNil(workspace.Scope), Models: orEmpty(workspace.Models), Procedure: orEmpty(workspace.Procedure)})
 	}
 	for _, role := range domain.Roles {
@@ -239,6 +241,9 @@ func applyWorkspaces(settings *domain.Settings, workspaces []DashboardWorkspace)
 		}
 		workspace := &settings.Workspaces[index]
 		workspace.Enabled, workspace.AutoStart, workspace.RequireReview, workspace.AskQuestions = view.Enabled, view.AutoStart, view.RequireReview, view.AskQuestions
+		if view.MaxConcurrentRuns != 0 {
+			workspace.MaxConcurrentRuns = view.MaxConcurrentRuns
+		}
 		workspace.VerificationCommands = cleanCommands(view.VerificationCommands)
 		workspace.Scope = cleanCommands(view.Scope)
 		workspace.Models, workspace.Procedure = view.Models, view.Procedure

@@ -19,11 +19,12 @@ import (
 const (
 	loopDispatcher = "dispatcher"
 	loopStages     = "stages"
+	loopHandOff    = "hand-off"
 	heartbeatEvery = 30 * time.Second
 	progressEvery  = time.Second
 )
 
-var workLoopNames = []string{loopDispatcher, string(domain.RoleKeyPlanner), string(domain.RoleKeyReviewer), string(domain.RoleKeyCoder), string(domain.RoleKeyQAFixer), loopStages}
+var workLoopNames = []string{loopDispatcher, string(domain.RoleKeyPlanner), string(domain.RoleKeyReviewer), string(domain.RoleKeyCoder), string(domain.RoleKeyQAFixer), loopStages, loopHandOff}
 
 type agentProcess struct {
 	runID  string
@@ -87,7 +88,7 @@ func (s *Service) dispatchCycle(ctx context.Context) error {
 	for offset := range workspaces {
 		workspace := workspaces[(start+offset)%len(workspaces)]
 		own := settings.For(workspace.WorkspaceID)
-		if !own.Enabled || running[workspace.WorkspaceID] >= workspace.MaxConcurrentRuns {
+		if !own.Enabled || running[workspace.WorkspaceID] >= workspace.RunsAtOnce() {
 			continue
 		}
 		task, found, err := s.nextStartable(ctx, own, workspace.WorkspaceID)

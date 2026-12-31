@@ -65,7 +65,10 @@ func (s *Service) afterProducer(ctx context.Context, run domain.Run, agentRun do
 		return outside, nil, err
 	}
 	workspace, _ := settings.Workspace(run.WorkspaceID)
-	gate := runGate(ctx, run.WorktreePath, workspace.VerificationCommands, lease)
+	gate, ran := s.runTests(ctx, run, workspace.VerificationCommands, 1, lease, func() bool { return s.heartbeat(ctx, agentRun.ID, lease) })
+	if !ran {
+		return outside, nil, errors.New("the run was stopped before its tests ran")
+	}
 	// A verification command is the repository's own code. What it wrote outside the scope is not committed either.
 	files, _, err = s.worktrees.Diff(ctx, run.WorktreePath, "HEAD")
 	if err != nil {

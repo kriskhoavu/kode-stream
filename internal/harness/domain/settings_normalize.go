@@ -156,10 +156,7 @@ func (w *WorkspaceSettings) normalize() error {
 }
 
 func (w *WorkspaceSettings) normalizeLimits() error {
-	if w.MaxConcurrentRuns == 0 {
-		w.MaxConcurrentRuns = 1
-	}
-	if w.MaxConcurrentRuns < 1 || w.MaxConcurrentRuns > maxConcurrentRuns {
+	if w.MaxConcurrentRuns < 0 || w.MaxConcurrentRuns > maxConcurrentRuns {
 		return Invalid("workspace %s maxConcurrentRuns must be between 1 and %d", w.WorkspaceID, maxConcurrentRuns)
 	}
 	if w.VerificationCommands == nil {

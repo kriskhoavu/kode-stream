@@ -18,7 +18,7 @@ export const streamOpenKey = 'chat-stream-open';
 interface Line { lead: string; text: string }
 
 /** The run of the card, once there is one. A stopped task has none: it can start again. */
-function runLine(key: string, { task, run, status, stageLabel, waiting }: CardWork, state: ChatView['chatTasks']['harness']['state']): Line {
+function runLine(key: string, { task, run, status, stageLabel, waiting, waitsForRole }: CardWork, state: ChatView['chatTasks']['harness']['state']): Line {
 	switch (status) {
 		case 'queued': return { lead: `The run of ${key} waits.`, text: startingText(task, state) };
 		case 'starting': return { lead: `The run of ${key} is starting.`, text: '' };
@@ -26,7 +26,7 @@ function runLine(key: string, { task, run, status, stageLabel, waiting }: CardWo
 		case 'reporter': return { lead: `The run of ${key} waits for the reporter.`, text: '' };
 		case 'done':
 		case 'manual': return { lead: `The run of ${key} has finished.`, text: '' };
-		case 'working': return { lead: `The run of ${key} is working.`, text: stageLabel };
+		case 'working': return waitsForRole ? { lead: `The run of ${key} waits for the ${waitsForRole}.`, text: stageLabel } : { lead: `The run of ${key} is working.`, text: stageLabel };
 		default: return { lead: run?.state === 'failed' ? `The run of ${key} did not pass.` : `The run of ${key} has stopped.`, text: '' };
 	}
 }

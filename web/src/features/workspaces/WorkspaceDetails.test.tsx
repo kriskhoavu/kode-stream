@@ -39,7 +39,7 @@ describe('workspace detail settings', () => {
   it('shows the workspace header on Overview only', () => {
     vi.mocked(api.systemConfigPaths).mockImplementation(() => new Promise(() => undefined));
     render(<WorkspacesPage workspaces={[workspace]} onChanged={vi.fn()} />);
-    for (const tab of ['Health', 'Integrations', 'AI and headless']) {
+    for (const tab of ['Health', 'Integrations', 'Harness']) {
       fireEvent.click(screen.getByRole('tab', { name: tab }));
       expect(screen.queryByRole('button', { name: 'Export settings' })).not.toBeInTheDocument();
     }

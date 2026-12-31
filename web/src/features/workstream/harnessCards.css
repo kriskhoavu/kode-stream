@@ -103,13 +103,13 @@
 	flex: 1;
 }
 
-/* While an agent works, a light crosses the part of the bar that is done. A run that waits on a person is still. */
-.card-rail:not(.waiting) .plan-card-progress > span {
+/* While an agent works, a light crosses the part of the bar that is done. A run that waits is still. */
+.card-rail:not(.waiting, .held) .plan-card-progress > span {
 	position: relative;
 	overflow: hidden;
 }
 
-.card-rail:not(.waiting) .plan-card-progress > span::after {
+.card-rail:not(.waiting, .held) .plan-card-progress > span::after {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -205,6 +205,7 @@
 }
 
 .card-rail-row.now,
+.card-rail-row.held,
 .card-rail-row.wait {
 	height: 38px;
 }
@@ -238,6 +239,7 @@
 	color: var(--hx-waiting);
 }
 
+.card-rail-row.held .card-rail-dot,
 .card-rail-row.skipped .card-rail-dot {
 	color: var(--muted);
 }
@@ -252,6 +254,7 @@
 }
 
 .card-rail-row.now .card-rail-label,
+.card-rail-row.held .card-rail-label,
 .card-rail-row.wait .card-rail-label {
 	color: var(--text);
 	font-weight: 700;
@@ -363,7 +366,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.card-rail:not(.waiting) .plan-card-progress > span::after {
+	.card-rail:not(.waiting, .held) .plan-card-progress > span::after {
 		display: none;
 	}
 

@@ -404,6 +404,56 @@ func TestACancelledTaskStaysOpenAndStartsAgainWithANewRun(t *testing.T) {
 	}
 }
 
+func TestAWorkspaceStartsRunsUpToItsLimit(t *testing.T) {
+	ctx := context.Background()
+	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
+		return planReport(role), ports.Result{Turns: 1}
+	})
+	for _, id := range []string{"2", "3", "4", "5"} {
+		task := fixture.task
+		task.ID, task.Source.Key = "tsk-"+id, "PM-1"+id
+		if err := fixture.repository.InsertTask(ctx, task); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// No role works in this test, so every run that starts keeps its place.
+	running := func() int {
+		t.Helper()
+		for range 6 {
+			if err := fixture.service.dispatchCycle(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		runs, err := fixture.repository.ListRuns(ctx, domain.RunFilter{States: []domain.RunState{domain.RunRunning}, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(runs)
+	}
+	if got := running(); got != 3 {
+		t.Fatalf("runs by default = %d, want 3", got)
+	}
+	setLimit := func(limit int) {
+		t.Helper()
+		settings, err := fixture.service.Settings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		settings.Workspaces[0].MaxConcurrentRuns = limit
+		if _, err := fixture.service.SaveSettings(ctx, settings, settings.Revision, domain.Actor{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setLimit(4)
+	if got := running(); got != 4 {
+		t.Fatalf("runs after raising the limit = %d, want 4", got)
+	}
+	setLimit(1)
+	if got := running(); got != 4 {
+		t.Fatalf("runs after lowering the limit = %d, want the 4 that started", got)
+	}
+}
+
 func TestAMissingReportGetsOneReminderAndBudgetStopsRetryThenBlock(t *testing.T) {
 	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
 		if role == domain.RolePlanner && call == 1 {

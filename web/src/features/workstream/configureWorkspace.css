@@ -1,4 +1,4 @@
-/* Configure workspace: Sources and AI & Harness in one dialog. */
+/* Configure workspace: Sources and Harness in one dialog. */
 .configure-workspace-modal {
 	width: min(980px, calc(100vw - 40px));
 	/* One height for every tab, so switching tabs does not move the dialog. */
@@ -8,22 +8,15 @@
 	overflow: hidden;
 }
 
-/* The title and the tabs stay. Only what a tab holds scrolls, with its scrollbar at the dialog's edge. */
+/* The title and the tabs stay. Only what a tab holds scrolls, with its scrollbar at the dialog's edge.
+ * The space at the left keeps the focus ring of a field whole: a box that scrolls clips what leaves it. */
 .configure-workspace-body {
 	flex: 1;
 	min-height: 0;
-	margin: 0 -16px -16px 0;
-	padding: 0 16px 16px 0;
+	margin: 0 -16px -16px;
+	padding: 0 16px 16px;
 	overflow: auto;
 	overscroll-behavior: contain;
-}
-
-/* The tabs of a workspace's own settings stay at the top of what scrolls. */
-.configure-workspace-body .workspace-own-settings > .hx-tabs {
-	position: sticky;
-	z-index: 1;
-	top: 0;
-	background: var(--surface);
 }
 
 .configure-workspace-modal > header {

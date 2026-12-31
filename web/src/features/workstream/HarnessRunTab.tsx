@@ -12,6 +12,7 @@ import { pipelineModel, runStatus } from '../harness/pipeline';
 import { useNow } from '../harness/useNow';
 import type { HarnessController } from '../harness/useHarness';
 import { agentRoleLabels, agentRoleToRole, hxStatuses, roleLabels, stageKindLabels } from '../harness/vocabulary';
+import { waitsForRole } from './harnessJoin';
 import type { CardWork } from './harnessJoin';
 
 const noteGates: Partial<Record<HarnessApprovalGate, 'approve' | 'reject'>> = { resume: 'approve', plan: 'reject', question: 'approve' };
@@ -46,6 +47,7 @@ export function HarnessRunTab({ work, harness, onOpenConversation, onOpenPlan, o
 	const noteGate = waiting.find((approval) => noteGates[approval.gate]);
 	const status = runStatus(run);
 	const stage = run.currentStage;
+	const held = status === 'working' && working?.state !== 'running' ? waitsForRole(run) : undefined;
 	const where = stage ? `${stageKindLabels[stage.kind]}${stage.maxRounds > 1 && status === 'working' ? ` · round ${stage.round} of ${stage.maxRounds}` : ''}` : '';
 	const sendNote = (approval: HarnessApproval) => {
 		const text = note.trim();
@@ -59,10 +61,10 @@ export function HarnessRunTab({ work, harness, onOpenConversation, onOpenPlan, o
 	return (
 		<section className="harness-run-tab hx" aria-label="Headless run">
 			<div className="harness-run-head">
-				<HxStatusBadge status={status} size="sm" label={where && (status === 'working' || status === 'waiting') ? `${hxStatuses[status].label} · ${where}` : undefined} />
-				{working
+				<HxStatusBadge status={held ? 'queued' : status} size="sm" label={held ? `Waits for the ${held} · ${where}` : where && (status === 'working' || status === 'waiting') ? `${hxStatuses[status].label} · ${where}` : undefined} />
+				{working && !held
 					? <WorkerChip engine={working.engine} model={working.model} role={agentRoleLabels[working.role]} />
-					: status === 'working' && <WorkerChip role={stage?.kind === 'qa' ? 'Tester' : 'Headless'} />}
+					: status === 'working' && !held && <WorkerChip role={stage?.kind === 'qa' ? 'Tester' : 'Headless'} />}
 				{onOpenPlan && <button type="button" className="hx-link harness-run-plan" onClick={() => onOpenPlan(run.id)}><FileText size={13} aria-hidden="true" /> Read the plan</button>}
 				{onOpenFull && <button type="button" className="hx-link harness-run-full" onClick={onOpenFull}><Maximize2 size={13} aria-hidden="true" /> Open full width</button>}
 			</div>

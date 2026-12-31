@@ -101,6 +101,7 @@ describe('a request in the conversation', () => {
 	});
 
 	it('names the run a started request waits behind', async () => {
+		vi.mocked(api.harnessStatus).mockResolvedValue(status({ runLimits: { ws: 1 } }));
 		held = { tasks: [{ ...request, startRequested: true, revision: 2 }, task('PM-1', { id: 't1', state: 'running', runId: 'r0' })], runs: [run('r0', 't1', { sourceKey: 'PM-1' })], approvals: [] };
 		const card = await open();
 		expect(await within(card).findByText('After PM-1')).toBeInTheDocument();

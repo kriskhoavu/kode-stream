@@ -140,8 +140,8 @@ describe('WorkstreamPage with Headless', () => {
 		fireEvent.click(screen.getByTitle('Configure source items'));
 		let dialog = screen.getByRole('dialog', { name: 'Configure workspace' });
 		expect(within(dialog).getByText('Sample')).toBeInTheDocument();
-		fireEvent.click(within(dialog).getByRole('tab', { name: 'AI & Headless' }));
-		expect(within(dialog).getByRole('tab', { name: 'AI & Headless' })).toHaveAttribute('aria-selected', 'true');
+		fireEvent.click(within(dialog).getByRole('tab', { name: 'Harness' }));
+		expect(within(dialog).getByRole('tab', { name: 'Harness' })).toHaveAttribute('aria-selected', 'true');
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Close configure workspace' }));
 		expect(screen.queryByRole('dialog', { name: 'Configure workspace' })).not.toBeInTheDocument();
 		fireEvent.click(screen.getByTitle('Configure source items'));

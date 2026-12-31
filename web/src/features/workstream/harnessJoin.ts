@@ -1,8 +1,9 @@
 import type { HarnessApproval, HarnessRun, HarnessRunDetail, HarnessSourceKind, HarnessStageKind, HarnessTask, ItemStatus, ItemSummary } from '../../lib/types';
 import type { HarnessState } from '../harness/harnessState';
 import { compareTasks, queueTasks, waitsFor } from '../harness/harnessState';
+import { defaultRunsAtOnce } from '../harness/settingsDraft';
 import type { HxStatus } from '../harness/vocabulary';
-import { stageKindLabels, taskStatus } from '../harness/vocabulary';
+import { agentRoleLabels, stageKindLabels, taskStatus } from '../harness/vocabulary';
 
 export type WorkedBy = 'harness' | 'hand';
 
@@ -19,6 +20,8 @@ export interface CardWork {
 	/** The keys of the runs a started task waits behind, oldest first, and how many runs its workspace holds. */
 	queuedBehind?: string[];
 	runLimit?: number;
+	/** The role that has no place for the run yet. The run is active, and nobody works on it. */
+	waitsForRole?: string;
 	progress?: number;
 	stageLabel: string;
 	synthetic: boolean;
@@ -53,11 +56,11 @@ export function cardWork(task: HarnessTask, state: HarnessState, synthetic: bool
 	const waits = waitsFor(task, state.tasks);
 	const ahead = queuedBehind(task, state);
 	const status = ahead.length ? 'queued' : taskStatus(task, waits);
-	return { task, run, detail: run ? state.details[run.id] : undefined, waiting, status, waitsFor: waits, queuedBehind: ahead.length ? ahead : undefined, runLimit: ahead.length ? runLimit(task.workspaceId, state) : undefined, progress: runProgress(run), stageLabel: stageLabel(status, run), synthetic };
+	return { task, run, detail: run ? state.details[run.id] : undefined, waiting, status, waitsFor: waits, queuedBehind: ahead.length ? ahead : undefined, runLimit: ahead.length ? runLimit(task.workspaceId, state) : undefined, waitsForRole: status === 'working' ? waitsForRole(run) : undefined, progress: runProgress(run), stageLabel: stageLabel(status, run), synthetic };
 }
 
 function runLimit(workspaceId: string, state: HarnessState): number {
-	return Math.max(1, state.status?.runLimits?.[workspaceId] ?? 1);
+	return Math.max(1, state.status?.runLimits?.[workspaceId] ?? defaultRunsAtOnce);
 }
 
 // A workspace holds a set number of runs at once, and a run holds its place until it passes, fails or stops, also
@@ -73,8 +76,24 @@ export function queuedBehind(task: HarnessTask, state: HarnessState): string[] {
 /** What a started task without a run waits for. */
 export function startingText(task: HarnessTask, state: HarnessState): string {
 	const ahead = queuedBehind(task, state);
-	const limit = runLimit(task.workspaceId, state);
-	return ahead.length ? `Starts when ${ahead.join(' or ')} ends. This workspace runs ${limit === 1 ? 'one task' : `${limit} tasks`} at a time.` : 'The run is starting.';
+	return ahead.length ? queueText(ahead, runLimit(task.workspaceId, state)) : 'The run is starting.';
+}
+
+/** Which runs must end before a started task has a place. After a person lowers the limit, one end is not enough. */
+export function queueText(ahead: string[], limit = defaultRunsAtOnce): string {
+	const mustEnd = Math.max(1, ahead.length - limit + 1);
+	const all = `${ahead.slice(0, -1).join(', ')} and ${ahead.at(-1)}`;
+	const when = mustEnd === 1 ? `${ahead.join(' or ')} ends` : mustEnd === ahead.length ? `${all} end` : `${mustEnd} of ${all} end`;
+	return `Starts when ${when}. This workspace runs ${limit === 1 ? 'one task' : `${limit} tasks`} at a time.`;
+}
+
+// A role works for a set number of runs at once, on every workspace together. waitsForRole names the role that has no
+// place for this run yet: its agent is queued, or its Test step is not taken.
+export function waitsForRole(run?: HarnessRun): string | undefined {
+	const agent = run?.activeAgentRun;
+	if (agent) return agent.state === 'queued' ? agentRoleLabels[agent.role] : undefined;
+	const stage = run?.currentStage;
+	return stage?.kind === 'qa' && stage.state === 'pending' ? 'Tester' : undefined;
 }
 
 export function runProgress(run?: HarnessRun): number | undefined {

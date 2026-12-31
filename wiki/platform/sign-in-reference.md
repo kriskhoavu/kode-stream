@@ -70,7 +70,7 @@ The chat bot's routes under `/api/harness/bot/` take the bearer token `KS_HARNES
 
 [live] Only `git fetch` and `git push` receive the Git token, it goes to the remote's host alone, and the server's Git runs no hook from a checkout's configuration. A credential helper answers for GitHub and Bitbucket Cloud. Bitbucket Data Center refuses that helper's user, so its token travels as a bearer header that Git reads from its environment. Evidence: `internal/git/git_worktree.go:38`, `internal/git/git_worktree.go:32`, `internal/workspace/hosted/sync.go:228`, `internal/common/environ/environ.go:103`.
 
-[live] A commit never takes a protected path, and what a verification command writes outside the workspace's scope is reverted first. Evidence: `internal/harness/build.go:19`, `internal/harness/build.go:83`.
+[live] A commit never takes a protected path, and what a verification command writes outside the workspace's scope is reverted first. Evidence: `internal/harness/build.go:19`, `internal/harness/build.go:86`.
 
 Every child still runs as the server's user in the server's container. It reads every workspace's files, an engine holds its profile's credential, and a rewritten Git configuration can misdirect a later push. `deploy/headless-harness.md` lists what remains.
 

@@ -17,7 +17,7 @@ import './configureWorkspace.css';
 export type ConfigureSection = 'sources' | 'harness';
 // A Workstream source with no plan branches of its own reads these. The server holds the same default.
 const defaultPlanBranches = ['harness/*', 'feature/*'];
-const sections: { id: ConfigureSection; label: string }[] = [{ id: 'sources', label: 'Sources' }, { id: 'harness', label: 'AI & Headless' }];
+const sections: { id: ConfigureSection; label: string }[] = [{ id: 'sources', label: 'Sources' }, { id: 'harness', label: 'Harness' }];
 
 // One dialog configures a workspace: its plan sources and plan branches, and its AI tools and harness.
 export function ConfigureWorkspaceDialog({ workspace, section: initialSection, initialDirectory, onClose, onSaved }: {

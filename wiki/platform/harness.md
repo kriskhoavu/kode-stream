@@ -25,7 +25,7 @@ lastVerified: 2026-12-26
 <!-- chunkId: platform-harness-what-it-does -->
 <!-- keywords: planner, builder, reviewer, draft pull request -->
 
-[live] The harness turns issues into draft pull requests. Scouts fill a ranked queue. A person starts a task. An orchestrator moves its run through plan, plan approval, build, test, review and draft pull request. A run from a **ready plan** starts at the plan check, and a plan that passes it goes to the build. Evidence: `internal/harness/domain/transitions.go:122`, `internal/harness/work.go:67`.
+[live] The harness turns issues into draft pull requests. Scouts fill a ranked queue. A person starts a task. An orchestrator moves its run through plan, plan approval, build, test, review and draft pull request. A run from a **ready plan** starts at the plan check, and a plan that passes it goes to the build. Evidence: `internal/harness/domain/transitions.go:122`, `internal/harness/work.go:68`.
 
 [live] A task comes from a source the workspace declares, or as a **request**: text that a chat bot sends or that an agent writes in a [[workspace-chat]], which the harness keeps in the task. Every workspace takes requests, with no setting. A request's key is `REQ-<n>`, the workspace's next number. Evidence: `internal/harness/requests.go:42`, `internal/storage/sql_harness_tasks.go:96`.
 
@@ -35,7 +35,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 <!-- chunkId: platform-harness-repository-procedure -->
 <!-- keywords: role skills, track, skill file, brief -->
 
-[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder` or `code_reviewer`. Set it in the role's row under Roles on the workspace's AI and headless tab. Evidence: `internal/harness/build.go:250`, `internal/harness/application/brief/brief.go:125`.
+[live] A workspace can name the skill, and an optional track, that each role follows: `planner`, `plan_reviewer`, `coder` or `code_reviewer`. Set it in the role's row under Roles on the workspace's **Harness** tab. Evidence: `internal/harness/build.go:253`, `internal/harness/application/brief/brief.go:125`.
 
 [live] A person sets one Builder. The fixer of a failed test, `qa_fixer`, takes the Builder's engine, profile, Easy model, skill and track each time settings are saved, and keeps only its own turns. Evidence: `internal/harness/domain/settings_normalize.go:117`.
 
@@ -49,7 +49,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 <!-- chunkId: platform-harness-workspace-settings -->
 <!-- keywords: workspace override, per-workspace models, readiness check -->
 
-[live] The harness switches under Settings are defaults. A workspace may override them, and it owns its models. Role pauses, slots, intervals and tool permissions are set once, under Settings. [[workspace-settings]] has the full split. Evidence: `internal/harness/domain/settings.go:189`, `internal/harness/dashboard_settings.go:62`.
+[live] The harness switches under Settings are defaults. A workspace may override them, and it owns its models. Role pauses, slots, intervals and tool permissions are set once, under Settings. [[workspace-settings]] has the full split. Evidence: `internal/harness/domain/settings.go:198`, `internal/harness/dashboard_settings.go:64`.
 
 [live] With the readiness check on, a Jira ticket in a ready status starts on its own. The Planner first checks that the ticket says enough to plan from. If not, the task waits for the ticket's reporter: the card reads "Waiting for <reporter>", and the panel holds the problem, the questions and a comment to copy onto the ticket. Kode Stream posts nothing to Jira. A reply on the ticket sends the Planner on. **Continue anyway** or **Dismiss** decide without the reporter. Evidence: `internal/harness/clarify.go:12`, `web/src/features/harness/GateCard.tsx:19`.
 
@@ -57,7 +57,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 <!-- chunkId: platform-harness-who-decides -->
 <!-- keywords: approval gate, start, resume, hand off -->
 
-[live] Work starts only on **Start**, unless `autoStart` is on. A request from a chat always waits for **Start**, also with `autoStart` on, because an agent wrote it. A plan a Planner wrote or changed reaches the builder only after a person approves it. A blocked run resumes only on a person's approval. Evidence: `internal/harness/work.go:108`, `internal/harness/approvals.go:40`.
+[live] Work starts only on **Start**, unless `autoStart` is on. A request from a chat always waits for **Start**, also with `autoStart` on, because an agent wrote it. A plan a Planner wrote or changed reaches the builder only after a person approves it. A blocked run resumes only on a person's approval. Evidence: `internal/harness/work.go:109`, `internal/harness/approvals.go:40`.
 
 [live] A person who starts a run from a ready plan has chosen that plan, so the run asks for no plan approval while the plan stays as it was. The plan check reads it first, and rates the work and sums the plan up in the Planner's place. Evidence: `internal/harness/pipeline.go:270`, `internal/harness/pipeline.go:285`, `internal/harness/application/brief/brief.go:109`.
 
@@ -99,7 +99,7 @@ A gate can be decided on the Workstream board, in a chat that holds the task, or
 
 [live] An engine reaches a model through a provider profile: one file of the catalog in `internal/harness/profiles/`, with its engine, its billing and its fields. The providers file, `KS_PROVIDERS_FILE`, gives each profile's values, keyed by profile id. `deploy/headless-harness.md` lists the catalog, the file's format and the profile states. Evidence: `internal/harness/profiles/catalog.go:24`, `internal/harness/profiles/set.go:128`.
 
-[live] A role runs only on an engine whose CLI the server's image holds, by default Claude Code alone. The server refuses to move a role to another engine, and the runs of a role that was there before wait. A local server limits nothing. Evidence: `internal/harness/harness.go:271`, `internal/harness/credentials.go:42`. See [[platform-harness-reference]].
+[live] A role runs only on an engine whose CLI the server's image holds, by default Claude Code alone. The server refuses to move a role to another engine, and the runs of a role that was there before wait. A local server limits nothing. Evidence: `internal/harness/harness.go:275`, `internal/harness/credentials.go:42`. See [[platform-harness-reference]].
 
 [live] A role names a profile (`harness.models.<role>.profile`) or an engine, never both. A role that names an engine runs on that engine's one configured profile. Evidence: `internal/harness/credentials.go:51`, `internal/harness/profiles/set.go:128`.
 
@@ -113,7 +113,7 @@ A gate can be decided on the Workstream board, in a chat that holds the task, or
 
 [live] On a server with sign-in, an agent run whose output shows a refused credential stops its profile, not its engine: a run on another profile of the same engine still starts. No run starts on that profile until a restart, and the chat bot receives `engine.unavailable`. A server nobody signs in to stops nothing. Evidence: `internal/harness/credentials.go:160`.
 
-[live] Settings list every profile of the catalog with its engine, its billing, its state and the fields the providers file gives, never a value. A role's editor offers the profiles of its engine. Evidence: `web/src/features/harness/HarnessSettings.tsx:109`.
+[live] Settings list every profile of the catalog with its engine, its billing, its state and the fields the providers file gives, never a value. A role's editor offers the profiles of its engine. Evidence: `web/src/features/harness/HarnessSettings.tsx:106`.
 
 ## What It Will Not Do
 <!-- chunkId: platform-harness-boundaries -->
@@ -121,26 +121,26 @@ A gate can be decided on the Workstream board, in a chat that holds the task, or
 
 [live] Agents never commit, push or switch branches. The harness commits on `harness/*` branches only, after a plan that was approved or was ready, an approved build, passing tests and a Review decision. Evidence: `internal/harness/adapters/worktree/gitworktree/gitworktree.go:66`.
 
-[live] A run starts its worktree from the baseline. A run from a ready plan starts from the commit the task holds. When the task holds no plan and the key's plan is on a branch other than the checkout, such as `feature/<KEY>`, the run starts from that plan's commit instead, after a fetch of `origin`. The Planner's brief then names the plan folder and asks it to continue the plan in place. The run still cuts and pushes its own branch and never pushes to the branch it started from. Evidence: `internal/harness/work.go:218`, `internal/workstream/plan_branches.go:346`.
+[live] A run starts its worktree from the baseline. A run from a ready plan starts from the commit the task holds. When the task holds no plan and the key's plan is on a branch other than the checkout, such as `feature/<KEY>`, the run starts from that plan's commit instead, after a fetch of `origin`. The Planner's brief then names the plan folder and asks it to continue the plan in place. The run still cuts and pushes its own branch and never pushes to the branch it started from. Evidence: `internal/harness/work.go:219`, `internal/workstream/plan_branches.go:346`.
 
 [live] No prompt, brief or transcript is stored. An agent run keeps its usage, cost, bounded report and the path of the CLI's transcript. Evidence: `internal/harness/domain/agent_run.go:61`.
 
-[live] Cost is recorded per agent run and summed per day, run, role and model. Each agent run records whether its cost is billed, when its profile is `billed`, or estimated, on a subscription profile or the CLI's own sign-in. `KS_HARNESS_DAILY_BUDGET_USD` stops new agent runs once the day's billed cost reaches it. Running agents finish, and **Needs you** says why nothing starts. Each CLI's own spending limit stays the limit per agent run. Evidence: `internal/harness/credentials.go:140`, `internal/harness/work.go:257`.
+[live] Cost is recorded per agent run and summed per day, run, role and model. Each agent run records whether its cost is billed, when its profile is `billed`, or estimated, on a subscription profile or the CLI's own sign-in. `KS_HARNESS_DAILY_BUDGET_USD` stops new agent runs once the day's billed cost reaches it. Running agents finish, and **Needs you** says why nothing starts. Each CLI's own spending limit stays the limit per agent run. Evidence: `internal/harness/credentials.go:140`, `internal/harness/work.go:258`.
 
 ## Where It Shows
 <!-- chunkId: platform-harness-where-it-shows -->
 <!-- keywords: workstream board, needs you, task queue, run link -->
 
-[live] The harness has no page of its own. The Workstream board shows one card per key. The key joins three layers without case: the ticket from the harness's task source, the plan in `plans/<scope>/<KEY>/` on one branch, and the run. Evidence: `web/src/features/workstream/harnessJoin.ts:189`, `web/src/pages/WorkstreamPage.tsx:83`.
+[live] The harness has no page of its own. The Workstream board shows one card per key. The key joins three layers without case: the ticket from the harness's task source, the plan in `plans/<scope>/<KEY>/` on one branch, and the run. Evidence: `web/src/features/workstream/harnessJoin.ts:208`, `web/src/pages/WorkstreamPage.tsx:83`.
 
 - A card opens with its kind and key: "Plan · key", "Task · key" for a ticket from a tracker, "Local task · key" for one from the workspace's task folder, or "Request · key" for a request. The tooltip and the item page name the tracker. A plan off the checkout names its branch on the card.
 - A card with a run shows who works on it, its stage and progress. It rings amber when it waits on a person. A plan's stripe is in the accent colour and a task's in the working colour.
-- While an agent works, and while the run waits at a person's approval or review, the card shows the run as a rail: a line of the pipeline's steps, with the run's clock and cost. The step in work says what the agent does now, and a light crosses the progress bar while an agent works. A Plan or Build that a checker sent back forks the line and shows its round. In a run from a ready plan, Plan and the approval show as skipped until the plan check sends the plan back. The rail shows three steps, and its arrow shows all eight. The card itself stands still. A step behind the current stage shows its round, and that the Planner changed a ready plan, only once the run's drawer has loaded the run. Evidence: `web/src/features/workstream/cardRail.ts:45`, `web/src/features/workstream/HarnessCardRail.tsx:24`.
-- A card is the task's for as long as a task holds its key. A run commits its plan on its own branch when a person approves it, before it records the decision (`internal/harness/approvals.go:114`). The board reads the plans again when a run of the workspace changes its stage, and the same card turns from a task into a plan in place: its stripe changes colour. Evidence: `web/src/features/workstream/harnessJoin.ts:176`.
+- While an agent works, and while the run waits at a person's approval or review, the card shows the run as a rail: a line of the pipeline's steps, with the run's clock and cost. The step in work says what the agent does now, and a light crosses the progress bar while an agent works. A Plan or Build that a checker sent back forks the line and shows its round. In a run from a ready plan, Plan and the approval show as skipped until the plan check sends the plan back. The rail shows three steps, and its arrow shows all eight. The card itself stands still. A step behind the current stage shows its round, and that the Planner changed a ready plan, only once the run's drawer has loaded the run. Evidence: `web/src/features/workstream/cardRail.ts:46`, `web/src/features/workstream/HarnessCardRail.tsx:25`.
+- A card is the task's for as long as a task holds its key. A run commits its plan on its own branch when a person approves it, before it records the decision (`internal/harness/approvals.go:114`). The board reads the plans again when a run of the workspace changes its stage, and the same card turns from a task into a plan in place: its stripe changes colour. Evidence: `web/src/features/workstream/harnessJoin.ts:195`.
 - A card that changes its column flies there, and the cards it leaves and joins slide to their places. A card a person drops stays where the pointer left it. A board that changes as a whole, such as another checkout or a filter, does not move. The flying card passes under an open drawer. A card that moves again before it lands flies on from where it is, as one card. A hidden page plays no move, and a card that slides outside the window is not animated. The keyboard's place stays on a card that moved. Evidence: `web/src/features/workstream/cardMotion.ts:38`, `web/src/features/workstream/BoardMotion.tsx:19`.
 - **Needs you**, above the board, lists what waits on a person. "Worked by" is a facet.
 
-The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/features/workstream/harnessJoin.ts:154`, `web/src/shared/api/statusLabels.ts:3`.
+The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/features/workstream/harnessJoin.ts:173`, `web/src/shared/api/statusLabels.ts:3`.
 
 | The key has                | Column                                                     |
 |----------------------------|------------------------------------------------------------|
@@ -149,10 +149,10 @@ The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/f
 | A run that is not finished | Draft until the plan is approved, In Progress, then Review |
 | A finished task            | Done, until its plan is on the checkout                    |
 
-- A finished task is one that is done, whose run passed, or that was finished outside the harness. Its card stays in Done while it has no plan or its plan is on another branch: nobody can move that card by hand, and the plan there holds the status its planner wrote. A plan on the checkout is placed by its own `status`. Evidence: `web/src/features/workstream/harnessJoin.ts:183`.
+- A finished task is one that is done, whose run passed, or that was finished outside the harness. Its card stays in Done while it has no plan or its plan is on another branch: nobody can move that card by hand, and the plan there holds the status its planner wrote. A plan on the checkout is placed by its own `status`. Evidence: `web/src/features/workstream/harnessJoin.ts:202`.
 - A plan whose `status` the board does not know shows in Draft, with a warning on the card.
 - Dragging a card with an unstarted task from To do to Draft starts it. The card reads Starting until a Planner takes it.
-- A workspace holds a set number of runs at once, one by default (`maxConcurrentRuns`). A run holds its place until it passes, fails or stops, also while it waits on a person. A started task whose workspace is full reads "After" and the key of the run ahead of it, and its tooltip says when it starts. Evidence: `internal/harness/work.go:90`, `web/src/features/workstream/harnessJoin.ts:65`.
+- A workspace holds a set number of runs at once, three by default and eight at most (`maxConcurrentRuns`). A person sets the number in **Runs at once** on the workspace's **Harness** tab, and the harness uses it from its next look at the queue. A lower number stops no run. A role's own limit, **At once** under Settings, holds for every workspace together, so three runs still build one after another while the Builder has one place. A run whose next role has no place reads "Waits for the" and the role, with no spinner and no clock. The test commands of one workspace never overlap, because they may share a port or a database. The Test step takes one run at a time on the machine, and a hand-off does not wait for it. A run holds its place until it passes, fails or stops, also while it waits on a person. A started task whose workspace is full reads "After" and the key of the run ahead of it, and its tooltip says how many runs must end first. Evidence: `internal/harness/work.go:91`, `internal/harness/testing_turns.go:33`, `internal/harness/stages.go:32`, `internal/harness/domain/settings_normalize.go:159`, `web/src/features/workstream/harnessJoin.ts:68`.
 - Dragging a card without an active run writes its plan's `status`, only when the plan is on the checkout. While a run is active, the harness owns the column and the card does not drag.
 - The List layout shows the Task Queue, the tasks in the order the harness takes them, and then the plans without a task. A task row and a plan row have the same six cells in the same columns: a lead mark, the key, the title, the score or the owner, the state, and the actions. On a window of 900 px or less a row is three lines: the key and the state, the title, then the score or the owner and the actions. Evidence: `web/src/features/workstream/workList.css:3`, `web/src/features/workstream/workList.css:93`, `web/src/features/harness/QueueList.tsx:65`, `web/src/features/workstream/PlanListView.tsx:58`.
 - **Run headless** on a plan card without a task creates the task (`POST /api/harness/tasks`).
@@ -163,7 +163,7 @@ The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/f
 **Configure workspace**, in the board's toolbar, holds two sections. **Configure source items** beside To do opens it on Sources. Evidence: `web/src/features/workstream/ConfigureWorkspaceDialog.tsx:23`.
 
 - **Sources**: each source's plan branches and how its folders split into board items.
-- **AI & Headless**: the workspace's own provider, harness switches, models and role skills.
+- **Harness**, on one page: the workspace's own provider, harness switches, models and role skills.
 - A hosted workspace's sources and declared harness settings are read only.
 
 Task actions:

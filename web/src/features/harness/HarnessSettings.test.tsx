@@ -94,6 +94,10 @@ describe('HarnessSettings', () => {
 		expect(within(ask).getByRole('radio', { name: 'Off' })).toBeChecked();
 		expect(screen.getByRole('textbox', { name: 'Test command' })).toHaveValue('npm test');
 		fireEvent.change(screen.getByRole('textbox', { name: 'Test command' }), { target: { value: 'go test ./...' } });
+		const runs = screen.getByRole('combobox', { name: 'Runs at once' });
+		expect(runs).toHaveValue('3');
+		expect(within(runs).getAllByRole('option').map((option) => option.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+		fireEvent.change(runs, { target: { value: '5' } });
 		const easy = screen.getByRole('combobox', { name: /^Easy/ });
 		expect(easy).toHaveValue('claude-sonnet-5-5');
 		fireEvent.change(easy, { target: { value: 'haiku' } });
@@ -107,6 +111,6 @@ describe('HarnessSettings', () => {
 		const saved = await client.settings();
 		const own = saved.workspaces.find((workspace) => workspace.workspaceId === 'airship');
 		expect(saved.askQuestions).toBe(true);
-		expect(own).toMatchObject({ askQuestions: false, verificationCommands: ['go test ./...'], models: { coder: { model: 'haiku' } }, procedure: { coder: { skill: 'feature-planning' } } });
+		expect(own).toMatchObject({ askQuestions: false, maxConcurrentRuns: 5, verificationCommands: ['go test ./...'], models: { coder: { model: 'haiku' } }, procedure: { coder: { skill: 'feature-planning' } } });
 	});
 });

@@ -6,7 +6,7 @@ import { plainError } from './useHarness';
 import { engineLabel, plural, roleLabels, roleOrder } from './vocabulary';
 import { Override, Toggle, EngineSelect, ModelInput, ProfileSelect, profileStateLabels } from './settingsFields';
 import { useToast } from '../../components/Toasts';
-import { effectiveRoleModel, ownSettings, withOwnSettings, withRoleSkill } from './settingsDraft';
+import { defaultRunsAtOnce, effectiveRoleModel, mostRunsAtOnce, ownSettings, withOwnSettings, withRoleSkill } from './settingsDraft';
 
 // The Builder also fixes a failed test: the server gives the fixer the Builder's tool, profile, model and skill.
 const policyRows: { role: HarnessAgentRole; name: string; does: string }[] = [
@@ -25,13 +25,10 @@ const pauseConsequence: Record<HarnessRoleId, string> = {
 	qa: 'Paused: finished work waits before its tests run.'
 };
 
-export type HarnessSettingsView = 'choices' | 'models';
-
-export function HarnessSettings({ client, status, workspaceId, view, onPause, onResume, onSaved }: {
+export function HarnessSettings({ client, status, workspaceId, onPause, onResume, onSaved }: {
 	client: HarnessClient;
 	status?: HarnessStatus;
 	workspaceId?: string;
-	view?: HarnessSettingsView;
 	onPause: (role: HarnessRoleId) => Promise<void>;
 	onResume: (role: HarnessRoleId) => Promise<void>;
 	onSaved: () => void;
@@ -103,7 +100,7 @@ export function HarnessSettings({ client, status, workspaceId, view, onPause, on
 					<Toggle label="Review before hand-off" hint="When on, a person tries each change in a session of their own once its tests pass, then hands it off or sends it back to Build or Plan. When off, the draft pull request opens at once." checked={draft.requireReview} onChange={(requireReview) => update({ requireReview })} />
 					<Toggle label="Let an agent stop and ask you" hint="When on, an agent that cannot decide alone stops its round and waits for your answer. When off, it takes the best option itself, and its choices show at plan approval and at Review. A workspace or a task can say otherwise." checked={draft.askQuestions} onChange={(askQuestions) => update({ askQuestions })} />
 				</div>
-				<p className="hx-muted">Every workspace starts from these. A workspace's own choices, models, tests and role skills are on its page under Workspaces, in AI and headless. Where its tasks come from is in Integrations.</p>
+				<p className="hx-muted">Every workspace starts from these. A workspace's own choices, models, tests and role skills are on its page under Workspaces, in Harness. Where its tasks come from is in Integrations.</p>
 			</section>
 
 			{profiles.length > 0 && (
@@ -130,14 +127,20 @@ export function HarnessSettings({ client, status, workspaceId, view, onPause, on
 
 			</>}
 
-			{workspaceId && view !== 'models' && (
+			{workspaceId && (
 			<section className="settings-section">
-				<header><div><span className="settings-group-label">Headless</span><h2>Headless in this workspace</h2><p>Each choice follows the defaults until you set it here.</p></div></header>
+				<header><div><span className="settings-group-label">Headless</span><h2>Headless in this workspace</h2><p>Each switch follows the defaults until you set it here.</p></div></header>
 				<div className="settings-toggle-list">
 					<Override label="Run Headless here" hint="Off: the Finder skips this workspace and none of its tasks start." value={own.enabled} fallback={draft.enabled} onChange={(enabled) => updateOwn({ enabled })} />
 					<Override label="Start tasks on their own" hint="Off: a person approves each task before the Planner starts." value={own.autoStart} fallback={draft.autoStart} onChange={(autoStart) => updateOwn({ autoStart })} />
 					<Override label="Review before hand-off" hint="On: a person tries each change once its tests pass, then hands it off or sends it back." value={own.requireReview} fallback={draft.requireReview} onChange={(requireReview) => updateOwn({ requireReview })} />
 					<Override label="Let an agent stop and ask you" hint="Off: an agent takes the best option itself, and its choices show at plan approval and at Review." value={own.askQuestions} fallback={draft.askQuestions} onChange={(askQuestions) => updateOwn({ askQuestions })} />
+					<label className="settings-toggle-row">
+						<span><strong>Runs at once</strong><small>How many tasks run here together, 3 unless you set it. A run keeps its place while it waits for you. The agents of all workspaces share the limits of their roles, under Settings, and tests run one at a time.</small></span>
+						<select className="hx-select" aria-label="Runs at once" value={own.maxConcurrentRuns ?? defaultRunsAtOnce} onChange={(event) => updateOwn({ maxConcurrentRuns: Number(event.target.value) })}>
+							{Array.from({ length: mostRunsAtOnce }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+						</select>
+					</label>
 					<label className="settings-toggle-row">
 						<span><strong>Test command</strong><small>Runs in the task's working copy after each build. Empty: the Test step runs nothing and succeeds.</small></span>
 						<input className="hx-select" aria-label="Test command" placeholder="None" value={own.verificationCommands.join(' && ')} onChange={(event) => updateOwn({ verificationCommands: event.target.value.trim() ? [event.target.value] : [] })} />
@@ -150,8 +153,7 @@ export function HarnessSettings({ client, status, workspaceId, view, onPause, on
 			</section>
 			)}
 
-			{workspaceId && view !== 'choices' && <>
-			<section className="settings-section hx-settings-policy">
+			{workspaceId && <section className="settings-section hx-settings-policy">
 				<header><div><span className="settings-group-label">Roles</span><h2>Who does what here</h2><p>Each role runs a coding tool already on this machine. A role given a skill follows that skill of the repository, and the track of it when one is named. Without a skill it keeps the headless run's own instructions. These are this workspace's own: a new workspace starts from Kode Stream's defaults, and changing them here changes no other workspace. The Tester runs the project's own tests and uses no model.</p></div></header>
 				<div className="hx-table-card">
 					<table className="hx-table">
@@ -189,8 +191,7 @@ export function HarnessSettings({ client, status, workspaceId, view, onPause, on
 						))}
 					</ul>
 				)}
-			</section>
-			</>}
+			</section>}
 
 			{!workspaceId && <section className="settings-section">
 				<header><div><span className="settings-group-label">Roles</span><h2>Pause a role</h2><p>A paused role starts nothing new. Pausing takes effect at once.</p></div></header>

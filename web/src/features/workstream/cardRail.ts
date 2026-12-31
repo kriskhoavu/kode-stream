@@ -7,7 +7,8 @@ import type { CardWork } from './harnessJoin';
 // the agent at work. A run's detail, when the page has loaded it, adds the rounds of the stages behind it.
 
 export type RailStep = Exclude<HxStep, 'start' | 'fix'>;
-export type RailStatus = 'done' | 'skipped' | 'now' | 'wait' | 'next';
+/** `held` is the current step while its role works for other runs. */
+export type RailStatus = 'done' | 'skipped' | 'now' | 'held' | 'wait' | 'next';
 
 export interface RailRow {
 	step: RailStep;
@@ -71,7 +72,7 @@ export function railModel(work: CardWork): RailModel | undefined {
 	const rows = railSteps.map((step, index): RailRow => {
 		const made = madeIn[step];
 		const rounds = made && index <= current ? Math.max(1, roundOf(made)) : 1;
-		const status: RailStatus = index < current ? (untouched && (step === 'plan' || step === 'approval') ? 'skipped' : 'done') : index > current ? 'next' : work.status === 'waiting' ? 'wait' : 'now';
+		const status: RailStatus = index < current ? (untouched && (step === 'plan' || step === 'approval') ? 'skipped' : 'done') : index > current ? 'next' : work.status === 'waiting' ? 'wait' : work.waitsForRole ? 'held' : 'now';
 		const row = { step, label: hxSteps[step].label, status, rounds, lane };
 		if (rounds > 1) lane += 1;
 		return row;
@@ -105,7 +106,7 @@ export function railGeometry(rows: RailRow[], above: number, below: number): { h
 	let top = 0;
 	const points = rows.map((row) => {
 		const point = { x: row.lane * laneWidth + dotCenter, y: top + dotMiddle, status: row.status };
-		top += row.status === 'now' || row.status === 'wait' ? railLiveRowHeight : railRowHeight;
+		top += row.status === 'now' || row.status === 'held' || row.status === 'wait' ? railLiveRowHeight : railRowHeight;
 		return point;
 	});
 	const paths: RailPath[] = [];

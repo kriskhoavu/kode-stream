@@ -14,7 +14,7 @@ import type { HarnessController } from '../harness/useHarness';
 import { useNow } from '../harness/useNow';
 import { agentRoleLabels, formatAgo, formatCost, plural, stageKindLabels, taskStatus } from '../harness/vocabulary';
 import { WorkerChip } from '../harness/WorkerChip';
-import { isFinishedTask, queuedBehind, startingText, taskCardLabels } from '../workstream/harnessJoin';
+import { isFinishedTask, queuedBehind, startingText, taskCardLabels, waitsForRole } from '../workstream/harnessJoin';
 import type { CreatedTask } from './useChatTasks';
 
 export interface TaskPlaces {
@@ -120,13 +120,15 @@ function RunLine({ task, run, detail, waiting, onCancel }: { task: HarnessTask; 
 	);
 	if (!canStopRun(run)) return null;
 	const agent = detail?.agentRuns.find((candidate) => candidate.state === 'running') ?? run.activeAgentRun;
+	const held = waiting || agent?.state === 'running' ? undefined : waitsForRole(run);
 	const progress = !waiting && agent?.progress;
 	return (
 		<div className="chat-task-live">
-			<AgentFace status={waiting ? 'waiting' : 'working'} tone={roleTone(agent?.role ?? 'planner')} size="sm" />
+			<AgentFace status={waiting ? 'waiting' : held ? 'queued' : 'working'} tone={roleTone(agent?.role ?? 'planner')} size="sm" />
 			<div>
 				{waiting
 					? <p><strong>Waits for you</strong><span className="hx-muted">{gateAsk(waiting)}</span></p>
+					: held ? <p><strong>{`Waits for the ${held}`}</strong><span className="hx-muted">The run goes on when that role is free.</span></p>
 					: <p>
 						<strong>{agent ? agentRoleLabels[agent.role] : run.currentStage ? stageKindLabels[run.currentStage.kind] : 'Headless'}</strong>
 						{agent

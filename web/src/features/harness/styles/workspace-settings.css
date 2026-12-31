@@ -97,11 +97,6 @@
 	width: min(320px, 50%);
 }
 
-/* A workspace's own settings in two tabs: tools and harness, then models and skills. */
-.workspace-own-settings > .hx-tabs {
-	margin-bottom: 4px;
-}
-
 /* The provider row matches the harness rows below it, and its Save sits clear of the row's border. */
 .workspace-own-settings .ai-settings-section .settings-toggle-row > select {
 	flex: none;

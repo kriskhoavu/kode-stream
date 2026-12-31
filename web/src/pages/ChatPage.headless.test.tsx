@@ -206,6 +206,7 @@ describe('Run headless over the composer', () => {
 	});
 
 	it('names the run that a started card waits behind', async () => {
+		held.status = status({ runLimits: { ws: 1 } });
 		held.tasks = [ticket({ startRequested: true }), task('PM-1', { id: 't0', state: 'running', runId: 'r0' })];
 		held.runs = [run('r0', 't0', { sourceKey: 'PM-1' })];
 		await open();

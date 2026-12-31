@@ -59,7 +59,7 @@ func TestSaveSettingsValidatesWorkspacesAndEmitsAnEvent(t *testing.T) {
 	settings.Enabled = true
 	settings.Workspaces = []domain.WorkspaceSettings{{WorkspaceID: "ws"}}
 	saved, err := service.SaveSettings(ctx, settings, 0, domain.Actor{ActorID: "local", DisplayName: "Local user"})
-	if err != nil || saved.Revision != 1 || saved.Workspaces[0].MaxConcurrentRuns != 1 {
+	if err != nil || saved.Revision != 1 || saved.Workspaces[0].MaxConcurrentRuns != 0 || saved.Workspaces[0].RunsAtOnce() != 3 {
 		t.Fatalf("saved = %#v err=%v", saved, err)
 	}
 	if _, err := service.SaveSettings(ctx, settings, 0, domain.Actor{}); !IsConflict(err) {

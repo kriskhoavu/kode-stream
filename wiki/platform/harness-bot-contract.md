@@ -74,7 +74,7 @@ The task records channel `webex` and actor `webex:<personId>`. With `startNow`, 
 
 The answer carries the task without its text. Its key is `REQ-<n>`, the workspace's next number. The task records channel `webex`, actor `webex:<personId>` and the person as its reporter. The text reaches an agent only inside the brief's task-data block.
 
-[live] With `autoStart` on, a request from the bot starts on its own. A request from a [[workspace-chat]] has channel `chat` and never does: a person starts it. Its `task.created` goes to the webhook too, and the post does not name the channel. Evidence: `internal/harness/work.go:107`, `internal/harness/requests.go:102`, `internal/harness/application/notify/outbox.go:68`.
+[live] With `autoStart` on, a request from the bot starts on its own. A request from a [[workspace-chat]] has channel `chat` and never does: a person starts it. Its `task.created` goes to the webhook too, and the post does not name the channel. Evidence: `internal/harness/work.go:108`, `internal/harness/requests.go:102`, `internal/harness/application/notify/outbox.go:68`.
 
 ## Webhook
 <!-- chunkId: platform-harness-bot-contract-webhook -->

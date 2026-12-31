@@ -112,6 +112,10 @@ type Service struct {
 	// requestMu makes the request-id lookup and the insert one step, so a repeat that races the first post finds it.
 	requestMu sync.Mutex
 
+	// testing holds one place for each workspace whose tests ran. See holdTests.
+	testingMu sync.Mutex
+	testing   map[string]chan struct{}
+
 	mu             sync.Mutex
 	running        bool
 	orchestrator   *scheduler.Orchestrator
@@ -134,7 +138,7 @@ func New(deps Dependencies) *Service {
 	}
 	service := &Service{repository: deps.Repository, workspaces: deps.Workspaces, now: func() time.Time { return now().UTC() }, config: deps.Config, feed: feed.NewBroadcaster(), reranker: deps.Reranker, transcripts: deps.Transcripts, sessions: deps.Sessions, progress: map[string]string{},
 		pollWake: make(chan struct{}, 1), sortWake: make(chan struct{}, 1), workWakes: map[string]chan struct{}{},
-		engines: map[string]ports.Engine{}, engineList: deps.Engines, held: deps.HeldEngines, worktrees: deps.Worktrees, plans: deps.Plans, pulls: deps.PullRequests, notifier: deps.Notifier, audit: deps.Audit, runtimeCmd: deps.RuntimeVerifyCommand, handles: map[string]agentProcess{}, busy: map[domain.RoleKey]int{}, profiles: deps.Profiles}
+		engines: map[string]ports.Engine{}, engineList: deps.Engines, held: deps.HeldEngines, worktrees: deps.Worktrees, plans: deps.Plans, pulls: deps.PullRequests, notifier: deps.Notifier, audit: deps.Audit, runtimeCmd: deps.RuntimeVerifyCommand, handles: map[string]agentProcess{}, busy: map[domain.RoleKey]int{}, testing: map[string]chan struct{}{}, profiles: deps.Profiles}
 	if service.profiles == nil {
 		service.profiles = profiles.NewSet(profiles.Catalog{}, profiles.Providers{}, "")
 	}

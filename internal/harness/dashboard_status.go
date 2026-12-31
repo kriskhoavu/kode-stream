@@ -68,7 +68,7 @@ func (s *Service) DashboardStatus(ctx context.Context) (DashboardStatus, error) 
 	if len(settings.Workspaces) > 0 {
 		view.RunLimits = map[string]int{}
 		for _, workspace := range settings.Workspaces {
-			view.RunLimits[workspace.WorkspaceID] = workspace.MaxConcurrentRuns
+			view.RunLimits[workspace.WorkspaceID] = workspace.RunsAtOnce()
 		}
 	}
 	queued := map[domain.RoleKey]int{}

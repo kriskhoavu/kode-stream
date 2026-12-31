@@ -28,7 +28,16 @@ describe('badgeLabel', () => {
 		const two = work({ status: 'queued', stageLabel: '', queuedBehind: ['PM-7', 'PM-8'], runLimit: 2 });
 		expect(badgeLabel(two)).toBe('After PM-7 +1');
 		expect(queueNote(two)).toBe('Starts when PM-7 or PM-8 ends. This workspace runs 2 tasks at a time.');
+		// A person lowered the limit under runs that go on.
+		expect(queueNote({ ...two, runLimit: 1 })).toBe('Starts when PM-7 and PM-8 end. This workspace runs one task at a time.');
+		expect(queueNote({ ...two, queuedBehind: ['PM-7', 'PM-8', 'PM-9'] })).toBe('Starts when 2 of PM-7, PM-8 and PM-9 end. This workspace runs 2 tasks at a time.');
 		expect(queueNote(work({ status: 'starting' }))).toBeUndefined();
+	});
+
+	it('names the role a run waits for, not work that nobody does', () => {
+		const held = work({ stageLabel: 'Build', waitsForRole: 'Builder' });
+		expect(badgeLabel(held)).toBe('Waits for the Builder');
+		expect(cardLabel(held)).toBe('Headless: Queued, Build, Waits for the Builder');
 	});
 
 	it('says a ticket has no plan until a run has written one', () => {

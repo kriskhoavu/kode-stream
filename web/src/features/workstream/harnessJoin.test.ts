@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ItemSummary } from '../../lib/types';
+import type { HarnessAgentRun, ItemSummary } from '../../lib/types';
 import { initialHarnessState } from '../harness/harnessState';
 import type { HarnessState } from '../harness/harnessState';
 import { approval, run, stage, status, task } from '../harness/testData';
-import { boardCards, cardKey, isFinishedTask, queuedBehind, movableByHand, runProgress, taskCardLabels, taskColumn, tasksForWorkspace, ticketLabels, workedBy } from './harnessJoin';
+import { boardCards, cardKey, isFinishedTask, queuedBehind, movableByHand, runProgress, taskCardLabels, taskColumn, tasksForWorkspace, ticketLabels, waitsForRole, workedBy } from './harnessJoin';
 import type { BoardCard } from './harnessJoin';
 
 const byId = (cards: BoardCard[]) => new Map(cards.map((card) => [card.item.id, card]));
@@ -25,10 +25,24 @@ describe('cardKey', () => {
 	});
 });
 
+describe('waitsForRole', () => {
+	const agent = (patch: Partial<HarnessAgentRun>): HarnessAgentRun => ({ id: 'a', runId: 'run-1', stageId: 's', role: 'coder', round: 1, engine: 'claudecode', model: 'm', state: 'running', turns: 0, durationMs: 0, costUsd: 0, blocking: 0, advisory: 0, ...patch });
+	const at = (kind: 'implement' | 'qa', state: 'pending' | 'running', activeAgentRun?: HarnessAgentRun) => run('run-1', 'task-PM-1', { currentStage: stage('run-1', kind, { state }), activeAgentRun });
+
+	it('names the role of a queued agent, and the Tester of a Test step nobody took', () => {
+		expect(waitsForRole(at('implement', 'running', agent({ state: 'queued' })))).toBe('Builder');
+		expect(waitsForRole(at('implement', 'running', agent({ state: 'queued', role: 'code_reviewer' })))).toBe('Checker');
+		expect(waitsForRole(at('qa', 'pending'))).toBe('Tester');
+		expect(waitsForRole(at('implement', 'running', agent({})))).toBeUndefined();
+		expect(waitsForRole(at('qa', 'running'))).toBeUndefined();
+		expect(waitsForRole(undefined)).toBeUndefined();
+	});
+});
+
 describe('queuedBehind', () => {
 	const started = task('PM-2', { startRequested: true });
 	const held = run('run-1', 'task-PM-1', { currentStage: stage('run-1', 'review', { state: 'awaiting_approval' }) });
-	const busy = (patch: Partial<HarnessState> = {}) => loaded({ tasks: { 'task-PM-1': task('PM-1', { state: 'running', runId: 'run-1' }), [started.id]: started }, runs: { 'run-1': held }, ...patch });
+	const busy = (patch: Partial<HarnessState> = {}) => loaded({ tasks: { 'task-PM-1': task('PM-1', { state: 'running', runId: 'run-1' }), [started.id]: started }, runs: { 'run-1': held }, status: { ...status(), runLimits: { ws: 1 } }, ...patch });
 
 	it('names the run that holds the workspace, also while that run waits on a person', () => {
 		expect(queuedBehind(started, busy())).toEqual(['PM-1']);
@@ -40,6 +54,7 @@ describe('queuedBehind', () => {
 
 	it('is empty when the workspace has a free place, the run ended, or nobody started the task', () => {
 		expect(queuedBehind(started, busy({ status: { ...status(), runLimits: { ws: 2 } } }))).toEqual([]);
+		expect(queuedBehind(started, busy({ status: status() }))).toEqual([]);
 		expect(queuedBehind(started, busy({ runs: { 'run-1': { ...held, state: 'passed' } } }))).toEqual([]);
 		expect(queuedBehind(started, busy({ runs: { 'run-1': { ...held, workspaceId: 'other' } } }))).toEqual([]);
 		expect(queuedBehind(task('PM-2'), busy())).toEqual([]);

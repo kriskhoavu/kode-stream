@@ -137,8 +137,9 @@ type BitbucketSourceSettings struct {
 }
 
 type WorkspaceSettings struct {
-	WorkspaceID          string   `json:"workspaceId"`
-	MaxConcurrentRuns    int      `json:"maxConcurrentRuns"`
+	WorkspaceID string `json:"workspaceId"`
+	// Zero means nobody chose a number. RunsAtOnce gives the number that counts.
+	MaxConcurrentRuns    int      `json:"maxConcurrentRuns,omitempty"`
 	AskQuestions         *bool    `json:"askQuestions,omitempty"`
 	VerificationCommands []string `json:"verificationCommands"`
 	// Empty Scope allows any path that is not protected.
@@ -184,6 +185,14 @@ func ValidateProcedure(role Role, step ProcedureStep) error {
 		return Invalid("procedure.%s.track %q must be letters, digits, spaces, - or _", role, step.Track)
 	}
 	return nil
+}
+
+// RunsAtOnce is how many runs the workspace holds at once.
+func (w WorkspaceSettings) RunsAtOnce() int {
+	if w.MaxConcurrentRuns == 0 {
+		return DefaultConcurrentRuns
+	}
+	return w.MaxConcurrentRuns
 }
 
 func (s Settings) For(workspaceID string) Settings {
@@ -357,6 +366,9 @@ const (
 	DefaultPolicyMaxTurn = 200
 	DefaultPolicyMaxUSD  = 25.0
 )
+
+// DefaultConcurrentRuns is how many runs a workspace holds at once until a person sets its own number.
+const DefaultConcurrentRuns = 3
 
 func DefaultSettings() Settings {
 	return Settings{

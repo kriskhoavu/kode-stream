@@ -30,8 +30,8 @@ func TestOpenAppOwnedStateRunsSQLiteMigrations(t *testing.T) {
 	if !health.OK {
 		t.Fatalf("health = %#v", health)
 	}
-	if health.MigrationVersion != 23 {
-		t.Fatalf("health = %#v, want sqlite version 23", health)
+	if health.MigrationVersion != 24 {
+		t.Fatalf("health = %#v, want sqlite version 24", health)
 	}
 	for _, table := range []string{"workspaces", "branch_scans", "indexed_items", "canvas_layouts", "canvas_placements", "ai_session_records", "harness_tasks", "harness_events", "harness_settings", "chats", "chat_events"} {
 		var name string
@@ -71,7 +71,7 @@ func TestSQLiteOwnershipMigrationsUpgradeExistingSchemaWithoutReset(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 23 {
+	if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 24 {
 		t.Fatalf("upgrade version=%d err=%v", version, err)
 	}
 	var owner string
@@ -448,6 +448,33 @@ func TestSQLiteReviewMigrationRenamesThePullRequestApproval(t *testing.T) {
 	}
 }
 
+func TestSQLiteRunLimitMigrationGivesStoredWorkspacesTheDefault(t *testing.T) {
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "limits.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	migrations := sqliteMigrations()
+	if _, err := ensureMigrations(context.Background(), db, migrations[:23]); err != nil {
+		t.Fatal(err)
+	}
+	const before = `{"enabled":true,"workspaces":[{"workspaceId":"a","maxConcurrentRuns":1,"scope":["web/"],"enabled":false},{"workspaceId":"b","maxConcurrentRuns":1,"models":{"coder":{"model":"opus"}}}],"retentionDays":3}`
+	for id, settings := range map[string]string{"harness": before, "empty": `{"workspaces":[]}`, "none": `{"workspaces":null}`} {
+		if _, err := db.Exec(`INSERT INTO harness_settings (id, settings_json, revision, updated_at) VALUES (?, ?, 4, '2026-01-01T00:00:00Z')`, id, settings); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := ensureMigrations(context.Background(), db, migrations); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{"harness": strings.ReplaceAll(before, `"maxConcurrentRuns":1,`, ""), "empty": `{"workspaces":[]}`, "none": `{"workspaces":null}`} {
+		var after string
+		if err := db.QueryRow(`SELECT settings_json FROM harness_settings WHERE id = ?`, id).Scan(&after); err != nil || after != want {
+			t.Fatalf("%s = %s err=%v, want %s", id, after, err, want)
+		}
+	}
+}
+
 var cloudAccessStateTables = []string{"cloud_workspaces", "cloud_agents", "cloud_agent_enrollment_tokens", "cloud_provider_instances", "cloud_provider_connections"}
 
 func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
@@ -477,7 +504,7 @@ func TestSQLiteDropsCloudAccessStateOnAHoldingAndAFreshDatabase(t *testing.T) {
 	}
 	defer fresh.Close()
 	for name, db := range map[string]*sql.DB{"holding": holding, "fresh": fresh} {
-		if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 23 {
+		if version, err := ensureMigrations(context.Background(), db, migrations); err != nil || version != 24 {
 			t.Fatalf("%s: version=%d err=%v", name, version, err)
 		}
 		for _, table := range cloudAccessStateTables {
