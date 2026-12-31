@@ -92,6 +92,25 @@ The accepted settings say where items are found and how new item paths and field
 
 The tab calls the routes that the workspace's settings, Runtime and the settings of Headless have, so the server decides who may save, and the bar shows a refusal. See [[platform-sign-in-reference]]. The sources themselves are described in [[platform-harness-reference]].
 
+## The Cards Of The Integrations Tab
+<!-- chunkId: workspace-lifecycle-integration-cards -->
+<!-- keywords: connect jira, find tasks in github, last look, ready statuses, add another folder -->
+
+[live] The head of a card of the Integrations tab shows one line of facts beside the name of the system. A connected Jira shows its project key and its site type, a repository shows its name, and Local folder shows "Markdown files as tasks" with the number of folders that are on. A card with no connection says what the system gives. Evidence: `web/src/features/integrations/SystemCard.tsx:31`, `web/src/features/integrations/JiraCard.tsx:38`, `web/src/features/integrations/RepositoryCard.tsx:29`, `web/src/features/integrations/LocalFolderCard.tsx:32`.
+
+[live] The parts of a card hold these controls:
+
+- **Connection** of Jira: **Connect Jira** opens the fields of the connection with **Test Jira connection**. A connected card shows the connection with **Edit**, and **Done** closes the fields. Evidence: `web/src/features/integrations/JiraCard.tsx:43`, `web/src/features/integrations/JiraCard.tsx:55`, `web/src/features/workspaces/JiraConnectionInputs.tsx:31`.
+- **Connection** of GitHub and Bitbucket is the repository, as `owner/name`, and the name of the environment setting that holds the token, `GITHUB_TOKEN` by default. Both are fields of the source. Evidence: `web/src/features/integrations/RepositoryCard.tsx:13`, `web/src/features/integrations/RepositoryCard.tsx:33`, `web/src/features/integrations/RepositoryCard.tsx:34`.
+- **Tickets** says what an item shows: each item shows its ticket in the Jira tab once Jira is connected. Evidence: `web/src/features/integrations/JiraCard.tsx:59`.
+- **Task intake** of a repository is the switch **Find tasks in GitHub**. Its line reads "Connect GitHub first." until the card names a repository. Evidence: `web/src/features/integrations/RepositoryCard.tsx:39`, `web/src/features/integrations/RepositoryCard.tsx:40`.
+
+[live] While a switch of task intake is on, the line beside it says when Headless last looked and what it found: "Looked", the age and the number of new tasks, or "Not looked yet". A look that failed shows its error in the part, as an alert. Evidence: `web/src/features/integrations/lastLook.ts:5`, `web/src/features/integrations/JiraCard.tsx:78`, `web/src/features/integrations/JiraCard.tsx:81`.
+
+[live] **Which tickets (JQL)** shows while the Jira switch is on. **Ready statuses** shows only while **Start ready tickets on their own** is on. Each tag has a button that removes it. Evidence: `web/src/features/integrations/JiraCard.tsx:82`, `web/src/features/integrations/JiraCard.tsx:84`, `web/src/features/integrations/TagsField.tsx:34`.
+
+[live] **Add another folder** adds a row with the next free name, `tasks2`, then `tasks3`. A row can be removed only while the card has more than one. **Disconnect Jira** keeps the search of the source. Evidence: `web/src/features/integrations/LocalFolderCard.tsx:36`, `web/src/features/integrations/LocalFolderCard.tsx:41`, `web/src/features/integrations/integrationsDraft.ts:163`, `web/src/features/integrations/integrationsDraft.ts:198`.
+
 ## Changes Stay Attached To The Checkout
 <!-- chunkId: workspace-lifecycle-safe-changes -->
 <!-- keywords: file save, revert, commit, audit history -->

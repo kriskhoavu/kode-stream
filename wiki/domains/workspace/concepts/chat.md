@@ -217,7 +217,7 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] A chat that was always **Read only** works in its own directory, `<data dir>/chats/<chat id>`, linked or not. Claude Code files a conversation under the directory it ran in, so the conversation survives a link, a move and an unlink. Evidence: `internal/server/chat.go:96`, `internal/chat/turn.go:190`.
 
-[live] A turn above **Read only** works in the checkout, by its real path. Claude Code then loads the checkout's own `CLAUDE.md` and project settings, as in a terminal. A chat that starts at such a level starts there. A chat that is raised later forks its conversation into the checkout once, with its history. The earlier transcript goes when that turn ends, also when the person stops it. It stays when the fork does not hold its last entry. Evidence: `internal/chat/level.go:142`, `internal/chat/turn.go:129`, `internal/chat/turn.go:280`.
+[live] A turn above **Read only** works in the checkout, by its real path. Claude Code then loads the checkout's own `CLAUDE.md` and project settings, with the hooks that those settings name, as in a terminal (`--setting-sources project`, `internal/chat/adapters/claudecode/claudecode.go:70`). A chat that starts at such a level starts there. A chat that is raised later forks its conversation into the checkout once, with its history. The earlier transcript goes when that turn ends, also when the person stops it. It stays when the fork does not hold its last entry. Evidence: `internal/chat/level.go:142`, `internal/chat/turn.go:129`, `internal/chat/turn.go:280`.
 
 [live] The conversation stays in the checkout when the person sets the level back to **Read only**. It forks back into the chat's own directory when the workspace goes. Evidence: `internal/chat/level.go:150`, `internal/chat/turn.go:129`.
 
@@ -233,6 +233,8 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 - **The person** links, moves or unlinks a chat at any time, from the button in the header of its pane. Evidence: `web/src/features/chat/ChatWorkspaceChip.tsx:47`.
 
 [live] The person can pick the workspace of a new chat before the first message. The page then creates the chat with that workspace and its level, and sends the message. Evidence: `web/src/features/chat/useChatView.ts:125`, `web/src/features/chat/ChatHeader.tsx:64`.
+
+[live] A new chat takes no workspace from the top bar. It has only the workspace that the person picks in its header. Evidence: `web/src/features/chat/useChats.ts:40`, `web/src/features/chat/useChatView.ts:56`.
 
 [live] The plan and wiki tools read a new link at once. The files follow with the next message, because the running process started without the directory. A change that takes the workspace of a running turn away stops that turn. Evidence: `internal/chat/tools.go:324`, `internal/chat/link.go:111`.
 
@@ -259,6 +261,10 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 [live] A chat of a card has a bar over its composer, on the Chat page and in the session window. The bar says what **Run headless** does for the card's key: a run starts at the plan check when the key has a plan, and at the Planner when it has none. The button opens the dialog that the card's item page opens. The chat is never the run: a person starts the run, and no message goes to it. Evidence: `web/src/features/chat/ChatHeadlessBar.tsx:46`, `web/src/features/chat/ChatConversation.tsx:51`.
 
 [live] When no run can start, the bar says why, in the words of the item page's **Headless** button: the harness is off, it has finished the task, or the plan is on another branch. The button is also off while the chat answers, while it asks, and while a terminal holds the conversation, because the chat then works on the plan. Evidence: `web/src/features/workstream/headlessStart.ts:11`, `web/src/features/chat/ChatHeadlessBar.tsx:35`.
+
+[live] The dialog of **Run headless** commits the plan before the run starts. A plan with files that are not committed shows the field **Commit message**, which the person may change, and the start waits for a message. On a server with Git off, the dialog names the folder to commit and starts nothing. The server refuses a start with `plan_not_found` (404) or `plan_not_committed` (409), as [[platform-harness-reference]] lists. Evidence: `web/src/features/workstream/RunWithHarnessDialog.tsx:67`, `web/src/features/workstream/RunWithHarnessDialog.tsx:145`, `web/src/features/workstream/RunWithHarnessDialog.tsx:153`, `internal/server/api/harness_controller.go:36`.
+
+[live] A run that starts from a plan on the checkout's branch starts its worktree from that branch, so its draft pull request carries the other commits of that branch. A plan that is in the baseline starts from the baseline. For such a plan, the plan check also says how hard the plan is to build and what the plan does. Evidence: `internal/harness/domain/run.go:41`, `internal/harness/application/brief/brief.go:172`.
 
 [live] The page reads the card's plan again when an answer starts or ends and when the terminal closes, so a plan that the chat wrote shows at once. Evidence: `web/src/features/chat/useCardItem.ts:23`.
 
@@ -308,11 +314,13 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 
 [live] While the Chat page is open, a conversation that has a pane there is in the bands, whatever its age or its parent. A workspace's scope leaves it out when it belongs elsewhere, and its pane stays on the page. With more than one pane, its row has the number of its pane in place of its age. Evidence: `web/src/features/chat/conversations.ts:38`, `web/src/features/chat/conversations.ts:88`, `web/src/features/chat/conversations.ts:91`, `web/src/features/chat/conversations.ts:97`, `web/src/features/chat/ConversationNav.tsx:73`, `web/src/features/chat/ConversationRow.tsx:33`.
 
+[live] **Working** lists a session that another listed session started. **Recent** does not. Evidence: `web/src/features/chat/conversations.ts:92`, `web/src/features/chat/conversations.ts:95`.
+
 [live] The **scope** is the selected workspace or **Workspaces**, and the browser keeps the choice. Without a choice it is **Workspaces**. The switch is not drawn without a selected workspace, and not while the find field has words. With the workspace, **Working** and **Recent** hold only the conversations linked to it. **Needs you** holds every chat that waits, whatever the scope. Evidence: `web/src/features/chat/ConversationNav.tsx:41`, `web/src/features/chat/ConversationNav.tsx:75`, `web/src/features/chat/ConversationNav.tsx:94`, `web/src/features/chat/conversations.ts:90`, `web/src/features/chat/conversations.ts:91`.
 
 [live] The find button of the section's head opens the field **Find a conversation** in place of the section's name, so the field takes no row from the list. Escape clears the field's words, and Escape on an empty field closes it. The cross clears the field and closes it. The field also closes when the person leaves it empty. Evidence: `web/src/features/chat/ConversationNav.tsx:89`, `web/src/features/chat/ConversationNav.tsx:90`, `web/src/features/chat/FindField.tsx:14`, `web/src/features/chat/FindField.tsx:16`, `web/src/features/chat/FindField.tsx:18`.
 
-[live] **Find a conversation** looks at the titles of every conversation, whatever the scope. It shows the eight last active matches in place of the bands. Evidence: `web/src/features/chat/ConversationNav.tsx:11`, `web/src/features/chat/ConversationNav.tsx:52`, `web/src/features/chat/ConversationNav.tsx:101`, `web/src/features/chat/conversations.ts:104`.
+[live] **Find a conversation** looks at the titles of every conversation, whatever the scope. It shows the eight last active matches in place of the bands. The field has no shortcut: ⌘K opens Global Search (`web/src/features/search/hooks.ts:10`). Evidence: `web/src/features/chat/ConversationNav.tsx:11`, `web/src/features/chat/ConversationNav.tsx:52`, `web/src/features/chat/ConversationNav.tsx:101`, `web/src/features/chat/conversations.ts:104`.
 
 [live] **All conversations** stands at the foot of the section, above **Manage Workspaces**, and opens the page `/chat/all`. The line has the count of every conversation. While the find field has words, the count is that of their matches, and the line takes the words along as `q`. Evidence: `web/src/features/chat/chat-nav.css:205`, `web/src/features/chat/ConversationNav.tsx:107`, `web/src/features/chat/ConversationNav.tsx:109`, `web/src/app/router.ts:75`.
 
@@ -409,6 +417,8 @@ Evidence: `internal/chat/level.go:15`, `internal/chat/adapters/claudecode/claude
 <!-- keywords: codex, opencode, edit, terminal, web -->
 
 [live] A chat runs on Claude Code only, not on Codex or OpenCode. Its agent has no terminal and no web tool, and it takes no file upload and no image. It starts no task and decides no gate. The search finds titles, never what a chat said. A chat has one owner and is not shared. Agent Space lists no chat without a card. Evidence: `internal/server/chat.go:28`, `internal/chat/adapters/claudecode/claudecode.go:25`, `internal/chat/ports.go:12`, `web/src/features/chat/conversations.ts:104`.
+
+[live] A pane of the Chat page has no width of its own, and a person cannot drag the panes into another order. Evidence: `web/src/features/chat/chatPanes.ts:23`.
 
 [live] A chat has four levels, `read`, `ask`, `edit` and `plan`, and the server refuses any other. No chat runs with `bypassPermissions`. Evidence: `internal/chat/level.go:15`, `internal/chat/level_test.go:70`.
 

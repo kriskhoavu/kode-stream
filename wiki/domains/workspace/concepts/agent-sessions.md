@@ -118,6 +118,7 @@ Evidence: `web/src/features/canvas/CrewView.tsx:46`.
 
 - "A live agent session can be a harness agent." In this corpus a live agent session is an interactive session that still runs. "Task harness" and "harness agent session" mean a harness session.
 - "Every way to continue a Claude session forks it." Only the Chat page's does. **Continue here** resumes the conversation in place.
+- "The session window shows what a chat changed since its first turn." It does not. Only a terminal's tab has **Changes**, and a chat's edits are the checkout's own changes. Checked on 2027-01-01. Evidence: `web/src/features/ai-session/SessionWindow.tsx:112`.
 - "Headless means harness." A chat's turn is headless too. In Agent Space, **Headless** names harness sessions only.
 
 ## Related pages

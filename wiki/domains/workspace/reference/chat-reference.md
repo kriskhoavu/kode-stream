@@ -334,6 +334,23 @@ Evidence: `scripts/chat-engine-facts.sh:478`, `scripts/chat-engine-facts.sh:515`
 - The `CLAUDE.md` of an added directory does not load, unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set. Kode Stream does not set it: a workspace's file is data, and the brief names the guide files for the agent to read.
 - The skills of an added directory are listed, but an agent needs the `Skill` tool to use one, and a chat does not have it.
 
+## Engine Observations Without A Check
+<!-- chunkId: workspace-chat-reference-engine-observations -->
+<!-- keywords: request_id, permission_denied, closed pipe, ExitPlanMode, default tool set -->
+
+[live] The answer to a question of Claude Code repeats the `request_id` of the question, and the engine matches the two by that id. Evidence: `internal/chat/adapters/claudecode/host.go:93`.
+
+[live] `scripts/chat-engine-facts.sh --questions` proves facts 23 to 29 alone, with four turns. Evidence: `scripts/chat-engine-facts.sh:14`, `scripts/chat-engine-facts.sh:31`.
+
+[open] KS-014 recorded the observations below on one version of Claude Code. No code and no script of Kode Stream holds them. Does each still hold on the installed version?
+
+- `--permission-prompts host` without the stdio tool asks nobody, and writes a `system` line with subtype `permission_denied`.
+- Only a closed pipe ends the process. A closed fifo does not. The process then ends with exit 0 about one second later.
+- In plan mode the agent writes its plan under `~/.claude/plans`.
+- Without `--tools`, the default set also holds `SendMessage`, `ListAgents`, `CronCreate` and `RemoteTrigger`.
+- `ExitPlanMode` carries `plan`, `planFilePath` and `requires_user_interaction`, and an allow of it ends the plan mode.
+- Two questions stay without proof: the picture that a terminal's `--resume` draws for such a conversation, and what an allow of an Edit does in plan mode.
+
 ## What A Fork And The List Rest On
 <!-- chunkId: workspace-chat-reference-session-facts -->
 <!-- keywords: fork-session, registry file, second process, copied transcript, long session -->
