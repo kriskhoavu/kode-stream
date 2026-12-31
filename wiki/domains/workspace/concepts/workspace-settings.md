@@ -25,13 +25,13 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-settings-what-a-workspace-sets -->
 <!-- keywords: provider, test command, scope, role skills -->
 
-| Area           | The workspace's page                                                           | Settings, for every workspace                                           |
-|----------------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| Chats          | —                                                                              | The model, and the turns that run together                              |
-| Local AI tools | The provider a new session starts with                                         | Executables, terminals and their arguments, the default provider        |
-| Harness        | Run here, start on its own, Review before hand-off, stop and ask, runs at once | The same switches as defaults, role pauses, slots, intervals, retention |
-| Models         | Each role's engine or profile, model, hard model and most turns                | Tool permissions and allowed tools                                      |
-| Work           | Test command, paths the Builder may change, role skills, sources               | —                                                                       |
+| Area           | The workspace's page                                                           | Settings, for every workspace                                    |
+|----------------|--------------------------------------------------------------------------------|------------------------------------------------------------------|
+| Chats          | —                                                                              | The model, and the turns that run together                       |
+| Local AI tools | The provider a new session starts with                                         | Executables, terminals and their arguments, the default provider |
+| Harness        | Run here, start on its own, Review before hand-off, stop and ask, runs at once | The same switches as defaults, role pauses, slots                |
+| Models         | Each role's engine or profile, model, hard model and most turns                | —                                                                |
+| Work           | Test command, paths the Builder may change, role skills, sources               | —                                                                |
 
 [live] A session started in a workspace, from the launch dialog or a run's Review, uses that workspace's provider, else Claude, else the default. A session outside any workspace uses the default. Evidence: `internal/ai/ai_settings.go:50`.
 
@@ -44,6 +44,8 @@ lastVerified: 2026-12-22
 [live] A team shares settings through `.kode-stream/settings.yaml`. Kode Stream reads it only on **Import settings** and writes it only on **Export settings**, both in the workspace header. Export writes the chosen parts. Import shows each chosen part from the file beside the current value and lays it over the settings. Unnamed parts stay. Evidence: `web/src/features/settings/SettingsFileDialog.tsx:35`, `internal/server/api/settings_file_controller.go:77`.
 
 The parts are the AI provider, harness switches, test command, Builder paths, models, role skills and sources. A personal value, such as a Jira search that names its owner, stays local unless someone exports it.
+
+[live] **Runs at once** is no part of `.kode-stream/settings.yaml`, so Export leaves it out and Import does not change it. No declared part of a hosted workspace covers it, so a person can set it there. Evidence: `internal/workspace/settingsfile/settingsfile.go:46`, `internal/harness/declared.go:142`.
 
 [live] The file holds only what a commit may safely set: no tool permission, executable, terminal argument or credential. An unknown key, role or engine, a scope outside the repository, or a token where an environment variable name belongs makes the whole file invalid. Nothing is imported from it, and export does not overwrite it. Evidence: `internal/workspace/settingsfile/settingsfile.go:114`.
 
@@ -58,6 +60,7 @@ Reading the file automatically, sharing tool permissions or executables through 
 <!-- keywords: harness yaml, automatic sync, shared models -->
 
 - "Kode Stream keeps `.kode-stream/settings.yaml` in sync." It does not. Only Export writes it and only Import reads it.
+- "Settings sets the harness intervals, the retention and the tool permissions." Settings holds the default switches, the role pauses and the slots. No screen changes the intervals or the retention, and the harness has no setting for tool permissions. Checked on 2027-01-01. Evidence: `internal/harness/dashboard_settings.go:48`.
 - "Changing one workspace's models changes the defaults." It does not. Each workspace owns its models.
 
 ## Related pages

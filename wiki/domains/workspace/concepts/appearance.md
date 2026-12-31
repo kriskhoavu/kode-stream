@@ -16,7 +16,7 @@ sourceRef: |
   PM-041 (plan retired) | Visual brief
   PM-041 (plan retired) | Validation approach
   PM-041 (plan retired) | Historical validation
-lastVerified: 2026-12-22
+lastVerified: 2027-01-01
 ---
 
 ## Themes And Modes
@@ -26,6 +26,8 @@ lastVerified: 2026-12-22
 [live] A theme is one identity in two modes. Settings → Appearance → **Theme** offers `plain`, `lattice` (default), `neon`, `aurora` and `lantern-river`. The theme sets every colour, the corner radius, the heading and label fonts, the focus glow, the canvas texture and the header band. The topbar switch chooses light or dark in every theme. Both choices are browser-local and change presentation only. Evidence: `web/src/app/theme.ts`, `web/src/pages/SettingsPage.tsx`.
 
 [live] Each choice in Settings shows a strip of its canvas, nav, surface and accent in the current mode. The radios share one name, so the arrow keys move between them. Evidence: `web/src/pages/SettingsPage.tsx`, `web/src/app/theme.test.ts`.
+
+[live] Settings → Appearance is one column of three sections, in this order: **Board View**, **Theme** and **Agents**. Evidence: `web/src/pages/SettingsPage.tsx:83`, `web/src/pages/SettingsPage.tsx:111`, `web/src/pages/SettingsPage.tsx:142`.
 
 ## Look, Never Layout
 <!-- chunkId: workspace-appearance-look-never-layout -->
@@ -53,7 +55,7 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-appearance-agent-faces -->
 <!-- keywords: agent faces, plain status, crew, agents list -->
 
-[live] Agent Space, the Agents list and conversations show each agent as a small face whose expression is its state. **Agent faces** in Settings → Appearance is on by default. Off, the shell carries `plain-agent-status` and only the status badges show. The choice is browser-local. Evidence: `web/src/features/settings/appSettings.ts:15`, `web/src/components/agent-face.css:119`. See [[workspace-agent-sessions]].
+[live] Agent Space, the Agents list and conversations show each agent as a small face whose expression is its state. **Agent faces** in Settings → Appearance is on by default. Off, the shell carries `plain-agent-status` and only the status badges show. The choice is browser-local. Evidence: `web/src/features/settings/appSettings.ts:15`, `web/src/components/agent-face.css:127`. See [[workspace-agent-sessions]].
 
 ## Lattice Behavior
 <!-- chunkId: workspace-appearance-lattice-behavior -->
@@ -73,9 +75,11 @@ lastVerified: 2026-12-22
 <!-- chunkId: workspace-appearance-accessibility -->
 <!-- keywords: reduced motion, focus ring, keyboard -->
 
-[live] Reduced motion stops every band. It also stops the hover lift of a plan card, a save button, an AI launch option, the minimized terminal and a run stage. The agent chip on a card still lifts by one pixel. On a card's rail it stops the spinner, the light on the progress bar, the light on the agent's line and that line's entrance. On the board it stops a card's flight to another column, the slide of the cards around it: the card is at once in its new place. Evidence: `web/src/styles/app.css`, `web/src/features/workstream/agents.css`, `web/src/features/workstream/harnessCards.css:368`, `web/src/features/workstream/cardMotion.ts:82`.
+[live] Reduced motion stops every band. It also stops the hover lift of a plan card, a save button, an AI launch option, the minimized terminal and a run stage. The agent chip on a card still lifts by one pixel. On a card's rail it stops the spinner, the light on the progress bar, the light on the agent's line and that line's entrance. On the board it stops a card's flight to another column, the slide of the cards around it: the card is at once in its new place. Evidence: `web/src/styles/app.css`, `web/src/features/workstream/agents.css`, `web/src/features/workstream/harnessCards.css:368`, `web/src/features/workstream/cardMotion.ts:89`.
 
 [live] A control without its own focus ring takes the theme's `--focus` outline and `--focus-glow`. An element that only script focuses (`tabindex="-1"`) takes none. The ring was checked by keyboard on the nav, a card and a dialog in `plain` dark and `neon` light. Reduced motion was checked in the styles: the browser pane used could not emulate the media feature. Evidence: `web/src/styles/app.css`, `web/src/styles/focusRing.test.ts`.
+
+[live] A card that a person drags shows a copy of itself under the pointer, tilted by 2 degrees, and the card in its column fades. Under reduced motion the browser's own drag picture stays. A card that a person dropped does not fly to its column afterwards. Evidence: `web/src/features/workstream/cardCarry.ts:7`, `web/src/features/workstream/cardCarry.ts:20`, `web/src/features/workstream/cardMotion.ts:55`. See [[workspace-appearance-reference]].
 
 ## Known conflicts
 <!-- chunkId: workspace-appearance-known-conflicts -->

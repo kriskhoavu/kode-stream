@@ -10,7 +10,7 @@ sourceRef: |
   KS-012 (plan retired) | Where a Claude session shows
   KS-012 (plan retired) | A Claude session is listed, not owned
   KS-014 plan | A chat is the interactive session
-lastVerified: 2026-12-26
+lastVerified: 2027-01-01
 ---
 
 ## One Word, Three Kinds
@@ -19,16 +19,16 @@ lastVerified: 2026-12-26
 
 [live] A **session** is one agent conversation: Claude Code, Codex or OpenCode at work for a person or for the harness. The three kinds differ in who drives the agent and in what it may change. Evidence: `web/src/features/sessions/agentSessions.ts:6`, `internal/chat/chat.go:52`.
 
-|                        | Interactive session                                                        | Harness session                                                                    | Chat                                                                                     |
-|------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| Who drives it          | A person, who types into it                                                | The harness, for one task                                                          | A person, who writes messages                                                            |
-| Who starts it          | A person, from a card, a plan, the Canvas or a chat's **Open in terminal** | The harness, for a Planner, Checker or Builder round                               | A person, from the left nav, a card or a plan                                            |
-| Where it works         | The workspace's checkout                                                   | The run's own worktree, on its `harness/` branch                                   | Its own directory, or the checkout above the level **Read only**                         |
-| How it runs            | In a PTY that Kode Stream keeps alive                                      | Headless: the engine streams its events                                            | Headless: one process per message                                                        |
-| What you watch         | Its live terminal, in the session window or a Canvas node                  | Its conversation: what it said, thought and called                                 | Its conversation, on the Chat page or in the session window                              |
-| How you steer it       | Type into the terminal, or stop it                                         | Answer its questions and approve its work on its card, or stop the run             | Send a message, answer its questions, or stop the reply                                  |
-| What it changed        | The checkout's changes since it launched                                   | Its run's changes: the worktree while it lives, the branch after                   | The checkout's changes at **Ask before edits** and **Edit**. Nothing at the other levels |
-| What Kode Stream keeps | A safe record: workspace, plan, provider, branch, commit, state            | The run's ledger: step, round, engine, model, turns, time, cost, verdict, findings | Its title, link, state, usage and the requests it created                                |
+|                        | Interactive session                                                        | Harness session                                                                    | Chat                                                                                                     |
+|------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| Who drives it          | A person, who types into it                                                | The harness, for one task                                                          | A person, who writes messages                                                                            |
+| Who starts it          | A person, from a card, a plan, the Canvas or a chat's **Open in terminal** | The harness, for a Planner, Checker or Builder round                               | A person, from the left nav, a card or a plan                                                            |
+| Where it works         | The workspace's checkout                                                   | The run's own worktree, on its `harness/` branch                                   | Its own directory, or the checkout above the level **Read only**                                         |
+| How it runs            | In a PTY that Kode Stream keeps alive                                      | Headless: the engine streams its events                                            | Headless: one process per message                                                                        |
+| What you watch         | Its live terminal, in the session window or a Canvas node                  | Its conversation: what it said, thought and called                                 | Its conversation, on the Chat page or in the session window                                              |
+| How you steer it       | Type into the terminal, or stop it                                         | Answer its questions and approve its work on its card, or stop the run             | Send a message, answer its questions, or stop the reply                                                  |
+| What it changed        | The checkout's changes since it launched                                   | Its run's changes: the worktree while it lives, the branch after                   | No Changes view. At **Ask before edits** and **Edit** it edits the checkout. Nothing at the other levels |
+| What Kode Stream keeps | A safe record: workspace, plan, provider, branch, commit, state            | The run's ledger: step, round, engine, model, turns, time, cost, verdict, findings | Its title, link, state, usage and the requests it created                                                |
 
 A harness agent is never a session record, and an interactive session is never part of a run. They meet only in the views that list them. A chat is neither: it has its own table, and it meets the harness only through the requests it creates. A chat on a card also has a session record, so the lists of sessions show it. A **harness run** is the pipeline for one task. It holds one harness session per agent round.
 
@@ -58,10 +58,10 @@ A harness agent is never a session record, and an interactive session is never p
 
 [live] A **Claude session** is a Claude Code conversation that Kode Stream did not start, in a terminal or in Claude Desktop. It is no fourth kind, because Kode Stream drives nothing in it and keeps no record of it. Evidence: `internal/chat/claude_sessions.go:26`.
 
-| Where it shows                          | Which sessions                                                | What continues it                                                                                        |
-|-----------------------------------------|---------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| The left nav and **All conversations**  | Every folder's, whatever workspace is open                    | **Continue here** makes a chat, which is a fork. The session stays as it was                             |
-| Agent Space, a card and the Canvas      | The workspace's own, as a terminal conversation of its branch | **Continue here** runs `claude --resume <id>` in an embedded terminal. The conversation goes on in place |
+| Where it shows                         | Which sessions                                                | What continues it                                                                                        |
+|----------------------------------------|---------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| The left nav and **All conversations** | Every folder's, whatever workspace is open                    | **Continue here** makes a chat, which is a fork. The session stays as it was                             |
+| Agent Space, a card and the Canvas     | The workspace's own, as a terminal conversation of its branch | **Continue here** runs `claude --resume <id>` in an embedded terminal. The conversation goes on in place |
 
 Evidence: `internal/ai/claude_sessions.go:114`, `internal/ai/claude_transcripts.go:136`, `internal/chat/adapters/claudecode/claudecode.go:98`, `internal/ai/ai_embedded_service.go:198`.
 

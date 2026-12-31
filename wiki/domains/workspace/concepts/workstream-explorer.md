@@ -25,7 +25,7 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-workstream-explorer-one-surface -->
 <!-- keywords: board, status column, item workspace, drag -->
 
-[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:99`.
+[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:108`.
 
 Cards group by workflow status. Dragging a card between columns does the same as the explicit status control.
 
@@ -33,7 +33,7 @@ Cards group by workflow status. Dragging a card between columns does the same as
 <!-- chunkId: workspace-workstream-explorer-context -->
 <!-- keywords: embedded explorer, sources mode, all files, lazy tree -->
 
-[live] The repository explorer is embedded in Item Workspace, with a configured-sources mode and an all-files mode. Evidence: `web/src/pages/WorkstreamExplorer.tsx:30`.
+[live] The repository explorer is embedded in Item Workspace, with a configured-sources mode and an all-files mode. Evidence: `web/src/pages/WorkstreamExplorer.tsx:32`.
 
 The tree loads directories lazily and offers Git state, path search, scoped content search, preview and guarded editing. It never changes the app's route context.
 

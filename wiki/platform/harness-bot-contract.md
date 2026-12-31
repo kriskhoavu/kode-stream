@@ -46,7 +46,7 @@ lastVerified: 2026-12-22
 | 404    | The workspace is not registered                                                                |
 | 422    | `unreadable_key`: the workspace has no Jira source, or Jira returns no such issue to it        |
 
-The task records channel `webex` and actor `webex:<personId>`. With `startNow`, the task starts at once.
+The task records channel `webex` and actor `webex:<personId>`. With `startNow`, the request asks for the start. The run begins when the workspace has a free place, so the task waits while the workspace is full. Evidence: `internal/harness/requests.go:68`, `internal/harness/work.go:91`.
 
 ## Sending A Request
 <!-- chunkId: platform-harness-bot-contract-sending-a-request -->
@@ -59,7 +59,7 @@ The task records channel `webex` and actor `webex:<personId>`. With `startNow`, 
 | `workspaceId`    | Required. A registered workspace                                                  |
 | `text`           | Required. At most 16 KiB. Longer text is refused, never cut                       |
 | `title`          | Optional, at most 1,024 characters. Without it, the first line of `text`, bounded |
-| `startNow`       | Optional. Starts the task at once                                                 |
+| `startNow`       | Optional. Asks for the start. The run begins when the workspace has a free place  |
 | `askQuestions`   | Optional. Sets the task's own question setting                                    |
 | `idempotencyKey` | Required. The task records its digest as its request id                           |
 | `person`         | Required, with `personId`                                                         |
@@ -74,7 +74,7 @@ The task records channel `webex` and actor `webex:<personId>`. With `startNow`, 
 
 The answer carries the task without its text. Its key is `REQ-<n>`, the workspace's next number. The task records channel `webex`, actor `webex:<personId>` and the person as its reporter. The text reaches an agent only inside the brief's task-data block.
 
-[live] With `autoStart` on, a request from the bot starts on its own. A request from a [[workspace-chat]] has channel `chat` and never does: a person starts it. Its `task.created` goes to the webhook too, and the post does not name the channel. Evidence: `internal/harness/work.go:108`, `internal/harness/requests.go:102`, `internal/harness/application/notify/outbox.go:68`.
+[live] With `autoStart` on, a request from the bot starts on its own. A request from a [[workspace-chat]] has channel `chat` and never does: a person starts it. Its `task.created` goes to the webhook too, and the post does not name the channel. Evidence: `internal/harness/work.go:109`, `internal/harness/requests.go:102`, `internal/harness/application/notify/outbox.go:68`.
 
 ## Webhook
 <!-- chunkId: platform-harness-bot-contract-webhook -->

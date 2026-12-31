@@ -24,7 +24,7 @@ sourceRef: |
   KS-014 plan | Headless is started, never talked to
   KS-015 plan | The URL holds the panes
   KS-015 plan | The list of Claude sessions is read while someone sees it
-lastVerified: 2026-12-26
+lastVerified: 2027-01-01
 ---
 
 ## Routes
@@ -126,7 +126,7 @@ Evidence: `internal/server/api/chat_controller.go:92`, `internal/server/api/chat
 | 409    | `not_on_checkout`    | A terminal for a conversation that does not run on the linked workspace's checkout                                                                                                                       |
 | 409    | `terminal_open`      | A message, a second terminal or a delete while a live terminal holds the conversation                                                                                                                    |
 | 409    | `question_closed`    | The question was answered, ran out of time or lost its turn                                                                                                                                              |
-| 413    | `request_too_large`  | The body is over 512 KB, or over 128 KB for a tool call                                                                                                                                                  |
+| 413    | `request_too_large`  | The body is over 512 KB, over 128 KB for a tool call, or over 1,664,000 bytes for a chat's notes                                                                                                         |
 | 500    | `internal`           | Anything else                                                                                                                                                                                            |
 | 503    | `engine_unavailable` | The Claude provider is off, not installed or on a profile that cannot run, or the server is stopping                                                                                                     |
 

@@ -68,7 +68,7 @@ The accepted settings say where items are found and how new item paths and field
 [live] **Task intake** is one switch for each source. Evidence: `web/src/features/integrations/JiraCard.tsx:77`, `web/src/features/integrations/RepositoryCard.tsx:39`, `web/src/features/integrations/LocalFolderCard.tsx:53`.
 
 - **Find tasks in Jira** and the switch of a repository are locked until the system is connected. The first turn of the Jira switch makes the source with the default search of the project. Off keeps the source, so its search and its ready rule stay. Evidence: `web/src/features/integrations/integrationsDraft.ts:157`.
-- A source that only repeats what the tab shows for a workspace with no source is no change, and the tab does not send it: an empty GitHub connection, a Jira switch that is off with the default search, and the default folder alone and off. So a switch that goes on and off again, and a label that a person adds and removes, leave nothing to save. Evidence: `web/src/features/integrations/integrationsDraft.ts:58`, `web/src/features/integrations/RepositoryCard.tsx:44`.
+- A source that only repeats what the tab shows for a workspace with no source is no change, and the tab does not send it: an empty GitHub connection, a Jira switch that is off with the default search, and the default folder alone and off. So a switch that goes on and off again, and a label that a person adds and removes, leave nothing to save. The rule holds for a source that Headless has not looked at. A source with a recorded look carries that look, so it never equals the empty one: the tab sends it, and the server keeps it as a source that is off. Evidence: `web/src/features/integrations/integrationsDraft.ts:35`, `web/src/features/integrations/integrationsDraft.ts:58`, `internal/harness/dashboard_settings.go:85`, `web/src/features/integrations/RepositoryCard.tsx:44`.
 - **Disconnect Jira** removes the connection and turns the task intake off. **Disconnect GitHub** and **Disconnect Bitbucket** remove the source. These actions stand behind the "more" button of the card. While the settings of Headless cannot be read, the tab cannot turn the task intake off, so the Jira card does not offer **Disconnect Jira** and says why. Evidence: `web/src/features/integrations/JiraCard.tsx:39`, `web/src/features/integrations/JiraCard.tsx:57`, `web/src/features/integrations/integrationsDraft.ts:164`, `web/src/features/integrations/integrationsDraft.ts:176`.
 - Each local folder is a row with its own switch, its folder and its name. A workspace with no folder shows the default folder `.harness/tasks`, off. Only one folder may have an empty name. Evidence: `web/src/features/integrations/integrationsDraft.ts:185`, `web/src/features/integrations/integrationsDraft.ts:218`.
 - The ready statuses of Jira and the labels of GitHub are tags: Enter adds one, and one press of Backspace in an empty field removes the last. A Backspace that a person holds removes nothing, and Enter that ends a composition of an input method adds nothing. Evidence: `web/src/features/integrations/TagsField.tsx:5`, `web/src/features/integrations/TagsField.tsx:17`, `web/src/features/integrations/TagsField.tsx:21`.
@@ -104,12 +104,17 @@ Dirty-tree and synchronization conflicts return recovery details. Workspace hist
 <!-- chunkId: workspace-lifecycle-not-supported -->
 <!-- keywords: arbitrary path, implicit checkout, destructive cleanup -->
 
+[live] The Integrations tab has no read-only view of the settings that a workspaces file declares. The tab draws them as fields, the server refuses the save with `declared` (409), and the bar shows the answer. Evidence: `internal/harness/declared.go:167`, `internal/server/api/harness_controller.go:35`.
+
+[live] A connection is a field of one workspace. Two workspaces share no connection, and no screen lists the connections of the server. Evidence: `web/src/features/integrations/useIntegrations.ts:111`.
+
 [live] Writes outside configured sources, implicit branch switches and destructive cleanup of a user-owned repository. Evidence: `internal/item/writer/paths.go:27`, `internal/workspace/workspace_lifecycle_service.go:86`.
 
 ## Known conflicts
 <!-- chunkId: workspace-lifecycle-known-conflicts -->
 <!-- keywords: read-only mvp, kanban board, legacy screens -->
 
+- "A switch that goes on and off again never leaves a source." It leaves none only while Headless has not looked at that source. Checked on 2027-01-01. Evidence: `web/src/features/integrations/integrationsDraft.ts:35`.
 - "Kode Stream is read-only, with a Kanban board." It edits through guarded actions, and its surfaces are Workstream and Item Workspace.
 
 ## Related pages

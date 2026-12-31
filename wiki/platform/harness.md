@@ -18,7 +18,7 @@ sourceRef: |
   KS-011 (plan retired) | A chat reads. Changes go through tasks
   KS-012 (plan retired) | The image holds the engines it names
   KS-014 plan | Headless is started, never talked to
-lastVerified: 2026-12-26
+lastVerified: 2027-01-01
 ---
 
 ## What It Does
@@ -49,7 +49,7 @@ Each role is a coding CLI run headless in the run's own git worktree: planner, p
 <!-- chunkId: platform-harness-workspace-settings -->
 <!-- keywords: workspace override, per-workspace models, readiness check -->
 
-[live] The harness switches under Settings are defaults. A workspace may override them, and it owns its models. Role pauses, slots, intervals and tool permissions are set once, under Settings. [[workspace-settings]] has the full split. Evidence: `internal/harness/domain/settings.go:198`, `internal/harness/dashboard_settings.go:64`.
+[live] The harness switches under Settings are defaults. A workspace may override them, and it owns its models. Role pauses and slots are set once, under Settings. The intervals and the retention have no screen and no route, so they keep the defaults of the code. The harness has no setting for tool permissions. [[workspace-settings]] has the full split. Evidence: `internal/harness/domain/settings.go:198`, `internal/harness/dashboard_settings.go:48`, `internal/harness/domain/settings.go:379`, `web/src/features/harness/HarnessSettings.tsx:196`.
 
 [live] With the readiness check on, a Jira ticket in a ready status starts on its own. The Planner first checks that the ticket says enough to plan from. If not, the task waits for the ticket's reporter: the card reads "Waiting for <reporter>", and the panel holds the problem, the questions and a comment to copy onto the ticket. Kode Stream posts nothing to Jira. A reply on the ticket sends the Planner on. **Continue anyway** or **Dismiss** decide without the reporter. Evidence: `internal/harness/clarify.go:12`, `web/src/features/harness/GateCard.tsx:19`.
 
@@ -151,8 +151,11 @@ The columns are To do, Draft, In Progress, Review and Done. Evidence: `web/src/f
 
 - A finished task is one that is done, whose run passed, or that was finished outside the harness. Its card stays in Done while it has no plan or its plan is on another branch: nobody can move that card by hand, and the plan there holds the status its planner wrote. A plan on the checkout is placed by its own `status`. Evidence: `web/src/features/workstream/harnessJoin.ts:202`.
 - A plan whose `status` the board does not know shows in Draft, with a warning on the card.
-- Dragging a card with an unstarted task from To do to Draft starts it. The card reads Starting until a Planner takes it.
-- A workspace holds a set number of runs at once, three by default and eight at most (`maxConcurrentRuns`). A person sets the number in **Runs at once** on the workspace's **Harness** tab, and the harness uses it from its next look at the queue. A lower number stops no run. A role's own limit, **At once** under Settings, holds for every workspace together, so three runs still build one after another while the Builder has one place. A run whose next role has no place reads "Waits for the" and the role, with no spinner and no clock. The test commands of one workspace never overlap, because they may share a port or a database. The Test step takes one run at a time on the machine, and a hand-off does not wait for it. A run holds its place until it passes, fails or stops, also while it waits on a person. A started task whose workspace is full reads "After" and the key of the run ahead of it, and its tooltip says how many runs must end first. Evidence: `internal/harness/work.go:91`, `internal/harness/testing_turns.go:33`, `internal/harness/stages.go:32`, `internal/harness/domain/settings_normalize.go:159`, `web/src/features/workstream/harnessJoin.ts:68`.
+- Dragging a card with an unstarted task from To do to Draft starts it. The card reads Starting until the harness makes the run. It then reads "Waits for the Planner", or "Waits for the Checker" for a ready plan, until that role takes the run. Evidence: `web/src/features/harness/vocabulary.ts:27`, `web/src/features/workstream/harnessJoin.ts:92`.
+- A workspace holds a set number of runs at once, three by default and eight at most (`maxConcurrentRuns`). A person sets the number in **Runs at once** on the workspace's **Harness** tab, and the harness uses it from its next look at the queue. A lower number stops no run. A started task whose workspace is full reads "After" and the key of the oldest run ahead, with "+N" for the other runs ahead, and its tooltip says how many runs must end first. Evidence: `internal/harness/work.go:91`, `internal/harness/domain/settings_normalize.go:159`, `web/src/features/workstream/harnessJoin.ts:68`, `web/src/features/workstream/HarnessCardChips.tsx:49`.
+- A run in state `running` holds its place, also at a question, a plan approval and a Review. A blocked run frees its place. A resume takes the run back with no check of the limit, so a workspace can then hold more runs than its number. Evidence: `internal/harness/work.go:73`, `internal/harness/pipeline.go:138`, `internal/harness/approvals.go:190`.
+- A role's own limit, **At once** under Settings, is one by default and eight at most. It holds for every workspace together, so three runs still build one after another while the Builder has one place. A run whose agent is queued reads "Waits for the" and the role, with no spinner and no clock, on the card, on the run tab and in Chat. The agent stays queued while its role has no place, is paused, or has no budget left for the day. A queued fixer reads "Waits for the Builder", and a Test step that is not taken reads "Waits for the Tester". Evidence: `internal/harness/domain/settings.go:378`, `internal/harness/work.go:254`, `web/src/features/workstream/harnessJoin.ts:92`, `web/src/features/harness/vocabulary.ts:90`.
+- The builder's check and the Test step take turns at the test commands of one workspace. The commands of two runs never overlap, because they may share a port or a database. A run that waits for its turn renews its lease. The Test step takes one run at a time on the machine, and a hand-off does not wait for it. Evidence: `internal/harness/testing_turns.go:33`, `internal/harness/testing_turns.go:41`, `internal/harness/stages.go:32`.
 - Dragging a card without an active run writes its plan's `status`, only when the plan is on the checkout. While a run is active, the harness owns the column and the card does not drag.
 - The List layout shows the Task Queue, the tasks in the order the harness takes them, and then the plans without a task. A task row and a plan row have the same six cells in the same columns: a lead mark, the key, the title, the score or the owner, the state, and the actions. On a window of 900 px or less a row is three lines: the key and the state, the title, then the score or the owner and the actions. Evidence: `web/src/features/workstream/workList.css:3`, `web/src/features/workstream/workList.css:93`, `web/src/features/harness/QueueList.tsx:65`, `web/src/features/workstream/PlanListView.tsx:58`.
 - **Run headless** on a plan card without a task creates the task (`POST /api/harness/tasks`).
@@ -201,8 +204,11 @@ Each harness agent round is a **harness session**. [[workspace-agent-sessions]] 
 
 ## Known conflicts
 <!-- chunkId: platform-harness-known-conflicts -->
-<!-- keywords: source disagreement, open conflict, unresolved claim -->
+<!-- keywords: one run per workspace, blocked run, resume over the limit, interval setting, tool permissions -->
 
-None recorded.
+- "A workspace runs one task at a time." A workspace holds three runs at once by default, and a person sets one to eight. Checked on 2027-01-01. Evidence: `internal/harness/work.go:91`.
+- "A run keeps its place while it waits on a person." A run at a question, a plan approval or a Review does. A blocked run frees its place, and its resume does not check the limit. The hint of **Runs at once** still says that a run keeps its place while it waits. Checked on 2027-01-01. Evidence: `internal/harness/approvals.go:190`, `web/src/features/harness/HarnessSettings.tsx:139`.
+- "Settings sets the intervals, the retention and the tool permissions." No screen and no route changes the intervals or the retention, and the harness has no setting for tool permissions. Checked on 2027-01-01. Evidence: `internal/harness/dashboard_settings.go:48`.
+- "The card reads Starting until a Planner takes it." It reads Starting only until the run exists. Checked on 2027-01-01.
 
 Details: [[platform-harness-reference]].
