@@ -5,12 +5,12 @@ pageType: HOW_TO
 topics: conversations, claude sessions, panes, session window, reduced motion
 summary: Browser journey for the list of conversations in the left nav, the page All conversations, up to three panes on the Chat page, Continue here, a docked session window beside the panes, the waiting count and reduced motion.
 sourceRef: |
-  KS-015 plan | The nav is ordered by attention and is short
-  KS-015 plan | One scope switch
-  KS-015 plan | All conversations is a page
-  KS-015 plan | The Chat page holds up to three panes
-  KS-015 plan | When the panes do not fit
-  KS-015 plan | One conversation, one place
+  KS-015 (plan retired) | The nav is ordered by attention and is short
+  KS-015 (plan retired) | One scope switch
+  KS-015 (plan retired) | All conversations is a page
+  KS-015 (plan retired) | The Chat page holds up to three panes
+  KS-015 (plan retired) | When the panes do not fit
+  KS-015 (plan retired) | One conversation, one place
 lastVerified: never
 ---
 

@@ -7,7 +7,7 @@ summary: Reference for how Agent Space's Sessions view reads, groups, filters an
 sourceRef: |
   PM-044 (plan retired) | Agent Space sessions
   KS-011 (plan retired) | A chat is a third kind of session
-  KS-014 plan | A chat is the interactive session
+  KS-014 (plan retired) | A chat is the interactive session
 lastVerified: 2026-12-26
 ---
 

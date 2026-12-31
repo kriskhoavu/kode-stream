@@ -12,8 +12,8 @@ sourceRef: |
   PM-044 (plan retired) | Model policy
   KS-011 (plan retired) | A chat reads. Changes go through tasks
   KS-012 (plan retired) | The image holds the engines it names
-  KS-014 plan | Headless is started, never talked to
-  KS-014 plan | A ready plan starts at the plan check
+  KS-014 (plan retired) | Headless is started, never talked to
+  KS-014 (plan retired) | A ready plan starts at the plan check
 lastVerified: 2026-12-26
 ---
 

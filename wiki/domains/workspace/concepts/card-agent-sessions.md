@@ -10,8 +10,8 @@ sourceRef: |
   PM-043 (plan retired) | Boundaries
   KS-011 (plan retired) | The page
   KS-012 (plan retired) | Kode Stream never writes to a Claude session
-  KS-014 plan | A chat is the interactive session
-  KS-015 plan | A pane has its own header
+  KS-014 (plan retired) | A chat is the interactive session
+  KS-015 (plan retired) | A pane has its own header
 lastVerified: 2026-12-26
 ---
 

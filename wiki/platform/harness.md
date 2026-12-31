@@ -17,7 +17,7 @@ sourceRef: |
   KS-009 | A server with sign-in keeps its limits
   KS-011 (plan retired) | A chat reads. Changes go through tasks
   KS-012 (plan retired) | The image holds the engines it names
-  KS-014 plan | Headless is started, never talked to
+  KS-014 (plan retired) | Headless is started, never talked to
 lastVerified: 2027-01-01
 ---
 

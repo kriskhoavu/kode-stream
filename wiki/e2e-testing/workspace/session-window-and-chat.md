@@ -5,10 +5,10 @@ pageType: HOW_TO
 topics: session window, chat, questions, terminal, headless run
 summary: Browser journey for one terminal in the session window, a chat on a card that asks before it edits, the same conversation in a terminal, and a headless run from a ready plan.
 sourceRef: |
-  KS-014 plan | One session, one window
-  KS-014 plan | A chat is the interactive session
-  KS-014 plan | Headless is started, never talked to
-  KS-014 plan | A ready plan starts at the plan check
+  KS-014 (plan retired) | One session, one window
+  KS-014 (plan retired) | A chat is the interactive session
+  KS-014 (plan retired) | Headless is started, never talked to
+  KS-014 (plan retired) | A ready plan starts at the plan check
 lastVerified: never
 ---
 

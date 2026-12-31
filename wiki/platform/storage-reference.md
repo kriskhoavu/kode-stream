@@ -13,7 +13,7 @@ sourceRef: |
   KS-009 | Non-Goals
   KS-011 (plan retired) | What the store keeps
   KS-012 (plan retired) | What the store keeps
-  KS-014 plan | A chat is the interactive session
+  KS-014 (plan retired) | A chat is the interactive session
 lastVerified: 2027-01-01
 ---
 

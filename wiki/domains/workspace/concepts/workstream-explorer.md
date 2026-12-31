@@ -15,7 +15,7 @@ sourceRef: |
   PM-012 (plan retired) | Workstream card movement
   PM-028 (plan retired) | Unified Workstream and Explorer
   KS-011 (plan retired) | The page
-  KS-015 plan | The nav is ordered by attention and is short
+  KS-015 (plan retired) | The nav is ordered by attention and is short
 lastVerified: 2026-12-26
 ---
 

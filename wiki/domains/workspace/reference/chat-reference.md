@@ -19,11 +19,11 @@ sourceRef: |
   KS-012 (plan retired) | Engine Facts
   KS-012 (plan retired) | What a long fork costs
   KS-012 (plan retired) | Not proven
-  KS-014 plan | A chat is the interactive session
-  KS-014 plan | The permission question
-  KS-014 plan | Headless is started, never talked to
-  KS-015 plan | The URL holds the panes
-  KS-015 plan | The list of Claude sessions is read while someone sees it
+  KS-014 (plan retired) | A chat is the interactive session
+  KS-014 (plan retired) | The permission question
+  KS-014 (plan retired) | Headless is started, never talked to
+  KS-015 (plan retired) | The URL holds the panes
+  KS-015 (plan retired) | The list of Claude sessions is read while someone sees it
 lastVerified: 2027-01-01
 ---
 

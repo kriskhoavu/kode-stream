@@ -8,7 +8,7 @@ sourceRef: |
   PM-018 (plan retired) | External launch contract
   PM-020 (plan retired) | Embedded PTY and presentation contracts
   PM-027 (plan retired) | Prompt, capability, and layout contracts
-  KS-014 plan | A chat is the interactive session
+  KS-014 (plan retired) | A chat is the interactive session
 lastVerified: 2026-12-26
 ---
 

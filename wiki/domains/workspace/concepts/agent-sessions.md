@@ -9,7 +9,7 @@ sourceRef: |
   KS-011 (plan retired) | A chat is a third kind of session
   KS-012 (plan retired) | Where a Claude session shows
   KS-012 (plan retired) | A Claude session is listed, not owned
-  KS-014 plan | A chat is the interactive session
+  KS-014 (plan retired) | A chat is the interactive session
 lastVerified: 2027-01-01
 ---
 

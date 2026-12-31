@@ -21,24 +21,24 @@ sourceRef: |
   KS-012 (plan retired) | Whether a session runs is a hint
   KS-012 (plan retired) | A fork chat counts its own cost
   KS-012 (plan retired) | Risks
-  KS-014 plan | A chat is the interactive session
-  KS-014 plan | A chat may edit where a terminal may start
-  KS-014 plan | One process for each turn, open until the turn ends
-  KS-014 plan | A chat that may edit runs on the checkout
-  KS-014 plan | Headless is started, never talked to
-  KS-014 plan | A ready plan starts at the plan check
-  KS-015 plan | A conversation is one thing in the interface
-  KS-015 plan | The nav is ordered by attention and is short
-  KS-015 plan | One scope switch
-  KS-015 plan | The find field looks at every conversation
-  KS-015 plan | All conversations is a page
-  KS-015 plan | The Chat page holds up to three panes
-  KS-015 plan | A pane has its own header
-  KS-015 plan | The URL holds the panes
-  KS-015 plan | When the panes do not fit
-  KS-015 plan | The Agent Stream panel follows the pane in focus
-  KS-015 plan | The page holds one stream of the harness
-  KS-015 plan | One conversation, one place
+  KS-014 (plan retired) | A chat is the interactive session
+  KS-014 (plan retired) | A chat may edit where a terminal may start
+  KS-014 (plan retired) | One process for each turn, open until the turn ends
+  KS-014 (plan retired) | A chat that may edit runs on the checkout
+  KS-014 (plan retired) | Headless is started, never talked to
+  KS-014 (plan retired) | A ready plan starts at the plan check
+  KS-015 (plan retired) | A conversation is one thing in the interface
+  KS-015 (plan retired) | The nav is ordered by attention and is short
+  KS-015 (plan retired) | One scope switch
+  KS-015 (plan retired) | The find field looks at every conversation
+  KS-015 (plan retired) | All conversations is a page
+  KS-015 (plan retired) | The Chat page holds up to three panes
+  KS-015 (plan retired) | A pane has its own header
+  KS-015 (plan retired) | The URL holds the panes
+  KS-015 (plan retired) | When the panes do not fit
+  KS-015 (plan retired) | The Agent Stream panel follows the pane in focus
+  KS-015 (plan retired) | The page holds one stream of the harness
+  KS-015 (plan retired) | One conversation, one place
 lastVerified: 2027-01-01
 ---
 

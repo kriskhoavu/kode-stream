@@ -19,7 +19,7 @@ sourceRef: |
   KS-009 | Non-Goals
   KS-011 (plan retired) | The capability
   KS-012 (plan retired) | The image holds the engines it names
-  KS-014 plan | A chat may edit where a terminal may start
+  KS-014 (plan retired) | A chat may edit where a terminal may start
 lastVerified: 2026-12-26
 ---
 

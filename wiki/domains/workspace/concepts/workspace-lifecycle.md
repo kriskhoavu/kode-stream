@@ -13,12 +13,12 @@ sourceRef: |
   PM-024 (plan retired) | Existing workspace import
   PM-044 (plan retired) | Sources say where they show
   KS-011 (plan retired) | A chat belongs to at most one workspace
-  KS-016 plan | A system is one card
-  KS-016 plan | The states of a card follow from the two documents
-  KS-016 plan | Task intake shows its main setting
-  KS-016 plan | The first line names where tasks come from
-  KS-016 plan | The workspace's own settings are rows
-  KS-016 plan | One bar saves the tab
+  KS-016 (plan retired) | A system is one card
+  KS-016 (plan retired) | The states of a card follow from the two documents
+  KS-016 (plan retired) | Task intake shows its main setting
+  KS-016 (plan retired) | The first line names where tasks come from
+  KS-016 (plan retired) | The workspace's own settings are rows
+  KS-016 (plan retired) | One bar saves the tab
 lastVerified: 2026-12-29
 ---
 

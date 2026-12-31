@@ -9,8 +9,8 @@ sourceRef: |
   PM-020 (plan retired) | Embedded terminal
   PM-027 (plan retired) | Launch composer and layouts
   KS-012 (plan retired) | The image holds the engines it names
-  KS-014 plan | A chat is the interactive session
-  KS-015 plan | One conversation, one place
+  KS-014 (plan retired) | A chat is the interactive session
+  KS-015 (plan retired) | One conversation, one place
 lastVerified: 2026-12-26
 ---
 

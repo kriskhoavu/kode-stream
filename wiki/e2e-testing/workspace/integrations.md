@@ -5,10 +5,10 @@ pageType: HOW_TO
 topics: integrations, task intake, local folder, save bar
 summary: Browser journey for the Integrations tab of a workspace, where a local task folder goes on and off through the one save bar, with no model call and no connection of Jira.
 sourceRef: |
-  KS-016 plan | A system is one card
-  KS-016 plan | The states of a card follow from the two documents
-  KS-016 plan | The first line names where tasks come from
-  KS-016 plan | One bar saves the tab
+  KS-016 (plan retired) | A system is one card
+  KS-016 (plan retired) | The states of a card follow from the two documents
+  KS-016 (plan retired) | The first line names where tasks come from
+  KS-016 (plan retired) | One bar saves the tab
 lastVerified: never
 ---
 

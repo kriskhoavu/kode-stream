@@ -7,7 +7,7 @@ summary: Reference for Claude conversation discovery, transcript tails, resume, 
 sourceRef: |
   PM-043 (plan retired) | Implementation Plan
   KS-012 (plan retired) | Kode Stream never writes to a Claude session
-  KS-014 plan | A chat is the interactive session
+  KS-014 (plan retired) | A chat is the interactive session
 lastVerified: 2026-12-26
 ---
 
