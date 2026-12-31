@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import type { HarnessTask, ItemStatus } from '../../lib/types';
 import { isDropStatus } from './dragAndDrop';
 import { taskStartColumn } from './boardPreferences';
+import { carryCard, dropCarriedCard } from './cardCarry';
 
 const DRAG_CLICK_SUPPRESSION_MS = 350;
 
@@ -19,12 +20,15 @@ export function useBoardDrag({ canDragPlan, startableTask, onStartTask, onMovePl
 	const [startDrag, setStartDrag] = useState(false);
 	const suppressPreviewRef = useRef<{ itemId: string; until: number } | null>(null);
 
+	useEffect(() => dropCarriedCard, []);
+
 	const onCardDragStart = (event: DragEvent<HTMLElement>, itemId: string) => {
 		const starts = Boolean(startableTask(itemId));
 		if (!starts && !canDragPlan(itemId)) { event.preventDefault(); return; }
 		setStartDrag(starts);
 		event.dataTransfer.effectAllowed = 'move';
 		event.dataTransfer.setData('text/plain', itemId);
+		carryCard(event);
 		setActiveItemId(itemId);
 		suppressPreviewRef.current = { itemId, until: Number.POSITIVE_INFINITY };
 	};

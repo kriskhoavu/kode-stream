@@ -572,6 +572,12 @@
 	cursor: default;
 }
 
+/* The card in a person's hand. It follows the pointer at once, so nothing on it may ease. */
+.plan-card.card-carried {
+	opacity: .94;
+	transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.plan-card.plan-kind-card,
 	.plan-card.ticket-card,

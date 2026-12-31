@@ -156,7 +156,8 @@ function column(name: string): HTMLElement {
 }
 
 function cardFor(title: string): HTMLElement {
-  const element = screen.getByText(title).closest('.plan-card');
+  // During a drag a copy of the card follows the pointer. The board's own card holds the key.
+  const element = screen.getAllByText(title).map((text) => text.closest('.plan-card[data-card-key]')).find(Boolean);
   if (!element) throw new Error(`Missing ${title} card`);
   return element as HTMLElement;
 }

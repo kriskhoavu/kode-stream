@@ -74,7 +74,7 @@ export function readBoard(board: HTMLElement): BoardSnapshot {
 	return { places, elements, width: frame.width, focused };
 }
 
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
 	return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -105,7 +105,7 @@ function inWindow(top: number, dy: number, height: number): boolean {
 	return Math.min(top, top + dy) < window.innerHeight && Math.max(top, top + dy) + height > 0;
 }
 
-const ease = 'cubic-bezier(.2, .8, .2, 1)';
+export const ease = 'cubic-bezier(.2, .8, .2, 1)';
 const slideMs = 350;
 
 // A flight takes longer the further the card goes, between a third and two thirds of a second: slow enough to follow.
@@ -126,13 +126,7 @@ function flyCard(board: HTMLElement, element: HTMLElement | undefined, flight: C
 	const dx = from ? from.left - place.left : flight.dx;
 	const dy = from ? from.top - place.top : flight.dy;
 	const duration = flightMs(Math.hypot(dx, dy));
-	const ghost = element.cloneNode(true) as HTMLElement;
-	for (const name of ['data-card-key', 'data-item-id', 'role', 'tabindex', 'draggable']) ghost.removeAttribute(name);
-	ghost.setAttribute('aria-hidden', 'true');
-	ghost.inert = true;
-	ghost.classList.add('card-flight');
-	Object.assign(ghost.style, { position: 'fixed', left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, height: `${place.height}px`, margin: '0', zIndex: String(flightLayer), pointerEvents: 'none' });
-	(board.parentElement ?? document.body).appendChild(ghost);
+	const ghost = copyCard(board, element, place);
 	ghosts.set(flight.key, ghost);
 	const land = () => {
 		ghost.remove();
@@ -141,6 +135,18 @@ function flyCard(board: HTMLElement, element: HTMLElement | undefined, flight: C
 	element.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
 	const flying = ghost.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration, easing: ease });
 	flying.finished.then(land, land);
+}
+
+// copyCard lays a copy of a card over the board, at place. No pointer, key or screen reader reaches the copy.
+export function copyCard(board: HTMLElement | null, element: HTMLElement, place: DOMRect): HTMLElement {
+	const ghost = element.cloneNode(true) as HTMLElement;
+	for (const name of ['data-card-key', 'data-item-id', 'role', 'tabindex', 'draggable']) ghost.removeAttribute(name);
+	ghost.setAttribute('aria-hidden', 'true');
+	ghost.inert = true;
+	ghost.classList.add('card-flight');
+	Object.assign(ghost.style, { position: 'fixed', left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, height: `${place.height}px`, margin: '0', zIndex: String(flightLayer), pointerEvents: 'none' });
+	(board?.parentElement ?? document.body).appendChild(ghost);
+	return ghost;
 }
 
 export function clearFlights() {
