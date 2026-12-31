@@ -64,11 +64,12 @@ function runLimit(workspaceId: string, state: HarnessState): number {
 }
 
 // A workspace holds a set number of runs at once, and a run holds its place until it passes, fails or stops, also
-// while it waits on a person. queuedBehind names the runs a started task waits behind, or nothing when it has a place.
+// while it waits on a person: at a gate, or blocked until a person resumes it. The server counts the same runs.
+// queuedBehind names the runs a started task waits behind, or nothing when it has a place.
 export function queuedBehind(task: HarnessTask, state: HarnessState): string[] {
 	if (task.state !== 'ranked' || !task.startRequested) return [];
 	const ahead = Object.values(state.runs)
-		.filter((run) => run.state === 'running' && run.workspaceId === task.workspaceId && run.taskId !== task.id)
+		.filter((run) => (run.state === 'running' || run.state === 'blocked') && run.workspaceId === task.workspaceId && run.taskId !== task.id)
 		.sort((a, b) => Date.parse(a.startedAt ?? '') - Date.parse(b.startedAt ?? ''));
 	return ahead.length >= runLimit(task.workspaceId, state) ? ahead.map((run) => run.sourceKey || state.tasks[run.taskId]?.source.key || run.id) : [];
 }

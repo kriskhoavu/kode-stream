@@ -52,6 +52,10 @@ describe('queuedBehind', () => {
 		expect(card?.item.status).toBe('draft');
 	});
 
+	it('names a blocked run too, because that run keeps its place until a person resumes or stops it', () => {
+		expect(queuedBehind(started, busy({ runs: { 'run-1': { ...held, state: 'blocked' } } }))).toEqual(['PM-1']);
+	});
+
 	it('is empty when the workspace has a free place, the run ended, or nobody started the task', () => {
 		expect(queuedBehind(started, busy({ status: { ...status(), runLimits: { ws: 2 } } }))).toEqual([]);
 		expect(queuedBehind(started, busy({ status: status() }))).toEqual([]);

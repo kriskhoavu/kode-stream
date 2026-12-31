@@ -454,6 +454,46 @@ func TestAWorkspaceStartsRunsUpToItsLimit(t *testing.T) {
 	}
 }
 
+func TestABlockedRunKeepsItsPlace(t *testing.T) {
+	ctx := context.Background()
+	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
+		return planReport(role), ports.Result{Turns: 1}
+	})
+	for _, id := range []string{"2", "3", "4"} {
+		task := fixture.task
+		task.ID, task.Source.Key = "tsk-"+id, "PM-1"+id
+		if err := fixture.repository.InsertTask(ctx, task); err != nil {
+			t.Fatal(err)
+		}
+	}
+	held := func() []domain.Run {
+		t.Helper()
+		for range 6 {
+			if err := fixture.service.dispatchCycle(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		runs, err := fixture.repository.ListRuns(ctx, domain.RunFilter{States: []domain.RunState{domain.RunRunning, domain.RunBlocked}, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return runs
+	}
+	runs := held()
+	if len(runs) != 3 {
+		t.Fatalf("runs by default = %d, want 3", len(runs))
+	}
+	// A person resumes a blocked run later. Its place must still be its own then, so no fourth task starts now.
+	blocked := runs[0]
+	blocked.State = domain.RunBlocked
+	if _, err := fixture.repository.SaveRun(ctx, blocked, domain.Expect{State: string(domain.RunRunning), Revision: blocked.Revision}); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(held()); got != 3 {
+		t.Fatalf("runs with one blocked = %d, want the same 3", got)
+	}
+}
+
 func TestAMissingReportGetsOneReminderAndBudgetStopsRetryThenBlock(t *testing.T) {
 	fixture := newPipeline(t, func(role domain.Role, call int, invocation ports.Invocation) (map[string]any, ports.Result) {
 		if role == domain.RolePlanner && call == 1 {

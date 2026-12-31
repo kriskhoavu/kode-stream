@@ -33,7 +33,7 @@ Adapters depend on ports and the domain. Application packages hold the pure part
 
 [live] Every change is one conditional update on ID, state and revision. Zero rows means another writer won, and the API returns 409. Evidence: `internal/storage/sql_harness_repository.go:88`.
 
-[live] A task may hold a ready plan: `plan`, with its `path`, its full `commit` and the `branch` that shows it. A reset and a cancel keep it. A run that starts from it has `adoptedPlan: true` and its `planPath` from the start. Evidence: `internal/harness/domain/entities.go:69`, `internal/harness/domain/run.go:46`, `internal/harness/work.go:167`.
+[live] A task may hold a ready plan: `plan`, with its `path`, its full `commit` and the `branch` that shows it. A reset and a cancel keep it. A run that starts from it has `adoptedPlan: true` and its `planPath` from the start. Evidence: `internal/harness/domain/entities.go:69`, `internal/harness/domain/run.go:46`, `internal/harness/work.go:169`.
 
 [live] A role loop claims the oldest queued agent run of its roles in a transaction that takes the store's write lock when it begins, under a lease it extends every 30 seconds. An expired lease interrupts the agent run and requeues it while attempts remain. Start-up interrupts every running agent run. Evidence: `internal/storage/sql_harness_agent_runs.go:98`, `internal/harness/lifecycle.go:13`.
 
@@ -52,7 +52,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - A local task belongs to its workspace, so two workspaces may each hold task `T-1`. A tracker ticket is one task across every workspace that finds it. Evidence: `internal/harness/application/scout/poller.go:142`.
 - A workspace with a local folder hands off by pushing its branch to origin. It opens no pull request.
 - A request is not a source. Its task has kind `request`, which no scout polls, so no poll updates it or marks it stale. Its text is the task's body, and the digest of the caller's idempotency key is its request id. Its `channel` is `webex` or `chat`. `harness_sequences` holds each workspace's next request number. Evidence: `internal/harness/requests.go:76`, `internal/storage/sql_harness_tasks.go:71`.
-- A request of channel `chat` starts only when a person asks for it. `autoStart` skips it. Evidence: `internal/harness/work.go:109`.
+- A request of channel `chat` starts only when a person asks for it. `autoStart` skips it. Evidence: `internal/harness/work.go:111`.
 - A request ends in a draft pull request when its workspace has a GitHub or Bitbucket repository, because the workspace chooses the provider, not the task. Evidence: `internal/harness/stages.go:164`.
 - `scripts/harness-sandbox.sh init` builds a sandbox: a tiny Go module with a local bare origin and one task. `next` resets it and adds a new task.
 
@@ -96,7 +96,7 @@ The harness runs as one replica. Code inside a transaction uses only that transa
 - After three replies the check closes, and further questions use the `question` gate.
 - A clarify gate is not listed under **Needs you**.
 
-[live] A plan stage starts at the Planner. In a run with `adoptedPlan` that has had no Planner, it starts at the plan checker, unless the stage carries a blocking finding. Evidence: `internal/harness/pipeline.go:276`, `internal/harness/work.go:150`.
+[live] A plan stage starts at the Planner. In a run with `adoptedPlan` that has had no Planner, it starts at the plan checker, unless the stage carries a blocking finding. Evidence: `internal/harness/pipeline.go:276`, `internal/harness/work.go:152`.
 
 - That checker's report also gives `difficulty`, which the run takes, and a `summary` of the plan. A later plan approval shows the Planner's summary, else the checker's.
 - When it approves, the `plan_approval` stage is stored with state `skipped`, a finished state, and the run enters `implement`. No approval is opened. Evidence: `internal/harness/pipeline.go:285`, `internal/harness/domain/transitions.go:115`.

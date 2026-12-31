@@ -70,13 +70,15 @@ func (s *Service) dispatchCycle(ctx context.Context) error {
 	if !settings.Enabled || s.worktrees == nil || len(settings.Workspaces) == 0 {
 		return nil
 	}
-	runs, err := s.repository.ListRuns(ctx, domain.RunFilter{States: []domain.RunState{domain.RunRunning}, Limit: 1000})
+	// A blocked run waits for a person to resume it, so it keeps its place: a resume then takes no place that another
+	// run got in the meantime.
+	runs, err := s.repository.ListRuns(ctx, domain.RunFilter{States: []domain.RunState{domain.RunRunning, domain.RunBlocked}, Limit: 1000})
 	if err != nil {
 		return err
 	}
-	running := map[string]int{}
+	held := map[string]int{}
 	for _, run := range runs {
-		running[run.WorkspaceID]++
+		held[run.WorkspaceID]++
 	}
 	workspaces := append([]domain.WorkspaceSettings{}, settings.Workspaces...)
 	sort.Slice(workspaces, func(i, j int) bool { return workspaces[i].WorkspaceID < workspaces[j].WorkspaceID })
@@ -88,7 +90,7 @@ func (s *Service) dispatchCycle(ctx context.Context) error {
 	for offset := range workspaces {
 		workspace := workspaces[(start+offset)%len(workspaces)]
 		own := settings.For(workspace.WorkspaceID)
-		if !own.Enabled || running[workspace.WorkspaceID] >= workspace.RunsAtOnce() {
+		if !own.Enabled || held[workspace.WorkspaceID] >= workspace.RunsAtOnce() {
 			continue
 		}
 		task, found, err := s.nextStartable(ctx, own, workspace.WorkspaceID)
