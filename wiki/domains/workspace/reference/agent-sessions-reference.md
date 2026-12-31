@@ -53,7 +53,7 @@ A terminal card is a Claude Code conversation in the person's own terminal. It r
 <!-- chunkId: workspace-agent-sessions-reference-detail -->
 <!-- keywords: session row, conversation tab, changes source, run link -->
 
-[live] Interactive and harness sessions share the Changes panel. A harness session shows it in its detail, and an interactive session in a tab of the session window. Evidence: `web/src/features/ai-session/SessionWindow.tsx:120`, `web/src/features/sessions/HarnessSessionDetail.tsx:180`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
+[live] Interactive and harness sessions share the Changes panel. A harness session shows it in its detail, and an interactive session in a tab of the session window. Evidence: `web/src/features/ai-session/SessionWindow.tsx:120`, `web/src/features/sessions/HarnessSessionDetail.tsx:187`, `web/src/features/sessions/SessionChangesPanel.tsx:8`.
 
 |            | Interactive                                                                                                                    | Harness                                                                                                              |
 |------------|--------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
@@ -65,9 +65,9 @@ A terminal card is a Claude Code conversation in the person's own terminal. It r
 
 Evidence: `web/src/features/ai-session/stopSession.ts:6`, `web/src/features/sessions/SessionBrowser.tsx:301`.
 
-A step's first tab is what it made: **Plan** for Plan and Your approval (`GET /api/harness/runs/{id}/plan`), **Findings** for a check, **Changes** for Build and Fix. A step without an output shows its agent's conversation only. A second click on the chosen step closes it. A gate other than the review gate waits above the steps, and the plan gate's **See the plan** opens Your approval. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:46`, `web/src/features/sessions/HarnessSessionDetail.tsx:102`.
+A step's first tab is what it made: **Plan** for Plan and Your approval (`GET /api/harness/runs/{id}/plan`), **Findings** for a check, **Changes** for Build and Fix. A step without an output shows its agent's conversation only. A second click on the chosen step closes it. A gate other than the review gate waits above the steps, and the plan gate's **See the plan** opens Your approval. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:46`, `web/src/features/sessions/HarnessSessionDetail.tsx:108`.
 
-The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:70`.
+The harness detail opens on the working agent, else the last to start, or on **Your review** when the run waits there. It follows the run until a person picks a step or round, or closes one. That choice lasts until the run comes to a gate or a person answers one. The detail then follows the run again: a run that reaches **Your review** opens it, and an approved plan leads to the Builder. An answered plan gate's **See progress** returns to the step the run is on. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:76`, `web/src/features/sessions/HarnessSessionDetail.tsx:68`, `web/src/features/sessions/HarnessSessionDetail.tsx:121`.
 
 - Planner belongs to Plan, plan Checker to Plan check, Builder to Build, code Checker to Code check, fixer to Fix.
 - A step without an agent (Start, plan approval, Test, hand-off) points to the card's Agents tab.

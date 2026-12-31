@@ -83,7 +83,7 @@ Agent Space opens an interactive session on its card with **Open on card**. Once
 
 [live] Progress reads the checkout's `implementation-plan.md` again every 4 seconds while an agent is live and every 15 seconds otherwise, so ticks show before a commit. Evidence: `web/src/features/plan-flow/usePhases.ts:46`, `web/src/features/item-workspace/ItemAgentsView.tsx:158`.
 
-[live] A headless run in a plan's Agents tab shows its own Agent Stream, as [[platform-harness]] describes. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:138`.
+[live] A headless run in a plan's Agents tab shows its own Agent Stream, as [[platform-harness]] describes. Evidence: `web/src/features/sessions/HarnessSessionDetail.tsx:145`.
 
 ## Not supported
 <!-- chunkId: workspace-card-agent-sessions-not-supported -->

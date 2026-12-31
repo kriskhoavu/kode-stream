@@ -25,7 +25,7 @@ lastVerified: 2026-12-26
 <!-- chunkId: workspace-workstream-explorer-one-surface -->
 <!-- keywords: board, status column, item workspace, drag -->
 
-[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:98`.
+[live] Workstream is the main collection view. A structured item opens into Item Workspace. Evidence: `web/src/app/router.ts:8`, `web/src/features/item-workspace/PlanWorkspace.tsx:99`.
 
 Cards group by workflow status. Dragging a card between columns does the same as the explicit status control.
 

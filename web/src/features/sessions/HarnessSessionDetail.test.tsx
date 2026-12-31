@@ -89,6 +89,54 @@ describe('HarnessSessionDetail', () => {
 	});
 });
 
+describe('HarnessSessionDetail at a gate', () => {
+	const client = () => ({ agentRunTranscript: vi.fn().mockResolvedValue({ turns: [] }), runPlan: vi.fn().mockResolvedValue({ files: [] }), runChanges: vi.fn().mockResolvedValue({ files: [] }) }) as unknown as HarnessClient;
+	const rowOf = (shown: HarnessRunDetail): HarnessSessionRow => ({ key: 'DI-7', task, runs: [shown] });
+
+	it('opens Your review when the run gets there, whatever step a person had open or closed', async () => {
+		const reviewStage = stage('s-review', 'review', 5, 'awaiting_approval');
+		const waiting = { id: 'ap-review', runId: 'run-1', taskId: 'task-1', stageId: 's-review', gate: 'review', state: 'requested', requestedAt: minute(9), revision: 1 } as HarnessApproval;
+		const atReview = { ...detail, run: { ...run, currentStage: reviewStage }, stages: [...detail.stages, reviewStage], approvals: [waiting] } as unknown as HarnessRunDetail;
+		apiMock.aiSessionRecords.mockResolvedValue([]);
+		const decide = { approve: vi.fn(), reject: vi.fn(), decisions: {} };
+		const shared = client();
+		const { rerender } = render(<HarnessSessionDetail row={row} client={shared} decide={decide} />);
+		fireEvent.click(stepButton('Plan'));
+		fireEvent.click(stepButton('Plan'));
+		expect(stepButton('Plan')).toHaveAttribute('aria-pressed', 'false');
+		expect(screen.queryByText(/Builder · round/)).not.toBeInTheDocument();
+
+		rerender(<HarnessSessionDetail row={rowOf(atReview)} client={shared} decide={decide} />);
+		expect(stepButton('Your review')).toHaveAttribute('aria-pressed', 'true');
+		expect(screen.getByRole('button', { name: 'Hand off' })).toBeInTheDocument();
+		await waitFor(() => expect(apiMock.aiSessionRecords).toHaveBeenCalled());
+
+		// A step opened at the gate stays open while the run waits there.
+		fireEvent.click(stepButton('Build'));
+		rerender(<HarnessSessionDetail row={rowOf({ ...atReview, run: { ...atReview.run, revision: 4 } } as HarnessRunDetail)} client={shared} decide={decide} />);
+		expect(stepButton('Build')).toHaveAttribute('aria-pressed', 'true');
+	});
+
+	it('follows the run again once the plan gate is answered, and See progress leads back to it', () => {
+		const waiting = { id: 'ap-plan', runId: 'run-1', taskId: 'task-1', stageId: 's-plan', gate: 'plan', state: 'requested', requestedAt: minute(4), revision: 1 } as HarnessApproval;
+		const answered = { ...waiting, state: 'approved', decidedAt: minute(5), channel: 'dashboard', revision: 2 } as HarnessApproval;
+		const sent = { approvalId: 'ap-plan', state: 'sent', decision: 'approve' } as const;
+		const shared = client();
+		const { rerender } = render(<HarnessSessionDetail row={rowOf({ ...detail, approvals: [waiting] } as HarnessRunDetail)} client={shared} decide={{ approve: vi.fn(), reject: vi.fn(), decisions: {} }} />);
+		fireEvent.click(screen.getByRole('button', { name: 'See the plan' }));
+		expect(stepButton('Your approval')).toHaveAttribute('aria-pressed', 'true');
+
+		rerender(<HarnessSessionDetail row={rowOf({ ...detail, approvals: [answered] } as HarnessRunDetail)} client={shared} decide={{ approve: vi.fn(), reject: vi.fn(), decisions: { 'ap-plan': sent } }} />);
+		expect(stepButton('Build')).toHaveAttribute('aria-pressed', 'true');
+		expect(screen.getByText('Builder · round 1')).toBeInTheDocument();
+
+		fireEvent.click(stepButton('Plan'));
+		expect(stepButton('Plan')).toHaveAttribute('aria-pressed', 'true');
+		fireEvent.click(screen.getByRole('button', { name: 'See progress' }));
+		expect(stepButton('Build')).toHaveAttribute('aria-pressed', 'true');
+	});
+});
+
 describe('HarnessSessionDetail at Review', () => {
 	it('opens on Review, starts a session in the run worktree, and sends the decisions', async () => {
 		const reviewStage = { ...stage('s-review', 'review', 5, 'awaiting_approval') } as HarnessStage;

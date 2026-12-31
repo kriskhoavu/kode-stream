@@ -12,7 +12,12 @@ vi.mock('../../pages/WorkstreamExplorer', () => ({
 		shown.source = source;
 		return <div>
 			<div data-testid="notice">{sourceNotice}</div>
-			{leftPanelContent}
+			<div className="explorer-tree-panel">
+				<button type="button" data-panel-control aria-label="Collapse files panel" />
+				<button type="button" data-panel-control aria-label="Resize workspace tree" />
+				<button type="button" role="treeitem">plan.md</button>
+				{leftPanelContent}
+			</div>
 			{agentArea && <div data-testid="middle" hidden={!agentArea.active}>{agentArea.content}</div>}
 			<div data-testid="side">{rightPanel?.collapsed ? rightPanel.collapsedContent : rightPanel?.content}</div>
 		</div>;
@@ -82,6 +87,16 @@ describe('PlanWorkspace', () => {
 		fireEvent.click(rail.getByRole('button', { name: 'Open Agents, 2 working' }));
 		expect(onTab).toHaveBeenLastCalledWith('agents');
 		expect(onToggle).toHaveBeenCalled();
+	});
+
+	it('keeps the agent in the middle when the files panel folds or resizes, and hands the middle to a file a person opens', () => {
+		const agents = { center: <p>agent</p>, centerActive: true, side: <p>list</p>, sideTitle: 'Agents', onExplorerNavigate: vi.fn() };
+		render(<PlanWorkspace workspace={workspace} onLocationChange={vi.fn()} mode="plan" treeRootPath="plans/PM-1" onModeChange={vi.fn()} gitPanel={null} collapsed={false} onToggleCollapsed={vi.fn()} agents={agents} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Collapse files panel' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Resize workspace tree' }));
+		expect(agents.onExplorerNavigate).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole('treeitem', { name: 'plan.md' }));
+		expect(agents.onExplorerNavigate).toHaveBeenCalledTimes(1);
 	});
 
 	it('leaves the Plan view empty for an agent without a plan, and Explorer shows the workspace', () => {

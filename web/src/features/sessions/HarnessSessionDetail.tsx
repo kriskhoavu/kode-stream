@@ -58,10 +58,16 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 	const [runId, setRunId] = useState<string>();
 	const [pick, setPick] = useState<StepChoice>();
 	const [chosenTab, setTab] = useState<StepTab>();
+	const follow = () => { setPick(undefined); setTab(undefined); };
 	useEffect(() => { setRunId(undefined); setPick(undefined); setTab(undefined); }, [row.key]);
 
 	const detail = row.runs.find((candidate) => candidate.run.id === runId) ?? row.runs[0];
 	const { run } = detail;
+	// A step a person opened or closed lasts until the run comes to a gate or a person answers one. The run then needs
+	// them somewhere else, or goes on past what they read, so the detail follows the run again.
+	const gate = detail.approvals.filter((approval) => approval.state === 'requested').map((approval) => approval.id).join(' ');
+	const [shownGate, setShownGate] = useState(gate);
+	if (shownGate !== gate) { setShownGate(gate); follow(); }
 	useEffect(() => { onRunShown?.(run.id); }, [onRunShown, run.id]);
 	const agents = useMemo(() => startedAgents(detail), [detail]);
 	const model = useMemo(() => pipelineModel(detail), [detail]);
@@ -111,10 +117,11 @@ export function HarnessSessionDetail({ row, client, onOpenRun, onStopRun, decide
 		sent={decide.decisions[approval.id]}
 		onApprove={(reason) => decide.approve(approval, reason)}
 		onReject={(reason, decision) => decide.reject(approval, reason, decision)}
-		onOpen={approval.gate === 'plan' ? () => choose({ step: 'approval' }) : undefined}
+		// A waiting plan gate opens the plan. Once answered, its card leads back to the step the run is on.
+		onOpen={approval.gate === 'plan' ? () => (approval.state === 'requested' ? choose({ step: 'approval' }) : follow()) : undefined}
 	/>;
 
-	const runPicker = <select className="session-harness-run-picker" aria-label="Run" value={run.id} onChange={(event) => { setRunId(event.target.value); setPick(undefined); setTab(undefined); }}>
+	const runPicker = <select className="session-harness-run-picker" aria-label="Run" value={run.id} onChange={(event) => { setRunId(event.target.value); follow(); }}>
 		{row.runs.map((candidate) => <option key={candidate.run.id} value={candidate.run.id}>{`Run ${runOrder.indexOf(candidate) + 1} · ${formatSessionDate(candidate.run.startedAt)} · ${harnessRunGlyph(candidate.run).label}`}</option>)}
 	</select>;
 	return <div className="session-browser-detail-content session-harness-detail">

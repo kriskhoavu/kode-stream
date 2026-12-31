@@ -79,10 +79,11 @@ export function PlanWorkspace({ workspace, location, onLocationChange, mode: cho
 		const off = planOnly && value !== 'plan';
 		return <button type="button" className={mode === value ? 'active' : ''} aria-selected={mode === value} disabled={off} title={off ? 'This plan is on another branch. Switch the checkout to it to browse the workspace.' : undefined} onClick={() => onModeChange(value)}>{label}</button>;
 	};
-	// The explorer opens its first file on its own, so only a person's click in it hands the middle to the editor.
+	// The explorer opens its first file on its own, so only a person's click in it hands the middle to the editor. The
+	// panel's own controls, its fold button and its resize handle, open no file and leave the agent in the middle.
 	const onExplorerClick = (event: MouseEvent<HTMLDivElement>) => {
 		const target = event.target as HTMLElement;
-		if (!agents || !agentsShown || !target.closest('.explorer-tree-panel') || target.closest('[aria-label="Item detail view mode"]')) return;
+		if (!agents || !agentsShown || !target.closest('.explorer-tree-panel') || target.closest('[aria-label="Item detail view mode"], [data-panel-control]')) return;
 		if (target.closest('button, [role="treeitem"], a')) agents.onExplorerNavigate();
 	};
 	// A file chip in an agent's conversation opens the file in the Explorer and the editor beside it.
