@@ -53,12 +53,22 @@ const idleJiraIntake = (draft: IntegrationsDraft): HarnessSourceSettings => ({ w
 /**
  * The sources that say something. For a workspace with no source the tab shows an empty GitHub connection, a Jira
  * switch that is off and one default folder that is off. A source that only repeats one of them is no change, so the
- * tab neither compares nor sends it. The default folder says nothing only while it is the only folder.
+ * tab neither compares nor sends it. The default folder says nothing only while it is the only folder. What Headless
+ * found at its last look is the server's record and no setting, so a source that was looked at can say nothing too.
  */
 export function toldSources(draft: IntegrationsDraft): HarnessSourceSettings[] {
 	const onlyFolder = draft.sources.filter((source) => source.kind === 'local').length === 1;
 	const nothing = [emptyRepository(draft.workspaceId), idleJiraIntake(draft), ...(onlyFolder ? [defaultFolder(draft.workspaceId)] : [])];
-	return draft.sources.filter((source) => !nothing.some((made) => same(source, made)));
+	return draft.sources.filter((source) => !nothing.some((made) => same(withoutLook(source), made)));
+}
+
+/** A source as a person set it, without the record of the server's last look. */
+function withoutLook(source: HarnessSourceSettings): HarnessSourceSettings {
+	const set = { ...source };
+	delete set.lastCheckedAt;
+	delete set.lastFound;
+	delete set.lastError;
+	return set;
 }
 
 /** The whole settings of Headless, with the sources of this workspace that say something, as the draft has them. */

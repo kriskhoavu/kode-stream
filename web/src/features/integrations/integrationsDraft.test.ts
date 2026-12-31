@@ -223,6 +223,15 @@ describe('a change that says nothing', () => {
 		expect(changedDocuments(held, patchFolder(patchFolder(held, 0, { enabled: true }), 0, { enabled: false }))).toEqual([]);
 	});
 
+	it('is a source that Headless looked at: the last look is the server\'s record, not a setting', () => {
+		const looked = { ...defaultRow, lastCheckedAt: '2027-01-01T00:00:00Z', lastFound: 0 } as HarnessSourceSettings;
+		expect(toldSources(draft({ sources: [looked] }))).toEqual([]);
+		const idleGithub = { workspaceId: 'ws', kind: 'github', enabled: false, query: '', tokenEnvVar: 'GITHUB_TOKEN', lastError: 'no repository' } as HarnessSourceSettings;
+		expect(toldSources(draft({ sources: [idleGithub] }))).toEqual([]);
+		// A source that says something keeps its look, so the tab still shows it.
+		expect(toldSources(draft({ sources: [{ ...github, lastCheckedAt: '2027-01-01T00:00:00Z' }] }))).toHaveLength(1);
+	});
+
 	it('is another folder that a person adds and removes', () => {
 		const saved = draft();
 		expect(changedDocuments(saved, removeFolder(addFolder(saved), 1))).toEqual([]);
